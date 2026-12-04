@@ -299,3 +299,105 @@ def test_recitation_strip_tries_fallback_model_before_text_layer(tmp_path: Path,
     text = " ".join(" ".join(r.text for r in getattr(b, "runs", [])) for b in ast.blocks)
     assert "Clean words from the other model." in text
     assert "O'Toole" not in text  # the text layer was never needed
+
+
+def _para_text(norm: DocumentAST, block_id: str) -> str:
+    blk = next(b for b in norm.blocks if b.id == block_id)
+    return "".join(r.text for r in blk.runs)
+
+
+def test_meant_line_breaks_survive_in_pdf_and_html_and_copied_wrapping_reflows(tmp_path: Path) -> None:
+    from app.schemas import ListBlock, ListItem
+
+    address = "Keith E. Washburn, Executive Director\nCentral New York Library Resources Council\n763 Butternut Street\nSyracuse, NY 13208"
+    ast = DocumentAST(
+        title="Breaks",
+        lang="en",
+        blocks=[
+            # An address: every break is meant (stray spaces and blank lines around breaks fold in).
+            ParagraphBlock(id="addr", page=1, runs=[TextRun(text="\n" + address.replace("\n", " \n\n "))]),
+            # Prose where the page's wrapping was copied: reflows, a hyphenated word closes up.
+            ParagraphBlock(
+                id="wrap",
+                page=1,
+                runs=[TextRun(text="Adequate records, well organized and readily\naccessible, can help avoid re-\ninventing the wheel and duplication\nof effort.")],
+            ),
+            # Verse whose lines start in lower case keeps its lines: they end on punctuation.
+            ParagraphBlock(
+                id="verse",
+                page=1,
+                runs=[TextRun(text="Keep the minutes, keep the rolls,\nkeep the letters and the scrolls;\nwhat the founders meant to say,\nlives in what we file today.")],
+            ),
+            # A break split over two runs, and a break inside a list item.
+            ParagraphBlock(id="runs", page=1, runs=[TextRun(text="Jane Doe\n", bold=True), TextRun(text="Director")]),
+            ListBlock(id="list", page=1, items=[ListItem(runs=[TextRun(text="Mary Smith\nArchivist")])]),
+            TableBlock(id="t", page=1, header_rows=1, rows=[
+                [TableCell(text="Contact"), TableCell(text="Role")],
+                [TableCell(text="Mary Smith\nOnondaga Historical Association"), TableCell(text="Archivist")],
+            ]),
+        ],
+    )
+    norm = normalize_ast(ast)
+    assert _para_text(norm, "addr") == address
+    assert _para_text(norm, "wrap") == "Adequate records, well organized and readily accessible, can help avoid re-inventing the wheel and duplication of effort."
+    assert _para_text(norm, "verse").count("\n") == 3
+    assert _para_text(norm, "runs") == "Jane Doe\nDirector"
+
+    typ_src = generate_typst_source(norm, tmp_path)
+    assert "Executive Director \ Central New York" in typ_src
+    assert "Mary Smith \ Archivist" in typ_src
+    assert "Mary Smith \ Onondaga" in typ_src
+
+    html_out, _ = compile_wcag_html(norm)
+    assert "Executive Director<br>Central New York" in html_out
+    assert "Mary Smith<br>Onondaga" in html_out
+
+    out_pdf, vp, _, _ = asyncio.run(build_and_verify_zero_error_pdf(norm, tmp_path))
+    assert vp.is_compliant is True, f"veraPDF errors: {vp}"
+
+
+def test_table_without_column_titles_never_gets_a_header_row(tmp_path: Path) -> None:
+    names = [
+        [TableCell(text="Lynn Fisher (CHAIR)"), TableCell(text="Tully Area Historical Society")],
+        [TableCell(text="Jon Austin"), TableCell(text="Rome Historical Society")],
+        [TableCell(text="Sharon Cooney"), TableCell(text="Lorenzo State Historic Site")],
+    ]
+    grid = [
+        [TableCell(text="Albany"), TableCell(text="Buffalo"), TableCell(text="Cortland")],
+        [TableCell(text="Ithaca"), TableCell(text="Oswego"), TableCell(text="Utica")],
+    ]
+    ast = DocumentAST(
+        title="Committee",
+        lang="en",
+        blocks=[
+            TableBlock(id="names", page=1, header_rows=0, has_row_headers=True, rows=names),
+            TableBlock(id="grid", page=1, header_rows=0, has_row_headers=False, rows=grid),
+        ],
+    )
+    norm = normalize_ast(ast)
+    for tbl in (b for b in norm.blocks if isinstance(b, TableBlock)):
+        assert tbl.header_rows == 0
+
+    typ_src = generate_typst_source(norm, tmp_path)
+    assert "table.header(" not in typ_src
+    assert "[#strong[Albany]]" not in typ_src
+
+    html_out, _ = compile_wcag_html(norm)
+    assert "<thead>" not in html_out
+    assert '<th scope="row">Lynn Fisher (CHAIR)</th>' in html_out
+    assert "<td>Albany</td>" in html_out
+
+    out_pdf, vp, _, _ = asyncio.run(build_and_verify_zero_error_pdf(norm, tmp_path))
+    assert vp.is_compliant is True, f"veraPDF errors: {vp}"
+    assert vp.failed_checks == 0
+
+
+def test_table_without_header_row_keeps_a_repeated_data_row_across_pages() -> None:
+    from app.extractor import _stitch_cross_page_blocks
+
+    row = [TableCell(text="Jon Austin"), TableCell(text="Rome Historical Society")]
+    first = TableBlock(id="a", page=1, header_rows=0, has_row_headers=True, rows=[row, row])
+    rest = TableBlock(id="b", page=2, header_rows=0, has_row_headers=True, rows=[row])
+    stitched = _stitch_cross_page_blocks([first, rest])
+    assert len(stitched) == 1
+    assert len(stitched[0].rows) == 3

@@ -197,8 +197,9 @@ def _clean_runs(
     for run in runs:
         clean_text = sanitize_pua_and_control(run.text or "")
         if not run.code:
-            clean_text = strip_decorative_ascii_borders(clean_text)
-        clean_fn = sanitize_pua_and_control((run.footnote_text or "").strip()) or None
+            clean_text = _tidy_line_breaks(strip_decorative_ascii_borders(clean_text))
+        # A footnote is one line of text: a newline in it would read as markup in the PDF.
+        clean_fn = re.sub(r"\s+", " ", sanitize_pua_and_control(run.footnote_text or "")).strip() or None
         has_inline_math = bool(run.math_latex and run.math_latex.strip())
         has_footnote = bool(clean_fn)
         if not clean_text and not has_inline_math and not has_footnote:
@@ -224,7 +225,90 @@ def _clean_runs(
                 color=None if href else sanitize_color(run.color),
             )
         )
-    return cleaned
+    return _keep_meaningful_breaks(cleaned)
+
+
+# ------------------------------------------------------------------------------
+# Line breaks inside a block
+# ------------------------------------------------------------------------------
+#
+# A newline inside a paragraph, list item, quote or table cell is a line break the reader
+# sees (an address, a signature or contact block, a verse). Both compilers keep it, so the
+# text must only carry the breaks the source meant: never the page's own line wrapping.
+
+_BREAK_SPACING_RE = re.compile(r"[ \t]*\n\s*")
+
+
+def _tidy_line_breaks(text: str) -> str:
+    """One newline between two lines, no spaces around it: CR LF, blank lines and indents fold in."""
+    if "\n" not in text and "\r" not in text:
+        return text
+    return _BREAK_SPACING_RE.sub("\n", text.replace("\r\n", "\n").replace("\r", "\n"))
+
+
+def _is_wrapped_line(line: str, next_line: str) -> bool:
+    """
+    The line ran out of room mid-phrase (it ends on a word or a hyphen, not on punctuation)
+    and the next one goes on in lower case. Verse lines mostly end on punctuation, so a poem
+    whose lines start in lower case still keeps its lines.
+    """
+    end, start = line.rstrip(), next_line.lstrip()
+    return bool(end and start) and (end[-1].isalnum() or end[-1] == "-") and start[0].islower()
+
+
+def _copies_page_wrapping(text: str) -> bool:
+    """
+    Most breaks fall mid-sentence with the next line in lower case: the extraction kept the
+    page's line wrapping. Lines the source starts on purpose begin with a capital, a digit or
+    a symbol (an address, a name and title, a phone number), so they are never mistaken for it.
+    Scripts without letter case never match, and keep their breaks.
+    """
+    lines = text.split("\n")
+    breaks = len(lines) - 1
+    if breaks < 1:
+        return False
+    wrapped = sum(1 for a, b in zip(lines, lines[1:]) if _is_wrapped_line(a, b))
+    return wrapped * 2 > breaks
+
+
+def _join_wrapped_lines(text: str) -> str:
+    """Breaks become spaces; a word hyphenated across a break ("re-\\ninventing") closes up."""
+    out: list[str] = []
+    for i, ch in enumerate(text):
+        if ch != "\n":
+            out.append(ch)
+            continue
+        prev = text[i - 1] if i else ""
+        nxt = text[i + 1] if i + 1 < len(text) else ""
+        out.append("" if prev == "-" and nxt.islower() else " ")
+    return "".join(out)
+
+
+def _keep_meaningful_breaks_text(text: str) -> str:
+    """The plain-text version of `_keep_meaningful_breaks`, for table cells without runs."""
+    text = _tidy_line_breaks(text).strip("\n")
+    return _join_wrapped_lines(text) if _copies_page_wrapping(text) else text
+
+
+def _keep_meaningful_breaks(runs: list[TextRun]) -> list[TextRun]:
+    """Drops breaks at the block's edges, and every break when the block copied the page's wrapping."""
+    texts = [r.text or "" for r in runs]
+    if not any("\n" in t for t in texts):
+        return runs
+    joined = "".join(texts)
+    if _copies_page_wrapping(joined.strip("\n")):
+        texts = [t if r.code else _join_wrapped_lines(t) for r, t in zip(runs, texts)]
+    # Nothing to break before the first line or after the last one.
+    for i in range(len(texts)):
+        texts[i] = texts[i].lstrip("\n")
+        if texts[i] or runs[i].math_latex:
+            break
+    for i in reversed(range(len(texts))):
+        texts[i] = texts[i].rstrip("\n")
+        if texts[i] or runs[i].math_latex:
+            break
+    out = [r.model_copy(update={"text": t}) for r, t in zip(runs, texts)]
+    return [r for r in out if r.text or r.math_latex or r.footnote_text]
 
 
 # ------------------------------------------------------------------------------
@@ -559,7 +643,8 @@ def _regularize_table(
     - Zero dropped cells (widens `max_cols` to accommodate active rowspans)
     - **Rowspan-preserving `flatten_spans=True`**: tracks occupied `(row, col)` slots from
       vertical rowspans so subsequent rows NEVER shift financial columns left!
-    - Explicit `header_rows >= 1` when rows exist
+    - `header_rows: 0` kept when the source has no row of column titles (a header row is
+      never invented: a screen reader would announce the first data row over every column)
     """
     non_empty_rows = [row for row in block.rows if row]
     if not non_empty_rows:
@@ -574,6 +659,8 @@ def _regularize_table(
     if is_kv_meta:
         header_rows = 0
         has_row_headers = True
+    elif block.header_rows <= 0:
+        header_rows = 0
     else:
         header_rows = max(1, min(block.header_rows, total_rows - 1 if total_rows > 1 else 1))
     max_cols = _compute_true_max_cols(non_empty_rows, max(1, header_rows))
@@ -613,7 +700,7 @@ def _regularize_table(
                     else None
                 )
                 primary = TableCell(
-                    text=_cell_display_text(cell),
+                    text=_keep_meaningful_breaks_text(_cell_display_text(cell)),
                     runs=clean_runs,
                     colspan=1,
                     rowspan=1,
@@ -700,7 +787,7 @@ def _regularize_table(
             )
             out_row.append(
                 TableCell(
-                    text=_cell_display_text(cell),
+                    text=_keep_meaningful_breaks_text(_cell_display_text(cell)),
                     runs=clean_runs,
                     colspan=cspan,
                     rowspan=rspan,

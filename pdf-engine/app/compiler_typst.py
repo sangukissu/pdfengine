@@ -95,6 +95,15 @@ def escape_typst_markup(text: str) -> str:
     return TYPST_ESCAPE_RE.sub(r"\\\1", cleaned)
 
 
+def markup_with_line_breaks(text: str) -> str:
+    """
+    Escaped markup where each newline is a real line break (a backslash and a space), as in
+    the HTML version's `<br>`. Written inline, never as a raw newline: one of those would end
+    a list item or start a new paragraph in Typst markup.
+    """
+    return escape_typst_markup(text).replace("\n", " \\ ")
+
+
 def escape_typst_string(text: str) -> str:
     if not text:
         return ""
@@ -215,8 +224,7 @@ def _render_runs_typst(
                 frag = f'#raw("{escaped_str}")'
                 is_code_call = True
             else:
-                escaped = escape_typst_markup(run.text)
-                frag = escaped
+                frag = markup_with_line_breaks(run.text)
                 if run.bold and run.italic:
                     frag = f"#strong[#emph[{frag}]]"
                     is_code_call = True
@@ -281,7 +289,7 @@ def _render_cell_content(cell: TableCell, *, is_header_cell: bool, safe_math_uni
     if cell.runs:
         inner = _render_runs_typst(cell.runs, safe_math_unicode=safe_math_unicode)
     else:
-        inner = escape_typst_markup(cell.text)
+        inner = markup_with_line_breaks(cell.text)
     if not inner.strip():
         return "[]"
     if is_header_cell:
@@ -372,7 +380,8 @@ def _render_table_typst(
         and block.has_row_headers
         and len(block.rows) >= 2
     )
-    header_rows = 0 if is_row_header_only else max(1, min(block.header_rows, len(block.rows)))
+    # 0 when the source has no row of column titles: a data row is never promoted to headers.
+    header_rows = max(0, min(block.header_rows, len(block.rows)))
 
     # Decide page orientation for wide tables
     use_landscape = (

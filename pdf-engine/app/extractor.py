@@ -155,7 +155,7 @@ CRITICAL RULES:
 2. When native PDF text & hyperlinks are supplied, match exact spellings, numbers, emails, phone numbers, and URLs from native text while using the image for layout, columns, heading levels, tables, figures, and math.
 3. Ignore purely decorative running headers/footers, page numbers, Bates stamps, diagonal watermarks, decorative ASCII divider lines (e.g. `********`), scanner border lines, and recurring corner publisher/archive watermarks or stamps (e.g. ERIC, JSTOR, ProQuest, library stamps in top/bottom corners).
 4. Headings: use `type: "heading"` with `level` 1..6 matching logical hierarchy. Never place footnotes inside headings.
-5. Tables: use `type: "table"` with accurate `header_rows`, `has_row_headers`, optional `summary`, and `rows` of cells with `text`, `colspan`, `rowspan`, `is_header`, `header_scope` ("col"|"row"|"both"|"none"). For 2-column key-value metadata tables (e.g. TITLE / INSTITUTION / PUB DATE / ABSTRACT where row 1 is already a data pair rather than column titles), set `header_rows: 0` and `has_row_headers: true`. Preserve every row, column, and numeric value.
+5. Tables: use `type: "table"` with accurate `header_rows`, `has_row_headers`, optional `summary`, and `rows` of cells with `text`, `colspan`, `rowspan`, `is_header`, `header_scope` ("col"|"row"|"both"|"none"). `header_rows` counts only the top rows whose cells are column titles, labels naming the values below them ("Name", "Amount", or years over figures). When the first row holds data like the rows under it (a person and their organisation, a label and its value), set `header_rows: 0` and mark none of its cells `is_header`: never promote a data row to titles. A table with `header_rows: 0` gets `has_row_headers: true` when its first column names what each row is about (a label, term, person, item or date), e.g. key-value sheets like TITLE / INSTITUTION / PUB DATE / ABSTRACT. Preserve every row, column, and numeric value.
 6. Figures / Charts / Diagrams / Photos: use `type: "figure"`, return a STRICTLY tight normalized `bbox: [ymin, xmin, ymax, xmax]` (0-1000 scale) tightly framing ONLY the artwork/chart without slicing into surrounding paragraphs or stamps, write concise informative `alt_text` describing actual data/visuals (never start with "Image of"), and set `is_decorative: true` for purely decorative flourishes, horizontal rules, scanner edge artifacts, and repeated logos/corner stamps.
 7. Math Equations: use `type: "math"` for display equations (with `latex` AND natural spoken `spoken_alt`), or `math_latex` + `math_spoken` on a `TextRun` for inline equations.
 8. Footnotes: attach `footnote_text` to the exact `TextRun` where the footnote reference appears.
@@ -164,6 +164,7 @@ CRITICAL RULES:
 11. Links: preserve `http://`, `https://`, `mailto:`, `tel:`, and `#anchor` links as `href` on the exact TextRun.
 12. Set `detected_rotation` to `0` if upright, or `90`/`180`/`270` if the page image itself is rotated and needs clockwise rotation to be upright.
 13. Populate `detected_title` and BCP-47 `detected_lang` (e.g., "en", "es", "fr", "zh", "ar", "he", "ja", "hi").
+14. Line breaks: inside a paragraph, list item, quote or table cell, put `\\n` in the text only where the source starts a new line on purpose: postal addresses, signature and contact blocks, poem or song lines, a letter's date and recipient lines. Where a line simply wrapped at the edge of its column, join it to the next with a space.
 """
 
 
@@ -777,10 +778,11 @@ def _stitch_cross_page_blocks(blocks: list[Block]) -> list[Block]:
                     cur_cap = _normalize_caption_for_stitch(blk.caption)
                     captions_compatible = (not cur_cap) or (not prev_cap) or (cur_cap == prev_cap)
                     if captions_compatible:
-                        hdr_n = max(1, min(prev.header_rows, len(prev.rows)))
+                        hdr_n = min(prev.header_rows, len(prev.rows))
                         rows_to_add = blk.rows
-                        # Deduplicate multi-row repeated header across page break
-                        if len(blk.rows) >= hdr_n:
+                        # Deduplicate a header repeated across the page break. A table without a
+                        # header row has only data rows, and two equal data rows both stay.
+                        if hdr_n > 0 and len(blk.rows) >= hdr_n:
                             prev_hdr_sig = [
                                 [c.text.strip().lower() for c in r] for r in prev.rows[:hdr_n]
                             ]

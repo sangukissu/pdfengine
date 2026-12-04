@@ -247,7 +247,7 @@ def _img_src_for_figure(
 def _render_cell_html(cell: TableCell, footnotes_out: list[str]) -> str:
     if cell.runs:
         return _render_runs_html(cell.runs, footnotes_out)
-    return html.escape(cell.text)
+    return html.escape(cell.text).replace("\n", "<br>")
 
 
 def _render_body_blocks_html(
@@ -279,7 +279,8 @@ def _render_body_blocks_html(
             if not blk.rows:
                 continue
             is_row_header_only = blk.header_rows == 0 and blk.has_row_headers and len(blk.rows) >= 2
-            header_rows = 0 if is_row_header_only else max(1, min(blk.header_rows, len(blk.rows)))
+            # 0 when the source has no row of column titles: a data row is never promoted to headers.
+            header_rows = max(0, min(blk.header_rows, len(blk.rows)))
             tbl_style = (
                 ' style="border-collapse:collapse;width:100%;margin:1rem 0;"'
                 if canvas_safe
