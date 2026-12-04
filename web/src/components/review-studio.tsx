@@ -58,6 +58,7 @@ export interface ClientDocument {
   isScanned: boolean;
   isFormPdf: boolean;
   detectedLang: string;
+  sourceSha256?: string | null;
   triageTier?: string | null;
   triageMode?: string | null;
   triage?: TriageResult | null;
@@ -78,6 +79,7 @@ export interface ClientDocument {
   ownerRestrictionAck?: boolean;
   errorCode?: string | null;
   errorMessage: string | null;
+  updatedAt?: string;
 }
 
 type TabKey = "text" | "images" | "details" | "form" | "read";
@@ -642,6 +644,29 @@ export function ReviewStudio({
   const saveLabel =
     saveState === "saving" ? "Saving…" : saveState === "error" ? "Couldn't save" : isDirty ? "Unsaved changes" : "Saved";
 
+  const structureSummary = useMemo(() => {
+    if (!ast) return null;
+    let h = 0;
+    let t = 0;
+    let f = 0;
+    let l = 0;
+    let ff = 0;
+    for (const b of ast.blocks) {
+      if (b.type === "heading") h++;
+      else if (b.type === "table") t++;
+      else if (b.type === "figure") f++;
+      else if (b.type === "list") l++;
+      else if (b.type === "form_field") ff++;
+    }
+    const parts: string[] = [];
+    if (h) parts.push(plural(h, "heading"));
+    if (t) parts.push(plural(t, "table"));
+    if (f) parts.push(plural(f, "figure"));
+    if (l) parts.push(plural(l, "list"));
+    if (ff) parts.push(plural(ff, "form field"));
+    return parts.length ? parts.join(" · ") : null;
+  }, [ast]);
+
   const stripText =
     needCount > 0
       ? `${plural(needCount, "image")} ${needCount === 1 ? "needs" : "need"} a description.`
@@ -1144,6 +1169,19 @@ export function ReviewStudio({
           stale={editedSinceVerify}
           rebuilding={building}
           onRebuild={() => void buildFiles()}
+          certificate={{
+            documentId: doc.id,
+            documentTitle: ast?.title || doc.filename,
+            filename: doc.filename,
+            pageCount: doc.pageCount,
+            detectedLang: ast?.lang || doc.detectedLang || "en",
+            outputVersion: doc.outputVersion ?? 1,
+            errorsFixed: doc.beforeFailedChecks ?? null,
+            verifiedAt: doc.updatedAt ?? doc.firstVerifiedAt ?? null,
+            sourceSha256: doc.sourceSha256 ?? null,
+            auditAfter: doc.auditAfter,
+            structureSummary,
+          }}
         />
       )}
 

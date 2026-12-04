@@ -317,6 +317,7 @@ export function serializeDocumentForClient(doc: DocumentRow) {
     isScanned: doc.isScanned === 1,
     isFormPdf: doc.isFormPdf === 1,
     detectedLang: doc.detectedLang,
+    sourceSha256: doc.sourceSha256,
     triageTier: doc.triageTier ?? triage?.tier ?? null,
     triageMode: doc.triageMode ?? triage?.mode ?? null,
     triage,

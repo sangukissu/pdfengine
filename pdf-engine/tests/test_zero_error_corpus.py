@@ -447,7 +447,7 @@ def test_10_acroform_detection_and_compliance_certificate_zero_errors(tmp_path: 
     assert audit.is_form_pdf is True
     assert any(w.code == "INTERACTIVE_FORM" for w in audit.warnings)
 
-    # Also verify our generated Compliance Certificate PDF passes veraPDF ua1 with 0 errors!
+    # Also verify our generated Compliance Certificate PDF stays 1 page and passes veraPDF ua1 with 0 errors!
     dummy_after = _run(validate_pdf_ua1(form_pdf))
     cert_pdf = _run(
         compile_compliance_certificate(
@@ -457,11 +457,18 @@ def test_10_acroform_detection_and_compliance_certificate_zero_errors(tmp_path: 
             remediated_sha256="b" * 64,
             before_failed_checks=42,
             after_verapdf=dummy_after.model_copy(
-                update={"is_compliant": True, "failed_checks": 0, "passed_checks": 124}
+                update={"is_compliant": True, "failed_checks": 0, "passed_checks": 35918, "passed_rules": 106}
             ),
+            source_filename="permit-form.pdf",
+            page_count=4,
+            document_lang="en-US",
+            output_version=1,
+            structure_summary="6 headings · 2 tables · 1 figure · 8 form fields",
         )
     )
     apply_pdf_ua1_postprocess(cert_pdf, "en")
+    with fitz.open(cert_pdf) as cert_doc:
+        assert len(cert_doc) == 1, f"Expected single-page certificate, got {len(cert_doc)} pages"
     cert_vp = _run(validate_pdf_ua1(cert_pdf))
     assert cert_vp.is_compliant is True, f"Certificate PDF/UA failed: {cert_vp.failed_rules}"
     assert cert_vp.failed_checks == 0

@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { Award, Check, ClipboardCopy, Download, FileCode2, FileText, Loader2, SquarePen } from "lucide-react";
+import { Award, Check, ClipboardCopy, Download, Eye, FileCode2, FileText, Loader2, SquarePen } from "lucide-react";
 import type { ComponentType } from "react";
-import { H2, Notice, ON_PLATE_SM, PLATE, PRIMARY_PLAIN_SM, RAISED } from "@/components/app/ui";
+import { GHOST_SM, H2, Notice, ON_PLATE_SM, PLATE, PRIMARY_PLAIN_SM, RAISED } from "@/components/app/ui";
 import { plural } from "@/components/app/doc-status";
+import { CertificateDialog, type CertificateData } from "./certificate-dialog";
 
 function FileRow({
   icon: Icon,
@@ -40,6 +41,7 @@ export function DownloadsPanel({
   stale,
   rebuilding,
   onRebuild,
+  certificate,
 }: {
   documentId: string;
   errorsFixed: number | null;
@@ -49,9 +51,11 @@ export function DownloadsPanel({
   stale: boolean;
   rebuilding: boolean;
   onRebuild: () => void;
+  certificate?: CertificateData;
 }) {
   const [copied, setCopied] = useState(false);
   const [copyFailed, setCopyFailed] = useState(false);
+  const [certOpen, setCertOpen] = useState(false);
   const base = `/api/documents/${encodeURIComponent(documentId)}/download`;
 
   async function copyForCanvas() {
@@ -159,9 +163,17 @@ export function DownloadsPanel({
             name="Certificate"
             use="Proof the PDF passed, for your records."
             action={
-              <a href={`${base}?format=certificate`} className={ON_PLATE_SM}>
-                Download
-              </a>
+              <div className="flex items-center gap-1.5">
+                {certificate && (
+                  <button type="button" onClick={() => setCertOpen(true)} className={GHOST_SM}>
+                    <Eye className="size-3.5" aria-hidden="true" />
+                    View
+                  </button>
+                )}
+                <a href={`${base}?format=certificate`} className={ON_PLATE_SM}>
+                  Download
+                </a>
+              </div>
             }
           />
         </ul>
@@ -174,6 +186,7 @@ export function DownloadsPanel({
           Couldn&apos;t copy it. Try again.
         </Notice>
       )}
+      {certificate && <CertificateDialog open={certOpen} onClose={() => setCertOpen(false)} data={certificate} />}
     </section>
   );
 }

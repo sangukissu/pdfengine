@@ -66,6 +66,55 @@ def encode_vision_png(
     return buf.getvalue()
 
 
+def split_image_horizontally_clean(
+    img: Image.Image,
+    *,
+    search_start_frac: float = 0.42,
+    search_end_frac: float = 0.58,
+) -> tuple[Image.Image, Image.Image, float]:
+    """
+    Splits a page image into top and bottom halves along the cleanest horizontal
+    whitespace row inside `[search_start_frac, search_end_frac]` so a split never slices
+    through a line of text. Returns `(top_img, bottom_img, split_frac)`.
+    """
+    w, h = img.size
+    if h < 80:
+        mid = max(1, h // 2)
+        return img.crop((0, 0, w, mid)), img.crop((0, mid, w, h)), mid / max(1.0, float(h))
+
+    gray = img.convert("L")
+    scale = min(1.0, 400.0 / max(1, w))
+    sw = max(20, int(round(w * scale)))
+    sh = max(40, int(round(h * scale)))
+    if scale < 1.0:
+        gray = gray.resize((sw, sh), Image.Resampling.BILINEAR)
+    px = gray.tobytes()
+
+    y_lo = max(1, int(sh * search_start_frac))
+    y_hi = min(sh - 2, int(sh * search_end_frac))
+    x_lo = int(sw * 0.05)
+    x_hi = max(x_lo + 1, int(sw * 0.95))
+
+    best_y = (y_lo + y_hi) // 2
+    best_score = float("inf")
+    # Score 3-row bands so we pick the middle of an actual inter-line whitespace gap
+    for y in range(y_lo, y_hi + 1):
+        dark = 0
+        for dy in (-1, 0, 1):
+            yy = max(0, min(sh - 1, y + dy))
+            row_off = yy * sw
+            dark += sum(1 for x in range(x_lo, x_hi) if px[row_off + x] < 220)
+        # Slight preference for staying close to 50% on exact ties
+        score = dark + abs(y - (sh * 0.5)) * 0.01
+        if score < best_score:
+            best_score = score
+            best_y = y
+
+    split_frac = best_y / float(sh)
+    split_y = max(1, min(h - 1, int(round(split_frac * h))))
+    return img.crop((0, 0, w, split_y)), img.crop((0, split_y, w, h)), split_y / float(h)
+
+
 def apply_rotation_cw(img: Image.Image, degrees_cw: int) -> Image.Image:
     """Rotates a Pillow image clockwise by 0/90/180/270 degrees."""
     deg = degrees_cw % 360
@@ -225,23 +274,73 @@ def crop_figures_from_image(
     return cropped_count
 
 
-def deduplicate_repeated_slide_logos(blocks: list[Block]) -> int:
+def _is_corner_margin_stamp(bbox: list[float]) -> bool:
     """
-    Marks repeated small slide logos/badges (same quantized bbox or identical cropped PNG SHA-256
-    appearing on >=3 distinct pages) as `is_decorative=True` so screen readers don't announce
-    the organization logo on every slide.
+    Returns True for small publisher/archive watermarks & corner stamps (e.g. ERIC, JSTOR,
+    ProQuest, library stamps) tucked into a top/bottom page corner margin.
+    """
+    if len(bbox) != 4:
+        return False
+    ymin, xmin, ymax, xmax = [max(0.0, min(1000.0, float(v))) for v in bbox]
+    w = max(0.0, xmax - xmin)
+    h = max(0.0, ymax - ymin)
+    area_frac = (w * h) / 1_000_000.0
+    if area_frac > 0.045 or w > 210.0 or h > 150.0:
+        return False
+    in_vertical_margin = (ymin >= 820.0) or (ymax <= 160.0)
+    in_horizontal_corner = (xmax <= 260.0) or (xmin >= 740.0)
+    return in_vertical_margin and in_horizontal_corner
+
+
+def _is_thin_rule_artifact(bbox: list[float]) -> bool:
+    """Returns True for thin horizontal/vertical scanner border lines or decorative bars."""
+    if len(bbox) != 4:
+        return False
+    ymin, xmin, ymax, xmax = [max(0.0, min(1000.0, float(v))) for v in bbox]
+    w = max(1.0, xmax - xmin)
+    h = max(1.0, ymax - ymin)
+    aspect = max(w / h, h / w)
+    return aspect >= 8.0 and min(w, h) <= 40.0
+
+
+def deduplicate_repeated_logos_and_stamps(
+    blocks: list[Block],
+    *,
+    total_pages: int = 1,
+) -> int:
+    """
+    Marks repeated logos, recurring corner watermarks/stamps (e.g. ERIC, JSTOR, library stamps),
+    and thin scanner border lines as `is_decorative=True` across ALL document types so they are
+    never blown up into content figures or announced repetitively by screen readers.
     Returns number of figures marked decorative.
     """
     figs = [b for b in blocks if isinstance(b, FigureBlock) and not b.is_decorative]
-    if len(figs) < 3:
+    if not figs:
         return 0
 
-    # Group by quantized bbox (for small figures <14% page area) AND by file hash
+    marked = 0
+    remaining: list[FigureBlock] = []
+    for fb in figs:
+        if fb.bbox and len(fb.bbox) == 4:
+            if _is_thin_rule_artifact(fb.bbox):
+                fb.is_decorative = True
+                marked += 1
+                continue
+            if total_pages >= 2 and _is_corner_margin_stamp(fb.bbox):
+                fb.is_decorative = True
+                marked += 1
+                continue
+        remaining.append(fb)
+
+    if len(remaining) < 2:
+        return marked
+
+    # Group by quantized bbox (for small figures <=14% page area) AND by cropped file hash
     bbox_pages: dict[tuple[int, int, int, int], set[int]] = {}
     hash_pages: dict[str, set[int]] = {}
     fig_hash: dict[str, str] = {}
 
-    for fb in figs:
+    for fb in remaining:
         if fb.bbox and len(fb.bbox) == 4:
             ymin, xmin, ymax, xmax = fb.bbox
             area_frac = max(0.0, (ymax - ymin) * (xmax - xmin)) / 1_000_000.0
@@ -262,10 +361,9 @@ def deduplicate_repeated_slide_logos(blocks: list[Block]) -> int:
                 hash_pages.setdefault(h, set()).add(fb.page)
 
     repeated_bboxes = {k for k, pages in bbox_pages.items() if len(pages) >= 3}
-    repeated_hashes = {h for h, pages in hash_pages.items() if len(pages) >= 3}
+    repeated_hashes = {h for h, pages in hash_pages.items() if len(pages) >= 2}
 
-    marked = 0
-    for fb in figs:
+    for fb in remaining:
         is_rep = False
         if fb.bbox and len(fb.bbox) == 4:
             ymin, xmin, ymax, xmax = fb.bbox
@@ -279,10 +377,18 @@ def deduplicate_repeated_slide_logos(blocks: list[Block]) -> int:
                 )
                 if qkey in repeated_bboxes:
                     is_rep = True
-        if fb.id in fig_hash and fig_hash[fb.id] in repeated_hashes:
+                if fb.id in fig_hash and fig_hash[fb.id] in repeated_hashes:
+                    is_rep = True
+        elif fb.id in fig_hash and fig_hash[fb.id] in repeated_hashes:
             is_rep = True
         if is_rep:
             fb.is_decorative = True
             marked += 1
 
     return marked
+
+
+def deduplicate_repeated_slide_logos(blocks: list[Block]) -> int:
+    """Backward-compatible alias for `deduplicate_repeated_logos_and_stamps`."""
+    pages = {b.page for b in blocks if getattr(b, "page", None)}
+    return deduplicate_repeated_logos_and_stamps(blocks, total_pages=max(1, len(pages)))

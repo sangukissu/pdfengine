@@ -56,7 +56,7 @@ class Settings:
     GEMINI_FALLBACK_MODEL: str = os.getenv("GEMINI_FALLBACK_MODEL", "gemini-3.8-flash")
     MAX_PAGES_V1: int = int(os.getenv("MAX_PAGES_V1", "50"))
     MAX_PDF_DOWNLOAD_BYTES: int = int(os.getenv("MAX_PDF_DOWNLOAD_BYTES", str(55 * 1024 * 1024)))
-    WORD_RECALL_THRESHOLD: float = float(os.getenv("WORD_RECALL_THRESHOLD", "0.94"))
+    WORD_RECALL_THRESHOLD: float = float(os.getenv("WORD_RECALL_THRESHOLD", "0.97"))
 
 
 settings = Settings()

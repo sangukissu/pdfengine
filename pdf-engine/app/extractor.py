@@ -15,8 +15,11 @@ from pydantic import BaseModel, Field
 from app.auditor import _with_subkey
 from app.config import settings
 from app.normalizer import (
+    UNICODE_WORD_RE,
+    compute_numeric_hallucinations,
     compute_numeric_recall,
     compute_word_recall,
+    extract_plain_text_from_blocks,
     normalize_ast,
     sanitize_lang,
 )
@@ -25,12 +28,13 @@ from app.preprocess import (
     VISION_MAX_EDGE_PX,
     apply_rotation_cw,
     crop_figures_from_image,
-    deduplicate_repeated_slide_logos,
+    deduplicate_repeated_logos_and_stamps,
     detect_and_split_two_up,
     detect_sideways_rotation_cw,
     encode_review_webp,
     encode_vision_png,
     render_page_image,
+    split_image_horizontally_clean,
 )
 from app.schemas import (
     Block,
@@ -58,10 +62,11 @@ from app.text_quality import (
 )
 from app.triage import _count_flat_form_fields, _estimate_page_table_columns
 
-NUMERIC_RECALL_THRESHOLD = 0.98
+NUMERIC_RECALL_THRESHOLD = 0.995
 STREAM_BATCH_SIZE = 5
 GEMINI_TIMEOUT_SECONDS = 60.0
 GEMINI_MAX_OUTPUT_TOKENS = 16384
+_CONTENTS_HEADING_RE = re.compile(r"^(?:table\s+of\s+)?contents$", re.IGNORECASE)
 
 _SENTENCE_END_RE = re.compile(r'[.!?:;"\u201d)\]]\s*$')
 _FLAT_FIELD_LINE_RE = re.compile(
@@ -146,10 +151,10 @@ Convert the given PDF page image (and native text/links when provided) into a st
 CRITICAL RULES:
 1. NEVER drop or summarize ANY paragraph, bullet, footnote, table cell, number, currency value, or sentence. Preserve every word and number verbatim.
 2. When native PDF text & hyperlinks are supplied, match exact spellings, numbers, emails, phone numbers, and URLs from native text while using the image for layout, columns, heading levels, tables, figures, and math.
-3. Ignore purely decorative running headers/footers (page numbers, Bates stamps, diagonal watermarks, repeated tiny running titles at top/bottom margins).
+3. Ignore purely decorative running headers/footers, page numbers, Bates stamps, diagonal watermarks, decorative ASCII divider lines (e.g. `********`), scanner border lines, and recurring corner publisher/archive watermarks or stamps (e.g. ERIC, JSTOR, ProQuest, library stamps in top/bottom corners).
 4. Headings: use `type: "heading"` with `level` 1..6 matching logical hierarchy. Never place footnotes inside headings.
-5. Tables: use `type: "table"` with accurate `header_rows`, `has_row_headers`, optional `summary`, and `rows` of cells with `text`, `colspan`, `rowspan`, `is_header`, `header_scope` ("col"|"row"|"both"|"none"). Preserve every row, column, and numeric value.
-6. Figures / Charts / Diagrams / Photos: use `type: "figure"`, return tight normalized `bbox: [ymin, xmin, ymax, xmax]` (0-1000 scale), write concise informative `alt_text` describing actual data/visuals (never start with "Image of"), and set `is_decorative: true` for purely decorative flourishes/lines/repeated slide logos.
+5. Tables: use `type: "table"` with accurate `header_rows`, `has_row_headers`, optional `summary`, and `rows` of cells with `text`, `colspan`, `rowspan`, `is_header`, `header_scope` ("col"|"row"|"both"|"none"). For 2-column key-value metadata tables (e.g. TITLE / INSTITUTION / PUB DATE / ABSTRACT where row 1 is already a data pair rather than column titles), set `header_rows: 0` and `has_row_headers: true`. Preserve every row, column, and numeric value.
+6. Figures / Charts / Diagrams / Photos: use `type: "figure"`, return a STRICTLY tight normalized `bbox: [ymin, xmin, ymax, xmax]` (0-1000 scale) tightly framing ONLY the artwork/chart without slicing into surrounding paragraphs or stamps, write concise informative `alt_text` describing actual data/visuals (never start with "Image of"), and set `is_decorative: true` for purely decorative flourishes, horizontal rules, scanner edge artifacts, and repeated logos/corner stamps.
 7. Math Equations: use `type: "math"` for display equations (with `latex` AND natural spoken `spoken_alt`), or `math_latex` + `math_spoken` on a `TextRun` for inline equations.
 8. Footnotes: attach `footnote_text` to the exact `TextRun` where the footnote reference appears.
 9. Lists: use `type: "list"` with `ordered: true/false` and `items` of `{ indent: 0..4, ordered: true/false/null, runs: [...] }`.
@@ -191,9 +196,29 @@ def _convert_raw_blocks(page_num: int, raw_blocks: list[RawPageBlock], id_prefix
         "date", "signature", "email", "tel", "number",
     }
 
+    _type_aliases = {
+        "text": "paragraph",
+        "body": "paragraph",
+        "p": "paragraph",
+        "bullet_list": "list",
+        "unordered_list": "list",
+        "ordered_list": "list",
+        "title": "heading",
+        "subtitle": "heading",
+        "header": "heading",
+        "image": "figure",
+        "diagram": "figure",
+        "chart": "figure",
+        "illustration": "figure",
+        "formula": "math",
+        "equation": "math",
+        "blockquote": "quote",
+    }
+
     for idx, rb in enumerate(raw_blocks):
         bid = f"p{page_num}-{id_prefix}b{idx + 1}"
-        btype = (rb.type or "").strip().lower()
+        raw_btype = (rb.type or "").strip().lower()
+        btype = _type_aliases.get(raw_btype, raw_btype)
 
         if btype == "heading":
             txt = (rb.text or "").strip() or "".join(r.text for r in rb.runs).strip()
@@ -441,9 +466,13 @@ def _extract_page_heuristic_offline(
     figures_dir: Path,
     *,
     oriented_crop_img: Any | None = None,
+    clip_rect: fitz.Rect | None = None,
+    include_images: bool = True,
+    id_prefix: str = "",
 ) -> tuple[list[Block], str | None]:
     """
-    Deterministic PyMuPDF-only extractor used for offline unit tests (or if GEMINI_API_KEY is unset).
+    Deterministic PyMuPDF-only extractor used for offline unit tests, GEMINI_API_KEY unset,
+    or surgical strip fallback when Gemini Vision hits FinishReason.RECITATION.
     Preserves headings (by font size), paragraphs, external+internal links, AcroForm/flat form fields,
     and cropped figures (using pixel-capped rendering).
     """
@@ -460,7 +489,7 @@ def _extract_page_heuristic_offline(
         if href and rect:
             link_rects.append((fitz.Rect(rect), href))
 
-    page_dict = page.get_text("dict") or {}
+    page_dict = (page.get_text("dict", clip=clip_rect) if clip_rect is not None else page.get_text("dict")) or {}
     font_sizes: list[float] = []
     for b in page_dict.get("blocks", []):
         if b.get("type") == 0:
@@ -474,6 +503,8 @@ def _extract_page_heuristic_offline(
         b_rect = fitz.Rect(b["bbox"])
 
         if b.get("type") == 1:
+            if not include_images:
+                continue
             b_idx += 1
             pw, ph = float(page.rect.width) or 1.0, float(page.rect.height) or 1.0
             bbox = [
@@ -484,7 +515,7 @@ def _extract_page_heuristic_offline(
             ]
             blocks.append(
                 FigureBlock(
-                    id=f"p{page_num}-b{b_idx}",
+                    id=f"p{page_num}-{id_prefix}b{b_idx}",
                     page=page_num,
                     bbox=bbox,
                     alt_text=f"Embedded figure on page {page_num}",
@@ -529,21 +560,27 @@ def _extract_page_heuristic_offline(
             lvl = 1 if max_sz >= median_size * 1.55 else 2
             if page_num == 1 and detected_title is None and lvl == 1:
                 detected_title = joined
-            blocks.append(HeadingBlock(id=f"p{page_num}-b{b_idx}", page=page_num, level=lvl, text=joined))
+            blocks.append(HeadingBlock(id=f"p{page_num}-{id_prefix}b{b_idx}", page=page_num, level=lvl, text=joined))
         else:
-            blocks.append(ParagraphBlock(id=f"p{page_num}-b{b_idx}", page=page_num, runs=runs))
+            blocks.append(ParagraphBlock(id=f"p{page_num}-{id_prefix}b{b_idx}", page=page_num, runs=runs))
 
-    # Extract native AcroForm widgets or flat form fields
-    native_fields = _extract_native_form_fields(page, page_num, b_idx)
-    if native_fields:
-        blocks.extend(native_fields)
-    else:
-        flat_fields = _extract_flat_form_fields_from_text(page.get_text("text") or "", page_num, b_idx)
-        blocks.extend(flat_fields)
+    if clip_rect is None:
+        # Extract native AcroForm widgets or flat form fields
+        native_fields = _extract_native_form_fields(page, page_num, b_idx)
+        if native_fields:
+            blocks.extend(native_fields)
+        else:
+            flat_fields = _extract_flat_form_fields_from_text(page.get_text("text") or "", page_num, b_idx)
+            blocks.extend(flat_fields)
 
-    crop_img = oriented_crop_img or render_page_image(page, target_dpi=220, max_edge=FIGURE_CROP_MAX_EDGE_PX)
-    crop_figures_from_image(crop_img, blocks, figures_dir)
+    if include_images:
+        crop_img = oriented_crop_img or render_page_image(page, target_dpi=220, max_edge=FIGURE_CROP_MAX_EDGE_PX)
+        crop_figures_from_image(crop_img, blocks, figures_dir)
     return blocks, detected_title
+
+
+class GeminiRecitationError(RuntimeError):
+    """Raised when Gemini halts output with FinishReason.RECITATION on published text."""
 
 
 async def _extract_page_with_gemini(
@@ -555,12 +592,20 @@ async def _extract_page_with_gemini(
     native_links: list[tuple[str, str]],
     missing_words_hint: list[str] | None = None,
     missing_numbers_hint: list[str] | None = None,
+    hallucinated_numbers_hint: list[str] | None = None,
     expected_table_cols: int = 0,
+    completeness_retry: bool = False,
 ) -> RawPageExtraction:
     prompt_parts: list[Any] = [
         types.Part.from_bytes(data=png_bytes, mime_type="image/png"),
     ]
     user_text = f"Extract page {page_num} into structured accessible JSON blocks."
+    if completeness_retry:
+        user_text += (
+            "\n\nCRITICAL COMPLETENESS RETRY: The previous extraction returned empty or incomplete text for this page. "
+            "Read the entire page image carefully from top to bottom and extract EVERY heading, paragraph, bullet item, "
+            "bibliography entry, and table cell visible on the page. Do NOT skip or summarize any content."
+        )
     if native_text and native_text.strip():
         user_text += f"\n\n--- NATIVE PDF TEXT LAYER (preserve exact spelling & numbers) ---\n{native_text[:14000]}"
     if native_links:
@@ -581,6 +626,11 @@ async def _extract_page_with_gemini(
             "\n\nCRITICAL: A previous pass missed these numeric/currency values. "
             f"Ensure 100% numeric accuracy including: {', '.join(missing_numbers_hint[:20])}"
         )
+    if hallucinated_numbers_hint:
+        user_text += (
+            "\n\nCRITICAL: A previous pass emitted numeric values NOT present on the source page: "
+            f"{', '.join(hallucinated_numbers_hint[:15])}. Verify every digit against the native text and image verbatim."
+        )
     prompt_parts.append(user_text)
 
     def _call() -> RawPageExtraction:
@@ -599,19 +649,50 @@ async def _extract_page_with_gemini(
         record_gemini_usage(model, resp)
         if resp.parsed is not None:
             return resp.parsed  # type: ignore[return-value]
-        return RawPageExtraction.model_validate_json(resp.text or "{}")
+        raw_text = (resp.text or "").strip()
+        if not raw_text:
+            finish_reason = None
+            try:
+                cands = getattr(resp, "candidates", None) or []
+                if cands:
+                    finish_reason = getattr(cands[0], "finish_reason", None)
+            except Exception:
+                pass
+            if finish_reason is not None and "RECITATION" in str(finish_reason).upper():
+                raise GeminiRecitationError(
+                    f"Gemini hit RECITATION filter on page {page_num} (finish_reason={finish_reason})"
+                )
+            raise RuntimeError(
+                f"Gemini returned empty response on page {page_num} (finish_reason={finish_reason})"
+            )
+        return RawPageExtraction.model_validate_json(raw_text)
 
     last_exc: Exception | None = None
     for attempt in range(3):
         try:
             return await asyncio.wait_for(asyncio.to_thread(_call), timeout=GEMINI_TIMEOUT_SECONDS)
+        except GeminiRecitationError:
+            record_gemini_failure(model)
+            raise
         except Exception as exc:
             last_exc = exc
             record_gemini_failure(model)
             msg = str(exc).lower()
             is_retryable = (
                 isinstance(exc, (asyncio.TimeoutError, TimeoutError))
-                or any(code in msg for code in ("429", "500", "503", "resource_exhausted", "unavailable", "deadline"))
+                or any(
+                    code in msg
+                    for code in (
+                        "429",
+                        "500",
+                        "503",
+                        "resource_exhausted",
+                        "unavailable",
+                        "deadline",
+                        "empty response",
+                        "json",
+                    )
+                )
             )
             if not is_retryable or attempt == 2:
                 raise
@@ -720,6 +801,147 @@ def _stitch_cross_page_blocks(blocks: list[Block]) -> list[Block]:
             table_last_page[id(blk)] = blk.page
 
     return stitched
+
+
+async def _extract_subimage_resilient(
+    gemini_client: genai.Client,
+    model: str,
+    pnum: int,
+    sub_img: Any,
+    sub_png: bytes,
+    native_text: str | None,
+    native_links: list[tuple[str, str]],
+    figures_dir: Path,
+    *,
+    is_scanned_like: bool,
+    est_cols: int,
+    id_prefix: str,
+    fallback_page: fitz.Page | None = None,
+    y_offset: float = 0.0,
+    y_scale: float = 1.0,
+    depth: int = 0,
+) -> tuple[list[Block], str | None, str | None, int, int, bool]:
+    """
+    Extracts a page (or horizontal strip) via Gemini Vision with automatic recovery when
+    Google's `FinishReason.RECITATION` filter fires on published books/ERIC/government text:
+      - Splits cleanly along an inter-line whitespace gap (`split_image_horizontally_clean`)
+        in parallel up to depth 2 (halves -> quarters), remapping figure `bbox` coordinates.
+      - If a quarter strip STILL hits RECITATION, surgically falls back to deterministic
+        PyMuPDF text extraction for ONLY that exact strip bbox (`clip_rect`) so zero lines vanish.
+    """
+    try:
+        raw = await _extract_page_with_gemini(
+            gemini_client,
+            model,
+            pnum,
+            sub_png,
+            native_text if depth == 0 else None,
+            native_links if depth == 0 else [],
+            expected_table_cols=est_cols if depth == 0 else 0,
+        )
+        gem_rot = raw.detected_rotation if (depth == 0 and raw.detected_rotation in (90, 180, 270)) else 0
+        active_img = sub_img
+        if gem_rot and is_scanned_like:
+            active_img = apply_rotation_cw(sub_img, gem_rot)
+            re_png = encode_vision_png(active_img, max_edge=VISION_MAX_EDGE_PX)
+            raw = await _extract_page_with_gemini(
+                gemini_client,
+                model,
+                pnum,
+                re_png,
+                None,
+                [],
+            )
+        sub_blocks = _convert_raw_blocks(pnum, raw.blocks, id_prefix=id_prefix)
+        cropped = crop_figures_from_image(active_img, sub_blocks, figures_dir)
+        # Remap strip-relative figure bbox y-coords back to full-page [0..1000]
+        if depth > 0:
+            for blk in sub_blocks:
+                if isinstance(blk, FigureBlock) and blk.bbox and len(blk.bbox) == 4:
+                    ymin, xmin, ymax, xmax = blk.bbox
+                    blk.bbox = [
+                        round(y_offset * 1000.0 + ymin * y_scale, 1),
+                        xmin,
+                        round(y_offset * 1000.0 + ymax * y_scale, 1),
+                        xmax,
+                    ]
+        return sub_blocks, raw.detected_title, raw.detected_lang, cropped, gem_rot, False
+    except GeminiRecitationError:
+        if depth >= 2:
+            if fallback_page is not None:
+                pw = float(fallback_page.rect.width)
+                ph = float(fallback_page.rect.height)
+                clip = fitz.Rect(0.0, y_offset * ph, pw, min(ph, (y_offset + y_scale) * ph))
+                fb_blocks, fb_title = _extract_page_heuristic_offline(
+                    fallback_page,
+                    pnum,
+                    figures_dir,
+                    clip_rect=clip,
+                    include_images=False,
+                    id_prefix=f"{id_prefix}fb-",
+                )
+                print(
+                    f"[extractor] page {pnum} strip y={y_offset:.2f}..{y_offset + y_scale:.2f} "
+                    f"recovered {len(fb_blocks)} block(s) via deterministic clip fallback."
+                )
+                return fb_blocks, fb_title, None, 0, 0, True
+            print(f"[extractor] page {pnum} strip (depth={depth}) still hit RECITATION; no text layer fallback.")
+            return [], None, None, 0, 0, True
+
+        print(
+            f"[extractor] page {pnum} hit FinishReason.RECITATION (depth={depth}); "
+            "splitting cleanly at horizontal whitespace gap and retrying in parallel..."
+        )
+        top_img, bot_img, split_frac = split_image_horizontally_clean(sub_img)
+        top_png = encode_vision_png(top_img, max_edge=VISION_MAX_EDGE_PX)
+        bot_png = encode_vision_png(bot_img, max_edge=VISION_MAX_EDGE_PX)
+
+        (t_blocks, t_title, t_lang, t_crop, _, t_rec), (b_blocks, b_title, b_lang, b_crop, _, b_rec) = (
+            await asyncio.gather(
+                _extract_subimage_resilient(
+                    gemini_client,
+                    model,
+                    pnum,
+                    top_img,
+                    top_png,
+                    None,
+                    [],
+                    figures_dir,
+                    is_scanned_like=is_scanned_like,
+                    est_cols=0,
+                    id_prefix=f"{id_prefix}t{depth}-",
+                    fallback_page=fallback_page,
+                    y_offset=y_offset,
+                    y_scale=y_scale * split_frac,
+                    depth=depth + 1,
+                ),
+                _extract_subimage_resilient(
+                    gemini_client,
+                    model,
+                    pnum,
+                    bot_img,
+                    bot_png,
+                    None,
+                    [],
+                    figures_dir,
+                    is_scanned_like=is_scanned_like,
+                    est_cols=0,
+                    id_prefix=f"{id_prefix}b{depth}-",
+                    fallback_page=fallback_page,
+                    y_offset=y_offset + y_scale * split_frac,
+                    y_scale=y_scale * (1.0 - split_frac),
+                    depth=depth + 1,
+                ),
+            )
+        )
+        return (
+            t_blocks + b_blocks,
+            t_title or b_title,
+            t_lang or b_lang,
+            t_crop + b_crop,
+            0,
+            bool(t_rec or b_rec),
+        )
 
 
 async def extract_pdf_to_ast(
@@ -840,8 +1062,10 @@ async def extract_pdf_to_ast(
                 is_high_trust = pq.trust == "high"
                 if is_high_trust and not pq.is_scanned_like:
                     native_style_pages.append(pnum)
+                raw_page_text = (page.get_text("text") or "").strip()
+                raw_page_words = len(UNICODE_WORD_RE.findall(raw_page_text))
                 native_text = (
-                    cleaned_text_by_page.get(pnum) or (page.get_text("text") or "").strip()
+                    cleaned_text_by_page.get(pnum) or raw_page_text
                     if is_high_trust
                     else None
                 )
@@ -874,6 +1098,7 @@ async def extract_pdf_to_ast(
                         "page_num": pnum,
                         "pq": pq,
                         "is_blank": False,
+                        "raw_page_words": raw_page_words,
                         "native_text": native_text,
                         "native_links": native_links,
                         "native_form_fields": native_form_fields,
@@ -951,41 +1176,34 @@ async def extract_pdf_to_ast(
                             d_title: str | None = None
                             d_lang: str | None = None
                             cropped_here = 0
+                            hit_recitation = False
 
                             for sub_idx, (sub_img, sub_png) in enumerate(zip(item["sub_images"], item["sub_pngs"])):
                                 id_pfx = f"s{sub_idx + 1}-" if was_two_up else ""
-                                raw = await _extract_page_with_gemini(
-                                    gemini_client,
-                                    settings.GEMINI_PRIMARY_MODEL,
-                                    pnum,
-                                    sub_png,
-                                    native_text if not was_two_up else None,
-                                    item["native_links"] if not was_two_up else [],
-                                    expected_table_cols=item["est_cols"],
-                                )
-                                # If Gemini detected additional rotation (e.g. 180 deg upside-down scan), rotate & re-extract
-                                gem_rot = raw.detected_rotation if raw.detected_rotation in (90, 180, 270) else 0
-                                active_img = sub_img
-                                if gem_rot and pq.is_scanned_like:
-                                    active_img = apply_rotation_cw(sub_img, gem_rot)
-                                    rot_applied = (rot_applied + gem_rot) % 360
-                                    re_png = encode_vision_png(active_img, max_edge=VISION_MAX_EDGE_PX)
-                                    raw = await _extract_page_with_gemini(
+                                sub_blocks, sub_title, sub_lang, sub_crop, gem_rot, sub_rec = (
+                                    await _extract_subimage_resilient(
                                         gemini_client,
                                         settings.GEMINI_PRIMARY_MODEL,
                                         pnum,
-                                        re_png,
-                                        None,
-                                        [],
+                                        sub_img,
+                                        sub_png,
+                                        native_text if not was_two_up else None,
+                                        item["native_links"] if not was_two_up else [],
+                                        figures_dir,
+                                        is_scanned_like=pq.is_scanned_like,
+                                        est_cols=item["est_cols"],
+                                        id_prefix=id_pfx,
+                                        fallback_page=(doc[pnum - 1] if not was_two_up else None),
                                     )
-                                sub_blocks = _convert_raw_blocks(pnum, raw.blocks, id_prefix=id_pfx)
-                                if not d_title and raw.detected_title:
-                                    d_title = raw.detected_title
-                                if not d_lang and raw.detected_lang:
-                                    d_lang = raw.detected_lang
-
-                                # Crop figures from the upright oriented image immediately
-                                cropped_here += crop_figures_from_image(active_img, sub_blocks, figures_dir)
+                                )
+                                if gem_rot:
+                                    rot_applied = (rot_applied + gem_rot) % 360
+                                if not d_title and sub_title:
+                                    d_title = sub_title
+                                if not d_lang and sub_lang:
+                                    d_lang = sub_lang
+                                cropped_here += sub_crop
+                                hit_recitation = hit_recitation or sub_rec
                                 page_blocks.extend(sub_blocks)
 
                             # Append native AcroForm widgets if Gemini didn't emit form_fields
@@ -994,16 +1212,102 @@ async def extract_pdf_to_ast(
                             ):
                                 page_blocks.extend(item["native_form_fields"])
 
+                            # ZERO-MISSING-PAGES COMPLETENESS GUARD (applies to BOTH scanned & digital pages!)
+                            raw_page_words = int(item.get("raw_page_words", 0) or 0)
+                            ext_word_count = len(
+                                UNICODE_WORD_RE.findall(extract_plain_text_from_blocks(page_blocks))
+                            )
+                            min_expected_words = max(15, int(raw_page_words * 0.40)) if raw_page_words >= 35 else 0
+                            page_incomplete = (len(page_blocks) == 0) or (
+                                min_expected_words > 0 and ext_word_count < min_expected_words
+                            )
+                            if page_incomplete and item["sub_pngs"] and not hit_recitation:
+                                print(
+                                    f"[extractor] page {pnum} incomplete "
+                                    f"(blocks={len(page_blocks)}, words={ext_word_count}, raw_words={raw_page_words}); "
+                                    "retrying with completeness prompt..."
+                                )
+                                retry_models = [settings.GEMINI_PRIMARY_MODEL]
+                                if (
+                                    settings.GEMINI_FALLBACK_MODEL
+                                    and settings.GEMINI_FALLBACK_MODEL != settings.GEMINI_PRIMARY_MODEL
+                                ):
+                                    retry_models.append(settings.GEMINI_FALLBACK_MODEL)
+                                else:
+                                    retry_models.append(settings.GEMINI_PRIMARY_MODEL)
+
+                                for r_model in retry_models:
+                                    try:
+                                        retry_blocks_all: list[Block] = []
+                                        retry_cropped = 0
+                                        for sub_idx, (sub_img, sub_png) in enumerate(
+                                            zip(item["sub_images"], item["sub_pngs"])
+                                        ):
+                                            id_pfx = f"s{sub_idx + 1}-" if was_two_up else ""
+                                            raw_c = await _extract_page_with_gemini(
+                                                gemini_client,
+                                                r_model,
+                                                pnum,
+                                                sub_png,
+                                                native_text if not was_two_up else None,
+                                                item["native_links"] if not was_two_up else [],
+                                                expected_table_cols=item["est_cols"],
+                                                completeness_retry=True,
+                                            )
+                                            sb = _convert_raw_blocks(pnum, raw_c.blocks, id_prefix=id_pfx)
+                                            retry_cropped += crop_figures_from_image(sub_img, sb, figures_dir)
+                                            retry_blocks_all.extend(sb)
+                                        retry_words = len(
+                                            UNICODE_WORD_RE.findall(extract_plain_text_from_blocks(retry_blocks_all))
+                                        )
+                                        if retry_words > ext_word_count or (
+                                            len(page_blocks) == 0 and len(retry_blocks_all) > 0
+                                        ):
+                                            page_blocks = retry_blocks_all
+                                            cropped_here = retry_cropped
+                                            ext_word_count = retry_words
+                                        if len(page_blocks) > 0 and (
+                                            min_expected_words == 0 or ext_word_count >= min_expected_words
+                                        ):
+                                            break
+                                    except Exception as retry_exc:
+                                        print(f"[extractor] page {pnum} completeness retry error: {retry_exc}")
+
+                            # Hard safety net: never silently drop a non-blank page that has text
+                            still_incomplete = (len(page_blocks) == 0) or (
+                                min_expected_words > 0 and ext_word_count < min_expected_words
+                            )
+                            if len(page_blocks) == 0 and raw_page_words >= 8:
+                                print(
+                                    f"[extractor] page {pnum} returned 0 Gemini blocks after retries; "
+                                    "falling back to deterministic PyMuPDF blocks to prevent page loss."
+                                )
+                                fb_blocks, fb_title = _extract_page_heuristic_offline(
+                                    doc[pnum - 1],
+                                    pnum,
+                                    figures_dir,
+                                    oriented_crop_img=item["vision_img"],
+                                )
+                                page_blocks = fb_blocks
+                                if not d_title and fb_title:
+                                    d_title = fb_title
+                                ext_word_count = len(
+                                    UNICODE_WORD_RE.findall(extract_plain_text_from_blocks(page_blocks))
+                                )
+
                             recall: float | None = None
                             num_recall: float | None = None
-                            nw = 0
-                            ew = 0
+                            hallucinated_nums: list[str] = []
+                            nw = raw_page_words
+                            ew = ext_word_count
                             if native_text and not was_two_up:
                                 recall, nw, ew, missing_w = compute_word_recall(native_text, page_blocks)
                                 num_recall, _, _, missing_n = compute_numeric_recall(native_text, page_blocks)
+                                hallucinated_nums = compute_numeric_hallucinations(native_text, page_blocks)
                                 needs_retry = (
                                     recall < settings.WORD_RECALL_THRESHOLD
                                     or num_recall < NUMERIC_RECALL_THRESHOLD
+                                    or len(hallucinated_nums) > 0
                                 )
                                 if needs_retry and settings.GEMINI_FALLBACK_MODEL:
                                     try:
@@ -1016,24 +1320,37 @@ async def extract_pdf_to_ast(
                                             item["native_links"],
                                             missing_words_hint=missing_w if recall < settings.WORD_RECALL_THRESHOLD else None,
                                             missing_numbers_hint=missing_n if num_recall < NUMERIC_RECALL_THRESHOLD else None,
+                                            hallucinated_numbers_hint=hallucinated_nums or None,
                                             expected_table_cols=item["est_cols"],
                                         )
                                         retry_blocks = _convert_raw_blocks(pnum, raw_retry.blocks)
                                         r_rec, r_nw, r_ew, _ = compute_word_recall(native_text, retry_blocks)
                                         r_num, _, _, _ = compute_numeric_recall(native_text, retry_blocks)
-                                        if (r_rec + r_num) >= (recall + num_recall):
+                                        r_hal = compute_numeric_hallucinations(native_text, retry_blocks)
+                                        cur_score = recall + num_recall - 0.05 * len(hallucinated_nums)
+                                        new_score = r_rec + r_num - 0.05 * len(r_hal)
+                                        if new_score >= cur_score:
                                             cropped_here = crop_figures_from_image(
                                                 item["sub_images"][0], retry_blocks, figures_dir
                                             )
                                             page_blocks = retry_blocks
-                                            recall, nw, ew, num_recall = r_rec, r_nw, r_ew, r_num
+                                            recall, nw, ew, num_recall, hallucinated_nums = (
+                                                r_rec,
+                                                r_nw,
+                                                r_ew,
+                                                r_num,
+                                                r_hal,
+                                            )
                                             d_title = raw_retry.detected_title or d_title
                                             d_lang = raw_retry.detected_lang or d_lang
                                     except Exception:
                                         pass
 
                             low_warn = bool(
-                                (recall is not None and recall < settings.WORD_RECALL_THRESHOLD)
+                                still_incomplete
+                                or hit_recitation
+                                or len(hallucinated_nums) > 0
+                                or (recall is not None and recall < settings.WORD_RECALL_THRESHOLD)
                                 or (num_recall is not None and num_recall < NUMERIC_RECALL_THRESHOLD)
                                 or pq.trust in ("untrusted_mojibake", "untrusted_dirty_ocr", "none_vector_text")
                             )
@@ -1103,6 +1420,10 @@ async def extract_pdf_to_ast(
     finally:
         doc.close()
 
+    # Globally filter recurring corner watermarks/stamps (e.g. ERIC/JSTOR), repeated logos,
+    # and thin scanner border artifacts across ALL document types (not just slide decks).
+    deduplicate_repeated_logos_and_stamps(all_blocks, total_pages=len(selected_pages))
+
     # Determine document orientation & mode
     is_slides = (
         len(selected_pages) >= 2
@@ -1111,7 +1432,6 @@ async def extract_pdf_to_ast(
     )
     has_form_fields = any(isinstance(b, FormFieldBlock) for b in all_blocks)
     if is_slides:
-        deduplicate_repeated_slide_logos(all_blocks)
         orientation = "slides_16_9"
         document_mode = "slides"
     elif has_form_fields:
@@ -1125,6 +1445,10 @@ async def extract_pdf_to_ast(
         document_mode = "standard"
 
     stitched_blocks = _stitch_cross_page_blocks(all_blocks)
+    has_inline_contents = any(
+        isinstance(b, HeadingBlock) and _CONTENTS_HEADING_RE.match((b.text or "").strip())
+        for b in stitched_blocks
+    )
 
     raw_ast = DocumentAST(
         title=(
@@ -1136,7 +1460,7 @@ async def extract_pdf_to_ast(
         source_filename=filename,
         orientation=orientation,  # type: ignore[arg-type]
         document_mode=document_mode,  # type: ignore[arg-type]
-        has_toc=len(bookmarks) >= 3 or len(selected_pages) >= 12,
+        has_toc=(len(bookmarks) >= 3 and not has_inline_contents),
         bookmarks=bookmarks,
         page_image_paths=sorted(page_image_paths),
         page_range_start=range_start,

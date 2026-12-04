@@ -42,7 +42,7 @@ jobs:
                 sleep 2
               done
               curl -sf http://127.0.0.1:8081/api/info
-              pytest tests/test_zero_error_corpus.py tests/test_p0_triage_and_security.py tests/test_p1_compilers_and_extraction.py tests/test_p3_stress_concurrency.py tests/test_p4_structure_fidelity.py tests/test_p5_cost_meter.py -v
+              pytest tests/test_zero_error_corpus.py tests/test_p0_triage_and_security.py tests/test_p1_compilers_and_extraction.py tests/test_p3_stress_concurrency.py tests/test_p4_structure_fidelity.py tests/test_p5_cost_meter.py tests/test_fidelity_and_layout_fixes.py -v
             '
 
       - name: Set up Node.js

@@ -289,6 +289,74 @@ def _render_cell_content(cell: TableCell, *, is_header_cell: bool, safe_math_uni
     return f"[{inner}]"
 
 
+_CONTENTS_HEADING_RE = re.compile(r"^(?:table\s+of\s+)?contents$", re.IGNORECASE)
+
+
+def _has_contents_heading(blocks: list[Any]) -> bool:
+    for blk in blocks:
+        if isinstance(blk, HeadingBlock) and _CONTENTS_HEADING_RE.match((blk.text or "").strip()):
+            return True
+    return False
+
+
+def _compute_figure_size_args_typst(
+    blk: FigureBlock,
+    img_path: Path,
+    *,
+    content_width_in: float = 6.8,
+    max_height_in: float = 7.2,
+) -> tuple[str, str]:
+    """
+    Computes proportional, crisp Typst image dimensions so:
+    - Small logos (e.g. a 1-inch footer sponsor mark) render at their natural physical size
+      with tight natural height (omitting `height: 7.2in` so Typst never allocates an empty
+      7-inch vertical box around a 0.4-inch-tall logo).
+    - Tall portrait figures whose aspect-ratio height would exceed `max_height_in` still emit
+      `height: {max_height_in}in, fit: "contain"` so they never overflow a page.
+    Returns `(width_str, typst_size_args_str)`.
+    """
+    max_w_in = content_width_in * 0.88
+    target_w_in = max_w_in
+
+    if blk.bbox and len(blk.bbox) == 4:
+        ymin, xmin, ymax, xmax = [max(0.0, min(1000.0, float(v))) for v in blk.bbox]
+        bbox_w_frac = max(0.04, min(1.0, (xmax - xmin) / 1000.0))
+        target_w_in = min(max_w_in, bbox_w_frac * content_width_in * 1.15)
+
+    aspect_hw: float | None = None
+    try:
+        from PIL import Image
+
+        with Image.open(img_path) as im:
+            px_w = max(1, im.width)
+            px_h = max(1, im.height)
+            aspect_hw = px_h / px_w
+        # Never upscale low-res raster crops beyond ~110 DPI (prevents blurry billboard stamps)
+        max_crisp_in = px_w / 110.0
+        target_w_in = min(target_w_in, max_crisp_in)
+    except Exception:
+        pass
+
+    final_w_in = max(0.75, min(max_w_in, target_w_in))
+    width_str = f"{final_w_in:.2f}in"
+    expected_h_in = (final_w_in * aspect_hw) if aspect_hw is not None else 0.0
+    if expected_h_in > max_height_in:
+        return width_str, f'width: {width_str}, height: {max_height_in:g}in, fit: "contain"'
+    return width_str, f"width: {width_str}"
+
+
+def _compute_figure_width_typst(
+    blk: FigureBlock,
+    img_path: Path,
+    *,
+    content_width_in: float = 6.8,
+) -> str:
+    width_str, _ = _compute_figure_size_args_typst(
+        blk, img_path, content_width_in=content_width_in
+    )
+    return width_str
+
+
 def _render_table_typst(
     block: TableBlock,
     *,
@@ -298,7 +366,13 @@ def _render_table_typst(
     if not block.rows:
         return ""
     num_cols = max(1, sum(c.colspan for c in block.rows[0]))
-    header_rows = max(1, min(block.header_rows, len(block.rows)))
+    is_row_header_only = (
+        use_a11y_extras
+        and block.header_rows == 0
+        and block.has_row_headers
+        and len(block.rows) >= 2
+    )
+    header_rows = 0 if is_row_header_only else max(1, min(block.header_rows, len(block.rows)))
 
     # Decide page orientation for wide tables
     use_landscape = (
@@ -316,24 +390,28 @@ def _render_table_typst(
     tbl_lines.append('  stroke: 0.6pt + rgb("#CBD5E1"),')
     tbl_lines.append(f"  inset: {inset_pt},")
     tbl_lines.append("  align: left + horizon,")
-    tbl_lines.append(
-        '  fill: (_, y) => if y < ' + str(header_rows) + ' { rgb("#F1F5F9") } else { white },'
-    )
+    if is_row_header_only:
+        tbl_lines.append('  fill: (x, _) => if x == 0 { rgb("#F8FAFC") } else { white },')
+    else:
+        tbl_lines.append(
+            '  fill: (_, y) => if y < ' + str(header_rows) + ' { rgb("#F1F5F9") } else { white },'
+        )
 
     # Header rows wrapped in semantic table.header() for PDF/UA-1 <TH Scope=/Column>
-    tbl_lines.append("  table.header(")
-    for row in block.rows[:header_rows]:
-        cell_strs: list[str] = []
-        for cell in row:
-            content = _render_cell_content(cell, is_header_cell=True, safe_math_unicode=safe_math_unicode)
-            if cell.colspan > 1 or cell.rowspan > 1:
-                cell_strs.append(
-                    f"table.cell(colspan: {cell.colspan}, rowspan: {cell.rowspan}){content}"
-                )
-            else:
-                cell_strs.append(content)
-        tbl_lines.append("    " + ", ".join(cell_strs) + ",")
-    tbl_lines.append("  ),")
+    if header_rows > 0:
+        tbl_lines.append("  table.header(")
+        for row in block.rows[:header_rows]:
+            cell_strs: list[str] = []
+            for cell in row:
+                content = _render_cell_content(cell, is_header_cell=True, safe_math_unicode=safe_math_unicode)
+                if cell.colspan > 1 or cell.rowspan > 1:
+                    cell_strs.append(
+                        f"table.cell(colspan: {cell.colspan}, rowspan: {cell.rowspan}){content}"
+                    )
+                else:
+                    cell_strs.append(content)
+            tbl_lines.append("    " + ", ".join(cell_strs) + ",")
+        tbl_lines.append("  ),")
 
     # Body rows with real pdf.header-cell(scope: "row"|"both") when a11y-extras enabled
     for row in block.rows[header_rows:]:
@@ -489,9 +567,9 @@ def generate_typst_source(
 
     body_parts: list[str] = [header]
 
-    # Emit #outline() TOC for long packets (>=12p) or explicit has_toc when headings exist
+    # Emit #outline() TOC only when explicitly requested / bookmarks exist AND no inline Contents heading
     heading_count = sum(1 for b in norm.blocks if isinstance(b, HeadingBlock))
-    if (norm.has_toc or len(norm.pages_meta) >= 12) and heading_count >= 2:
+    if norm.has_toc and heading_count >= 2 and not _has_contents_heading(norm.blocks):
         body_parts.append("#outline(title: [Table of Contents], indent: auto)\n\n")
 
     for blk in norm.blocks:
@@ -558,14 +636,19 @@ def generate_typst_source(
                     shutil.copy2(img_path, staged)
                     rel = staged.relative_to(work_dir).as_posix()
                 alt_escaped = escape_typst_string(blk.alt_text)
+                content_w_in = 9.5 if (is_slides or norm.orientation == "landscape") else 6.8
+                max_h_in = float(fig_max_height.replace("in", ""))
+                _, fig_size_args = _compute_figure_size_args_typst(
+                    blk, img_path, content_width_in=content_w_in, max_height_in=max_h_in
+                )
                 if blk.caption:
                     cap_markup = escape_typst_markup(blk.caption)
                     body_parts.append(
-                        f'#figure(\n  image("{rel}", width: 88%, height: {fig_max_height}, fit: "contain", alt: "{alt_escaped}"),\n  caption: [{cap_markup}],\n)\n\n'
+                        f'#figure(\n  image("{rel}", {fig_size_args}, alt: "{alt_escaped}"),\n  caption: [{cap_markup}],\n)\n\n'
                     )
                 else:
                     body_parts.append(
-                        f'#figure(\n  image("{rel}", width: 88%, height: {fig_max_height}, fit: "contain", alt: "{alt_escaped}"),\n)\n\n'
+                        f'#figure(\n  image("{rel}", {fig_size_args}, alt: "{alt_escaped}"),\n)\n\n'
                     )
             else:
                 body_parts.append(
@@ -638,6 +721,101 @@ async def compile_typst_to_pdf_ua1(
         )
 
 
+_LANG_DISPLAY_NAMES: dict[str, str] = {
+    "en": "English",
+    "es": "Spanish",
+    "fr": "French",
+    "de": "German",
+    "it": "Italian",
+    "pt": "Portuguese",
+    "nl": "Dutch",
+    "sv": "Swedish",
+    "da": "Danish",
+    "no": "Norwegian",
+    "fi": "Finnish",
+    "pl": "Polish",
+    "cs": "Czech",
+    "ro": "Romanian",
+    "hu": "Hungarian",
+    "el": "Greek",
+    "tr": "Turkish",
+    "ru": "Russian",
+    "uk": "Ukrainian",
+    "ar": "Arabic",
+    "he": "Hebrew",
+    "fa": "Persian",
+    "ur": "Urdu",
+    "hi": "Hindi",
+    "bn": "Bengali",
+    "th": "Thai",
+    "vi": "Vietnamese",
+    "id": "Indonesian",
+    "zh": "Chinese",
+    "ja": "Japanese",
+    "ko": "Korean",
+}
+
+def _build_engraved_seal_svg() -> str:
+    """Generates a precision 36-tick monochrome engraved medallion SVG (pure vector paths, zero SVG text)."""
+    import math
+
+    ticks: list[str] = []
+    for deg in range(0, 360, 10):
+        rad = math.radians(deg)
+        r1 = 46.0 if deg % 30 == 0 else 47.2
+        r2 = 50.2
+        x1 = 60.0 + r1 * math.cos(rad)
+        y1 = 60.0 + r1 * math.sin(rad)
+        x2 = 60.0 + r2 * math.cos(rad)
+        y2 = 60.0 + r2 * math.sin(rad)
+        sw = "0.85" if deg % 30 == 0 else "0.5"
+        col = "#3A3834" if deg % 30 == 0 else "#9A948A"
+        ticks.append(
+            f'    <line x1="{x1:.2f}" y1="{y1:.2f}" x2="{x2:.2f}" y2="{y2:.2f}" stroke="{col}" stroke-width="{sw}"/>'
+        )
+    ticks_xml = "\n".join(ticks)
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <circle cx="60" cy="60" r="56" fill="none" stroke="#1A1A1A" stroke-width="1.4"/>
+  <circle cx="60" cy="60" r="52.6" fill="none" stroke="#1A1A1A" stroke-width="0.5"/>
+  <g stroke-linecap="round">
+{ticks_xml}
+  </g>
+  <circle cx="60" cy="60" r="42.5" fill="none" stroke="#1A1A1A" stroke-width="0.9"/>
+  <circle cx="60" cy="60" r="39" fill="none" stroke="#B5AFA5" stroke-width="0.55"/>
+  <polygon points="60,29 62.3,31.3 60,33.6 57.7,31.3" fill="#1A1A1A"/>
+  <line x1="42" y1="38.5" x2="78" y2="38.5" stroke="#B5AFA5" stroke-width="0.55"/>
+  <path d="M47 60.5l8.4 8.4 18.2-18.8" fill="none" stroke="#141414" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+  <line x1="42" y1="81.5" x2="78" y2="81.5" stroke="#B5AFA5" stroke-width="0.55"/>
+  <polygon points="60,86.4 62.3,88.7 60,91 57.7,88.7" fill="#1A1A1A"/>
+</svg>"""
+
+
+_CERT_SEAL_SVG = _build_engraved_seal_svg()
+
+
+def _format_lang_label(lang: str | None) -> str:
+    if not lang or not lang.strip():
+        return "English (en)"
+    code = lang.strip()
+    base = code.lower().split("-")[0]
+    name = _LANG_DISPLAY_NAMES.get(base)
+    return f"{name} ({code})" if name else code
+
+
+def _clean_cert_profile(profile: str | None) -> str:
+    raw = (profile or "").strip()
+    if not raw or raw.lower() == "pdf/ua-1 validation profile":
+        return "PDF/UA-1 (ISO 14289-1)"
+    return raw
+
+
+def _trim_text(text: str, max_len: int) -> str:
+    cleaned = " ".join((text or "").split())
+    if len(cleaned) <= max_len:
+        return cleaned
+    return cleaned[: max_len - 1].rstrip() + "…"
+
+
 async def compile_compliance_certificate(
     work_dir: Path,
     document_title: str,
@@ -645,53 +823,332 @@ async def compile_compliance_certificate(
     remediated_sha256: str,
     before_failed_checks: int | None,
     after_verapdf: VeraPdfSummary,
+    *,
+    source_filename: str | None = None,
+    page_count: int | None = None,
+    document_lang: str | None = None,
+    output_version: int = 1,
+    structure_summary: str | None = None,
 ) -> Path:
-    now_utc = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-    before_str = str(before_failed_checks) if before_failed_checks is not None else "N/A"
-    status_str = (
-        "PASS (0 Errors)"
-        if after_verapdf.is_compliant and after_verapdf.failed_checks == 0
-        else "FAILED"
+    now_dt = datetime.datetime.now(datetime.timezone.utc)
+    now_date_long = f"{now_dt.strftime('%B')} {now_dt.day}, {now_dt.year}"
+    now_full_utc = f"{now_date_long} · {now_dt.strftime('%H:%M')} UTC"
+
+    is_pass = bool(after_verapdf.is_compliant and after_verapdf.failed_checks == 0)
+    safe_ver = max(1, int(output_version or 1))
+    clean_rem_sha = (remediated_sha256 or "").strip()
+    clean_src_sha = (source_sha256 or "").strip()
+    sha_token = (
+        clean_rem_sha[:8].upper()
+        if len(clean_rem_sha) >= 8 and clean_rem_sha.upper() != "N/A"
+        else "A11YPDF0"
+    )
+    cert_id = f"CERT-{sha_token}-V{safe_ver}"
+
+    display_title = _trim_text(document_title or "Untitled Document", 145)
+    pdf_doc_title = _trim_text(f"Certificate of Conformance — {display_title}", 180)
+    engine_name = (after_verapdf.engine or "veraPDF").strip()
+    profile_name = _clean_cert_profile(after_verapdf.profile)
+
+    passed_checks = int(after_verapdf.passed_checks)
+    passed_checks_str = f"{passed_checks:,}"
+    passed_rules = int(after_verapdf.passed_rules or 0)
+    failed_checks = int(after_verapdf.failed_checks)
+
+    # Subtitle line directly under the certified document title
+    sub_parts: list[str] = []
+    if source_filename and source_filename.strip():
+        sub_parts.append(escape_typst_markup(_trim_text(source_filename.strip(), 56)))
+    if page_count and page_count > 0:
+        sub_parts.append(f"{int(page_count):,} {'Page' if int(page_count) == 1 else 'Pages'}")
+    sub_parts.append(escape_typst_markup(_format_lang_label(document_lang)))
+    subject_meta_line = "  ·  ".join(sub_parts)
+
+    # Ceremonial attestation sentence
+    clause_extras: list[str] = []
+    if passed_rules > 0:
+        clause_extras.append(f"{passed_rules:,} rules passed")
+    if before_failed_checks is not None:
+        clause_extras.append(f"{int(before_failed_checks):,} prior errors resolved")
+    extras_paren = f" ({'; '.join(clause_extras)})" if clause_extras else ""
+
+    if is_pass:
+        attestation_markup = (
+            f"has been independently evaluated against the machine-verifiable structural requirements of "
+            f"#strong[ISO 14289-1 (PDF/UA-1)] using {escape_typst_markup(engine_name)} and achieved full automated "
+            f"conformance with #strong[zero failed checks] across {passed_checks_str} verified checks"
+            f"{escape_typst_markup(extras_paren)}."
+        )
+    else:
+        attestation_markup = (
+            f"was evaluated against ISO 14289-1 (PDF/UA-1) using {escape_typst_markup(engine_name)} "
+            f"and recorded {failed_checks:,} failed checks across {passed_checks_str} verified checks."
+        )
+
+    # Conformance ledger detail
+    status_parts = [f"{passed_checks_str} passed checks"]
+    if passed_rules > 0:
+        status_parts.append(f"{passed_rules:,} rules")
+    if before_failed_checks is not None:
+        status_parts.append(f"{int(before_failed_checks):,} → {failed_checks:,} errors")
+    status_detail = " · ".join(status_parts)
+    status_lead = "Conformant — 0 failed checks" if is_pass else f"Non-conformant — {failed_checks:,} failed checks"
+
+    base_structure = (
+        "Tagged logical reading order, heading hierarchy, semantic table headers, document language "
+        "and title metadata, embedded Unicode fonts, figure alt/artifact tags, and link tab order"
+    )
+    if structure_summary and structure_summary.strip():
+        structure_cell = f"{base_structure} ({structure_summary.strip()})"
+    else:
+        structure_cell = base_structure
+
+    src_sha_cell = (
+        f'#text(font: mono-font, size: 7.1pt, fill: ink-body)[{escape_typst_markup(clean_src_sha)}]'
+        if clean_src_sha and clean_src_sha.upper() != "N/A"
+        else '#text(font: serif-font, size: 8.8pt, style: "italic", fill: ink-muted)[Not recorded]'
+    )
+    rem_sha_cell = (
+        f'#text(font: mono-font, size: 7.1pt, fill: ink)[{escape_typst_markup(clean_rem_sha)}]'
+        if clean_rem_sha and clean_rem_sha.upper() != "N/A"
+        else '#text(font: serif-font, size: 8.8pt, style: "italic", fill: ink-muted)[Not recorded]'
     )
 
+    seal_caption = "ISO 14289-1 · 0 ERRORS" if is_pass else "VERIFICATION RECORD"
+
     typ_content = f"""#set document(
-  title: "PDF/UA-1 Accessibility Compliance Certificate",
+  title: "{escape_typst_string(pdf_doc_title)}",
+  author: "A11yPDF",
 )
-#set page(paper: "us-letter", margin: 0.85in, fill: white)
+
+#let ink = rgb("#141414")
+#let ink-body = rgb("#2E2E2E")
+#let ink-muted = rgb("#595959")
+#let rule-dark = rgb("#1A1A1A")
+#let rule-mid = rgb("#B5AFA5")
+#let rule-light = rgb("#E2DED6")
+
+#let serif-font = ("Noto Serif", "Liberation Serif", "Georgia", "DejaVu Serif", "Times New Roman")
+#let sans-font = ("Inter", "Noto Sans", "Segoe UI", "Liberation Sans", "DejaVu Sans", "Arial")
+#let mono-font = ("DejaVu Sans Mono", "Liberation Mono", "Noto Sans Mono", "Consolas")
+
+#let seal-svg = ```svg
+{_CERT_SEAL_SVG}
+```.text
+
+#set page(
+  paper: "us-letter",
+  margin: (top: 0.88in, bottom: 0.84in, left: 0.96in, right: 0.96in),
+  fill: white,
+  background: {{
+    let outer = 0.46in
+    let inner = 0.54in
+    let sq = 0.08in
+    place(
+      top + left,
+      dx: outer,
+      dy: outer,
+      rect(
+        width: 8.5in - 2 * outer,
+        height: 11in - 2 * outer,
+        stroke: 1.4pt + rule-dark,
+        fill: none,
+      ),
+    )
+    place(
+      top + left,
+      dx: inner,
+      dy: inner,
+      rect(
+        width: 8.5in - 2 * inner,
+        height: 11in - 2 * inner,
+        stroke: 0.55pt + rule-mid,
+        fill: none,
+      ),
+    )
+    for (cx, cy) in (
+      (outer, outer),
+      (8.5in - inner, outer),
+      (outer, 11in - inner),
+      (8.5in - inner, 11in - inner),
+    ) {{
+      place(
+        top + left,
+        dx: cx,
+        dy: cy,
+        rect(width: sq, height: sq, stroke: 0.7pt + rule-dark, fill: white),
+      )
+    }}
+  }},
+)
+
 #set text(
-  font: ("Inter", "Noto Sans", "Segoe UI", "Liberation Sans", "DejaVu Sans", "Arial"),
-  size: 10.5pt,
-  fill: rgb("#111827"),
+  font: serif-font,
+  size: 10pt,
+  fill: ink-body,
   lang: "en",
 )
+#set par(leading: 0.78em, spacing: 0.85em)
 
-= PDF/UA-1 Accessibility Compliance Certificate
+#show heading.where(level: 1): it => {{
+  set text(font: serif-font, size: 28pt, weight: "regular", fill: ink, tracking: -0.015em)
+  set par(leading: 0.65em)
+  align(center, block(above: 0pt, below: 11pt, it.body))
+}}
 
-This certificate records automated ISO 14289-1 (PDF/UA-1) machine validation results produced by veraPDF for the remediated document listed below.
+#show heading.where(level: 2): it => {{
+  set text(font: sans-font, size: 7.4pt, weight: "semibold", fill: ink-muted, tracking: 0.16em)
+  block(above: 16pt, below: 10pt, upper(it.body))
+}}
 
-== Verification Summary
+#align(center)[
+  #block(above: 0pt, below: 6pt)[
+    #text(font: sans-font, size: 11.5pt, weight: "semibold", fill: ink, tracking: -0.02em)[A11yPDF]
+  ]
+  #block(above: 0pt, below: 14pt)[
+    #text(font: sans-font, size: 6.9pt, weight: "medium", fill: ink-muted, tracking: 0.2em)[DOCUMENT ACCESSIBILITY VERIFICATION]
+  ]
+  #line(length: 1.5in, stroke: 0.6pt + rule-mid)
+]
 
-#table(
-  columns: (1.8fr, 3.2fr),
-  stroke: 0.6pt + rgb("#CBD5E1"),
-  inset: 7pt,
-  fill: (_, y) => if y == 0 {{ rgb("#F1F5F9") }} else {{ white }},
-  table.header([#strong[Field]], [#strong[Verified Value]]),
-  [Document Title], [{escape_typst_markup(document_title)}],
-  [Validation Engine], [{escape_typst_markup(after_verapdf.engine)}],
-  [Validation Profile], [{escape_typst_markup(after_verapdf.profile)}],
-  [Compliance Result], [#strong[{status_str}]],
-  [Failed Checks (Before)], [{escape_typst_markup(before_str)}],
-  [Failed Checks (After)], [{after_verapdf.failed_checks}],
-  [Passed Checks (After)], [{after_verapdf.passed_checks}],
-  [Verified Timestamp], [{now_utc}],
-  [Source SHA-256], [#raw("{escape_typst_string(source_sha256)}")],
-  [Remediated PDF SHA-256], [#raw("{escape_typst_string(remediated_sha256)}")],
+#v(18pt)
+
+= Certificate of Conformance
+
+#align(center)[
+  #text(font: sans-font, size: 7.6pt, weight: "medium", fill: ink-muted, tracking: 0.17em)[
+    ISO 14289-1 (PDF/UA-1)  ·  AUTOMATED STRUCTURAL VERIFICATION
+  ]
+]
+
+#v(24pt)
+
+#align(center)[
+  #block(above: 0pt, below: 12pt)[
+    #text(font: sans-font, size: 7pt, weight: "medium", fill: ink-muted, tracking: 0.17em)[
+      THIS IS TO CERTIFY THAT THE REMEDIATED DOCUMENT
+    ]
+  ]
+
+  #block(width: 92%, above: 0pt, below: 11pt)[
+    #set par(leading: 0.76em)
+    #text(font: serif-font, size: 16.5pt, weight: "regular", fill: ink, tracking: -0.01em)[
+      {escape_typst_markup(display_title)}
+    ]
+  ]
+
+  #block(above: 0pt, below: 16pt)[
+    #set par(leading: 0.72em)
+    #text(font: serif-font, size: 9pt, style: "italic", fill: ink-muted)[
+      {subject_meta_line}
+    ]
+  ]
+
+  #line(length: 1.9in, stroke: 0.5pt + rule-mid)
+
+  #v(16pt)
+
+  #block(width: 90%, above: 0pt, below: 0pt)[
+    #set par(leading: 0.84em)
+    #text(font: serif-font, size: 9.8pt, fill: ink-body)[
+      {attestation_markup}
+    ]
+  ]
+]
+
+#v(18pt)
+
+#stack(
+  spacing: 2.5pt,
+  line(length: 100%, stroke: 0.9pt + rule-dark),
+  line(length: 100%, stroke: 0.4pt + rule-mid),
 )
 
-== Standards Scope Note
+== Verification Record
 
-Automated validation verifies all machine-checkable ISO 14289-1 (PDF/UA-1) structural requirements (tagged hierarchy, reading order, headings, table headers, document language, title metadata, embedded Unicode fonts, link tab order, and presence of alternative text). Human review in the Review Studio is recommended to confirm contextual accuracy of image descriptions and complex domain diagrams under WCAG 2.1 Level AA and ADA Title II.
+#table(
+  columns: (1.72in, 1fr),
+  stroke: (x, y) => (
+    left: none,
+    right: none,
+    top: none,
+    bottom: if y == 0 {{ 0.75pt + rule-dark }} else {{ 0.45pt + rule-light }},
+  ),
+  inset: (x, y) => (
+    left: 0pt,
+    right: if x == 0 {{ 14pt }} else {{ 0pt }},
+    top: 7.5pt,
+    bottom: 7.5pt,
+  ),
+  fill: none,
+  table.header(
+    [#text(font: sans-font, size: 6.8pt, weight: "semibold", fill: ink-muted, tracking: 0.14em)[ITEM]],
+    [#text(font: sans-font, size: 6.8pt, weight: "semibold", fill: ink-muted, tracking: 0.14em)[VERIFIED SPECIFICATION]],
+  ),
+  [#text(font: sans-font, size: 8pt, weight: "medium", fill: ink-muted)[Certificate No.]],
+  [#text(font: mono-font, size: 8.1pt, weight: "bold", fill: ink)[{escape_typst_markup(cert_id)}]],
+  [#text(font: sans-font, size: 8pt, weight: "medium", fill: ink-muted)[Standard & Alignment]],
+  [#text(font: serif-font, size: 8.9pt, fill: ink)[ISO 14289-1 (PDF/UA-1) · Supports WCAG 2.1 Level AA & ADA Title II]],
+  [#text(font: sans-font, size: 8pt, weight: "medium", fill: ink-muted)[Validation Engine]],
+  [#text(font: serif-font, size: 8.9pt, fill: ink)[{escape_typst_markup(engine_name)} · {escape_typst_markup(profile_name)}]],
+  [#text(font: sans-font, size: 8pt, weight: "medium", fill: ink-muted)[Conformance Status]],
+  [#text(font: serif-font, size: 8.9pt, weight: "semibold", fill: ink)[{escape_typst_markup(status_lead)}] #text(font: serif-font, size: 8.6pt, fill: ink-muted)[ ({escape_typst_markup(status_detail)})]],
+  [#text(font: sans-font, size: 8pt, weight: "medium", fill: ink-muted)[Verified Structure]],
+  [#text(font: serif-font, size: 8.6pt, fill: ink-body)[{escape_typst_markup(structure_cell)}]],
+  [#text(font: sans-font, size: 8pt, weight: "medium", fill: ink-muted)[Date of Verification]],
+  [#text(font: serif-font, size: 8.9pt, fill: ink)[{escape_typst_markup(now_full_utc)}]],
+  [#text(font: sans-font, size: 8pt, weight: "medium", fill: ink-muted)[Source PDF SHA-256]],
+  [{src_sha_cell}],
+  [#text(font: sans-font, size: 8pt, weight: "medium", fill: ink-muted)[Verified PDF SHA-256]],
+  [{rem_sha_cell}],
+)
+#v(-0.45pt)
+#line(length: 100%, stroke: 0.75pt + rule-dark)
+
+#v(1fr)
+
+#grid(
+  columns: (1fr, auto, 1fr),
+  gutter: 18pt,
+  align: (center + bottom, center + horizon, center + bottom),
+  [
+    #block(above: 0pt, below: 6pt)[
+      #text(font: serif-font, size: 10.5pt, style: "italic", fill: ink)[A11yPDF Verification]
+    ]
+    #line(length: 100%, stroke: 0.6pt + rule-dark)
+    #block(above: 6pt, below: 0pt)[
+      #text(font: sans-font, size: 6.7pt, weight: "semibold", fill: ink-muted, tracking: 0.14em)[ISSUING AUTHORITY]
+    ]
+  ],
+  [
+    #align(center)[
+      #image(bytes(seal-svg), width: 68pt, height: 68pt, alt: "A11yPDF Conformance Seal, ISO 14289-1")
+      #block(above: 5pt, below: 0pt)[
+        #text(font: sans-font, size: 6.2pt, weight: "semibold", fill: ink, tracking: 0.15em)[{escape_typst_markup(seal_caption)}]
+      ]
+    ]
+  ],
+  [
+    #block(above: 0pt, below: 6pt)[
+      #text(font: serif-font, size: 10.5pt, fill: ink)[{escape_typst_markup(now_date_long)}]
+    ]
+    #line(length: 100%, stroke: 0.6pt + rule-dark)
+    #block(above: 6pt, below: 0pt)[
+      #text(font: sans-font, size: 6.7pt, weight: "semibold", fill: ink-muted, tracking: 0.14em)[DATE OF ISSUE · REV. V{safe_ver}]
+    ]
+  ],
+)
+
+#v(12pt)
+
+#align(center)[
+  #block(width: 94%, above: 0pt, below: 0pt)[
+    #set par(leading: 0.72em)
+    #text(font: sans-font, size: 7pt, fill: ink-muted)[
+      This certificate applies solely to the file matching the Verified PDF SHA-256 digest above; any subsequent alteration invalidates this record. Automated verification certifies all machine-testable ISO 14289-1 structural requirements. Contextual accuracy of image descriptions and complex diagrams should be confirmed by human review.
+    ]
+  ]
+]
 """
     cert_typ = work_dir / "compliance-certificate.typ"
     cert_pdf = work_dir / "compliance-certificate.pdf"

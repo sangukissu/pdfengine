@@ -1,0 +1,219 @@
+from __future__ import annotations
+
+import asyncio
+from pathlib import Path
+
+from PIL import Image
+
+from app.compiler_html import compile_wcag_html
+from app.compiler_typst import (
+    _compute_figure_size_args_typst,
+    _compute_figure_width_typst,
+    generate_typst_source,
+)
+from app.normalizer import (
+    compute_numeric_hallucinations,
+    normalize_ast,
+    strip_decorative_ascii_borders,
+)
+from app.postprocess import build_and_verify_zero_error_pdf
+from app.preprocess import deduplicate_repeated_logos_and_stamps
+from app.schemas import (
+    DocumentAST,
+    FigureBlock,
+    HeadingBlock,
+    ParagraphBlock,
+    TableBlock,
+    TableCell,
+    TextRun,
+)
+
+
+def test_corner_stamp_and_thin_bar_auto_marked_decorative(tmp_path: Path) -> None:
+    blocks = [
+        # Bottom-left ERIC corner watermark on page 1 of a 13-page doc
+        FigureBlock(
+            id="p1-eric",
+            page=1,
+            bbox=[930.0, 15.0, 985.0, 105.0],
+            alt_text="ERIC logo",
+        ),
+        # Thin black horizontal scanner line artifact
+        FigureBlock(
+            id="p3-bar",
+            page=3,
+            bbox=[620.0, 140.0, 635.0, 860.0],
+            alt_text="Horizontal rule",
+        ),
+        # Genuine center cover illustration (large, centered)
+        FigureBlock(
+            id="p2-cover",
+            page=2,
+            bbox=[260.0, 180.0, 740.0, 820.0],
+            alt_text="Illustration of community archive records",
+        ),
+        # Small Key Bank sponsor logo centered near bottom (NOT a corner stamp -> kept, sized proportionally)
+        FigureBlock(
+            id="p13-keybank",
+            page=13,
+            bbox=[855.0, 355.0, 905.0, 465.0],
+            alt_text="Key Bank of New York logo",
+        ),
+    ]
+    marked = deduplicate_repeated_logos_and_stamps(blocks, total_pages=13)
+    assert marked == 2
+    assert blocks[0].is_decorative is True  # ERIC corner stamp removed
+    assert blocks[1].is_decorative is True  # Thin scanner bar removed
+    assert blocks[2].is_decorative is False  # Cover illustration preserved
+    assert blocks[3].is_decorative is False  # Sponsor logo preserved
+
+
+def test_proportional_figure_width_prevents_logo_blowup(tmp_path: Path) -> None:
+    small_logo_path = tmp_path / "keybank.png"
+    Image.new("RGB", (130, 65), color=(255, 255, 255)).save(small_logo_path)
+
+    large_chart_path = tmp_path / "chart.png"
+    Image.new("RGB", (1400, 900), color=(240, 244, 248)).save(large_chart_path)
+
+    small_fig = FigureBlock(
+        id="p13-logo",
+        page=13,
+        bbox=[855.0, 355.0, 905.0, 465.0],  # 11% of page width
+        alt_text="Key Bank logo",
+    )
+    large_fig = FigureBlock(
+        id="p2-chart",
+        page=2,
+        bbox=[200.0, 80.0, 700.0, 920.0],  # 84% of page width
+        alt_text="Revenue chart",
+    )
+
+    small_w = float(_compute_figure_width_typst(small_fig, small_logo_path).replace("in", ""))
+    large_w = float(_compute_figure_width_typst(large_fig, large_chart_path).replace("in", ""))
+    assert small_w <= 1.25, f"Tiny logo was stretched too wide: {small_w}in"
+    assert large_w >= 5.5, f"Large chart was shrunk too small: {large_w}in"
+
+    # Small landscape logo must NOT emit `height: 7.2in` (which forces a 7.2in empty vertical box in Typst)
+    _, small_args = _compute_figure_size_args_typst(small_fig, small_logo_path)
+    assert "height:" not in small_args, f"Small logo must size height tightly, got: {small_args}"
+
+    # Tall portrait graphic exceeding max height MUST keep `height: 7.2in, fit: "contain"`
+    tall_path = tmp_path / "tall_diagram.png"
+    Image.new("RGB", (800, 2200), color=(240, 244, 248)).save(tall_path)
+    tall_fig = FigureBlock(id="p4-tall", page=4, bbox=[50.0, 100.0, 950.0, 900.0], alt_text="Tall workflow")
+    _, tall_args = _compute_figure_size_args_typst(tall_fig, tall_path)
+    assert 'height: 7.2in, fit: "contain"' in tall_args
+
+
+def test_ascii_border_stripping_and_numeric_hallucination_detector() -> None:
+    edrs = (
+        "*********************************************************************** "
+        "* Reproductions supplied by EDRS are the best that can be made * "
+        "* from the original document. * "
+        "***********************************************************************"
+    )
+    cleaned = strip_decorative_ascii_borders(edrs)
+    assert "****" not in cleaned
+    assert "Reproductions supplied by EDRS are the best that can be made" in cleaned
+    assert strip_decorative_ascii_borders("********************") == ""
+
+    native = "Total FY2026 budget allocation is $14,250 across 12 departments."
+    good_blocks = [ParagraphBlock(id="b1", page=1, runs=[TextRun(text=native)])]
+    bad_blocks = [
+        ParagraphBlock(
+            id="b1",
+            page=1,
+            runs=[TextRun(text="Total FY2026 budget allocation is $14,520 across 12 departments.")],
+        )
+    ]
+    assert compute_numeric_hallucinations(native, good_blocks) == []
+    assert "$14,520" in compute_numeric_hallucinations(native, bad_blocks)
+
+
+def test_key_value_table_no_repeat_header_and_no_duplicate_toc_zero_verapdf_errors(tmp_path: Path) -> None:
+    kv_rows = [
+        [TableCell(text="TITLE"), TableCell(text="Documenting Community Organizations.")],
+        [TableCell(text="INSTITUTION"), TableCell(text="Central New York Library Resources Council, Syracuse.")],
+        [TableCell(text="PUB DATE"), TableCell(text="93")],
+        [TableCell(text="ABSTRACT"), TableCell(text="This booklet offers an introduction to keeping history. " * 25)],
+    ]
+    ast = DocumentAST(
+        title="Documenting Community Organizations",
+        lang="en",
+        has_toc=True,
+        blocks=[
+            TableBlock(id="t1", page=1, header_rows=1, has_row_headers=False, rows=kv_rows),
+            HeadingBlock(id="h1", page=2, level=2, text="Contents"),
+            ParagraphBlock(
+                id="p1",
+                page=2,
+                runs=[TextRun(text="***************************************")],
+            ),
+            HeadingBlock(id="h2", page=3, level=2, text="Introduction"),
+            ParagraphBlock(
+                id="p2",
+                page=3,
+                runs=[TextRun(text="Organizations document their heritage for future generations.")],
+            ),
+        ],
+    )
+
+    norm = normalize_ast(ast)
+    tbl = next(b for b in norm.blocks if isinstance(b, TableBlock))
+    assert tbl.header_rows == 0
+    assert tbl.has_row_headers is True
+    # Pure asterisk border paragraph must be stripped
+    assert all("****" not in "".join(r.text for r in b.runs) for b in norm.blocks if isinstance(b, ParagraphBlock))
+
+    typ_src = generate_typst_source(norm, tmp_path)
+    assert "#outline(" not in typ_src  # Suppressed because inline "Contents" heading exists
+    assert "table.header(" not in typ_src  # Key-value table must NOT repeat Row 1 across pages
+    assert 'pdf.header-cell(scope: "row"' in typ_src
+
+    html_out, _ = compile_wcag_html(norm)
+    assert "<thead>" not in html_out
+    assert '<th scope="row">TITLE</th>' in html_out
+
+    out_pdf, vp, repair_used, _ = asyncio.run(build_and_verify_zero_error_pdf(norm, tmp_path))
+    assert out_pdf.exists()
+    assert vp.is_compliant is True, f"veraPDF errors: {vp}"
+    assert vp.failed_checks == 0
+    assert repair_used is False
+
+
+def test_recitation_error_triggers_clean_split_and_clip_fallback(tmp_path: Path, monkeypatch) -> None:
+    import pymupdf as fitz
+    from app import extractor
+    from app.extractor import GeminiRecitationError, extract_pdf_to_ast
+
+    pdf_path = tmp_path / "recitation_book.pdf"
+    doc = fitz.open()
+    page = doc.new_page(width=612, height=792)
+    page.insert_text((72, 120), "Chapter One: Community Archives", fontsize=16)
+    page.insert_text((72, 200), "Top half paragraph discussing preserving historical records for organizations.", fontsize=11)
+    page.insert_text((72, 620), "Bottom quarter citation by James M. O'Toole on understanding archives.", fontsize=11)
+    doc.save(str(pdf_path))
+    doc.close()
+
+    call_count = 0
+
+    async def _mock_gemini(client, model, page_num, png_bytes, *args, **kwargs):
+        nonlocal call_count
+        call_count += 1
+        # Simulate FinishReason.RECITATION on full page and every strip -> must recover via clip fallback!
+        raise GeminiRecitationError(f"RECITATION on page {page_num}")
+
+    monkeypatch.setattr(extractor.settings, "GEMINI_API_KEY", "test-fake-key")
+    monkeypatch.setattr(extractor.genai, "Client", lambda api_key: object())
+    monkeypatch.setattr(extractor, "_extract_page_with_gemini", _mock_gemini)
+
+    ast, _, _ = asyncio.run(extract_pdf_to_ast(pdf_path, tmp_path / "figs", filename="recitation_book.pdf"))
+    # Must have attempted full page + splits (1 + 2 + 4 = 7 calls) and recovered ALL text via clip fallback!
+    assert call_count >= 5
+    full_text = " ".join(
+        b.text if isinstance(b, HeadingBlock) else " ".join(r.text for r in getattr(b, "runs", []))
+        for b in ast.blocks
+    )
+    assert "Community Archives" in full_text
+    assert "O'Toole" in full_text
+

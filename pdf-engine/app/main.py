@@ -465,6 +465,24 @@ async def compile_endpoint(req: CompileRequest) -> CompileResponse:
             out_ver = max(1, int(req.output_version or 1))
 
             if verified_zero:
+                n_headings = sum(1 for b in ast.blocks if b.type == "heading")
+                n_tables = sum(1 for b in ast.blocks if b.type == "table")
+                n_figures = sum(1 for b in ast.blocks if b.type == "figure")
+                n_lists = sum(1 for b in ast.blocks if b.type == "list")
+                n_forms = sum(1 for b in ast.blocks if b.type == "form_field")
+                struct_parts: list[str] = []
+                if n_headings:
+                    struct_parts.append(f"{n_headings} {'heading' if n_headings == 1 else 'headings'}")
+                if n_tables:
+                    struct_parts.append(f"{n_tables} {'table' if n_tables == 1 else 'tables'}")
+                if n_figures:
+                    struct_parts.append(f"{n_figures} {'figure' if n_figures == 1 else 'figures'}")
+                if n_lists:
+                    struct_parts.append(f"{n_lists} {'list' if n_lists == 1 else 'lists'}")
+                if n_forms:
+                    struct_parts.append(f"{n_forms} {'form field' if n_forms == 1 else 'form fields'}")
+                cert_page_count = len(ast.pages_meta) or max((b.page for b in ast.blocks), default=1)
+
                 cert_path = await compile_compliance_certificate(
                     work_dir=tmp_dir,
                     document_title=ast.title,
@@ -472,6 +490,11 @@ async def compile_endpoint(req: CompileRequest) -> CompileResponse:
                     remediated_sha256=pdf_sha,
                     before_failed_checks=before_failed,
                     after_verapdf=vp_after,
+                    source_filename=req.filename or ast.source_filename,
+                    page_count=cert_page_count,
+                    document_lang=ast.lang,
+                    output_version=out_ver,
+                    structure_summary=" · ".join(struct_parts) if struct_parts else None,
                 )
                 apply_pdf_ua1_postprocess(cert_path, "en")
                 cert_bytes = cert_path.read_bytes()

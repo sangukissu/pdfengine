@@ -33,6 +33,71 @@ UNICODE_WORD_RE = re.compile(
 )
 NUMERIC_TOKEN_RE = re.compile(r"(?:[$€£¥]\s*)?\d[\d,]*(?:\.\d+)?%?")
 _FALLBACK_ALT_RE = re.compile(r"^(?:embedded figure|figure from page|image|graphic)\b", re.IGNORECASE)
+_DECORATIVE_ASCII_RUN_RE = re.compile(r"(?:\*{4,}|={5,}|~{5,}|-{6,}|#{5,})")
+_ASCII_BOX_ASTERISK_RE = re.compile(r"(?:^\s*\*+\s+|\s+\*+\s+(?=\*)|\s+\*+\s*$|\s+\*\s+\*\s+)")
+_ONLY_DECORATIVE_BORDER_RE = re.compile(r"^[\s*=_~#-]{4,}$")
+_GENERIC_COL_HEADER_WORDS = frozenset(
+    {
+        "value", "values", "description", "details", "name", "item", "field",
+        "institution", "organization", "affiliation", "page", "pages", "title",
+        "category", "amount", "total", "notes", "date", "status", "type", "topic",
+    }
+)
+
+
+def strip_decorative_ascii_borders(text: str) -> str:
+    """
+    Removes long decorative ASCII divider/box runs (e.g. `********`, `========`, `* *`)
+    so screen readers never chant dozens of punctuation symbols aloud.
+    """
+    if not text:
+        return ""
+    if _ONLY_DECORATIVE_BORDER_RE.match(text):
+        return ""
+    if not _DECORATIVE_ASCII_RUN_RE.search(text):
+        return text
+    cleaned = _DECORATIVE_ASCII_RUN_RE.sub(" ", text)
+    cleaned = _ASCII_BOX_ASTERISK_RE.sub(" ", cleaned)
+    cleaned = re.sub(r"\s+\*\s+", " ", cleaned)
+    cleaned = re.sub(r"^\s*\*\s+|\s+\*\s*$", "", cleaned)
+    cleaned = re.sub(r"\s{2,}", " ", cleaned).strip()
+    return "" if _ONLY_DECORATIVE_BORDER_RE.match(cleaned) else cleaned
+
+
+def _looks_like_key_value_metadata_table(rows: list[list[TableCell]]) -> bool:
+    """
+    Detects 2-column key-value metadata sheets (e.g. ERIC Resume: TITLE | ..., INSTITUTION | ...,
+    PUB DATE | ..., ABSTRACT | ...) where Row 1 is already a data pair rather than column headers.
+    """
+    if len(rows) < 3:
+        return False
+    if any(len(r) != 2 or r[0].colspan != 1 or r[1].colspan != 1 for r in rows[:4]):
+        return False
+    col0_vals = [_cell_display_text(r[0]).strip() for r in rows[:6] if _cell_display_text(r[0]).strip()]
+    if len(col0_vals) < 3:
+        return False
+    # Also handle 2-col inline Contents tables (e.g. Introduction | 1, Why Keep History? | 2)
+    # where col 1 consists of strictly increasing small page numbers starting on Row 0.
+    col1_vals = [_cell_display_text(r[1]).strip() for r in rows[:6] if _cell_display_text(r[1]).strip()]
+    if len(col1_vals) >= 3 and all(v.isdigit() and 1 <= int(v) <= 999 for v in col1_vals):
+        nums = [int(v) for v in col1_vals]
+        if all(a < b for a, b in zip(nums, nums[1:])):
+            return True
+    # Col 0 keys are short labels (mostly ALL-CAPS or ending with ":")
+    key_like = sum(
+        1
+        for k in col0_vals
+        if len(k) <= 28 and (k.isupper() or k.endswith(":"))
+    )
+    if key_like < max(3, int(len(col0_vals) * 0.75)):
+        return False
+    # Row 0 col 1 must look like an actual data value, not a generic column title like "Description"
+    r0_val = _cell_display_text(rows[0][1]).strip()
+    if not r0_val:
+        return False
+    if r0_val.lower() in _GENERIC_COL_HEADER_WORDS:
+        return False
+    return len(r0_val) >= 16 or r0_val.endswith(".") or any(ch.isdigit() for ch in r0_val)
 
 _PUA_MAP: dict[str, str] = {
     "\uf020": " ",
@@ -128,6 +193,8 @@ def _clean_runs(
     cleaned: list[TextRun] = []
     for run in runs:
         clean_text = sanitize_pua_and_control(run.text or "")
+        if not run.code:
+            clean_text = strip_decorative_ascii_borders(clean_text)
         clean_fn = sanitize_pua_and_control((run.footnote_text or "").strip()) or None
         has_inline_math = bool(run.math_latex and run.math_latex.strip())
         has_footnote = bool(clean_fn)
@@ -496,8 +563,17 @@ def _regularize_table(
         return None
 
     total_rows = len(non_empty_rows)
-    header_rows = max(1, min(block.header_rows, total_rows - 1 if total_rows > 1 else 1))
-    max_cols = _compute_true_max_cols(non_empty_rows, header_rows)
+    has_row_headers = bool(block.has_row_headers)
+    is_kv_meta = (
+        (block.header_rows == 0 and has_row_headers)
+        or _looks_like_key_value_metadata_table(non_empty_rows)
+    )
+    if is_kv_meta:
+        header_rows = 0
+        has_row_headers = True
+    else:
+        header_rows = max(1, min(block.header_rows, total_rows - 1 if total_rows > 1 else 1))
+    max_cols = _compute_true_max_cols(non_empty_rows, max(1, header_rows))
 
     if flatten_spans:
         # Rowspan-preserving flattener: materialize an exact (total_rows x max_cols) 2D grid
@@ -568,7 +644,7 @@ def _regularize_table(
             caption=block.caption.strip() if block.caption else None,
             summary=block.summary.strip() if block.summary else None,
             header_rows=min(header_rows, len(flat_rows)),
-            has_row_headers=block.has_row_headers,
+            has_row_headers=has_row_headers,
             force_landscape=block.force_landscape,
             rows=flat_rows,
         )
@@ -663,7 +739,7 @@ def _regularize_table(
         caption=block.caption.strip() if block.caption else None,
         summary=block.summary.strip() if block.summary else None,
         header_rows=min(header_rows, len(normalized_rows)),
-        has_row_headers=block.has_row_headers,
+        has_row_headers=has_row_headers,
         force_landscape=block.force_landscape,
         rows=normalized_rows,
     )
@@ -1023,3 +1099,29 @@ def compute_numeric_recall(native_text: str, blocks: list[Block]) -> tuple[float
 
     recall = matched / max(len(native_nums), 1)
     return (round(recall, 4), len(native_nums), len(ext_nums), missing)
+
+
+def compute_numeric_hallucinations(native_text: str, blocks: list[Block]) -> list[str]:
+    """
+    Detects numeric/currency values present in extracted blocks that do NOT exist in
+    `native_text` (e.g., an altered dollar figure `$14,250` -> `$14,520`).
+    Ignores trivial single-digit list indices (`0`..`9`).
+    """
+    raw_native = NUMERIC_TOKEN_RE.findall(native_text or "")
+    native_set = {_normalize_numeric_token(n) for n in raw_native if _normalize_numeric_token(n)}
+    if not native_set:
+        return []
+
+    extracted_text = extract_plain_text_from_blocks(blocks)
+    raw_ext = NUMERIC_TOKEN_RE.findall(extracted_text)
+    extras: list[str] = []
+    seen: set[str] = set()
+    for n in raw_ext:
+        norm = _normalize_numeric_token(n)
+        if not norm or len(norm) <= 1 or norm in native_set or norm in seen:
+            continue
+        seen.add(norm)
+        extras.append(n)
+        if len(extras) >= 20:
+            break
+    return extras

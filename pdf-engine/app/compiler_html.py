@@ -278,7 +278,8 @@ def _render_body_blocks_html(
         elif isinstance(blk, TableBlock):
             if not blk.rows:
                 continue
-            header_rows = max(1, min(blk.header_rows, len(blk.rows)))
+            is_row_header_only = blk.header_rows == 0 and blk.has_row_headers and len(blk.rows) >= 2
+            header_rows = 0 if is_row_header_only else max(1, min(blk.header_rows, len(blk.rows)))
             tbl_style = (
                 ' style="border-collapse:collapse;width:100%;margin:1rem 0;"'
                 if canvas_safe
@@ -299,21 +300,23 @@ def _render_body_blocks_html(
             t_parts.append(f"<table{tbl_style}>")
             if blk.caption:
                 t_parts.append(f"<caption>{html.escape(blk.caption)}</caption>")
-            t_parts.append("<thead>")
-            for row in blk.rows[:header_rows]:
-                t_parts.append("<tr>")
-                for cell in row:
-                    scope_val = "colgroup" if cell.colspan > 1 else "col"
-                    attrs = [f'scope="{scope_val}"']
-                    if cell.colspan > 1:
-                        attrs.append(f'colspan="{cell.colspan}"')
-                    if cell.rowspan > 1:
-                        attrs.append(f'rowspan="{cell.rowspan}"')
-                    t_parts.append(
-                        f"<th {' '.join(attrs)}{th_style}>{_render_cell_html(cell, footnotes)}</th>"
-                    )
-                t_parts.append("</tr>")
-            t_parts.append("</thead><tbody>")
+            if header_rows > 0:
+                t_parts.append("<thead>")
+                for row in blk.rows[:header_rows]:
+                    t_parts.append("<tr>")
+                    for cell in row:
+                        scope_val = "colgroup" if cell.colspan > 1 else "col"
+                        attrs = [f'scope="{scope_val}"']
+                        if cell.colspan > 1:
+                            attrs.append(f'colspan="{cell.colspan}"')
+                        if cell.rowspan > 1:
+                            attrs.append(f'rowspan="{cell.rowspan}"')
+                        t_parts.append(
+                            f"<th {' '.join(attrs)}{th_style}>{_render_cell_html(cell, footnotes)}</th>"
+                        )
+                    t_parts.append("</tr>")
+                t_parts.append("</thead>")
+            t_parts.append("<tbody>")
             for row in blk.rows[header_rows:]:
                 t_parts.append("<tr>")
                 for idx, cell in enumerate(row):
