@@ -2,6 +2,10 @@
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "a11ypdf-engine",
   "main": "src/index.ts",
+  // No public *.workers.dev address: the web app reaches this Worker through its
+  // PDF_ENGINE service binding, so nothing on the internet can wake a container.
+  "workers_dev": false,
+  "preview_urls": false,
   "compatibility_date": "2026-12-03",
   "compatibility_flags": ["nodejs_compat"],
   "vars": {

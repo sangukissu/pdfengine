@@ -308,8 +308,18 @@ export default {
     const isProd = (env.ENVIRONMENT ?? "production").toLowerCase() === "production";
     const expectedSecret = (env.ENGINE_SHARED_SECRET ?? "").trim();
 
+    // Public health checks are answered here, so bots and uptime monitors never
+    // wake (and bill) a container. Only the web app's warm-up ping, which carries
+    // the shared secret, goes through to the container below.
+    if (url.pathname === "/health" && !request.headers.has("x-engine-secret")) {
+      return new Response(JSON.stringify({ ok: true, container: "not woken" }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    }
+
     // Edge secret verification before waking any container
-    if (url.pathname !== "/health") {
+    {
       if (!expectedSecret) {
         if (isProd) {
           return new Response(
