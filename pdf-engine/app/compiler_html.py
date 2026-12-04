@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import base64
 import html
+import re
 import io
 from pathlib import Path
 
@@ -9,7 +10,7 @@ import latex2mathml.converter
 from PIL import Image
 
 from app.latex_to_typst import latex_to_clean_unicode
-from app.normalizer import document_metadata_title, normalize_ast
+from app.normalizer import document_metadata_title, item_has_own_label, labelled_list_depths, normalize_ast
 from app.style_transfer import accessible_text_color
 from app.schemas import (
     CodeBlock,
@@ -127,6 +128,34 @@ def _ol_type(numbering: str | None, level: int) -> str | None:
     return None if kind == "1" else kind
 
 
+_NUM_STYLE_RE = re.compile(r"^([(\[]?)([1aAiI])([.)\]]?)")
+
+
+def _to_roman(n: int) -> str:
+    out = ""
+    for value, sym in ((1000, "m"), (900, "cm"), (500, "d"), (400, "cd"), (100, "c"), (90, "xc"),
+                       (50, "l"), (40, "xl"), (10, "x"), (9, "ix"), (5, "v"), (4, "iv"), (1, "i")):
+        while n >= value:
+            out += sym
+            n -= value
+    return out
+
+
+def _typed_label(numbering: str | None, n: int) -> str | None:
+    """ "(1)" -> "(3)" for item 3. None for the plain "1." / "a." kinds a browser draws itself."""
+    m = _NUM_STYLE_RE.match(numbering or "")
+    if not m or (not m.group(1) and m.group(3) in ("", ".")):
+        return None
+    kind = m.group(2)
+    if kind == "1":
+        val = str(n)
+    elif kind in "aA":
+        val = chr(ord("a") + (n - 1) % 26)
+    else:
+        val = _to_roman(n)
+    return f"{m.group(1)}{val.upper() if kind in 'AI' else val}{m.group(3)}"
+
+
 def _render_nested_list_html(
     blk: ListBlock,
     footnotes_out: list[str],
@@ -135,19 +164,32 @@ def _render_nested_list_html(
     if not blk.items:
         return ""
 
+    # Depths whose items carry the source's own label ("(A)", "(ii)") get no marker of ours.
+    labelled = labelled_list_depths(blk)
+
     def _tag_for(item: ListItem) -> str:
         is_ord = item.ordered if item.ordered is not None else blk.ordered
+        if is_ord and item.number is None and item_has_own_label(item):
+            return "ul"  # the typed label is the number; the browser must not add "1." on top
         return "ol" if is_ord else "ul"
 
-    def _open(tag: str, depth: int) -> str:
+    # "(1)" has no HTML list style: print the label as written, as the PDF does.
+    typed_top = _typed_label(blk.numbering, 1) is not None
+
+    def _open(tag: str, depth: int, lvl: int) -> str:
         if tag != "ol":
-            return "<ul>"
+            return '<ul style="list-style: none; padding-left: 1.25rem">' if lvl in labelled else "<ul>"
+        if typed_top and depth == 0:
+            return '<ol style="list-style: none; padding-left: 1.25rem">'
         list_type = _ol_type(blk.numbering, depth)
         return f'<ol type="{list_type}">' if list_type else "<ol>"
 
     def _li(item: ListItem, content: str) -> str:
         is_ord = item.ordered if item.ordered is not None else blk.ordered
         if is_ord and item.number is not None:
+            label = _typed_label(blk.numbering, int(item.number)) if item.indent == 0 else None
+            if label:
+                return f'<li value="{int(item.number)}">{html.escape(label)} {content}'
             return f'<li value="{int(item.number)}">{content}'
         return f"<li>{content}"
 
@@ -162,17 +204,17 @@ def _render_nested_list_html(
         tag = _tag_for(item)
 
         if not stack:
-            out.append(_open(tag, 0))
+            out.append(_open(tag, 0, lvl))
             stack.append((lvl, tag))
             out.append(_li(item, content))
         elif lvl > stack[-1][0]:
             # Open nested list inside the currently open <li>
-            out.append(_open(tag, len(stack)))
+            out.append(_open(tag, len(stack), lvl))
             stack.append((lvl, tag))
             out.append(_li(item, content))
         elif lvl == stack[-1][0]:
             if tag != stack[-1][1]:
-                out.append(f"</li></{stack[-1][1]}>{_open(tag, len(stack) - 1)}")
+                out.append(f"</li></{stack[-1][1]}>{_open(tag, len(stack) - 1, lvl)}")
                 stack[-1] = (lvl, tag)
                 out.append(_li(item, content))
             else:
@@ -183,7 +225,7 @@ def _render_nested_list_html(
                 _, closed_tag = stack.pop()
                 out.append(f"</li></{closed_tag}>")
             if tag != stack[-1][1]:
-                out.append(f"</li></{stack[-1][1]}>{_open(tag, len(stack) - 1)}")
+                out.append(f"</li></{stack[-1][1]}>{_open(tag, len(stack) - 1, lvl)}")
                 stack[-1] = (lvl, tag)
                 out.append(_li(item, content))
             else:
@@ -379,12 +421,9 @@ def _render_body_blocks_html(
             parts.append(f"<pre><code>{html.escape(blk.code)}</code></pre>")
 
         elif isinstance(blk, FormFieldBlock):
-            req = " (Required)" if blk.required else ""
-            opts = f" — Options: {', '.join(blk.options)}" if blk.options else ""
-            parts.append(
-                f"<p><strong>{html.escape(blk.label)}{req}:</strong> "
-                f"{html.escape(blk.field_type)}{html.escape(opts)}</p>"
-            )
+            if blk.source_field:
+                continue  # copied from the source's AcroForm for the web form only
+            parts.append(_render_form_field_html(blk))
 
     if footnotes:
         fn_items = "".join(
@@ -399,6 +438,50 @@ def _render_body_blocks_html(
         )
 
     return "\n".join(parts)
+
+
+_FF_HELP = "display: block; font-size: 0.85em; color: #4b5563"
+_FF_LINE = (
+    "display: inline-block; min-width: 14rem; width: 50%; min-height: 1.2em; "
+    "border-bottom: 1px solid #6b7280; vertical-align: bottom"
+)
+_FF_AREA = "display: block; min-height: 4.2em; margin-top: 0.4rem; padding: 0.25rem; border: 1px solid #6b7280; border-radius: 2px"
+_FF_BOX = "display: inline-block; width: 0.8em; height: 0.8em; border: 1px solid #374151; vertical-align: -0.05em"
+
+
+def _render_form_field_html(blk: FormFieldBlock) -> str:
+    """A field on the reading page looks like the printed form: its label, then a blank.
+
+    The blank is drawn, not typed, and hidden from screen readers, so the label is read
+    once and no type word ("text", "checkbox") is spoken; filling it in is the web form's
+    job. Inline styles, because the Canvas snippet carries no stylesheet.
+    """
+    label = html.escape(blk.label.strip().rstrip(":"))
+    if blk.required:
+        label += " (required)"
+    help_html = (
+        f'<span style="{_FF_HELP}">{html.escape(blk.help_text)}</span>'
+        if blk.help_text and blk.help_text.strip() != blk.label.strip()
+        else ""
+    )
+    value = html.escape(blk.value or "")
+    wrap = "margin: 0.9rem 0; break-inside: avoid"
+    kind = blk.field_type
+    if kind in ("checkbox", "radio"):
+        box_style = _FF_BOX + ("; border-radius: 50%" if kind == "radio" else "")
+        box = f'<span style="{box_style}" aria-hidden="true"></span>'
+        if blk.options:
+            opts = " ".join(
+                f'<span style="margin-right: 1.4em; white-space: nowrap">{box} {html.escape(o)}</span>'
+                for o in blk.options
+            )
+            return f'<p style="{wrap}">{label}<br>{opts}{help_html}</p>'
+        return f'<p style="{wrap}">{box} {label}{help_html}</p>'
+    if kind == "textarea":
+        return f'<div style="{wrap}">{label}<span style="{_FF_AREA}" aria-hidden="true">{value}</span>{help_html}</div>'
+    if kind == "select" and blk.options and not value:
+        help_html = f'<span style="{_FF_HELP}">One of: {html.escape(", ".join(blk.options))}</span>' + help_html
+    return f'<p style="{wrap}">{label} <span style="{_FF_LINE}" aria-hidden="true">{value}</span>{help_html}</p>'
 
 
 _SANS_STACK = 'Inter, "Noto Sans", "Noto Sans CJK SC", "Noto Sans Arabic", "Noto Sans Hebrew", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'
@@ -511,8 +594,13 @@ def compile_accessible_web_form(ast: DocumentAST) -> str:
     current_sec = "Form Details"
     current_fields: list[FormFieldBlock] = []
     intro_notes: list[str] = []
+    # The source's own fillable fields are the complete list when it has them; the fields the
+    # reading found are then only how the page draws them.
+    from_source = any(isinstance(b, FormFieldBlock) and b.source_field for b in norm.blocks)
 
     for blk in norm.blocks:
+        if isinstance(blk, FormFieldBlock) and from_source and not blk.source_field:
+            continue
         if isinstance(blk, HeadingBlock):
             if current_fields:
                 sections.append((current_sec, current_fields))

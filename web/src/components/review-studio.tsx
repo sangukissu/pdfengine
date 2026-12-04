@@ -326,10 +326,13 @@ export function ReviewStudio({
   }, [ast]);
 
   const headings = useMemo(() => ast?.blocks.filter((b): b is HeadingBlock => b.type === "heading") ?? [], [ast]);
-  const formFields = useMemo(
-    () => ast?.blocks.filter((b): b is FormFieldBlock => b.type === "form_field") ?? [],
-    [ast]
-  );
+  // The web form's fields: the source PDF's own fillable fields when it has them (the engine
+  // builds web-form.html from those), else the fields the reading found on the page.
+  const formFields = useMemo(() => {
+    const all = ast?.blocks.filter((b): b is FormFieldBlock => b.type === "form_field") ?? [];
+    const fromSource = all.filter((f) => f.source_field);
+    return fromSource.length ? fromSource : all;
+  }, [ast]);
   const hasImages = figures.length > 0;
   const showFormTab = Boolean(ast?.document_mode === "web_form" || formFields.length > 0);
 
@@ -356,6 +359,7 @@ export function ReviewStudio({
     const q = searchQuery.trim().toLowerCase();
     return ast.blocks.filter((b) => {
       if (b.page !== currentPage) return false;
+      if (b.type === "form_field" && b.source_field) return false; // web form only, not on the page
       if (flaggedOnly) {
         const figureNeedsYou = b.type === "figure" && needsDescription(b);
         if (!figureNeedsYou && !flaggedPages.includes(b.page)) return false;
@@ -650,14 +654,13 @@ export function ReviewStudio({
     let t = 0;
     let f = 0;
     let l = 0;
-    let ff = 0;
     for (const b of ast.blocks) {
       if (b.type === "heading") h++;
       else if (b.type === "table") t++;
       else if (b.type === "figure") f++;
       else if (b.type === "list") l++;
-      else if (b.type === "form_field") ff++;
     }
+    const ff = formFields.length;
     const parts: string[] = [];
     if (h) parts.push(plural(h, "heading"));
     if (t) parts.push(plural(t, "table"));
@@ -665,7 +668,7 @@ export function ReviewStudio({
     if (l) parts.push(plural(l, "list"));
     if (ff) parts.push(plural(ff, "form field"));
     return parts.length ? parts.join(" · ") : null;
-  }, [ast]);
+  }, [ast, formFields]);
 
   const stripText =
     needCount > 0
@@ -979,6 +982,7 @@ export function ReviewStudio({
                       options: [],
                       section: null,
                       help_text: null,
+                      source_field: formFields.some((f) => f.source_field),
                     },
                   ],
                 }));

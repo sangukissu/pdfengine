@@ -186,7 +186,9 @@ export function buildLiveHtmlPreview(ast: DocumentAST, pageFilter?: number): str
         case "code":
           return `<pre><code>${escapeHtml(b.code)}</code></pre>`;
         case "form_field":
-          return `<p><strong>${escapeHtml(b.label || b.field_name)}:</strong> [${escapeHtml(b.field_type)}]</p>`;
+          // As the engine draws it: the label, then a blank. Source copies feed the web form only.
+          if (b.source_field) return "";
+          return `<p>${escapeHtml((b.label || b.field_name).replace(/:\s*$/, ""))}${b.required ? " (required)" : ""} <span aria-hidden="true" style="display:inline-block;min-width:12rem;border-bottom:1px solid #6b7280">&nbsp;</span></p>`;
       }
     })
     .join("\n");

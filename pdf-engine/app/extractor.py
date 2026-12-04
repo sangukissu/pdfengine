@@ -55,6 +55,7 @@ from app.schemas import (
     TextRun,
 )
 from app.metering import record_gemini_failure, record_gemini_usage
+from app.source_layer import add_source_fields, native_form_fields, restore_form_number, restore_list_labels
 from app.style_transfer import apply_native_colors, detect_document_style, native_word_colors
 from app.text_quality import (
     analyze_page_text_quality,
@@ -347,57 +348,22 @@ def _convert_raw_blocks(page_num: int, raw_blocks: list[RawPageBlock], id_prefix
 
 
 def _extract_native_form_fields(page: fitz.Page, page_num: int, start_idx: int) -> list[FormFieldBlock]:
-    """Extracts interactive AcroForm widgets (`page.widgets()`) into semantic `FormFieldBlock`s."""
-    fields: list[FormFieldBlock] = []
-    idx = start_idx
+    """The page's own AcroForm fields as blocks to draw (see `app.source_layer`)."""
     try:
-        widgets = list(page.widgets() or [])
-    except Exception:
-        return fields
+        return native_form_fields(page, page_num, start_idx)
+    except Exception as exc:  # a broken widget never costs the page
+        print(f"[extractor] native form fields skipped on page {page_num}: {exc}")
+        return []
 
-    for w in widgets:
-        if w.field_type == fitz.PDF_WIDGET_TYPE_SIGNATURE:
-            ftype = "signature"
-        elif w.field_type == fitz.PDF_WIDGET_TYPE_CHECKBOX:
-            ftype = "checkbox"
-        elif w.field_type == fitz.PDF_WIDGET_TYPE_RADIOBUTTON:
-            ftype = "radio"
-        elif w.field_type in (fitz.PDF_WIDGET_TYPE_COMBOBOX, fitz.PDF_WIDGET_TYPE_LISTBOX):
-            ftype = "select"
-        else:
-            ftype = "text"
 
-        raw_name = (w.field_name or "").strip()
-        label = (w.field_label or "").strip() or raw_name.replace("_", " ").replace("-", " ").strip()
-        if not label:
-            label = f"Form Field {idx + 1}"
-        fname = raw_name or f"field_p{page_num}_{idx + 1}"
-        options: list[str] = []
-        try:
-            choices = getattr(w, "choice_values", None)
-            if choices:
-                for ch in choices:
-                    if isinstance(ch, (list, tuple)) and ch:
-                        options.append(str(ch[-1]))
-                    elif ch:
-                        options.append(str(ch))
-        except Exception:
-            pass
-
-        idx += 1
-        fields.append(
-            FormFieldBlock(
-                id=f"p{page_num}-ff{idx}",
-                page=page_num,
-                field_name=fname,
-                label=label,
-                field_type=ftype,  # type: ignore[arg-type]
-                required=bool(getattr(w, "field_flags", 0) & 2),
-                options=options,
-                value=(str(w.field_value).strip() if getattr(w, "field_value", None) else None),
-            )
-        )
-    return fields
+def _restore_from_text_layer(blocks: list[Block], native_text: str, pnum: int, first_page: bool) -> None:
+    """Typed list labels and the form number, copied back from a trusted text layer."""
+    try:
+        restore_list_labels(blocks, native_text)
+        if first_page:
+            restore_form_number(blocks, native_text, pnum)
+    except Exception as exc:  # never a reason to lose the page
+        print(f"[extractor] text-layer restore skipped on page {pnum}: {exc}")
 
 
 def _extract_flat_form_fields_from_text(text: str, page_num: int, start_idx: int) -> list[FormFieldBlock]:
@@ -1057,6 +1023,7 @@ async def extract_pdf_to_ast(
 
         sem = asyncio.Semaphore(5)
         all_blocks: list[Block] = []
+        source_field_names: set[str] = set()
         all_meta: list[PageMeta] = []
         page_image_paths: list[str] = []
         flagged_pages: list[int] = []
@@ -1324,6 +1291,9 @@ async def extract_pdf_to_ast(
                                     UNICODE_WORD_RE.findall(extract_plain_text_from_blocks(page_blocks))
                                 )
 
+                            if native_text and not was_two_up:
+                                _restore_from_text_layer(page_blocks, native_text, pnum, pnum == selected_pages[0])
+
                             recall: float | None = None
                             num_recall: float | None = None
                             hallucinated_nums: list[str] = []
@@ -1353,6 +1323,7 @@ async def extract_pdf_to_ast(
                                             expected_table_cols=item["est_cols"],
                                         )
                                         retry_blocks = _convert_raw_blocks(pnum, raw_retry.blocks)
+                                        _restore_from_text_layer(retry_blocks, native_text, pnum, pnum == selected_pages[0])
                                         r_rec, r_nw, r_ew, _ = compute_word_recall(native_text, retry_blocks)
                                         r_num, _, _, _ = compute_numeric_recall(native_text, retry_blocks)
                                         r_hal = compute_numeric_hallucinations(native_text, retry_blocks)
@@ -1433,6 +1404,11 @@ async def extract_pdf_to_ast(
                         apply_native_colors(p_blocks, native_word_colors(doc[pnum - 1]))
                     except Exception as exc:  # the look is a bonus, never a reason to fail
                         print(f"[extractor] colour transfer skipped on page {pnum}: {exc}")
+
+                try:
+                    p_blocks = add_source_fields(doc[pnum - 1], pnum, p_blocks, source_field_names)
+                except Exception as exc:  # the web form falls back to the fields the reading found
+                    print(f"[extractor] source form fields skipped on page {pnum}: {exc}")
 
                 all_blocks.extend(p_blocks)
                 all_meta.append(p_meta)

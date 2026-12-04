@@ -8,7 +8,13 @@ from pathlib import Path
 
 from app.config import settings
 from app.latex_to_typst import latex_to_clean_unicode, latex_to_typst_math
-from app.normalizer import document_metadata_title, extract_plain_text_from_blocks, normalize_ast
+from app.normalizer import (
+    document_metadata_title,
+    extract_plain_text_from_blocks,
+    item_has_own_label,
+    labelled_list_depths,
+    normalize_ast,
+)
 from app.schemas import (
     CodeBlock,
     DocumentAST,
@@ -528,7 +534,7 @@ def generate_typst_source(
   fill: white,
   footer: context align(right)[
     #set text(size: 9pt, fill: rgb("#374151"))
-    Slide #counter(page).display("1 of 1", both: true)
+    Page #counter(page).display("1 of 1", both: true)
   ],
 )"""
         fig_max_height = "4.8in"
@@ -628,7 +634,31 @@ def generate_typst_source(
         elif isinstance(blk, ListBlock):
             # One scope holds this list's local rules. Under a heading the list drops its own
             # gap above so the heading's (smaller) gap below decides, the same as for a paragraph.
-            scoped = bool(blk.numbering) or follows_heading
+            # Depths whose items carry the source's own label ("(A)", "(ii)") print no bullet of
+            # ours on top of it, so legal numbering reads exactly as written.
+            labelled = labelled_list_depths(blk)
+            item_markers: list[str] = []
+            for item in blk.items:
+                is_ordered = item.ordered if item.ordered is not None else blk.ordered
+                if is_ordered and item.number is not None:
+                    item_markers.append(f"{item.number}.")
+                elif item.indent in labelled or (is_ordered and item_has_own_label(item)):
+                    item_markers.append("-")  # the typed label is the marker; no number on top
+                else:
+                    item_markers.append("+" if is_ordered else "-")
+            # Typst picks a bullet by how many bullet lists enclose the item; a numbered item
+            # in between does not count. Bullet depths where every item has its own label stay empty.
+            bullet_depth_bare: dict[int, bool] = {}
+            ancestors: list[tuple[int, str]] = []
+            for item, marker in zip(blk.items, item_markers):
+                while ancestors and ancestors[-1][0] >= item.indent:
+                    ancestors.pop()
+                if marker == "-":
+                    d = sum(1 for _, m in ancestors if m == "-")
+                    bullet_depth_bare[d] = bullet_depth_bare.get(d, True) and item_has_own_label(item)
+                ancestors.append((item.indent, marker))
+            bare = {d for d, b in bullet_depth_bare.items() if b}
+            scoped = bool(blk.numbering) or follows_heading or bool(bare)
             if scoped:
                 body_parts.append("#[\n")
             if follows_heading:
@@ -637,12 +667,11 @@ def generate_typst_source(
                 )
             if blk.numbering:
                 body_parts.append(f'#set enum(numbering: "{escape_typst_string(blk.numbering)}")\n')
-            for item in blk.items:
-                is_ordered = item.ordered if item.ordered is not None else blk.ordered
-                if is_ordered and item.number is not None:
-                    marker = f"{item.number}."
-                else:
-                    marker = "+" if is_ordered else "-"
+            if bare:
+                bullets = ("[•]", "[‣]", "[–]")
+                markers = ", ".join("[]" if d in bare else bullets[d % 3] for d in range(5))
+                body_parts.append(f"#set list(marker: ({markers}))\n")
+            for item, marker in zip(blk.items, item_markers):
                 indent_spaces = "  " * max(0, min(4, item.indent))
                 rendered = _render_runs_typst(
                     item.runs, safe_math_unicode=block_safe_math, escape_leading_ordered_num=True
@@ -718,18 +747,66 @@ def generate_typst_source(
             )
 
         elif isinstance(blk, FormFieldBlock):
-            req_tag = " (Required)" if blk.required else ""
-            opts_str = f" — Options: {', '.join(blk.options)}" if blk.options else ""
-            val_str = f" — Value: {blk.value}" if blk.value else ""
-            help_str = f"\n#emph[{escape_typst_markup(blk.help_text)}]" if blk.help_text else ""
-            body_parts.append(
-                f'#block(width: 100%, inset: 6pt, stroke: 0.5pt + rgb("#CBD5E1"), radius: 3pt)['
-                f'#strong[{escape_typst_markup(blk.label)}{req_tag}:] '
-                f'{escape_typst_markup(blk.field_type)}{escape_typst_markup(opts_str)}{escape_typst_markup(val_str)}'
-                f'{help_str}]\n\n'
-            )
+            if blk.source_field:
+                continue  # copied from the source's AcroForm for the web form only
+            body_parts.append(_render_form_field_typst(blk))
 
     return "".join(body_parts)
+
+
+_FIELD_LINE = 'stroke: (bottom: 0.5pt + rgb("#6B7280"))'
+_FIELD_INK = 'rgb("#374151")'
+
+
+def _render_form_field_typst(blk: FormFieldBlock) -> str:
+    """Draw a field the way a printed form does: its label, then a blank to fill in.
+
+    No type word ("text", "checkbox") and no box around the label: a reader of the PDF
+    sees a form, and a screen reader hears the label once.
+    """
+    label = escape_typst_markup(blk.label.strip().rstrip(":"))
+    if blk.required:
+        label += " (required)"
+    value = escape_typst_markup(blk.value) if blk.value else ""
+    help_line = (
+        f' \\ #text(size: 0.85em, fill: rgb("#4B5563"))[{escape_typst_markup(blk.help_text)}]'
+        if blk.help_text and blk.help_text.strip() != blk.label.strip()
+        else ""
+    )
+
+    def square(round_: bool, checked: bool) -> str:
+        radius = ", radius: 50%" if round_ else ""
+        mark = "✓" if checked else ""
+        return (
+            f"#box(width: 0.8em, height: 0.8em, baseline: 0.1em, stroke: 0.6pt + {_FIELD_INK}{radius})"
+            f"[#align(center + horizon)[#text(size: 0.7em)[{mark}]]]"
+        )
+
+    kind = blk.field_type
+    if kind in ("checkbox", "radio") and blk.options:
+        chosen = {v.strip().lower() for v in (blk.value or "").split(",") if v.strip()}
+        opts = " #h(1.4em) ".join(
+            f"{square(kind == 'radio', o.strip().lower() in chosen)} {escape_typst_markup(o)}" for o in blk.options
+        )
+        inner = f"{label} \\ {opts}"
+    elif kind in ("checkbox", "radio"):
+        checked = (blk.value or "").strip().lower() in {"true", "yes", "on", "checked", "x", "1"}
+        inner = f"{square(kind == 'radio', checked)} {label}"
+    elif kind == "textarea":
+        inner = (
+            f"{label}\n#block(width: 100%, height: 4.2em, above: 0.5em, inset: 4pt, "
+            f'stroke: 0.5pt + rgb("#6B7280"), radius: 2pt)[{value}]'
+        )
+    else:
+        if kind == "select" and blk.options and not value:
+            help_line = (
+                f' \\ #text(size: 0.85em, fill: rgb("#4B5563"))[One of: {escape_typst_markup(", ".join(blk.options))}]'
+                + help_line
+            )
+        sep = " \\ " if len(blk.label) > 40 else " "
+        blank = f"#box(width: 1fr, height: 0.95em, baseline: 0.2em, {_FIELD_LINE})[{value}]"
+        inner = f"{label}{sep}{blank}"
+    return f"#block(above: 0.9em, below: 0.9em, breakable: false)[{inner}{help_line}]\n\n"
 
 
 async def compile_typst_to_pdf_ua1(

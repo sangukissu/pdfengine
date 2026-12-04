@@ -139,6 +139,8 @@ export const FormFieldBlockSchema = z.object({
   section: z.string().nullable().optional(),
   help_text: z.string().nullable().optional(),
   value: z.string().nullable().optional(),
+  // Copied from the source PDF's own fillable field: feeds the web form only.
+  source_field: z.boolean().default(false),
 });
 
 export const BlockSchema = z.discriminatedUnion("type", [
@@ -528,6 +530,7 @@ export function buildScreenReaderScript(
         lines.push({ id: blk.id, role: "Code", spoken: blk.code });
         break;
       case "form_field":
+        if (blk.source_field) break; // feeds the web form only; not on the page
         lines.push({
           id: blk.id,
           role: "Question",

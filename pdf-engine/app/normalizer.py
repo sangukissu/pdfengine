@@ -563,12 +563,269 @@ def _relevel_numbered_headings(blocks: list[Block]) -> None:
         h.level = max(1, min(6, base + depth - 1))
 
 
+# A label the source typed into an item: "(A)", "(ii)", "c.", "3)", "[6]", "§ 4". Broader than
+# `_LIST_MARKER_PATTERNS` (which only moves labels it can renumber): an item that keeps its own
+# label is printed without an automatic bullet, so legal numbering reads exactly as written.
+_OWN_LABEL_RE = re.compile(
+    r"^\s*(?:\((?:\d{1,3}|[a-zA-Z]{1,2}|[ivxlcdmIVXLCDM]{1,7})\)"
+    r"|\[\d{1,3}\]"
+    r"|(?:\d{1,3}|[a-zA-Z]|[ivxlcdmIVXLCDM]{1,7})[.)]"
+    r"|§+\s*\d[\w.]*)\s+(?=\S)"
+)
+# Bullet glyphs the reading sometimes copies into item text, on top of the list's own bullet.
+_BULLET_GLYPH_RE = re.compile(r"^\s*[•▪◦‣●○■□►▶➢➤✓✔⁃∙·]\s*")
+
+
+def item_has_own_label(item: ListItem) -> bool:
+    first = next((r for r in item.runs if (r.text or "").strip() or r.math_latex), None)
+    if first is None or first.math_latex or first.code:
+        return False
+    return bool(_OWN_LABEL_RE.match(_runs_text(item.runs)))
+
+
+def labelled_list_depths(blk: ListBlock) -> set[int]:
+    """Depths where every item carries its own typed label and no number of ours: no bullet there."""
+    depths: dict[int, bool] = {}
+    for it in blk.items:
+        own = it.number is None and item_has_own_label(it)
+        depths[it.indent] = depths.get(it.indent, True) and own
+    return {d for d, all_own in depths.items() if all_own}
+
+
+def _strip_bullet_glyphs(blk: ListBlock) -> None:
+    for it in blk.items:
+        text = _runs_text(it.runs)
+        m = _BULLET_GLYPH_RE.match(text)
+        if m and text[m.end():].strip():
+            it.runs = _strip_leading_chars(it.runs, m.end())
+
+
+def _label_key(text: str) -> str:
+    text = _BULLET_GLYPH_RE.sub("", text or "")
+    return re.sub(r"\s+", " ", text).strip().rstrip(":.;, ").strip().lower()
+
+
+def _drop_repeated_field_labels(blocks: list[Block]) -> list[Block]:
+    """
+    The reading often returns a form's label twice: once as text, then as the field's own label
+    ("My fees are $" + field "My fees are $"). The field prints its label, so the copy goes.
+    """
+    out: list[Block] = []
+    for blk in blocks:
+        if isinstance(blk, FormFieldBlock) and not blk.source_field and out:
+            prev = out[-1]
+            prev_text: str | None = None
+            if isinstance(prev, ParagraphBlock):
+                prev_text = _runs_text(prev.runs)
+            elif isinstance(prev, ListBlock) and len(prev.items) == 1:
+                prev_text = _runs_text(prev.items[0].runs)
+            key = _label_key(blk.label)
+            if prev_text is not None and _label_key(prev_text) and _label_key(prev_text) == key:
+                out.pop()
+            elif isinstance(prev, ParagraphBlock) and prev_text and len(key.split()) >= 4:
+                # "...I have also tendered to the witness the fees ... in the amount of $" + a field
+                # labelled with that sentence's tail: the paragraph keeps its start, the field the tail.
+                tail = _tail_matching(prev_text, blk.label)
+                if tail is not None:
+                    prev.runs = _cut_text_spans(prev.runs, [tail])
+        out.append(blk)
+    return out
+
+
+def _tail_matching(text: str, label: str) -> tuple[int, int] | None:
+    """The span at the end of `text` that repeats `label` word for word, if what is left is text."""
+    words = [re.escape(w) for w in re.findall(r"\S+", label.strip().rstrip(":"))]
+    if not words:
+        return None
+    m = re.search(r"\s*" + r"\s+".join(words) + r"[\s:]*$", text)
+    if m is None or not re.search(r"\w", text[: m.start()]):
+        return None
+    return m.start(), len(text)
+
+
+_WEEKDAY = r"(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day"
+_MONTH = (
+    r"(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|"
+    r"Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?"
+)
+_DATE = rf"(?:{_MONTH}\s+\d{{1,2}},?\s+\d{{4}}|\d{{1,2}}[-/.]\d{{1,2}}[-/.]\d{{2,4}})"
+_PAGE_OF = r"Page\s+\d{1,4}\s+of\s+\d{1,4}"
+# "Monday, March 21, 2011", "Date: 3-27-26 ~ Page 1 of 5", "Page 2 of 7": stamps a printer or
+# database added to every page, not part of the document.
+_PRINT_STAMP_RE = re.compile(
+    rf"^\s*(?:(?:Date|Printed)\s*:\s*)?(?P<weekday>{_WEEKDAY},?\s+)?(?P<date>{_DATE})?"
+    rf"\s*[~|•·,–—-]?\s*(?P<page>{_PAGE_OF})?\s*$",
+    re.IGNORECASE,
+)
+
+
+def _is_print_stamp(text: str, *, page_edge: bool) -> bool:
+    m = _PRINT_STAMP_RE.match(text or "")
+    if not m or not (m.group("date") or m.group("page")):
+        return False
+    if m.group("page"):
+        return True  # a page count is always the printer's
+    # A dated line alone is the document's own date (a memo, a letter), unless it carries the
+    # weekday a print stamp has and sits at a page edge.
+    return bool(m.group("weekday")) and page_edge
+
+
+def _drop_print_stamps(blocks: list[Block]) -> list[Block]:
+    keep: list[Block] = []
+    for i, blk in enumerate(blocks):
+        if isinstance(blk, ParagraphBlock):
+            nxt = blocks[i + 1] if i + 1 < len(blocks) else None
+            prv = blocks[i - 1] if i > 0 else None
+            last_on_page = nxt is None or nxt.page != blk.page
+            first_on_later_page = blk.page > 1 and (prv is None or prv.page != blk.page)
+            if _is_print_stamp(_runs_text(blk.runs), page_edge=last_on_page or first_on_later_page):
+                continue
+        keep.append(blk)
+    return keep
+
+
+def _cut_text_spans(runs: list[TextRun], spans: list[tuple[int, int]]) -> list[TextRun]:
+    """Removes character spans of the runs' joined text (as `_runs_text` joins it), across runs."""
+    if not spans:
+        return runs
+    out: list[TextRun] = []
+    pos = 0
+    for run in runs:
+        text = run.text or ""
+        if run.math_latex or not text:
+            out.append(run)
+            pos += len(text)
+            continue
+        keep = "".join(ch for i, ch in enumerate(text, start=pos) if not any(a <= i < b for a, b in spans))
+        pos += len(text)
+        if keep:
+            out.append(run.model_copy(update={"text": keep}))
+    return out
+
+
+def _strip_unbalanced_bracket_runs(blk: ParagraphBlock) -> None:
+    """Form captions draw a column of ")" beside the party names; the reading copies it as ")))))"."""
+    text = _runs_text(blk.runs)
+    if text.count(")") - text.count("(") < 2:
+        return
+    blk.runs = _cut_text_spans(blk.runs, [m.span() for m in re.finditer(r"\s*\){2,}", text)])
+
+
+_LABEL_TOKEN_RE = re.compile(r"^\s*(?P<o>[(\[]?)(?P<v>\d{1,3}|[A-Za-z]{1,7})(?P<c>[.)\]])\s+(?=\S)")
+_ROMAN_RE = re.compile(r"^(?=[ivxlcdm]+$)m{0,3}(cm|cd|d?c{0,3})(xc|xl|l?x{0,3})(ix|iv|v?i{0,3})$")
+_ROMAN_VALUES = {"i": 1, "v": 5, "x": 10, "l": 50, "c": 100, "d": 500, "m": 1000}
+
+
+def _roman_value(text: str) -> int:
+    total, prev = 0, 0
+    for ch in reversed(text.lower()):
+        v = _ROMAN_VALUES[ch]
+        total = total - v if v < prev else total + v
+        prev = max(prev, v)
+    return total
+
+
+def _label_families(items: list[ListItem]) -> list[str] | None:
+    """
+    The kind of typed label on each item ("(A)" upper letter, "(ii)" roman, "(1)" number),
+    or None when any item has none. "(i)" is roman unless it follows "(h)"; "(v)", "(x)" and
+    the like are roman only right after the roman number before them.
+    """
+    fams: list[str] = []
+    last: dict[str, str] = {}
+    for it in items:
+        m = _LABEL_TOKEN_RE.match(_runs_text(it.runs))
+        if not m:
+            return None
+        wrap = m.group("o") + m.group("c")
+        if wrap not in ("()", "[]", ".", ")"):
+            return None
+        v = m.group("v")
+        if v.isdigit():
+            kind = "1"
+        else:
+            upper = v.isupper()
+            letter, roman = ("A", "I") if upper else ("a", "i")
+            low = v.lower()
+            is_roman = bool(_ROMAN_RE.match(low))
+            prev_roman = last.get(wrap + roman)
+            if len(v) > 1:
+                if not is_roman:
+                    return None
+                kind = roman
+            elif is_roman and (
+                (prev_roman is not None and _roman_value(low) == _roman_value(prev_roman) + 1)
+                or (low == "i" and last.get(wrap + letter, "").lower() != "h")
+            ):
+                kind = roman
+            else:
+                kind = letter
+        key = wrap + kind
+        last[key] = v
+        fams.append(key)
+    return fams
+
+
+def _relevel_labelled_items(blk: ListBlock) -> None:
+    """
+    When every item carries its own typed label, the label kind decides the depth: "(A)" and
+    "(B)" are siblings even when the reading indented one of them, and "(i)" sits one level
+    under them. Depths follow the order the kinds first appear in.
+    """
+    if len(blk.items) < 2 or any(it.number is not None for it in blk.items):
+        return
+    fams = _label_families(blk.items)
+    if fams is None:
+        return
+    order: dict[str, int] = {}
+    for f in fams:
+        order.setdefault(f, len(order))
+    if len(order) > 5:
+        return
+    for it, f in zip(blk.items, fams):
+        it.indent = order[f]
+
+
+def _nest_labelled_lists(blocks: list[Block]) -> list[Block]:
+    """
+    "(1) For Other Discovery. A subpoena may command:" followed by its own "(A) ... (B) ..."
+    list is one outline: the labelled list nests under the numbered item before it.
+    """
+    out: list[Block] = []
+    for blk in blocks:
+        prev = out[-1] if out else None
+        if (
+            isinstance(blk, ListBlock)
+            and isinstance(prev, ListBlock)
+            and blk.items
+            and prev.items
+            and 0 <= blk.page - prev.page <= 1
+            and prev.items[-1].number is not None
+            and all(it.number is None and item_has_own_label(it) for it in blk.items)
+        ):
+            base = prev.items[-1].indent + 1
+            if base + max(it.indent for it in blk.items) <= 4:
+                for it in blk.items:
+                    it.indent = base + it.indent
+                    it.ordered = False
+                prev.items.extend(blk.items)
+                continue
+        out.append(blk)
+    return out
+
+
 def repair_document_structure(blocks: list[Block]) -> list[Block]:
     """Labels, page-break joins and heading levels. Safe to run any number of times."""
     for blk in blocks:
         if isinstance(blk, ListBlock):
+            _strip_bullet_glyphs(blk)
+            _relevel_labelled_items(blk)
             _strip_typed_list_labels(blk)
-    merged = _merge_lists_across_pages(blocks)
+        elif isinstance(blk, ParagraphBlock):
+            _strip_unbalanced_bracket_runs(blk)
+    merged = _merge_lists_across_pages(_drop_print_stamps(blocks))
+    merged = _nest_labelled_lists(merged)
+    merged = _drop_repeated_field_labels(merged)
     _relevel_numbered_headings(merged)
     return merged
 
@@ -1058,6 +1315,7 @@ def normalize_ast(
                     section=(blk.section or "").strip() or None,
                     help_text=(blk.help_text or "").strip() or None,
                     value=(blk.value or "").strip() or None,
+                    source_field=blk.source_field,
                 )
             )
 

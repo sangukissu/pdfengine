@@ -457,3 +457,173 @@ def test_math_repair_downgrades_each_failing_equation_in_turn(tmp_path: Path, mo
     assert vp.is_compliant is True and repair_used is True
     # One targeted round per equation: nothing downgraded that didn't fail.
     assert calls == [set(), {"bad0"}, {"bad0", "bad1"}, {"bad0", "bad1", "bad2"}]
+
+
+# --- Forms and legal numbering: the page reads like the printed original --------------------
+
+
+def _subpoena_like_pdf():
+    """A small fillable form with the cases a court form has, built in memory."""
+    import fitz
+
+    doc = fitz.open()
+    page = doc.new_page(width=612, height=792)
+    page.insert_text((72, 40), "AO 88 (Rev. 02/14) Subpoena to Appear", fontsize=8)
+    page.insert_text((72, 70), "UNITED STATES DISTRICT COURT", fontsize=14)
+    page.insert_text((72, 104), "Date:", fontsize=11)
+    page.insert_text((72, 200), "PROOF OF SERVICE", fontsize=14)
+    page.insert_text((96, 244), "I served the subpoena as follows:", fontsize=11)
+    page.insert_text((96, 284), "I returned the subpoena unexecuted because:", fontsize=11)
+    page.insert_text((72, 330), "(1) For a Trial, Hearing, or Deposition. A subpoena may command", fontsize=10)
+    page.insert_text((90, 344), "(A) within 100 miles of where the person resides; or", fontsize=10)
+
+    def add(kind, name, rect, tip, flags=0):
+        w = fitz.Widget()
+        w.field_type, w.field_name, w.rect, w.field_label, w.field_flags = kind, name, fitz.Rect(rect), tip, flags
+        page.add_widget(w)
+
+    add(fitz.PDF_WIDGET_TYPE_TEXT, "Plaintiff", (72, 120, 300, 150), "Name) of Plaintiff", 4096)
+    add(fitz.PDF_WIDGET_TYPE_TEXT, "Officer_Date", (110, 92, 200, 108), "Format mm/dd/yyyy")
+    add(fitz.PDF_WIDGET_TYPE_CHECKBOX, "Method", (76, 232, 90, 246), "Method of service")
+    add(fitz.PDF_WIDGET_TYPE_CHECKBOX, "Method", (76, 272, 90, 286), "Method of service")
+    add(fitz.PDF_WIDGET_TYPE_TEXT, "Served_1", (300, 232, 560, 248), "Left with person")
+    add(fitz.PDF_WIDGET_TYPE_TEXT, "Served_2", (72, 250, 560, 266), "Left with person")
+    add(fitz.PDF_WIDGET_TYPE_BUTTON, "Button.Print", (72, 700, 150, 720), "Opens Print Menu")
+    return fitz.open(stream=doc.tobytes(), filetype="pdf")
+
+
+def test_source_form_fields_are_complete_and_read_like_the_printed_form() -> None:
+    from app.source_layer import widget_fields
+
+    doc = _subpoena_like_pdf()
+    fields = {sp["label"]: sp for _, sp in widget_fields(doc[0])}
+    # The push button is not a field; the tooltip's stray ")" is gone.
+    assert set(fields) == {"Name of Plaintiff", "Date", "Method of service", "Left with person"}
+    assert fields["Name of Plaintiff"]["type"] == "textarea"  # multiline in the source
+    # A format hint is not a label: the printed "Date:" is, and the browser's picker the format.
+    assert fields["Date"]["type"] == "date" and fields["Date"]["help"] is None
+    # Same-named checkboxes are one choice, captioned by the words printed beside each box.
+    assert fields["Method of service"]["type"] == "radio"
+    assert fields["Method of service"]["options"] == [
+        "I served the subpoena as follows",
+        "I returned the subpoena unexecuted because",
+    ]
+    # Two lines of one answer ("Served_1", "Served_2") are one answer box.
+    assert fields["Left with person"]["type"] == "textarea"
+
+
+def test_web_form_uses_the_source_fields_and_the_page_draws_the_read_ones(tmp_path: Path) -> None:
+    from app.compiler_html import compile_accessible_web_form
+    from app.schemas import FormFieldBlock
+    from app.source_layer import add_source_fields
+
+    doc = _subpoena_like_pdf()
+    read = [
+        HeadingBlock(id="h1", page=1, level=2, text="UNITED STATES DISTRICT COURT"),
+        FormFieldBlock(id="f1", page=1, field_name="date", label="Date:", field_type="date"),
+        HeadingBlock(id="h2", page=1, level=2, text="PROOF OF SERVICE"),
+    ]
+    blocks = add_source_fields(doc[0], 1, read, set())
+    kinds = [(b.id, getattr(b, "source_field", None)) for b in blocks]
+    # Each source field goes in front of the first heading printed below it.
+    assert [k for k, _ in kinds][:4] == ["h1", "f1", "p1-src1", "p1-src2"]
+    assert kinds[4][0] == "h2"
+
+    ast = DocumentAST(title="Subpoena", lang="en", document_mode="web_form", blocks=blocks)
+    form = compile_accessible_web_form(ast)
+    assert 'name="Plaintiff"' in form and 'name="Method"' in form and 'name="Served_1"' in form
+    assert 'name="date"' not in form  # the read field only draws the page
+    assert "<legend>UNITED STATES DISTRICT COURT</legend>" in form
+
+    typ = generate_typst_source(normalize_ast(ast), tmp_path)
+    page_html, _ = compile_wcag_html(ast)
+    for out in (typ, page_html):
+        assert "Name of Plaintiff" not in out  # source copies never print
+    # A field prints its label and a blank to fill in, never its type word.
+    assert "Date #box(width: 1fr" in typ
+    assert "date —" not in typ and "Date:] date" not in typ
+    assert "Date <span" in page_html and "</strong> date" not in page_html
+
+
+def test_legal_outline_keeps_its_own_labels_and_depths(tmp_path: Path) -> None:
+    from app.schemas import ListBlock, ListItem
+    from app.source_layer import restore_list_labels
+
+    def item(text: str, indent: int = 0, ordered: bool | None = None) -> ListItem:
+        return ListItem(indent=indent, ordered=ordered, runs=[TextRun(text=text)])
+
+    # As the reading returns it: "(1)" dropped, "(B)" and "(i)" nested one level too deep.
+    blocks = [
+        HeadingBlock(id="h", page=1, level=2, text="(c) Place of Compliance."),
+        ListBlock(id="l1", page=1, ordered=True, items=[item("For a Trial, Hearing, or Deposition. A subpoena may command")]),
+        ListBlock(
+            id="l2",
+            page=1,
+            ordered=False,
+            items=[
+                item("(A) within 100 miles of where the person resides; or", 0, False),
+                item("(B) within the state where the person resides, if the person", 1, False),
+                item("(i) is a party or a party's officer; or", 2, False),
+                item("(ii) is commanded to attend a trial.", 2, False),
+            ],
+        ),
+        ParagraphBlock(id="stamp", page=1, runs=[TextRun(text="Monday, March 21, 2011")]),
+    ]
+    native = (
+        "(c) Place of Compliance.\n"
+        "(1) For a Trial, Hearing, or Deposition. A subpoena may command\n"
+        "(A) within 100 miles of where the person resides; or\n"
+    )
+    assert restore_list_labels(blocks, native) == 1
+    ast = DocumentAST(title="Rule 45", lang="en", blocks=blocks)
+    norm = normalize_ast(ast)
+
+    lists = [b for b in norm.blocks if isinstance(b, ListBlock)]
+    assert len(lists) == 1, "the labelled list nests under its numbered item"
+    outline = lists[0]
+    assert outline.numbering == "(1)" and outline.items[0].number == 1
+    assert [it.indent for it in outline.items] == [0, 1, 1, 2, 2]
+    # The print stamp at the page edge is not the document.
+    assert not any(isinstance(b, ParagraphBlock) and "2011" in "".join(r.text for r in b.runs) for b in norm.blocks)
+
+    typ = generate_typst_source(norm, tmp_path)
+    assert '#set enum(numbering: "(1)")' in typ
+    assert "#set list(marker: ([], [], [–], [•], [‣]))" in typ  # no bullet of ours on "(A)" or "(i)"
+    assert "  - (B) within the state" in typ
+    page_html, _ = compile_wcag_html(ast)
+    assert "(1) For a Trial" in page_html and page_html.count("list-style: none") >= 2
+
+    out_pdf, vp, repair_used, _ = asyncio.run(build_and_verify_zero_error_pdf(norm, tmp_path))
+    assert vp.is_compliant is True and vp.failed_checks == 0, f"veraPDF errors: {vp}"
+    assert repair_used is False
+
+
+def test_form_caption_noise_goes_and_the_form_number_comes_back() -> None:
+    from app.schemas import FormFieldBlock
+    from app.source_layer import restore_form_number
+
+    blocks = [
+        ParagraphBlock(
+            id="d",
+            page=1,
+            runs=[TextRun(text="__________ District of __________")] + [TextRun(text=")") for _ in range(5)],
+        ),
+        ParagraphBlock(
+            id="t",
+            page=1,
+            runs=[TextRun(text="I have also tendered to the witness the fees for one day, in the amount of $")],
+        ),
+        FormFieldBlock(
+            id="f",
+            page=1,
+            field_name="amount",
+            label="tendered to the witness the fees for one day, in the amount of $",
+        ),
+        ParagraphBlock(id="p", page=1, runs=[TextRun(text="My fees are $")]),
+        FormFieldBlock(id="g", page=1, field_name="fees", label="My fees are $"),
+    ]
+    assert restore_form_number(blocks, "AO 88 (Rev. 02/14) Subpoena to Appear\nUNITED STATES", 1) is True
+    assert restore_form_number(blocks, "AO 88 (Rev. 02/14) Subpoena to Appear", 1) is False  # once
+    norm = normalize_ast(DocumentAST(title="Subpoena", lang="en", blocks=blocks))
+    texts = ["".join(r.text for r in b.runs) for b in norm.blocks if isinstance(b, ParagraphBlock)]
+    assert texts == ["AO 88 (Rev. 02/14)", "__________ District of __________", "I have also"]

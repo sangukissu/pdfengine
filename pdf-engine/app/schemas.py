@@ -158,6 +158,9 @@ class FormFieldBlock(BaseModel):
     section: Optional[str] = None
     help_text: Optional[str] = None
     value: Optional[str] = None
+    # Copied from the source PDF's own fillable field (AcroForm). These make the fillable web
+    # form complete; the rebuilt PDF and web page draw the fields the reading found instead.
+    source_field: bool = False
 
 
 Block = Annotated[
