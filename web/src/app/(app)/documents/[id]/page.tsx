@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getBindings } from "@/lib/cf/bindings";
 import { requireSession } from "@/lib/accounts/session";
@@ -11,6 +12,7 @@ import type { DocumentAST } from "@/lib/a11y/ast-schema";
 import { ReviewStudio } from "@/components/review-studio";
 
 export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "Document" };
 
 export default async function DocumentStudioPage(context: {
   params: Promise<{ id: string }>;

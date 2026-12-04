@@ -288,7 +288,7 @@ test("DocumentAST v2 Zod schema parses all v2 fields + legacy ListBlock items cl
   // Screen-reader script handles inline math_spoken, ListItem, and FormFieldBlock
   const sr = buildScreenReaderScript(parsed);
   assert.ok(sr.some((line) => line.spoken.includes("E equals m c squared")));
-  assert.ok(sr.some((line) => line.role === "Form text" && line.spoken.includes("Applicant Full Legal Name")));
+  assert.ok(sr.some((line) => line.role === "Question" && line.spoken.includes("Applicant Full Legal Name")));
   assert.ok(sr.some((line) => line.spoken.includes("Nested item") && line.spoken.includes("Legacy flat item")));
 });
 

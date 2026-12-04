@@ -2,17 +2,22 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, Mail } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { authClient, authErrorMessage } from "@/lib/accounts/client";
 import type { SignInMethod } from "@/lib/accounts/auth";
+import { ArrowChip, FIELD, GHOST_SM, LABEL, PRIMARY, SECONDARY } from "@/components/app/ui";
 
-export function SignInForm({
-  methods,
-  nextPath,
-}: {
-  methods: SignInMethod[];
-  nextPath: string;
-}) {
+/** The auth library's errors, said plainly. */
+function plainError(err: unknown, step: "email" | "otp"): string {
+  const raw = authErrorMessage(err, "");
+  if (/too many|rate/i.test(raw)) return "Too many tries. Wait a minute, then try again.";
+  if (/expire/i.test(raw)) return "That code has expired. Send a new one.";
+  if (step === "otp" && /invalid|incorrect|wrong/i.test(raw)) return "That code isn't right. Check it and try again.";
+  if (step === "email" && /email/i.test(raw)) return "Check the email address and try again.";
+  return step === "email" ? "Couldn't send the code. Try again." : "Couldn't sign you in. Try again.";
+}
+
+export function SignInForm({ methods, nextPath }: { methods: SignInMethod[]; nextPath: string }) {
   const router = useRouter();
   const [step, setStep] = useState<"email" | "otp">("email");
   const [email, setEmail] = useState("");
@@ -25,14 +30,11 @@ export function SignInForm({
     setError(null);
     setBusy(true);
     try {
-      const { error: err } = await authClient.emailOtp.sendVerificationOtp({
-        email: email.trim(),
-        type: "sign-in",
-      });
-      if (err) throw new Error(authErrorMessage(err));
+      const { error: err } = await authClient.emailOtp.sendVerificationOtp({ email: email.trim(), type: "sign-in" });
+      if (err) throw err;
       setStep("otp");
     } catch (err) {
-      setError(authErrorMessage(err));
+      setError(plainError(err, "email"));
     } finally {
       setBusy(false);
     }
@@ -43,16 +45,12 @@ export function SignInForm({
     setError(null);
     setBusy(true);
     try {
-      const { error: err } = await authClient.signIn.emailOtp({
-        email: email.trim(),
-        otp: otp.trim(),
-      });
-      if (err) throw new Error(authErrorMessage(err));
+      const { error: err } = await authClient.signIn.emailOtp({ email: email.trim(), otp: otp.trim() });
+      if (err) throw err;
       router.push(nextPath);
       router.refresh();
     } catch (err) {
-      setError(authErrorMessage(err));
-    } finally {
+      setError(plainError(err, "otp"));
       setBusy(false);
     }
   }
@@ -62,116 +60,111 @@ export function SignInForm({
     setBusy(true);
     try {
       await authClient.signIn.social({ provider, callbackURL: nextPath });
-    } catch (err) {
-      setError(authErrorMessage(err));
+    } catch {
+      setError("Couldn't sign you in. Try again.");
       setBusy(false);
     }
   }
 
-  return (
-    <div className="space-y-5">
-      {error && (
-        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm font-medium text-red-800">
-          {error}
-        </div>
-      )}
+  const social = methods.includes("google") || methods.includes("github");
 
-      {(methods.includes("google") || methods.includes("github")) && (
-        <div className="space-y-2.5">
-          {methods.includes("google") && (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => signInSocial("google")}
-              className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-900 hover:bg-slate-50"
-            >
-              Continue with Google
-            </button>
-          )}
-          {methods.includes("github") && (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => signInSocial("github")}
-              className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-900 hover:bg-slate-50"
-            >
-              Continue with GitHub
-            </button>
-          )}
-          <div className="relative py-2 text-center text-xs text-slate-500">
-            <span className="bg-white px-2">or sign in with a 6-digit email code</span>
-          </div>
-        </div>
+  return (
+    <div className="flex flex-col gap-5">
+      {error && (
+        <p role="alert" className="text-[14px] leading-[1.5] text-bad">
+          {error}
+        </p>
       )}
 
       {step === "email" ? (
-        <form onSubmit={sendCode} className="space-y-4">
-          <div>
-            <label htmlFor="signin-email" className="block text-sm font-semibold text-slate-800">
-              Work, university, or personal email
-            </label>
+        <form onSubmit={sendCode} className="flex flex-col gap-4">
+          <label className={LABEL}>
+            Email
             <input
-              id="signin-email"
               type="email"
               required
               autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@university.edu"
-              className="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-950"
+              placeholder="you@example.com"
+              className={`${FIELD} mt-1.5`}
             />
-          </div>
-          <button
-            type="submit"
-            disabled={busy}
-            className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-blue-800 disabled:opacity-60"
-          >
-            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}
-            Send 6-Digit Sign-In Code
+          </label>
+          <button type="submit" disabled={busy} className={`${PRIMARY} w-full justify-between!`}>
+            Send code
+            {busy ? (
+              <span className="grid size-[33px] place-items-center">
+                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              </span>
+            ) : (
+              <ArrowChip />
+            )}
           </button>
         </form>
       ) : (
-        <form onSubmit={verifyCode} className="space-y-4">
-          <p className="text-sm text-slate-700">
-            We sent a 6-digit sign-in code to <strong>{email}</strong>.
+        <form onSubmit={verifyCode} className="flex flex-col gap-4">
+          <p className="text-[14.5px] leading-[1.55] text-ink-5">
+            We sent a 6-digit code to <span className="font-medium text-ink">{email}</span>.
           </p>
-          <div>
-            <label htmlFor="signin-otp" className="block text-sm font-semibold text-slate-800">
-              6-Digit Verification Code
-            </label>
+          <label className={LABEL}>
+            Code
             <input
-              id="signin-otp"
               type="text"
               inputMode="numeric"
+              autoComplete="one-time-code"
               pattern="[0-9]{6}"
               maxLength={6}
               required
               autoFocus
               value={otp}
               onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
-              placeholder="123456"
-              className="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-center font-mono text-xl tracking-[0.25em] text-slate-950"
+              className={`${FIELD} mt-1.5 h-12! text-center font-mono text-[20px]! tracking-[0.3em]`}
             />
-          </div>
-          <button
-            type="submit"
-            disabled={busy || otp.length !== 6}
-            className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-blue-800 disabled:opacity-60"
-          >
-            {busy && <Loader2 className="h-4 w-4 animate-spin" />}
-            Verify &amp; Sign In
+          </label>
+          <button type="submit" disabled={busy || otp.length !== 6} className={`${PRIMARY} w-full justify-between!`}>
+            Sign in
+            {busy ? (
+              <span className="grid size-[33px] place-items-center">
+                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              </span>
+            ) : (
+              <ArrowChip />
+            )}
           </button>
           <button
             type="button"
             onClick={() => {
               setStep("email");
               setOtp("");
+              setError(null);
             }}
-            className="w-full text-center text-xs font-semibold text-slate-600 hover:text-slate-950"
+            className={`${GHOST_SM} self-center`}
           >
             Use a different email
           </button>
         </form>
+      )}
+
+      {social && step === "email" && (
+        <>
+          <div className="flex items-center gap-3 text-[13px] text-ink-6" aria-hidden="true">
+            <span className="h-px flex-1 bg-ink-10" />
+            or
+            <span className="h-px flex-1 bg-ink-10" />
+          </div>
+          <div className="flex flex-col gap-2">
+            {methods.includes("google") && (
+              <button type="button" disabled={busy} onClick={() => void signInSocial("google")} className={`${SECONDARY} w-full`}>
+                Continue with Google
+              </button>
+            )}
+            {methods.includes("github") && (
+              <button type="button" disabled={busy} onClick={() => void signInSocial("github")} className={`${SECONDARY} w-full`}>
+                Continue with GitHub
+              </button>
+            )}
+          </div>
+        </>
       )}
     </div>
   );

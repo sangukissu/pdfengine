@@ -416,96 +416,121 @@ function listItemText(item: TextRun[] | { runs: TextRun[] }): string {
   return runs.map((r) => r.text).join("");
 }
 
+const FIELD_TYPE_WORDS: Record<string, string> = {
+  text: "short answer",
+  textarea: "long answer",
+  checkbox: "checkbox",
+  radio: "choose one",
+  select: "dropdown",
+  date: "date",
+  signature: "signature",
+  email: "email",
+  tel: "phone number",
+  number: "number",
+};
+
+/** Runs as read aloud: formulas by their spoken form, and a link said once even when it spans several runs. */
+function spokenRuns(runs: TextRun[]): string {
+  let out = "";
+  let i = 0;
+  while (i < runs.length) {
+    const r = runs[i];
+    if (r.math_spoken) {
+      out += r.math_spoken;
+      i++;
+    } else if (r.href) {
+      let text = "";
+      while (i < runs.length && runs[i].href === r.href && !runs[i].math_spoken) text += runs[i++].text;
+      out += text.trim() ? `${text} (link)` : text;
+    } else {
+      out += r.text;
+      i++;
+    }
+  }
+  return out;
+}
+
+/** "en-US" → "English (United States)"; falls back to the code if the runtime can't name it. */
+function languageName(code: string): string {
+  try {
+    return new Intl.DisplayNames(["en"], { type: "language" }).of(code) || code;
+  } catch {
+    return code;
+  }
+}
+
+/** What a screen reader says, in reading order: one line per block, in plain words for the person checking it. */
 export function buildScreenReaderScript(
   ast: DocumentAST
 ): Array<{ id: string; role: string; spoken: string }> {
   const lines: Array<{ id: string; role: string; spoken: string }> = [
     {
       id: "doc-meta",
-      role: "Document",
-      spoken: `Document title: ${ast.title}. Language: ${ast.lang}. Heading level 1: ${ast.title}.`,
+      role: "Opens with",
+      spoken: `${ast.title}. Read in ${languageName(ast.lang)}.`,
     },
   ];
 
   for (const blk of ast.blocks) {
     switch (blk.type) {
       case "heading":
-        lines.push({
-          id: blk.id,
-          role: `Heading H${blk.level}`,
-          spoken: `Heading level ${blk.level}: ${blk.text}`,
-        });
+        lines.push({ id: blk.id, role: `Heading ${blk.level}`, spoken: blk.text });
         break;
       case "paragraph":
         lines.push({
           id: blk.id,
           role: "Paragraph",
-          spoken: blk.runs
-            .map((r) =>
-              r.math_spoken
-                ? r.math_spoken
-                : r.href
-                  ? `${r.text} (link)`
-                  : r.text
-            )
-            .join(""),
+          spoken: spokenRuns(blk.runs),
         });
         break;
-      case "list":
+      case "list": {
+        const items = blk.items.map(listItemText);
         lines.push({
           id: blk.id,
-          role: blk.ordered ? "Numbered List" : "Bullet List",
-          spoken: `${blk.ordered ? "Ordered" : "Unordered"} list (${blk.items.length} items): ${blk.items
-            .map((it, idx) => `${idx + 1}. ${listItemText(it)}`)
-            .join(" | ")}`,
+          role: blk.ordered ? "Numbered list" : "List",
+          spoken: `${items.length} ${items.length === 1 ? "item" : "items"}: ${
+            blk.ordered ? items.map((t, i) => `${i + 1}. ${t}`).join("  ") : items.join(" · ")
+          }`,
         });
         break;
+      }
       case "table": {
         const cols = blk.rows[0]?.reduce((sum, c) => sum + (c.colspan || 1), 0) || 0;
+        const heads = blk.rows[0]?.map((c) => c.text.trim()).filter(Boolean) ?? [];
         lines.push({
           id: blk.id,
           role: "Table",
-          spoken: `Table${blk.caption ? ` "${blk.caption}"` : ""} (${blk.rows.length} rows x ${cols} cols). Headers: ${
-            blk.rows[0]?.map((c) => c.text).join(", ") || "none"
-          }.`,
+          spoken: `${blk.caption ? `${blk.caption}. ` : ""}${blk.rows.length} rows, ${cols} columns.${
+            heads.length ? ` Columns: ${heads.join(", ")}.` : ""
+          }`,
         });
         break;
       }
       case "figure":
         lines.push({
           id: blk.id,
-          role: blk.is_decorative ? "Decorative Artifact" : "Graphic",
+          role: blk.is_decorative ? "Decoration" : "Image",
           spoken: blk.is_decorative
-            ? "[Marked decorative — skipped by screen readers]"
-            : `Graphic: ${blk.alt_text || "(missing alt text)"}${blk.caption ? ` — Caption: ${blk.caption}` : ""}`,
+            ? "Skipped."
+            : `${blk.alt_text.trim() || "No description yet."}${blk.caption ? ` Caption: ${blk.caption}` : ""}`,
         });
         break;
       case "math":
-        lines.push({
-          id: blk.id,
-          role: "Formula",
-          spoken: `Math formula: ${blk.spoken_alt}`,
-        });
+        lines.push({ id: blk.id, role: "Formula", spoken: blk.spoken_alt });
         break;
       case "quote":
-        lines.push({
-          id: blk.id,
-          role: "Quote",
-          spoken: `Quote: ${blk.runs.map((r) => r.text).join("")}`,
-        });
+        lines.push({ id: blk.id, role: "Quote", spoken: blk.runs.map((r) => r.text).join("") });
         break;
       case "code":
-        lines.push({
-          id: blk.id,
-          role: "Code",
-          spoken: `Code block: ${blk.code}`,
-        });
+        lines.push({ id: blk.id, role: "Code", spoken: blk.code });
         break;
       case "form_field":
         lines.push({
           id: blk.id,
-          role: `Form ${blk.field_type}`,
-          spoken: `${blk.label || blk.field_name || "Form field"} (${blk.field_type}${blk.required ? ", required" : ""})`,
+          role: "Question",
+          spoken: `${blk.label || blk.field_name || "Untitled question"}. ${
+            FIELD_TYPE_WORDS[blk.field_type] ?? "answer"
+          }${blk.required ? ", required" : ""}.`,
         });
         break;
     }

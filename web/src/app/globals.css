@@ -1,24 +1,247 @@
 @import "tailwindcss";
 
+/* Dark mode follows a `.dark` class, which only the signed-in app sets (see lib/ui/theme.ts).
+   The marketing pages are light-only for now and never get the class. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* The app's palette: one ink with every grey drawn from it, white page, grey plates, one blue.
+   Greys are tuned so ink-6 still passes WCAG AA (4.5:1) on both the page and a plate. */
+:root {
+  --primary: #305dde;
+  --primary-foreground: #ffffff;
+
+  --ink: #232323;
+  --ink-2: #333333;
+  --ink-3: #424242;
+  --ink-4: #525252;
+  --ink-5: #5e5e5e;
+  --ink-6: #6b6b6b;
+  --ink-7: #8a8a8a;
+  --ink-8: #a3a3a3;
+  --ink-9: #bcbcbc;
+  --ink-10: #d4d4d4;
+  --surface: #ffffff;
+  --surface-2: #f4f4f4;
+  --surface-3: #ebebeb;
+  --surface-4: #e2e2e2;
+  --edge: #232323;
+  --edge-rgb: 35 35 35;
+  --plate-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
+
+  /* Status colours: text that passes AA on the page and on a plate. */
+  --good: #13794a;
+  --warn: #8a5a00;
+  --bad: #c0362c;
+}
+
+.dark {
+  --primary: #4a76ec;
+  --primary-foreground: #ffffff;
+
+  --ink: #ededed;
+  --ink-2: #dedede;
+  --ink-3: #cbcbcb;
+  --ink-4: #b5b5b5;
+  --ink-5: #a3a3a3;
+  --ink-6: #929292;
+  --ink-7: #7a7a7a;
+  --ink-8: #676767;
+  --ink-9: #545454;
+  --ink-10: #414141;
+  --surface: #161616;
+  --surface-2: #1f1f1f;
+  --surface-3: #292929;
+  --surface-4: #333333;
+  --edge: #ededed;
+  --edge-rgb: 237 237 237;
+  --plate-shadow: 0 0 0 1px rgb(255 255 255 / 0.03);
+
+  --good: #4cc98a;
+  --warn: #e0b14a;
+  --bad: #ff8a7f;
+}
+
+@theme inline {
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-ink-4: var(--ink-4);
+  --color-ink-5: var(--ink-5);
+  --color-ink-6: var(--ink-6);
+  --color-ink-7: var(--ink-7);
+  --color-ink-8: var(--ink-8);
+  --color-ink-9: var(--ink-9);
+  --color-ink-10: var(--ink-10);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-surface-4: var(--surface-4);
+  --color-edge: var(--edge);
+  --color-good: var(--good);
+  --color-warn: var(--warn);
+  --color-bad: var(--bad);
+  --font-app: var(--font-inrond), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+/* Continuous-curvature corners where the browser draws them; the same visual size from a plain radius elsewhere. */
+.plate-corners {
+  border-radius: 20px;
+}
+.plate-corners-sm {
+  border-radius: 13px;
+}
+.plate-corners-xs {
+  border-radius: 10px;
+}
+@supports (corner-shape: squircle) {
+  .plate-corners {
+    border-radius: 44px;
+    corner-shape: squircle;
+  }
+  .plate-corners-sm {
+    border-radius: 28px;
+    corner-shape: squircle;
+  }
+  .plate-corners-xs {
+    border-radius: 22px;
+    corner-shape: squircle;
+  }
+}
+
 @layer base {
   :root {
     color-scheme: light;
   }
 
+  /* The marketing pages keep Inter on white until they are redesigned. */
   body {
     background-color: #ffffff;
     color: #0f172a;
     font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Tailwind v4 dropped the pointer on buttons; put it back for everything clickable. */
+  button:not(:disabled):not([aria-disabled="true"]),
+  [role="button"]:not([aria-disabled="true"]),
+  summary,
+  select {
+    cursor: pointer;
   }
 
   a:focus-visible,
   button:focus-visible,
   input:focus-visible,
   textarea:focus-visible,
-  select:focus-visible {
+  select:focus-visible,
+  summary:focus-visible,
+  [tabindex]:focus-visible {
     outline: 3px solid #1d4ed8;
     outline-offset: 2px;
+  }
+}
+
+/* The signed-in app: Inrond (our rounded Inter, OFL) at medium weight pulled in by -0.03em, headings at ROND 80. */
+.app-root {
+  font-family: var(--font-app);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  background-color: var(--surface);
+  color: var(--ink-4);
+}
+.app-root h1,
+.app-root h2,
+.app-root h3 {
+  font-variation-settings: "ROND" 80;
+}
+.app-root code,
+.app-root kbd,
+.app-root pre,
+.app-root .font-mono {
+  letter-spacing: normal;
+}
+.app-root a:focus-visible,
+.app-root button:focus-visible,
+.app-root input:focus-visible,
+.app-root textarea:focus-visible,
+.app-root select:focus-visible,
+.app-root summary:focus-visible,
+.app-root [tabindex]:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.app-root ::selection {
+  background: color-mix(in srgb, var(--primary) 22%, transparent);
+}
+
+/* A native checkbox drawn in the app's ink. */
+.app-check {
+  appearance: none;
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  border-radius: 6px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1.5px rgb(var(--edge-rgb) / 0.32);
+  transition: background-color 150ms, box-shadow 150ms;
+  cursor: pointer;
+}
+.app-check:hover {
+  box-shadow: inset 0 0 0 1.5px rgb(var(--edge-rgb) / 0.55);
+}
+.app-check:checked {
+  background: var(--ink);
+  box-shadow: none;
+}
+.app-check:checked::after {
+  content: "";
+  width: 9px;
+  height: 5px;
+  margin-top: -2px;
+  border-left: 2px solid var(--surface);
+  border-bottom: 2px solid var(--surface);
+  transform: rotate(-45deg);
+}
+.app-check:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* A native select that looks like the app's fields, with its own chevron. */
+.app-select {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23808080' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  padding-right: 36px;
+}
+.app-select option {
+  background: var(--surface);
+  color: var(--ink);
+}
+
+@keyframes app-indeterminate {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-root *,
+  .app-root *::before,
+  .app-root *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
   }
 }
 

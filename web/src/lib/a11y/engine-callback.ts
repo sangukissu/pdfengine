@@ -1,5 +1,6 @@
 import type { D1Like } from "../cf/bindings";
 import { refundPageCredits } from "../accounts/credits";
+import { meterOf, recordEngineRun } from "./engine-runs";
 
 export interface EngineCallbackOutputKeys {
   pdf?: string | null;
@@ -38,6 +39,8 @@ export interface EngineCallbackPayload {
   repair_pass_used?: boolean | number;
   error_code?: string | null;
   error?: string | null;
+  /** Cost meter for the job (pdf-engine/app/metering.py), stored in engine_runs. */
+  meter?: unknown;
 }
 
 function normalizeDocR2Key(docId: string, rawKey: string | null | undefined): string | null {
@@ -66,6 +69,19 @@ export async function processEngineCallback(
 
   const now = new Date().toISOString();
   const event = body.event;
+
+  // Every finished job reports what it used; keep it before acting on the result.
+  const meter = event === "progress" ? null : meterOf(body);
+  if (meter) {
+    const isCompile = body.job_type === "compile" || event === "compile_complete" || event === "compile_failed";
+    await recordEngineRun(db, {
+      documentId: docId,
+      jobType: isCompile ? "compile" : "extract",
+      outcome: event === "failed" || event === "compile_failed" ? "failed" : "ok",
+      meter,
+      pages: typeof body.page_count === "number" ? body.page_count : null,
+    });
+  }
 
   if (event === "progress") {
     await db

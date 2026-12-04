@@ -13,6 +13,7 @@ export async function POST(request: NextRequest) {
   const body = (await request.json().catch(() => ({}))) as {
     planCode?: string;
     documentId?: string;
+    returnTo?: string;
   };
   const plan = getPlan(body.planCode);
   if (!plan) {
@@ -20,15 +21,19 @@ export async function POST(request: NextRequest) {
   }
 
   const session = await getSession();
-  const returnPath = body.documentId
-    ? `/documents/${encodeURIComponent(body.documentId)}?paid=1`
-    : `/dashboard?paid=1`;
+  // Back to where the purchase started; cancelling lands there too, without the paid flag.
+  const backPath = body.documentId
+    ? `/documents/${encodeURIComponent(body.documentId)}`
+    : body.returnTo === "credits"
+      ? "/credits"
+      : "/dashboard";
+  const returnPath = `${backPath}?paid=1`;
 
   // Local dev convenience ONLY when Dodo API keys are not configured yet
   if (process.env.NODE_ENV === "development" && !dodoConfigured()) {
     if (!session) {
       return Response.json(
-        { error: "Sign in first to test local credit packs.", signInUrl: `/sign-in?next=${encodeURIComponent(returnPath)}` },
+        { error: "Sign in to buy pages.", signInUrl: `/sign-in?next=${encodeURIComponent(returnPath)}` },
         { status: 401 }
       );
     }
@@ -49,10 +54,8 @@ export async function POST(request: NextRequest) {
   }
 
   if (!dodoConfigured()) {
-    return Response.json(
-      { error: "Payments are not configured yet (set DODO_PAYMENTS_API_KEY and product IDs)." },
-      { status: 503 }
-    );
+    console.error("[checkout] Dodo is not configured: set DODO_PAYMENTS_API_KEY and the product IDs.");
+    return Response.json({ error: "Buying pages isn't available right now. Try again later." }, { status: 503 });
   }
 
   try {
@@ -63,7 +66,7 @@ export async function POST(request: NextRequest) {
       userId: session?.user.id,
       documentId: body.documentId,
       returnUrl: absoluteUrl(returnPath),
-      cancelUrl: absoluteUrl("/pricing"),
+      cancelUrl: absoluteUrl(session ? backPath : "/pricing"),
     });
 
     if (!checkout.checkout_url || !isDodoCheckoutUrl(checkout.checkout_url)) {
@@ -72,7 +75,7 @@ export async function POST(request: NextRequest) {
 
     return Response.json({ checkoutUrl: checkout.checkout_url, sessionId: checkout.session_id });
   } catch (err) {
-    const msg = err instanceof Error ? err.message : "Could not start checkout";
-    return Response.json({ error: msg }, { status: 502 });
+    console.error("[checkout] could not start checkout:", err instanceof Error ? err.message : err);
+    return Response.json({ error: "Checkout didn't open. Try again." }, { status: 502 });
   }
 }

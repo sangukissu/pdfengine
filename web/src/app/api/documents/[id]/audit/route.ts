@@ -13,6 +13,7 @@ import {
   buildSignedPrefixR2Url,
 } from "@/lib/a11y/r2-signed";
 import { auditPdf } from "@/lib/a11y/engine-client";
+import { meterOf, recordEngineRun } from "@/lib/a11y/engine-runs";
 
 export const dynamic = "force-dynamic";
 
@@ -98,6 +99,13 @@ export async function POST(
       { timeoutMs: 90_000 }
     );
 
+    await recordEngineRun(bindings.db, {
+      documentId: doc.id,
+      jobType: "audit",
+      outcome: "ok",
+      meter: meterOf(rawAudit),
+      pages: rawAudit.page_count,
+    });
     const audit = stripAuditBase64(rawAudit);
     const triage = audit.triage ?? null;
     const triageTier = triage?.tier ?? null;

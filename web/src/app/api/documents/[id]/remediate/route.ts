@@ -13,6 +13,7 @@ import {
   type RemediateRequestOptions,
 } from "@/lib/a11y/remediate-guard";
 import type { ExtractResponse } from "@/lib/a11y/ast-schema";
+import { meterOf, recordEngineRun } from "@/lib/a11y/engine-runs";
 
 export const dynamic = "force-dynamic";
 
@@ -149,6 +150,13 @@ export async function POST(
       const extracted = await callPdfEngine<ExtractResponse>(bindings, "/extract", payload, {
         documentId: doc.id,
         timeoutMs: 180_000,
+      });
+      await recordEngineRun(bindings.db, {
+        documentId: doc.id,
+        jobType: "extract",
+        outcome: "ok",
+        meter: meterOf(extracted),
+        pages: extracted.page_count,
       });
       await bindings.db
         .prepare(

@@ -19,6 +19,7 @@ import {
   releasePreviewLockOnFailure,
 } from "@/lib/a11y/preview-lock";
 import type { ExtractResponse, VeraPdfSummary } from "@/lib/a11y/ast-schema";
+import { meterOf, recordEngineRun } from "@/lib/a11y/engine-runs";
 
 export const dynamic = "force-dynamic";
 
@@ -220,6 +221,14 @@ export async function POST(
       },
       { documentId: doc.id, timeoutMs: 90_000 }
     );
+
+    await recordEngineRun(bindings.db, {
+      documentId: doc.id,
+      jobType: "preview",
+      outcome: "ok",
+      meter: meterOf(extracted),
+      pages: 1,
+    });
 
     let previewHtml = extracted.preview_html || "";
     const uploadedObj = await bindings.bucket.get(previewR2Key);

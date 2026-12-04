@@ -153,8 +153,11 @@ export async function readAnonTokenHash(): Promise<string | null> {
  * Strips inline base64 data URIs from AuditReport before persisting in D1 so rows stay <50 KB.
  */
 export function stripAuditBase64(audit: AuditReport): AuditReport {
+  // The engine's cost meter is ours, never the customer's: it goes to engine_runs only.
+  const { meter: _meter, ...rest } = audit as AuditReport & { meter?: unknown };
+  void _meter;
   return {
-    ...audit,
+    ...rest,
     page1_thumbnail_data_uri: null,
   };
 }

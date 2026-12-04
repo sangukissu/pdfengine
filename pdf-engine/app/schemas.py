@@ -315,6 +315,8 @@ class AuditReport(BaseModel):
     verapdf_skipped_reason: Optional[str] = None
     page1_thumbnail_path: Optional[str] = None
     recommended_preview_thumbnail_path: Optional[str] = None
+    # Cost meter for this run (app/metering.py): Gemini tokens + container time
+    meter: Optional[dict[str, Any]] = None
 
 
 # ==============================================================================
@@ -350,6 +352,7 @@ class PreviewResponse(BaseModel):
     preview_r2_key: Optional[str] = None
     preview_verapdf: Optional[VeraPdfSummary] = None
     ast: DocumentAST
+    meter: Optional[dict[str, Any]] = None
 
 
 class ExtractRequest(BaseModel):
@@ -378,6 +381,7 @@ class ExtractResponse(BaseModel):
     preview_verapdf: Optional[VeraPdfSummary] = None
     figures_extracted: int = 0
     error: Optional[str] = None
+    meter: Optional[dict[str, Any]] = None
 
 
 class CompileRequest(BaseModel):
@@ -414,3 +418,4 @@ class CompileResponse(BaseModel):
     certificate_size_bytes: int = 0
     zip_size_bytes: int = 0
     error: Optional[str] = None
+    meter: Optional[dict[str, Any]] = None

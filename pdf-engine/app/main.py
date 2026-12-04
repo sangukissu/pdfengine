@@ -17,6 +17,7 @@ from app.compiler_html import compile_accessible_web_form, compile_wcag_html
 from app.compiler_typst import compile_compliance_certificate
 from app.config import settings
 from app.extractor import extract_pdf_to_ast
+from app.metering import start_job_meter
 from app.postprocess import (
     apply_pdf_ua1_postprocess,
     build_and_verify_zero_error_pdf,
@@ -160,15 +161,19 @@ async def health() -> dict[str, str]:
 
 @app.post("/audit", response_model=AuditReport, dependencies=[Depends(verify_secret)])
 async def audit_endpoint(req: AuditRequest) -> AuditReport:
+    meter = start_job_meter("audit")
     tmp_dir = Path(tempfile.mkdtemp(prefix=f"audit-{req.document_id[:8]}-"))
     try:
         src_pdf = tmp_dir / "source.pdf"
         await _download_to_file(req.source_url, src_pdf)
-        return await audit_pdf_file(
+        report = await audit_pdf_file(
             src_pdf,
             asset_upload_prefix_url=req.asset_upload_prefix_url,
         )
+        report.meter = meter.finish()
+        return report
     finally:
+        meter.close()
         shutil.rmtree(tmp_dir, ignore_errors=True)
 
 
@@ -179,6 +184,7 @@ async def preview_endpoint(req: PreviewRequest) -> PreviewResponse:
     Extracts explicit `req.page`, compiles WCAG HTML + verifies 0-error PDF/UA-1,
     and uploads `preview/p{page}.html` to R2 when `asset_upload_prefix_url` is provided.
     """
+    meter = start_job_meter("preview")
     tmp_dir = Path(tempfile.mkdtemp(prefix=f"preview-{req.document_id[:8]}-"))
     try:
         src_pdf = tmp_dir / "source.pdf"
@@ -226,14 +232,17 @@ async def preview_endpoint(req: PreviewRequest) -> PreviewResponse:
             preview_r2_key=preview_r2_key,
             preview_verapdf=preview_vp,
             ast=ast,
+            meter=meter.finish(),
         )
     finally:
+        meter.close()
         shutil.rmtree(tmp_dir, ignore_errors=True)
 
 
 @app.post("/extract", response_model=ExtractResponse, dependencies=[Depends(verify_secret)])
 async def extract_endpoint(req: ExtractRequest) -> ExtractResponse:
     async with _HEAVY_JOB_SEMAPHORE:
+        meter = start_job_meter("extract")
         tmp_dir = Path(tempfile.mkdtemp(prefix=f"extract-{req.document_id[:8]}-"))
         try:
             src_pdf = tmp_dir / "source.pdf"
@@ -313,6 +322,7 @@ async def extract_endpoint(req: ExtractRequest) -> ExtractResponse:
                 preview_html=preview_html,
                 preview_verapdf=preview_vp,
                 figures_extracted=figs_count,
+                meter=meter.finish(),
             )
 
             is_scanned_doc = bool(
@@ -339,6 +349,7 @@ async def extract_endpoint(req: ExtractRequest) -> ExtractResponse:
                     "is_scanned": is_scanned_doc,
                     "is_form_pdf": is_form_doc,
                     "figures_extracted": figs_count,
+                    "meter": result.meter,
                 },
             )
             return result
@@ -352,6 +363,7 @@ async def extract_endpoint(req: ExtractRequest) -> ExtractResponse:
                     "event": "failed",
                     "status": "failed",
                     "error": str(http_exc.detail)[:500],
+                    "meter": meter.finish(),
                 },
             )
             raise HTTPException(
@@ -369,6 +381,7 @@ async def extract_endpoint(req: ExtractRequest) -> ExtractResponse:
                     "event": "failed",
                     "status": "failed",
                     "error": str(exc)[:500],
+                    "meter": meter.finish(),
                 },
             )
             raise HTTPException(
@@ -377,12 +390,14 @@ async def extract_endpoint(req: ExtractRequest) -> ExtractResponse:
                 headers={"X-Callback-Sent": "1"},
             ) from exc
         finally:
+            meter.close()
             shutil.rmtree(tmp_dir, ignore_errors=True)
 
 
 @app.post("/compile", response_model=CompileResponse, dependencies=[Depends(verify_secret)])
 async def compile_endpoint(req: CompileRequest) -> CompileResponse:
     async with _HEAVY_JOB_SEMAPHORE:
+        meter = start_job_meter("compile")
         tmp_dir = Path(tempfile.mkdtemp(prefix=f"compile-{req.document_id[:8]}-"))
         try:
             # 1. Load DocumentAST from inline payload (V1 compat) OR slim `ast_read_url` (V2 async)
@@ -535,6 +550,7 @@ async def compile_endpoint(req: CompileRequest) -> CompileResponse:
                     if verified_zero
                     else f"PDF/UA-1 gate blocked delivery: {vp_after.failed_checks} failed veraPDF checks."
                 ),
+                meter=meter.finish(),
             )
 
             if req.callback_url:
@@ -559,6 +575,7 @@ async def compile_endpoint(req: CompileRequest) -> CompileResponse:
                             "webform_size_bytes": len(webform_bytes),
                             "certificate_size_bytes": len(cert_bytes),
                             "zip_size_bytes": len(zip_bytes),
+                            "meter": result.meter,
                         },
                     )
                 else:
@@ -572,6 +589,7 @@ async def compile_endpoint(req: CompileRequest) -> CompileResponse:
                             "status": "compile_failed",
                             "verapdf_after": vp_after.model_dump(),
                             "error": result.error or "PDF/UA-1 compliance verification failed",
+                            "meter": result.meter,
                         },
                     )
 
@@ -587,6 +605,7 @@ async def compile_endpoint(req: CompileRequest) -> CompileResponse:
                         "event": "compile_failed",
                         "status": "compile_failed",
                         "error": str(http_exc.detail)[:500],
+                        "meter": meter.finish(),
                     },
                 )
             raise HTTPException(
@@ -605,6 +624,7 @@ async def compile_endpoint(req: CompileRequest) -> CompileResponse:
                         "event": "compile_failed",
                         "status": "compile_failed",
                         "error": str(exc)[:500],
+                        "meter": meter.finish(),
                     },
                 )
             raise HTTPException(
@@ -613,6 +633,7 @@ async def compile_endpoint(req: CompileRequest) -> CompileResponse:
                 headers={"X-Callback-Sent": "1"},
             ) from exc
         finally:
+            meter.close()
             shutil.rmtree(tmp_dir, ignore_errors=True)
 
 

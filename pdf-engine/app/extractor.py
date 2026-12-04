@@ -50,6 +50,7 @@ from app.schemas import (
     TableCell,
     TextRun,
 )
+from app.metering import record_gemini_failure, record_gemini_usage
 from app.style_transfer import apply_native_colors, detect_document_style, native_word_colors
 from app.text_quality import (
     analyze_page_text_quality,
@@ -594,6 +595,8 @@ async def _extract_page_with_gemini(
                 max_output_tokens=GEMINI_MAX_OUTPUT_TOKENS,
             ),
         )
+        # Bill the tokens before parsing: a response that fails to parse still costs.
+        record_gemini_usage(model, resp)
         if resp.parsed is not None:
             return resp.parsed  # type: ignore[return-value]
         return RawPageExtraction.model_validate_json(resp.text or "{}")
@@ -604,6 +607,7 @@ async def _extract_page_with_gemini(
             return await asyncio.wait_for(asyncio.to_thread(_call), timeout=GEMINI_TIMEOUT_SECONDS)
         except Exception as exc:
             last_exc = exc
+            record_gemini_failure(model)
             msg = str(exc).lower()
             is_retryable = (
                 isinstance(exc, (asyncio.TimeoutError, TimeoutError))

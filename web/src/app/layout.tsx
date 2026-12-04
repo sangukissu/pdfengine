@@ -1,8 +1,15 @@
 import type { Metadata } from "next";
+import localFont from "next/font/local";
 import "./globals.css";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SITE_URL } from "@/data/site";
-import { SiteHeader } from "@/components/site-header";
-import { SiteFooter } from "@/components/site-footer";
+
+/* Inrond: our rounded Inter (OFL, see fonts/inrond-OFL.txt). The app reads in it; the marketing pages keep Inter. */
+const inrond = localFont({
+  src: "./fonts/inrond.woff2",
+  variable: "--font-inrond",
+  weight: "400 600",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -27,17 +34,8 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
-      <body className="min-h-screen flex flex-col bg-white text-slate-900">
-        <a href="#main-content" className="skip-link">
-          Skip to main content
-        </a>
-        <SiteHeader />
-        <main id="main-content" className="flex-1">
-          {children}
-        </main>
-        <SiteFooter />
-      </body>
+    <html lang="en" className={inrond.variable} suppressHydrationWarning>
+      <body>{children}</body>
     </html>
   );
 }
