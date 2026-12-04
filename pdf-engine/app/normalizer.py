@@ -20,6 +20,7 @@ from app.schemas import (
     TableCell,
     TextRun,
 )
+from app.style_transfer import sanitize_color
 
 BCP47_RE = re.compile(r"^[a-zA-Z]{2,3}(?:-[a-zA-Z0-9]{2,8})*$")
 ALLOWED_URL_SCHEMES = ("http://", "https://", "mailto:", "tel:")
@@ -150,9 +151,288 @@ def _clean_runs(
                 math_spoken=sanitize_pua_and_control((run.math_spoken or "").strip()) or None,
                 footnote_text=clean_fn,
                 lang=sanitize_lang(run.lang) if run.lang else None,
+                color=None if href else sanitize_color(run.color),
             )
         )
     return cleaned
+
+
+# ------------------------------------------------------------------------------
+# Document-level structure repair (runs on every normalize, idempotent)
+# ------------------------------------------------------------------------------
+
+# Leading list label typed into an item's text: "7. ", "3) ", "(2) ", "[6] ", "b. ", "C) "
+_LIST_MARKER_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("1.", re.compile(r"^\s*(\d{1,3})\.\s+(?=\S)")),
+    ("1)", re.compile(r"^\s*(\d{1,3})\)\s+(?=\S)")),
+    ("(1)", re.compile(r"^\s*\((\d{1,3})\)\s+(?=\S)")),
+    ("[1]", re.compile(r"^\s*\[(\d{1,3})\]\s+(?=\S)")),
+    ("a.", re.compile(r"^\s*([a-z])\.\s+(?=\S)")),
+    ("a)", re.compile(r"^\s*([a-z])\)\s+(?=\S)")),
+    ("(a)", re.compile(r"^\s*\(([a-z])\)\s+(?=\S)")),
+    ("A.", re.compile(r"^\s*([A-Z])\.\s+(?=\S)")),
+    ("A)", re.compile(r"^\s*([A-Z])\)\s+(?=\S)")),
+)
+_DIGIT_STYLES = frozenset({"1.", "1)", "(1)", "[1]"})
+_SENTENCE_END_RE = re.compile(r"[.!?:;…][\"'”’)\]]*\s*$")
+_NUMBERED_HEADING_RE = re.compile(r"^(\d{1,2}(?:\.\d{1,2}){0,4})\.?\s+\S")
+
+
+def _runs_text(runs: list[TextRun]) -> str:
+    return "".join(r.text or "" for r in runs)
+
+
+def _parse_list_marker(text: str) -> tuple[str, int, int] | None:
+    """(style, value, length of the label incl. trailing space) or None."""
+    for style, rx in _LIST_MARKER_PATTERNS:
+        m = rx.match(text)
+        if m:
+            raw = m.group(1)
+            value = int(raw) if raw.isdigit() else (ord(raw.lower()) - ord("a") + 1)
+            return style, value, m.end()
+    return None
+
+
+def _strip_leading_chars(runs: list[TextRun], count: int) -> list[TextRun]:
+    """Removes the first `count` characters of text across runs (the typed label)."""
+    out: list[TextRun] = []
+    remaining = count
+    for run in runs:
+        if remaining > 0 and run.text and not run.math_latex:
+            take = min(remaining, len(run.text))
+            remaining -= take
+            rest = run.text[take:]
+            if remaining == 0:
+                rest = rest.lstrip()
+            if rest or run.footnote_text:
+                out.append(run.model_copy(update={"text": rest}))
+            continue
+        out.append(run)
+    return out
+
+
+def _item_marker(item: ListItem) -> tuple[str, int, int] | None:
+    # Only when the label sits in plain leading text (not inside math/code/link)
+    first = next((r for r in item.runs if (r.text or "").strip() or r.math_latex), None)
+    if first is None or first.math_latex or first.code or first.href:
+        return None
+    return _parse_list_marker(_runs_text(item.runs))
+
+
+def _sequence_ok(values: list[int]) -> bool:
+    """Consecutive (+1), allowing restarts at the first value (nested lists restart)."""
+    if not values:
+        return False
+    first = values[0]
+    for a, b in zip(values, values[1:]):
+        if b != a + 1 and b != first:
+            return False
+    return True
+
+
+def _strip_typed_list_labels(blk: ListBlock) -> None:
+    """
+    Gemini sometimes keeps the source's "1." / "[6]" labels inside item text. Typst would
+    then print a second label (and tag a nested list). Moves consistent labels into
+    `ListItem.number` and `ListBlock.numbering`, per indent level.
+    """
+    if any(it.number is not None for it in blk.items):
+        return  # already done (normalize is idempotent)
+
+    level_styles: dict[int, str] = {}
+    for level in sorted({it.indent for it in blk.items}):
+        level_items = [it for it in blk.items if it.indent == level]
+        markers = [_item_marker(it) for it in level_items]
+        if not markers or any(m is None for m in markers):
+            continue
+        styles = {m[0] for m in markers if m}
+        if len(styles) != 1:
+            continue
+        style = next(iter(styles))
+        values = [m[1] for m in markers if m]
+        if len(level_items) == 1 and style not in _DIGIT_STYLES:
+            continue  # a lone "A. Smith wrote..." is not a label
+        if not _sequence_ok(values):
+            continue
+        # Nested letters/brackets need a known parent pattern; keep nested to digits
+        if level > 0 and style != "1." and 0 not in level_styles:
+            continue
+        for it, m in zip(level_items, markers):
+            assert m is not None
+            it.runs = _strip_leading_chars(it.runs, m[2])
+            it.number = m[1]
+            it.ordered = True
+        level_styles[level] = style
+
+    if 0 in level_styles:
+        blk.ordered = True
+        pattern = ""
+        for level in range(0, 5):
+            if level not in level_styles:
+                break
+            pattern += level_styles[level]
+        blk.numbering = None if pattern == "1." else pattern
+
+
+def _list_style(blk: ListBlock) -> str:
+    return blk.numbering or ("1." if blk.ordered else "•")
+
+
+def _next_top_number(blk: ListBlock) -> int:
+    n = 0
+    for it in blk.items:
+        if it.indent == 0:
+            n = it.number if it.number is not None else n + 1
+    return n + 1
+
+
+def _first_top_number(blk: ListBlock) -> int | None:
+    for it in blk.items:
+        if it.indent == 0:
+            return it.number
+    return None
+
+
+def _lists_continue(prev: ListBlock, cur: ListBlock) -> bool:
+    if prev.ordered != cur.ordered or _list_style(prev) != _list_style(cur):
+        return False
+    if prev.ordered:
+        first = _first_top_number(cur)
+        if first is not None and first != _next_top_number(prev):
+            return False
+    return True
+
+
+def _append_runs(item: ListItem, runs: list[TextRun]) -> None:
+    prev_text = _runs_text(item.runs).rstrip()
+    if prev_text.endswith("-") and len(prev_text) >= 2 and prev_text[-2].isalpha():
+        # word hyphenated across the page break
+        last = item.runs[-1]
+        last.text = (last.text or "").rstrip()[:-1]
+        item.runs.extend(runs)
+        return
+    item.runs.append(TextRun(text=" "))
+    item.runs.extend(runs)
+
+
+_CONTINUES_RE = re.compile(
+    r"(?:[,\-–—(/]|\b(?:and|or|the|of|to|a|an|in|on|with|for|by|as|at|from|that|which|is|are))\s*$",
+    re.IGNORECASE,
+)
+
+
+def _typed_next_item(prev: ListBlock, blk: ParagraphBlock) -> ListItem | None:
+    """A paragraph that is really the list's next item, label typed in ("[6] ...", "7. ...")."""
+    if not prev.ordered:
+        return None
+    raw = _runs_text(blk.runs)
+    marker = _parse_list_marker(raw.strip())
+    if not marker or marker[0] != _list_style(prev) or marker[1] != _next_top_number(prev):
+        return None
+    lead = len(raw) - len(raw.lstrip()) + marker[2]
+    return ListItem(indent=0, ordered=True, number=marker[1], runs=_strip_leading_chars(blk.runs, lead))
+
+
+def _merge_lists_across_pages(blocks: list[Block]) -> list[Block]:
+    """
+    Gemini reads one page at a time, so a list that runs over a page break comes back
+    as list + loose paragraph + new list numbered from 1. Rejoins them when the break
+    is the only thing between them.
+    """
+    out: list[Block] = []
+    last_page: dict[int, int] = {}
+    i = 0
+    while i < len(blocks):
+        blk = blocks[i]
+        prev = out[-1] if out else None
+        if isinstance(prev, ListBlock) and prev.items and isinstance(blk, ParagraphBlock) and blk.runs:
+            # 1. The paragraph is the next item with its label typed in ("[6] ..."), on any page
+            typed = _typed_next_item(prev, blk)
+            if typed is not None:
+                prev.items.append(typed)
+                last_page[id(prev)] = max(blk.page, last_page.get(id(prev), prev.page))
+                i += 1
+                continue
+        if isinstance(prev, ListBlock) and prev.items and blk.page > last_page.get(id(prev), prev.page):
+            # 2. The list simply continues on the next page
+            if isinstance(blk, ListBlock) and blk.items and _lists_continue(prev, blk):
+                prev.items.extend(blk.items)
+                last_page[id(prev)] = blk.page
+                i += 1
+                continue
+            if isinstance(blk, ParagraphBlock) and blk.runs:
+                text = _runs_text(blk.runs).strip()
+                # 3. The paragraph is the rest of the last item, cut by the page break. Either the
+                # list resumes right after it, or the last item stops mid-sentence ("... with a",
+                # "... the following,") or the paragraph opens in lower case. A paragraph that ends
+                # in ":" introduces what follows, so it is never glued onto the item above.
+                nxt = blocks[i + 1] if i + 1 < len(blocks) else None
+                resumes = (
+                    isinstance(nxt, ListBlock)
+                    and nxt.page == blk.page
+                    and bool(nxt.items)
+                    and _lists_continue(prev, nxt)
+                )
+                last_text = _runs_text(prev.items[-1].runs).rstrip()
+                dangling = bool(text) and (text[0].islower() or bool(_CONTINUES_RE.search(last_text)))
+                is_intro = text.endswith(":")
+                if _parse_list_marker(text) is None and not is_intro and (resumes or dangling):
+                    _append_runs(prev.items[-1], blk.runs)
+                    last_page[id(prev)] = blk.page
+                    i += 1
+                    if resumes:
+                        assert isinstance(nxt, ListBlock)
+                        prev.items.extend(nxt.items)
+                        i += 1
+                    continue
+        out.append(blk)
+        i += 1
+    return out
+
+
+def _relevel_numbered_headings(blocks: list[Block]) -> None:
+    """
+    Each page picks its own heading levels, so "8.1" can come back as H3 and "8.2" as
+    H2. When the document numbers its sections, the numbers decide the levels.
+    """
+    numbered: list[tuple[HeadingBlock, int]] = []
+    for blk in blocks:
+        if isinstance(blk, HeadingBlock):
+            m = _NUMBERED_HEADING_RE.match((blk.text or "").strip())
+            if m:
+                numbered.append((blk, m.group(1).count(".") + 1))
+    top = [h.level for h, depth in numbered if depth == 1]
+    if len(numbered) < 3 or not top or len({d for _, d in numbered}) < 2:
+        return
+    base = Counter(top).most_common(1)[0][0]
+    for h, depth in numbered:
+        h.level = max(1, min(6, base + depth - 1))
+
+
+def repair_document_structure(blocks: list[Block]) -> list[Block]:
+    """Labels, page-break joins and heading levels. Safe to run any number of times."""
+    for blk in blocks:
+        if isinstance(blk, ListBlock):
+            _strip_typed_list_labels(blk)
+    merged = _merge_lists_across_pages(blocks)
+    _relevel_numbered_headings(merged)
+    return merged
+
+
+def document_metadata_title(ast: DocumentAST) -> str:
+    """
+    The title screen readers announce and tabs show. A first section heading such as
+    "0. Guidelines" is a poor name for the file; a descriptive filename is better.
+    """
+    title = (ast.title or "").strip()
+    weak = (not title) or bool(_NUMBERED_HEADING_RE.match(title)) or len(title) < 4
+    if weak and ast.source_filename:
+        from_name = re.sub(r"\.pdf$", "", ast.source_filename, flags=re.I)
+        from_name = re.sub(r"[_\-]+", " ", from_name)
+        from_name = re.sub(r"\s+", " ", from_name).strip()
+        if len(re.findall(r"[A-Za-z]{3,}", from_name)) >= 2:
+            return from_name
+    return title or "Accessible Document"
 
 
 def _cell_display_text(cell: TableCell) -> str:
@@ -410,6 +690,7 @@ def normalize_ast(
     - Safe sanitized URLs (`http/https/mailto/tel/#anchor`), surgical URL stripping without wiping all links
     """
     src = deepcopy(ast)
+    src.blocks = repair_document_structure(list(src.blocks))
     effective_flatten = flatten_table_spans or repair_mode
     effective_strip_all_links = strip_all_links or repair_mode
 
@@ -499,12 +780,19 @@ def normalize_ast(
                         indent=clamped_indent,
                         ordered=item.ordered,
                         runs=runs,
+                        number=item.number,
                     )
                 )
             if not clean_items:
                 continue
             normalized_blocks.append(
-                ListBlock(id=blk.id, page=blk.page, ordered=blk.ordered, items=clean_items)
+                ListBlock(
+                    id=blk.id,
+                    page=blk.page,
+                    ordered=blk.ordered,
+                    items=clean_items,
+                    numbering=_sanitize_numbering(blk.numbering),
+                )
             )
 
         elif isinstance(blk, TableBlock):
@@ -624,7 +912,21 @@ def normalize_ast(
         flagged_pages=src.flagged_pages,
         pages_meta=src.pages_meta,
         blocks=normalized_blocks,
+        style=src.style,
     )
+
+
+_NUMBERING_RE = re.compile(r"^(?:[\[(]?[1aAiI][.)\]]){1,5}$")
+
+
+def _sanitize_numbering(pattern: str | None) -> str | None:
+    """Only label patterns the compilers know ("1.", "(a)", "[1]", "1.a." ...)."""
+    if not pattern:
+        return None
+    p = pattern.strip()
+    if p == "1." or not _NUMBERING_RE.match(p):
+        return None
+    return p
 
 
 def extract_plain_text_from_blocks(blocks: list[Block]) -> str:

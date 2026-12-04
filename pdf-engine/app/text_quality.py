@@ -269,6 +269,20 @@ def _compute_rect_union_coverage(page_rect: fitz.Rect, bboxes: list[tuple[float,
     return max(0.0, min(1.0, covered_area / page_area))
 
 
+_SYMBOL_FONT_HINTS = ("symbol", "wingding", "webding", "dingbat", "zapf", "mtextra", "marlett")
+
+
+def _only_symbol_fonts_broken(broken_fonts: list[str], mojibake_hits: int) -> bool:
+    """
+    Word sets its bullets in Symbol/Wingdings, whose glyphs land in U+F0xx without a usable
+    /ToUnicode. When those are the only broken fonts and no real text is garbled, the text layer
+    is fine: the bullets are layout, not words.
+    """
+    if mojibake_hits > 0 or not broken_fonts:
+        return False
+    return all(any(h in f.split("+")[-1].lower() for h in _SYMBOL_FONT_HINTS) for f in broken_fonts)
+
+
 def _inspect_page_tounicode_fonts(doc: fitz.Document, page: fitz.Page) -> list[str]:
     """
     Inspects font objects on `page` for missing or broken /ToUnicode CMaps
@@ -531,7 +545,9 @@ def analyze_page_text_quality(
         elif all_mojibake_hits >= 4 and all_mojibake_ratio >= 0.08:
             is_mojibake = True
             reasons.append(f"High corrupted glyph ratio ({all_mojibake_ratio:.1%})")
-        elif broken_fonts and (mojibake_hits >= 1 or all_mojibake_hits >= 2 or len(scripts) == 0):
+        elif broken_fonts and not _only_symbol_fonts_broken(broken_fonts, mojibake_hits) and (
+            mojibake_hits >= 1 or all_mojibake_hits >= 2 or len(scripts) == 0
+        ):
             is_mojibake = True
             reasons.append(f"Broken or missing /ToUnicode CMap on fonts: {', '.join(broken_fonts[:3])}")
 

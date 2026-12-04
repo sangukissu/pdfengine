@@ -9,7 +9,8 @@ import latex2mathml.converter
 from PIL import Image
 
 from app.latex_to_typst import latex_to_clean_unicode
-from app.normalizer import normalize_ast
+from app.normalizer import document_metadata_title, normalize_ast
+from app.style_transfer import accessible_text_color
 from app.schemas import (
     CodeBlock,
     DocumentAST,
@@ -84,8 +85,11 @@ def _render_runs_html(
                 frag = f"<code>{frag}</code>"
             if run.italic:
                 frag = f"<em>{frag}</em>"
-            if run.bold:
-                frag = f"<strong>{frag}</strong>"
+            color = None if run.href else accessible_text_color(run.color)
+            if run.bold or (color and run.text.strip()):
+                # Coloured words are also bold so colour is never the only cue (WCAG 1.4.1).
+                style_attr = f' style="color:{color}"' if color and run.text.strip() else ""
+                frag = f"<strong{style_attr}>{frag}</strong>"
             if run.sup:
                 frag = f"<sup>{frag}</sup>"
             elif run.sub:
@@ -112,6 +116,17 @@ def _render_runs_html(
     return "".join(parts)
 
 
+def _ol_type(numbering: str | None, level: int) -> str | None:
+    """HTML `type` for the label kind the source used at this depth ("a.", "1.a.", "(i)" ...)."""
+    if not numbering:
+        return None
+    kinds = [ch for ch in numbering if ch in "1aAiI"]
+    if not kinds:
+        return None
+    kind = kinds[min(level, len(kinds) - 1)]
+    return None if kind == "1" else kind
+
+
 def _render_nested_list_html(
     blk: ListBlock,
     footnotes_out: list[str],
@@ -124,6 +139,18 @@ def _render_nested_list_html(
         is_ord = item.ordered if item.ordered is not None else blk.ordered
         return "ol" if is_ord else "ul"
 
+    def _open(tag: str, depth: int) -> str:
+        if tag != "ol":
+            return "<ul>"
+        list_type = _ol_type(blk.numbering, depth)
+        return f'<ol type="{list_type}">' if list_type else "<ol>"
+
+    def _li(item: ListItem, content: str) -> str:
+        is_ord = item.ordered if item.ordered is not None else blk.ordered
+        if is_ord and item.number is not None:
+            return f'<li value="{int(item.number)}">{content}'
+        return f"<li>{content}"
+
     out: list[str] = []
     stack: list[tuple[int, str]] = []  # (indent_level, tag_name)
 
@@ -135,32 +162,32 @@ def _render_nested_list_html(
         tag = _tag_for(item)
 
         if not stack:
-            out.append(f"<{tag}>")
+            out.append(_open(tag, 0))
             stack.append((lvl, tag))
-            out.append(f"<li>{content}")
+            out.append(_li(item, content))
         elif lvl > stack[-1][0]:
             # Open nested list inside the currently open <li>
-            out.append(f"<{tag}>")
+            out.append(_open(tag, len(stack)))
             stack.append((lvl, tag))
-            out.append(f"<li>{content}")
+            out.append(_li(item, content))
         elif lvl == stack[-1][0]:
             if tag != stack[-1][1]:
-                out.append(f"</li></{stack[-1][1]}><{tag}>")
+                out.append(f"</li></{stack[-1][1]}>{_open(tag, len(stack) - 1)}")
                 stack[-1] = (lvl, tag)
-                out.append(f"<li>{content}")
+                out.append(_li(item, content))
             else:
-                out.append(f"</li><li>{content}")
+                out.append("</li>" + _li(item, content))
         else:
             # Close deeper lists until reaching lvl
             while len(stack) > 1 and stack[-1][0] > lvl:
                 _, closed_tag = stack.pop()
                 out.append(f"</li></{closed_tag}>")
             if tag != stack[-1][1]:
-                out.append(f"</li></{stack[-1][1]}><{tag}>")
+                out.append(f"</li></{stack[-1][1]}>{_open(tag, len(stack) - 1)}")
                 stack[-1] = (lvl, tag)
-                out.append(f"<li>{content}")
+                out.append(_li(item, content))
             else:
-                out.append(f"</li><li>{content}")
+                out.append("</li>" + _li(item, content))
 
     while stack:
         _, closed_tag = stack.pop()
@@ -370,6 +397,15 @@ def _render_body_blocks_html(
     return "\n".join(parts)
 
 
+_SANS_STACK = 'Inter, "Noto Sans", "Noto Sans CJK SC", "Noto Sans Arabic", "Noto Sans Hebrew", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'
+_SERIF_STACK = '"Liberation Serif", "Times New Roman", "Noto Serif", Georgia, "Noto Serif CJK SC", serif'
+
+
+def _body_font_stack(ast: DocumentAST) -> str:
+    """Serif sources stay serif on the web too; justification is left out on purpose (WCAG 1.4.8)."""
+    return _SERIF_STACK if ast.style is not None and ast.style.font_family == "serif" else _SANS_STACK
+
+
 def compile_wcag_html(
     ast: DocumentAST,
     figure_local_paths: dict[str, Path] | None = None,
@@ -396,11 +432,11 @@ def compile_wcag_html(
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{html.escape(norm.title)}</title>
+  <title>{html.escape(document_metadata_title(norm))}</title>
   <style>
     :root {{ color-scheme: light; }}
     body {{
-      font-family: Inter, "Noto Sans", "Noto Sans CJK SC", "Noto Sans Arabic", "Noto Sans Hebrew", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      font-family: {_body_font_stack(norm)};
       color: #111827;
       background: #ffffff;
       line-height: 1.65;

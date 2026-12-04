@@ -21,6 +21,10 @@ class TextRun(BaseModel):
     math_spoken: Optional[str] = None
     footnote_text: Optional[str] = None
     lang: Optional[str] = None
+    # Original text colour ("#rrggbb") when the source PDF used colour for emphasis.
+    # Only chromatic colours are kept (never black/grey); compilers darken it to meet
+    # 4.5:1 contrast and add bold so the emphasis never depends on colour alone.
+    color: Optional[str] = None
 
 
 class HeadingBlock(BaseModel):
@@ -42,6 +46,9 @@ class ListItem(BaseModel):
     indent: int = Field(default=0, ge=0, le=4)
     ordered: Optional[bool] = None
     runs: list[TextRun] = Field(default_factory=list)
+    # Explicit item number from the source ("7." -> 7, "c)" -> 3), so a list that
+    # continues across a page break keeps its original numbering.
+    number: Optional[int] = Field(default=None, ge=0, le=100000)
 
 
 class ListBlock(BaseModel):
@@ -50,6 +57,9 @@ class ListBlock(BaseModel):
     page: int = 1
     ordered: bool = False
     items: list[ListItem] = Field(default_factory=list)
+    # Typst-style numbering pattern of the source labels ("[1]", "(1)", "1)", "a.",
+    # "1.a." for nested levels). None means the default "1.".
+    numbering: Optional[str] = None
 
     @field_validator("items", mode="before")
     @classmethod
@@ -186,6 +196,15 @@ class PageMeta(BaseModel):
     is_blank: bool = False
 
 
+class DocumentStyle(BaseModel):
+    """The source PDF's look, measured from its text layer, so the rebuilt file reads as the same document."""
+
+    font_family: Literal["serif", "sans"] = "sans"
+    body_size_pt: Optional[float] = Field(default=None, ge=6, le=24)
+    justify: bool = False
+    paper: Optional[Literal["us-letter", "a4", "us-legal"]] = None
+
+
 class DocumentAST(BaseModel):
     title: str
     lang: str = "en"
@@ -201,6 +220,7 @@ class DocumentAST(BaseModel):
     flagged_pages: list[int] = Field(default_factory=list)
     pages_meta: list[PageMeta] = Field(default_factory=list)
     blocks: list[Block] = Field(default_factory=list)
+    style: Optional[DocumentStyle] = None
 
 
 # ==============================================================================

@@ -14,6 +14,8 @@ export const TextRunSchema = z.object({
   math_spoken: z.string().nullable().optional(),
   footnote_text: z.string().nullable().optional(),
   lang: z.string().nullable().optional(),
+  // The source's colour for this run ("#rrggbb"); the engine darkens it to pass contrast.
+  color: z.string().regex(/^#[0-9a-fA-F]{6}$/).nullable().optional(),
 });
 
 export const TableCellSchema = z.object({
@@ -46,6 +48,8 @@ export const ParagraphBlockSchema = z.object({
 export const ListItemSchema = z.object({
   indent: z.number().int().min(0).max(4).default(0),
   ordered: z.boolean().nullable().optional(),
+  // The label number the source printed ("6" for "[6]"), kept across page breaks.
+  number: z.number().int().min(0).max(100000).nullable().optional(),
   runs: z.array(TextRunSchema).default([]),
 });
 
@@ -54,6 +58,8 @@ export const ListBlockSchema = z.object({
   id: z.string().min(1),
   page: z.number().int().min(1).default(1),
   ordered: z.boolean().default(false),
+  // Label pattern such as "[1]", "(a)" or "1.a."; absent means "1.".
+  numbering: z.string().max(16).nullable().optional(),
   items: z.array(z.union([ListItemSchema, z.array(TextRunSchema)])).default([]),
 });
 
@@ -165,6 +171,14 @@ export const BookmarkItemSchema = z.object({
   page: z.number().int().min(1),
 });
 
+// The source PDF's look, measured at extraction so the rebuilt file reads as the same document.
+export const DocumentStyleSchema = z.object({
+  font_family: z.enum(["serif", "sans"]).default("sans"),
+  body_size_pt: z.number().min(6).max(24).nullable().optional(),
+  justify: z.boolean().default(false),
+  paper: z.enum(["us-letter", "a4", "us-legal"]).nullable().optional(),
+});
+
 export const DocumentASTSchema = z.object({
   title: z.string().min(1, "Document title is required"),
   lang: z.string().min(2).max(16).default("en"),
@@ -186,6 +200,7 @@ export const DocumentASTSchema = z.object({
   flagged_pages: z.array(z.number().int().min(1)).optional(),
   pages_meta: z.array(PageMetaSchema).default([]),
   blocks: z.array(BlockSchema).default([]),
+  style: DocumentStyleSchema.nullable().optional(),
 });
 
 export const AuditWarningSchema = z.object({

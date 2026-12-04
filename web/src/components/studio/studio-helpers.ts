@@ -55,9 +55,10 @@ export function normalizeListItem(item: ListItem | TextRun[]): ListItem {
   if (Array.isArray(item)) {
     return { indent: 0, runs: item };
   }
+  // Spread first so fields the editor doesn't touch (the source's label number) survive an edit.
   return {
+    ...item,
     indent: Math.max(0, Math.min(4, item.indent ?? 0)),
-    ordered: item.ordered,
     runs: item.runs ?? [],
   };
 }
@@ -102,7 +103,8 @@ function renderRunsHtml(runs: TextRun[]): string {
     .map((r) => {
       let out = escapeHtml(r.text);
       if (r.code) out = `<code>${out}</code>`;
-      if (r.bold) out = `<strong>${out}</strong>`;
+      const color = r.color && /^#[0-9a-fA-F]{6}$/.test(r.color) && !r.href ? r.color : null;
+      if (r.bold || color) out = color ? `<strong style="color:${color}">${out}</strong>` : `<strong>${out}</strong>`;
       if (r.italic) out = `<em>${out}</em>`;
       if (r.sup) out = `<sup>${out}</sup>`;
       if (r.sub) out = `<sub>${out}</sub>`;
@@ -139,7 +141,8 @@ export function buildLiveHtmlPreview(ast: DocumentAST, pageFilter?: number): str
             .map((it) => {
               const norm = normalizeListItem(it);
               const pad = norm.indent > 0 ? ` style="margin-inline-start:${norm.indent * 1.25}rem"` : "";
-              return `<li${pad}>${renderRunsHtml(norm.runs)}</li>`;
+              const value = b.ordered && norm.number != null ? ` value="${norm.number}"` : "";
+              return `<li${value}${pad}>${renderRunsHtml(norm.runs)}</li>`;
             })
             .join("");
           return `<${tag}>${items}</${tag}>`;

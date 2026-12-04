@@ -50,6 +50,7 @@ from app.schemas import (
     TableCell,
     TextRun,
 )
+from app.style_transfer import apply_native_colors, detect_document_style, native_word_colors
 from app.text_quality import (
     analyze_page_text_quality,
     strip_repeated_headers_footers_and_watermarks,
@@ -810,6 +811,10 @@ async def extract_pdf_to_ast(
         completed_count = 0
         slide_aspect_count = 0
         max_table_cols_seen = 0
+        # Pages whose own text layer is trustworthy: the source's look (typeface, size,
+        # justification, paper, coloured words) is measured from these.
+        native_style_pages: list[int] = []
+        document_style = None
 
         # Process pages in streaming batches of STREAM_BATCH_SIZE (5) so RAM stays bounded
         for batch_start in range(0, len(selected_pages), STREAM_BATCH_SIZE):
@@ -829,6 +834,8 @@ async def extract_pdf_to_ast(
                     continue
 
                 is_high_trust = pq.trust == "high"
+                if is_high_trust and not pq.is_scanned_like:
+                    native_style_pages.append(pnum)
                 native_text = (
                     cleaned_text_by_page.get(pnum) or (page.get_text("text") or "").strip()
                     if is_high_trust
@@ -1071,6 +1078,12 @@ async def extract_pdf_to_ast(
                                     blk.image_r2_key = subkey
                                     blk.image_data_uri = None
 
+                if pnum in native_style_pages and not p_meta.is_scanned:
+                    try:
+                        apply_native_colors(p_blocks, native_word_colors(doc[pnum - 1]))
+                    except Exception as exc:  # the look is a bonus, never a reason to fail
+                        print(f"[extractor] colour transfer skipped on page {pnum}: {exc}")
+
                 all_blocks.extend(p_blocks)
                 all_meta.append(p_meta)
 
@@ -1079,6 +1092,10 @@ async def extract_pdf_to_ast(
 
         doc_title = title_votes[0] if title_votes else ((doc.metadata or {}).get("title") or None)
         doc_lang = lang_votes.most_common(1)[0][0] if lang_votes else "en"
+        try:
+            document_style = detect_document_style(doc, native_style_pages)
+        except Exception as exc:
+            print(f"[extractor] style detection skipped: {exc}")
     finally:
         doc.close()
 
@@ -1123,6 +1140,7 @@ async def extract_pdf_to_ast(
         flagged_pages=sorted(set(flagged_pages)),
         pages_meta=all_meta,
         blocks=stitched_blocks,
+        style=document_style,
     )
     normalized = normalize_ast(raw_ast, repair_mode=False)
 

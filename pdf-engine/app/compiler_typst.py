@@ -8,7 +8,7 @@ from pathlib import Path
 
 from app.config import settings
 from app.latex_to_typst import latex_to_clean_unicode, latex_to_typst_math
-from app.normalizer import extract_plain_text_from_blocks, normalize_ast
+from app.normalizer import document_metadata_title, extract_plain_text_from_blocks, normalize_ast
 from app.schemas import (
     CodeBlock,
     DocumentAST,
@@ -24,6 +24,7 @@ from app.schemas import (
     TextRun,
     VeraPdfSummary,
 )
+from app.style_transfer import accessible_text_color
 from app.text_quality import detect_scripts
 
 # Characters that have special meaning in Typst markup mode
@@ -130,7 +131,11 @@ def _select_font_stack(ast: DocumentAST) -> list[str]:
     scripts, _ = detect_scripts(full_text)
     script_set = set(scripts)
 
-    fonts: list[str] = ["Inter", "Noto Sans"]
+    is_serif = ast.style is not None and ast.style.font_family == "serif"
+    # Serif sources (Times, Palatino, Garamond...) keep a serif face so the file reads as the same document.
+    fonts: list[str] = (
+        ["Liberation Serif", "Times New Roman", "Noto Serif", "DejaVu Serif"] if is_serif else ["Inter", "Noto Sans"]
+    )
 
     if "CJK" in script_set or lang_prefix in ("zh", "ja", "ko"):
         if lang_prefix == "ja":
@@ -154,6 +159,8 @@ def _select_font_stack(ast: DocumentAST) -> list[str]:
     if "Thai" in script_set or lang_prefix == "th":
         fonts.extend(["Noto Sans Thai", "Leelawadee UI"])
 
+    if is_serif:
+        fonts.extend(["Inter", "Noto Sans"])
     fonts.extend(["Segoe UI", "Liberation Sans", "DejaVu Sans", "Arial"])
 
     # Deduplicate while preserving priority order
@@ -164,6 +171,14 @@ def _select_font_stack(ast: DocumentAST) -> list[str]:
             seen.add(f)
             ordered.append(f)
     return ordered
+
+
+def _clamp_size(pt: float) -> float:
+    return round(max(8.0, min(16.0, float(pt))) * 2) / 2
+
+
+def _heading_size(body_pt: float, ratio: float) -> float:
+    return round(body_pt * ratio * 2) / 2
 
 
 def _is_rtl_lang(lang: str) -> bool:
@@ -210,6 +225,13 @@ def _render_runs_typst(
                     is_code_call = True
                 elif run.italic:
                     frag = f"#emph[{frag}]"
+                    is_code_call = True
+                color = None if run.href else accessible_text_color(run.color)
+                if color and run.text.strip():
+                    # Colour is never the only cue (WCAG 1.4.1): coloured words are also bold.
+                    if not run.bold:
+                        frag = f"#strong[{frag}]"
+                    frag = f'#text(fill: rgb("{color}"))[{frag}]'
                     is_code_call = True
             if run.sup:
                 frag = f"#super[{frag}]"
@@ -390,7 +412,6 @@ def generate_typst_source(
     fig_map = figure_local_paths or {}
     downgraded_math = downgraded_math_ids or set()
 
-    title_str = escape_typst_string(norm.title)
     lang_str = escape_typst_string(norm.lang)
     author_line = (
         f'  author: "{escape_typst_string(norm.author)}",\n' if norm.author else ""
@@ -399,6 +420,13 @@ def generate_typst_source(
     font_stack = _select_font_stack(norm)
     font_tuple = "(" + ", ".join(f'"{escape_typst_string(f)}"' for f in font_stack) + ")"
     dir_line = "  dir: rtl,\n" if _is_rtl_lang(norm.lang) else ""
+
+    style = norm.style
+    paper = (style.paper if style and style.paper else None) or "us-letter"
+    body_pt = _clamp_size(style.body_size_pt if style and style.body_size_pt else 11.0)
+    justify = "true" if style is not None and style.justify else "false"
+    h1, h2, h3, h4 = (_heading_size(body_pt, r) for r in (19 / 11, 14.5 / 11, 12.5 / 11, 11.5 / 11))
+    meta_title_str = escape_typst_string(document_metadata_title(norm))
 
     is_slides = norm.orientation == "slides_16_9" or norm.document_mode == "slides"
     if is_slides:
@@ -413,8 +441,8 @@ def generate_typst_source(
 )"""
         fig_max_height = "4.8in"
     elif norm.orientation == "landscape":
-        page_setup = """#set page(
-  paper: "us-letter",
+        page_setup = f"""#set page(
+  paper: "{paper}",
   flipped: true,
   margin: (x: 0.65in, y: 0.65in),
   fill: white,
@@ -425,8 +453,8 @@ def generate_typst_source(
 )"""
         fig_max_height = "5.5in"
     else:
-        page_setup = """#set page(
-  paper: "us-letter",
+        page_setup = f"""#set page(
+  paper: "{paper}",
   margin: (x: 0.85in, y: 0.85in),
   fill: white,
   footer: context align(right)[
@@ -437,22 +465,23 @@ def generate_typst_source(
         fig_max_height = "7.2in"
 
     header = f"""#set document(
-  title: "{title_str}",
+  title: "{meta_title_str}",
 {author_line})
 {page_setup}
 #set text(
   font: {font_tuple},
-  size: 11pt,
+  size: {body_pt}pt,
   fill: rgb("#111827"),
   lang: "{lang_str}",
+  hyphenate: false,
 {dir_line})
-#set par(leading: 0.72em, spacing: 1.05em, justify: false)
+#set par(leading: 0.72em, spacing: 1.05em, justify: {justify})
 #show link: it => underline(text(fill: rgb("#1D4ED8"), it))
 #show figure.where(kind: table): set block(breakable: true)
-#show heading.where(level: 1): it => block(below: 0.9em, text(size: 19pt, weight: "bold", fill: rgb("#0F172A"), it))
-#show heading.where(level: 2): it => block(above: 1.3em, below: 0.55em, text(size: 14.5pt, weight: "bold", fill: rgb("#0F172A"), it))
-#show heading.where(level: 3): it => block(above: 1.05em, below: 0.45em, text(size: 12.5pt, weight: "bold", fill: rgb("#1E293B"), it))
-#show heading.where(level: 4): it => block(above: 0.9em, below: 0.35em, text(size: 11.5pt, weight: "bold", fill: rgb("#1E293B"), it))
+#show heading.where(level: 1): it => block(below: 0.9em, text(size: {h1}pt, weight: "bold", fill: rgb("#0F172A"), it))
+#show heading.where(level: 2): it => block(above: 1.3em, below: 0.55em, text(size: {h2}pt, weight: "bold", fill: rgb("#0F172A"), it))
+#show heading.where(level: 3): it => block(above: 1.05em, below: 0.45em, text(size: {h3}pt, weight: "bold", fill: rgb("#1E293B"), it))
+#show heading.where(level: 4): it => block(above: 0.9em, below: 0.35em, text(size: {h4}pt, weight: "bold", fill: rgb("#1E293B"), it))
 
 = {escape_typst_markup(norm.title)}
 
@@ -483,15 +512,22 @@ def generate_typst_source(
                 body_parts.append(f"{rendered}\n\n")
 
         elif isinstance(blk, ListBlock):
+            if blk.numbering:
+                body_parts.append(f'#[\n#set enum(numbering: "{escape_typst_string(blk.numbering)}")\n')
             for item in blk.items:
                 is_ordered = item.ordered if item.ordered is not None else blk.ordered
-                marker = "+" if is_ordered else "-"
+                if is_ordered and item.number is not None:
+                    marker = f"{item.number}."
+                else:
+                    marker = "+" if is_ordered else "-"
                 indent_spaces = "  " * max(0, min(4, item.indent))
                 rendered = _render_runs_typst(
-                    item.runs, safe_math_unicode=block_safe_math
+                    item.runs, safe_math_unicode=block_safe_math, escape_leading_ordered_num=True
                 ).replace("\n", " ")
                 if rendered.strip():
                     body_parts.append(f"{indent_spaces}{marker} {rendered}\n")
+            if blk.numbering:
+                body_parts.append("]\n")
             body_parts.append("\n")
 
         elif isinstance(blk, TableBlock):
