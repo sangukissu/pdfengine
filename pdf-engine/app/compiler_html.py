@@ -457,8 +457,15 @@ def compile_wcag_html(
       z-index: 100;
     }}
     .skip-link:focus {{ left: 1rem; top: 1rem; }}
-    h1, h2, h3, h4, h5, h6 {{ color: #0f172a; line-height: 1.25; margin-top: 1.75rem; }}
-    h1 {{ font-size: 2rem; margin-top: 0; }}
+    h1, h2, h3, h4, h5, h6 {{ color: #0f172a; line-height: 1.25; margin: 1.75rem 0 0.5rem; }}
+    h1 {{ font-size: 2rem; margin-top: 0; margin-bottom: 1.25rem; }}
+    h2 {{ font-size: 1.45rem; margin-top: 2.25rem; }}
+    h3 {{ font-size: 1.2rem; }}
+    h4, h5, h6 {{ font-size: 1.05rem; }}
+    /* A heading binds to the text it introduces, and a heading under a heading stays with it. */
+    :is(h1, h2, h3, h4, h5, h6) + * {{ margin-top: 0; }}
+    :is(h1, h2, h3, h4, h5, h6) + :is(h2, h3, h4, h5, h6) {{ margin-top: 0.6rem; }}
+    li + li {{ margin-top: 0.3em; }}
     a {{ color: #1d4ed8; text-decoration: underline; text-underline-offset: 2px; }}
     a:focus, .table-wrap:focus {{ outline: 3px solid #1d4ed8; outline-offset: 2px; }}
     .table-wrap {{ overflow-x: auto; margin: 1.25rem 0; border-radius: 4px; }}

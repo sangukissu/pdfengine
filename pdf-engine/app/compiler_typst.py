@@ -503,7 +503,12 @@ def generate_typst_source(
     paper = (style.paper if style and style.paper else None) or "us-letter"
     body_pt = _clamp_size(style.body_size_pt if style and style.body_size_pt else 11.0)
     justify = "true" if style is not None and style.justify else "false"
-    h1, h2, h3, h4 = (_heading_size(body_pt, r) for r in (19 / 11, 14.5 / 11, 12.5 / 11, 11.5 / 11))
+    h1, h2, h3, h4 = (_heading_size(body_pt, r) for r in (21 / 11, 15.5 / 11, 13 / 11, 11.5 / 11))
+
+    def sp(ratio: float) -> str:
+        """Vertical spacing in points, scaled from the body size."""
+        return f"{round(body_pt * ratio, 1)}pt"
+
     meta_title_str = escape_typst_string(document_metadata_title(norm))
 
     is_slides = norm.orientation == "slides_16_9" or norm.document_mode == "slides"
@@ -553,13 +558,25 @@ def generate_typst_source(
   lang: "{lang_str}",
   hyphenate: false,
 {dir_line})
-#set par(leading: 0.72em, spacing: 1.05em, justify: {justify})
+#set par(leading: 0.8em, spacing: {sp(1.3)}, justify: {justify})
 #show link: it => underline(text(fill: rgb("#1D4ED8"), it))
 #show figure.where(kind: table): set block(breakable: true)
-#show heading.where(level: 1): it => block(below: 0.9em, text(size: {h1}pt, weight: "bold", fill: rgb("#0F172A"), it))
-#show heading.where(level: 2): it => block(above: 1.3em, below: 0.55em, text(size: {h2}pt, weight: "bold", fill: rgb("#0F172A"), it))
-#show heading.where(level: 3): it => block(above: 1.05em, below: 0.45em, text(size: {h3}pt, weight: "bold", fill: rgb("#1E293B"), it))
-#show heading.where(level: 4): it => block(above: 0.9em, below: 0.35em, text(size: {h4}pt, weight: "bold", fill: rgb("#1E293B"), it))
+// Rhythm, smallest to largest: lines inside an item < gap between items < gap around a list
+// or paragraph < gap above a heading. Lists are indented so they read as one unit.
+#set list(indent: 1.1em, body-indent: 0.65em, spacing: {sp(0.95)})
+#set enum(indent: 1.1em, body-indent: 0.65em, spacing: {sp(0.95)})
+#show list: set block(above: {sp(1.45)}, below: {sp(1.45)})
+#show enum: set block(above: {sp(1.45)}, below: {sp(1.45)})
+// Spacing goes on the heading's own block (show-set), so the page layout honours it: a heading
+// sits well apart from the section above and close to the text it introduces.
+#show heading: set text(size: {h4}pt, weight: "bold", fill: rgb("#1E293B"))
+#show heading: set block(above: {sp(1.8)}, below: {sp(1.05)})
+#show heading.where(level: 1): set text(size: {h1}pt, fill: rgb("#0F172A"))
+#show heading.where(level: 1): set block(above: 0pt, below: {sp(1.4)})
+#show heading.where(level: 2): set text(size: {h2}pt, fill: rgb("#0F172A"))
+#show heading.where(level: 2): set block(above: {sp(2.4)}, below: {sp(1.25)})
+#show heading.where(level: 3): set text(size: {h3}pt)
+#show heading.where(level: 3): set block(above: {sp(2.0)}, below: {sp(1.15)})
 
 = {escape_typst_markup(norm.title)}
 
@@ -572,13 +589,23 @@ def generate_typst_source(
     if norm.has_toc and heading_count >= 2 and not _has_contents_heading(norm.blocks):
         body_parts.append("#outline(title: [Table of Contents], indent: auto)\n\n")
 
+    prev_blk: Any = None
     for blk in norm.blocks:
+        follows_heading = isinstance(prev_blk, HeadingBlock)
+        prev_blk = blk
         body_parts.append(f"// @block:{blk.id}\n")
         block_safe_math = repair_mode or (blk.id in downgraded_math)
 
         if isinstance(blk, HeadingBlock):
             prefix = "=" * blk.level
-            body_parts.append(f"{prefix} {escape_typst_markup(blk.text)}\n\n")
+            if follows_heading:
+                # A heading straight under another belongs to it: keep the pair close.
+                body_parts.append(
+                    f"#[#show heading: set block(above: {sp(0.8)})\n"
+                    f"{prefix} {escape_typst_markup(blk.text)}\n]\n\n"
+                )
+            else:
+                body_parts.append(f"{prefix} {escape_typst_markup(blk.text)}\n\n")
 
         elif isinstance(blk, ParagraphBlock):
             rendered = _render_runs_typst(
@@ -590,8 +617,17 @@ def generate_typst_source(
                 body_parts.append(f"{rendered}\n\n")
 
         elif isinstance(blk, ListBlock):
+            # One scope holds this list's local rules. Under a heading the list drops its own
+            # gap above so the heading's (smaller) gap below decides, the same as for a paragraph.
+            scoped = bool(blk.numbering) or follows_heading
+            if scoped:
+                body_parts.append("#[\n")
+            if follows_heading:
+                body_parts.append(
+                    f"#show list: set block(above: {sp(0.3)})\n#show enum: set block(above: {sp(0.3)})\n"
+                )
             if blk.numbering:
-                body_parts.append(f'#[\n#set enum(numbering: "{escape_typst_string(blk.numbering)}")\n')
+                body_parts.append(f'#set enum(numbering: "{escape_typst_string(blk.numbering)}")\n')
             for item in blk.items:
                 is_ordered = item.ordered if item.ordered is not None else blk.ordered
                 if is_ordered and item.number is not None:
@@ -604,7 +640,7 @@ def generate_typst_source(
                 ).replace("\n", " ")
                 if rendered.strip():
                     body_parts.append(f"{indent_spaces}{marker} {rendered}\n")
-            if blk.numbering:
+            if scoped:
                 body_parts.append("]\n")
             body_parts.append("\n")
 
