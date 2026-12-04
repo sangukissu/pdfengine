@@ -66,6 +66,8 @@ NUMERIC_RECALL_THRESHOLD = 0.995
 STREAM_BATCH_SIZE = 5
 GEMINI_TIMEOUT_SECONDS = 60.0
 GEMINI_MAX_OUTPUT_TOKENS = 16384
+# Halves -> quarters -> eighths. Shorter strips give Gemini less verbatim text to "recite".
+RECITATION_MAX_DEPTH = 3
 _CONTENTS_HEADING_RE = re.compile(r"^(?:table\s+of\s+)?contents$", re.IGNORECASE)
 
 _SENTENCE_END_RE = re.compile(r'[.!?:;"\u201d)\]]\s*$')
@@ -825,9 +827,12 @@ async def _extract_subimage_resilient(
     Extracts a page (or horizontal strip) via Gemini Vision with automatic recovery when
     Google's `FinishReason.RECITATION` filter fires on published books/ERIC/government text:
       - Splits cleanly along an inter-line whitespace gap (`split_image_horizontally_clean`)
-        in parallel up to depth 2 (halves -> quarters), remapping figure `bbox` coordinates.
-      - If a quarter strip STILL hits RECITATION, surgically falls back to deterministic
-        PyMuPDF text extraction for ONLY that exact strip bbox (`clip_rect`) so zero lines vanish.
+        in parallel up to RECITATION_MAX_DEPTH (halves -> quarters -> eighths), remapping
+        figure `bbox` coordinates.
+      - If an eighth strip STILL hits RECITATION, tries it once on the fallback model, whose
+        wording differs, before falling back to deterministic PyMuPDF text extraction for ONLY
+        that exact strip bbox (`clip_rect`), so zero lines vanish. The text layer is the last
+        resort because on old scans it is often dirty OCR.
     """
     try:
         raw = await _extract_page_with_gemini(
@@ -867,7 +872,29 @@ async def _extract_subimage_resilient(
                     ]
         return sub_blocks, raw.detected_title, raw.detected_lang, cropped, gem_rot, False
     except GeminiRecitationError:
-        if depth >= 2:
+        if depth >= RECITATION_MAX_DEPTH:
+            alt_model = settings.GEMINI_FALLBACK_MODEL
+            if alt_model and alt_model != model:
+                try:
+                    return await _extract_subimage_resilient(
+                        gemini_client,
+                        alt_model,
+                        pnum,
+                        sub_img,
+                        sub_png,
+                        None,
+                        [],
+                        figures_dir,
+                        is_scanned_like=is_scanned_like,
+                        est_cols=0,
+                        id_prefix=f"{id_prefix}m-",
+                        fallback_page=fallback_page,
+                        y_offset=y_offset,
+                        y_scale=y_scale,
+                        depth=depth,
+                    )
+                except Exception as alt_exc:
+                    print(f"[extractor] page {pnum} strip fallback model failed: {alt_exc}")
             if fallback_page is not None:
                 pw = float(fallback_page.rect.width)
                 ph = float(fallback_page.rect.height)
@@ -1470,7 +1497,7 @@ async def extract_pdf_to_ast(
         blocks=stitched_blocks,
         style=document_style,
     )
-    normalized = normalize_ast(raw_ast, repair_mode=False)
+    normalized = normalize_ast(raw_ast, repair_mode=False, keep_decorative_figures=True)
 
     recalls = [m.word_recall for m in all_meta if m.word_recall is not None]
     min_recall = min(recalls) if recalls else None

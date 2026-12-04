@@ -874,7 +874,7 @@ async def compile_compliance_certificate(
 
     if is_pass:
         attestation_markup = (
-            f"has been independently evaluated against the machine-verifiable structural requirements of "
+            f"was checked automatically against the machine-verifiable structural requirements of "
             f"#strong[ISO 14289-1 (PDF/UA-1)] using {escape_typst_markup(engine_name)} and achieved full automated "
             f"conformance with #strong[zero failed checks] across {passed_checks_str} verified checks"
             f"{escape_typst_markup(extras_paren)}."
@@ -1087,8 +1087,8 @@ async def compile_compliance_certificate(
   ),
   [#text(font: sans-font, size: 8pt, weight: "medium", fill: ink-muted)[Certificate No.]],
   [#text(font: mono-font, size: 8.1pt, weight: "bold", fill: ink)[{escape_typst_markup(cert_id)}]],
-  [#text(font: sans-font, size: 8pt, weight: "medium", fill: ink-muted)[Standard & Alignment]],
-  [#text(font: serif-font, size: 8.9pt, fill: ink)[ISO 14289-1 (PDF/UA-1) · Supports WCAG 2.1 Level AA & ADA Title II]],
+  [#text(font: sans-font, size: 8pt, weight: "medium", fill: ink-muted)[Standard]],
+  [#text(font: serif-font, size: 8.9pt, fill: ink)[ISO 14289-1 (PDF/UA-1)]],
   [#text(font: sans-font, size: 8pt, weight: "medium", fill: ink-muted)[Validation Engine]],
   [#text(font: serif-font, size: 8.9pt, fill: ink)[{escape_typst_markup(engine_name)} · {escape_typst_markup(profile_name)}]],
   [#text(font: sans-font, size: 8pt, weight: "medium", fill: ink-muted)[Conformance Status]],

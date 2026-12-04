@@ -97,6 +97,9 @@ def _looks_like_key_value_metadata_table(rows: list[list[TableCell]]) -> bool:
         return False
     if r0_val.lower() in _GENERIC_COL_HEADER_WORDS:
         return False
+    # An all-caps first row (STATE | POPULATION 2020) is a heading row over a data table, not a pair.
+    if r0_val.isupper():
+        return False
     return len(r0_val) >= 16 or r0_val.endswith(".") or any(ch.isdigit() for ch in r0_val)
 
 _PUA_MAP: dict[str, str] = {
@@ -752,6 +755,7 @@ def normalize_ast(
     flatten_table_spans: bool = False,
     strip_urls: set[str] | None = None,
     strip_all_links: bool = False,
+    keep_decorative_figures: bool = False,
 ) -> DocumentAST:
     """
     Deterministic AST v2 normalizer guaranteeing structural validity for BOTH
@@ -764,6 +768,9 @@ def normalize_ast(
     - Non-empty alt_text on every non-decorative figure (`needs_human_alt_review=True` on fallback)
     - Non-empty spoken_alt on every math equation
     - Safe sanitized URLs (`http/https/mailto/tel/#anchor`), surgical URL stripping without wiping all links
+    - Decorative figures are left out of the output; with `keep_decorative_figures` (the stored
+      review AST) those that have a cropped image stay, still marked decorative, so a person can
+      see them and undo a wrong call in the review studio. The compilers never pass it.
     """
     src = deepcopy(ast)
     src.blocks = repair_document_structure(list(src.blocks))
@@ -883,6 +890,9 @@ def normalize_ast(
 
         elif isinstance(blk, FigureBlock):
             if blk.is_decorative:
+                has_image = bool(blk.local_path or blk.image_r2_key or blk.r2_key or blk.image_data_uri)
+                if keep_decorative_figures and has_image:
+                    normalized_blocks.append(blk.model_copy(update={"needs_human_alt_review": False}))
                 continue
             alt = re.sub(r"\s+", " ", (blk.alt_text or "")).strip()
             needs_review = bool(blk.needs_human_alt_review)

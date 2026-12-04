@@ -217,3 +217,85 @@ def test_recitation_error_triggers_clean_split_and_clip_fallback(tmp_path: Path,
     assert "Community Archives" in full_text
     assert "O'Toole" in full_text
 
+
+
+def test_auto_decorative_figure_stays_in_review_ast_but_not_in_output(tmp_path: Path) -> None:
+    stamp = tmp_path / "stamp.png"
+    Image.new("RGB", (120, 60), "white").save(stamp)
+    ast = DocumentAST(
+        title="Stamped report",
+        lang="en",
+        blocks=[
+            ParagraphBlock(id="p1", page=1, runs=[TextRun(text="Body text of the report.")]),
+            # Marked by the corner-stamp pass after cropping: a person must be able to see and undo it
+            FigureBlock(id="f1", page=1, bbox=[900, 20, 960, 180], alt_text="", is_decorative=True, local_path=str(stamp)),
+            # Marked by Gemini, never cropped: nothing to show, so it stays out as before
+            FigureBlock(id="f2", page=1, alt_text="", is_decorative=True),
+        ],
+    )
+    review = normalize_ast(ast, keep_decorative_figures=True)
+    figs = [b for b in review.blocks if isinstance(b, FigureBlock)]
+    assert [f.id for f in figs] == ["f1"]
+    assert figs[0].is_decorative is True
+
+    # The files never include it
+    assert not any(isinstance(b, FigureBlock) for b in normalize_ast(review).blocks)
+    assert "image(" not in generate_typst_source(review, tmp_path)
+    html_out, _ = compile_wcag_html(review)
+    assert "<img" not in html_out
+
+
+def test_all_caps_data_table_keeps_its_heading_row() -> None:
+    rows = [
+        [TableCell(text="STATE"), TableCell(text="POPULATION 2020")],
+        [TableCell(text="TEXAS"), TableCell(text="29,145,505")],
+        [TableCell(text="OHIO"), TableCell(text="11,799,448")],
+        [TableCell(text="IOWA"), TableCell(text="3,190,369")],
+    ]
+    ast = DocumentAST(
+        title="Population by state",
+        lang="en",
+        blocks=[TableBlock(id="t1", page=1, header_rows=1, has_row_headers=False, rows=rows)],
+    )
+    tbl = next(b for b in normalize_ast(ast).blocks if isinstance(b, TableBlock))
+    assert tbl.header_rows == 1
+    assert tbl.has_row_headers is False
+
+
+def test_recitation_strip_tries_fallback_model_before_text_layer(tmp_path: Path, monkeypatch) -> None:
+    import pymupdf as fitz
+    from app import extractor
+    from app.extractor import RECITATION_MAX_DEPTH, GeminiRecitationError, extract_pdf_to_ast
+
+    pdf_path = tmp_path / "recitation_book.pdf"
+    doc = fitz.open()
+    page = doc.new_page(width=612, height=792)
+    page.insert_text((72, 120), "Chapter One: Community Archives", fontsize=16)
+    page.insert_text((72, 620), "Bottom quarter citation by James M. O'Toole on understanding archives.", fontsize=11)
+    doc.save(str(pdf_path))
+    doc.close()
+
+    calls = {"primary": 0, "alt": 0}
+
+    async def _mock_gemini(client, model, page_num, png_bytes, *args, **kwargs):
+        if model == "alt-model":
+            calls["alt"] += 1
+            return extractor.RawPageExtraction(
+                blocks=[extractor.RawPageBlock(type="paragraph", text="Clean words from the other model.")]
+            )
+        calls["primary"] += 1
+        raise GeminiRecitationError(f"RECITATION on page {page_num}")
+
+    monkeypatch.setattr(extractor.settings, "GEMINI_API_KEY", "test-fake-key")
+    monkeypatch.setattr(extractor.settings, "GEMINI_PRIMARY_MODEL", "primary-model")
+    monkeypatch.setattr(extractor.settings, "GEMINI_FALLBACK_MODEL", "alt-model")
+    monkeypatch.setattr(extractor.genai, "Client", lambda api_key: object())
+    monkeypatch.setattr(extractor, "_extract_page_with_gemini", _mock_gemini)
+
+    ast, _, _ = asyncio.run(extract_pdf_to_ast(pdf_path, tmp_path / "figs", filename="recitation_book.pdf"))
+    strips = 2**RECITATION_MAX_DEPTH
+    assert calls["primary"] >= 1 + 2 + 4 + strips  # whole page, halves, quarters, eighths
+    assert calls["alt"] >= strips  # every eighth got one try on the other model
+    text = " ".join(" ".join(r.text for r in getattr(b, "runs", [])) for b in ast.blocks)
+    assert "Clean words from the other model." in text
+    assert "O'Toole" not in text  # the text layer was never needed

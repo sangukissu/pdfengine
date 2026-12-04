@@ -148,9 +148,12 @@ export function FixPanel({
                 </ul>
               ) : (
                 <p className="mt-3 text-[14.5px] leading-[1.6] text-ink-5">
-                  Screen readers will trip over parts of it. Fixing it rebuilds the whole file so they don&apos;t.
+                  Screen readers will trip over parts of it.
                 </p>
               )}
+              <p className="mt-5 text-[14px] leading-[1.55] text-ink-3">
+                We rebuild it as a clean, accessible copy: same words, same order, new layout.
+              </p>
             </>
           )}
           {note && (

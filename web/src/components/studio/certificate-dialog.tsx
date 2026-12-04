@@ -235,7 +235,7 @@ export function CertificateDialog({
                   style={{ fontFamily: SERIF }}
                   className="mx-auto max-w-xl text-[14px] leading-[1.8] text-[#2E2E2E]"
                 >
-                  has been independently evaluated against the machine-verifiable structural requirements of{" "}
+                  was checked automatically against the machine-verifiable structural requirements of{" "}
                   <strong className="font-semibold text-[#141414]">ISO 14289-1 (PDF/UA-1)</strong> using{" "}
                   {engineName} and achieved full automated conformance with{" "}
                   <strong className="font-semibold text-[#141414]">zero failed checks</strong>
@@ -268,10 +268,10 @@ export function CertificateDialog({
                   <tbody className="divide-y divide-[#E2DED6] border-b border-[#1A1A1A]">
                     <tr>
                       <td className="py-3 pr-4 align-top text-[12px] font-medium leading-[1.6] text-[#595959]">
-                        Standard &amp; Alignment
+                        Standard
                       </td>
                       <td style={{ fontFamily: SERIF }} className="py-3 text-[13.5px] leading-[1.6] text-[#141414]">
-                        ISO 14289-1 (PDF/UA-1) · Supports WCAG 2.1 Level AA &amp; ADA Title II
+                        ISO 14289-1 (PDF/UA-1)
                       </td>
                     </tr>
                     <tr>
@@ -373,7 +373,7 @@ export function CertificateDialog({
 
               {/* Quiet archival footnote */}
               <p className="mx-auto mt-8 max-w-xl text-center text-[10.5px] leading-[1.7] text-[#595959]">
-                This certificate applies solely to the verified PDF build; the downloaded PDF certificate also embeds the Certificate Number and Verified PDF SHA-256 digest. Automated verification covers all machine-testable ISO 14289-1 structural requirements.
+                This certificate applies solely to the verified PDF build; the downloaded PDF certificate also embeds the Certificate Number and Verified PDF SHA-256 digest. Automated verification covers all machine-testable ISO 14289-1 structural requirements. Whether image descriptions and reading order make sense still needs a person to check.
               </p>
             </div>
           </div>
