@@ -72,7 +72,7 @@ export function SiteFooter() {
       <div className={SITE_COLUMN}>
         <div className="flex flex-col gap-2 border-t border-edge/[0.08] py-7 text-[13px] text-ink-6 sm:flex-row sm:items-center sm:justify-between">
           <p suppressHydrationWarning>© {new Date().getFullYear()} {SITE_NAME}.</p>
-          <p>Free checks, no account needed · Pages return automatically if a document can&apos;t be fixed.</p>
+          <p>Free checks, no account needed.</p>
         </div>
       </div>
     </footer>

@@ -208,7 +208,7 @@ export const ALTERNATIVE_PAGES: Record<string, SeoPageSpec> = {
       },
       {
         heading: "Checked automatically before download",
-        body: "Every exported PDF is verified automatically on our server before you download it, and pages return automatically if a document cannot pass.",
+        body: "Every exported PDF is verified automatically on our server before you download it.",
       },
     ],
     faqs: [
@@ -360,7 +360,7 @@ export const GUIDE_PAGES: Record<string, SeoPageSpec> = Object.fromEntries(
         },
         {
           heading: "Download ready files and proof",
-          body: "Export an accessible PDF, clean web page, Canvas copy and a certificate. Pages come back if a document can't be fixed.",
+          body: "Export an accessible PDF, clean web page, Canvas copy and a certificate.",
         },
       ],
       faqs: [

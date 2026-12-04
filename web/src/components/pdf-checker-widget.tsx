@@ -125,7 +125,7 @@ export function PdfCheckerWidget({
             <div className="min-w-0">
               <p className="text-[17px] font-medium tracking-[-0.02em] text-ink">{offer}</p>
               <p className="mt-1 text-[13.5px] leading-[1.5] text-ink-6">
-                $0.50 a page. Pages come back if we can&apos;t fix it.{" "}
+                $0.50 a page.{" "}
                 <Link href="/examples" className={INLINE_LINK}>
                   See real before and after files
                 </Link>

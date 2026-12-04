@@ -104,8 +104,7 @@ export function PricingGrid({ full = false, checkHref = "/free-pdf-accessibility
       )}
 
       <p className="px-1 text-center text-[13.5px] leading-[1.55] text-ink-6">
-        Every page costs the same, scanned or not. No subscription; pages never expire. If a document can&apos;t be
-        fixed, its pages come back.
+        Every page costs the same, scanned or not. No subscription; pages never expire.
       </p>
     </div>
   );

@@ -295,9 +295,6 @@ export function FixPanel({
                     )}
                   </button>
                 )}
-                <p className="mt-3 text-[13px] leading-[1.5] text-ink-6">
-                  If we can&apos;t fix it, the pages come back to you.
-                </p>
               </div>
             </>
           )}

@@ -200,7 +200,7 @@ const STEPS = [
   {
     num: "03",
     title: "Download ready files",
-    body: "Export an accessible PDF, a clean web page, a Canvas paste copy and a proof certificate. If a file can't be fixed, your pages come back.",
+    body: "Export an accessible PDF, a clean web page, a Canvas paste copy and a proof certificate.",
     Scene: ExportScene,
   },
 ] as const;

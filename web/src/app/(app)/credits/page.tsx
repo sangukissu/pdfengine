@@ -49,8 +49,7 @@ export default async function CreditsPage(context: { searchParams: Promise<{ pac
       <PaidNotice startBalance={wallet.pageCredits} />
 
       <p className="-mt-2 max-w-[60ch] text-[15.5px] leading-[1.6] text-ink-5 sm:-mt-4">
-        <span className="text-ink">Each page of a PDF you fix uses one page.</span> Pages never expire, and if we
-        can&apos;t fix a document its pages come back to you.
+        <span className="text-ink">Each page of a PDF you fix uses one page.</span> Pages never expire.
       </p>
 
       <CreditPacks returnTo="credits" featured={chosen?.code} />

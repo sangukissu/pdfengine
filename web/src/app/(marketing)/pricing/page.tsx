@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { SITE_NAME } from "@/data/site";
 import { PricingGrid } from "@/components/pricing-grid";
 import { FaqAccordion, type FaqItem } from "@/components/marketing/faq-accordion";
-import { ArrowChip, H1_DISPLAY, H2, INLINE_LINK, LEAD, PLATE, PRIMARY, RAISED, SITE_COLUMN } from "@/components/app/ui";
+import { H1_DISPLAY, INLINE_LINK, LEAD, SITE_COLUMN } from "@/components/app/ui";
 
 export const metadata: Metadata = {
   title: "Pricing: $0.50 a page, no subscription",
@@ -55,26 +54,6 @@ export default function PricingPage() {
 
         <div className="mt-10 sm:mt-12">
           <PricingGrid full />
-        </div>
-      </section>
-
-      <section aria-labelledby="guarantee-heading" className={SITE_COLUMN}>
-        <div className={`${PLATE} p-1.5 sm:p-2`}>
-          <div className={`${RAISED} grid items-center gap-6 p-6 sm:p-8 lg:grid-cols-[minmax(0,1fr)_auto]`}>
-            <div className="max-w-[60ch]">
-              <h2 id="guarantee-heading" className={H2}>
-                Pages back if we can&apos;t fix it.
-              </h2>
-              <p className="mt-2.5 text-[15px] leading-[1.6] text-ink-5">
-                Before {SITE_NAME} hands over your files, the rebuilt PDF goes through veraPDF, the PDF/UA check. If a
-                document can&apos;t pass, its pages come back to your account.
-              </p>
-            </div>
-            <Link href="/free-pdf-accessibility-checker" className={PRIMARY}>
-              Check a PDF free
-              <ArrowChip />
-            </Link>
-          </div>
         </div>
       </section>
 

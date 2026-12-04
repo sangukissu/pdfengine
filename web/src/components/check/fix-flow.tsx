@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, Loader2, RotateCcw } from "lucide-react";
+import { Loader2, RotateCcw } from "lucide-react";
 import {
   blockedMessage,
   checkPdfInBrowser,
@@ -461,14 +461,6 @@ export function FixFlow({ initialBalance }: { initialBalance: number }) {
                 </button>
               )}
 
-              <ul className="mt-4 flex flex-col gap-1.5 text-[13px] leading-[1.5] text-ink-6">
-                {["Pages back if we can't fix it", "No subscription; unused pages never expire"].map((line) => (
-                  <li key={line} className="flex items-start gap-2">
-                    <Check className="mt-[2px] size-3.5 shrink-0" aria-hidden="true" />
-                    {line}
-                  </li>
-                ))}
-              </ul>
               {!covered && (
                 <p className="mt-3 text-[13px] leading-[1.5] text-ink-6">
                   Fixing a lot of PDFs?{" "}

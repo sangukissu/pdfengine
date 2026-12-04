@@ -29,7 +29,6 @@ export const dynamic = "force-dynamic";
 const TRUST_NOTES = [
   "Free check, nothing uploaded",
   "$0.50 a page, no subscription",
-  "Pages back if a file can't be fixed",
 ];
 
 const HANDLES_WELL = [
