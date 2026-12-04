@@ -16,12 +16,12 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Synt
 export const DOCK_EASE = "cubic-bezier(0.32,0.72,0,1)";
 export const DOCK_FOCUS = "outline-none focus-visible:ring-2 focus-visible:ring-white/50";
 export const DOCK_ICON = "size-[18px] shrink-0";
-export const DOCK_ITEM = `relative grid size-[38px] shrink-0 place-items-center rounded-full text-white/60 transition-[background-color,color,scale] duration-200 hover:bg-white/[0.09] hover:text-white active:scale-95 ${DOCK_FOCUS}`;
-export const DOCK_TEXT = `inline-flex h-[38px] shrink-0 items-center gap-2 rounded-full px-3 text-[13.5px] font-medium text-white/80 transition-colors duration-200 hover:bg-white/[0.09] hover:text-white disabled:opacity-60 ${DOCK_FOCUS}`;
+export const DOCK_ITEM = `touch-target relative grid size-[38px] shrink-0 place-items-center rounded-full text-white/60 transition-[background-color,color,scale] duration-200 hover:bg-white/[0.09] hover:text-white active:scale-95 ${DOCK_FOCUS}`;
+export const DOCK_TEXT = `touch-target relative inline-flex h-[38px] shrink-0 items-center gap-2 rounded-full px-3 text-[13.5px] font-medium text-white/80 transition-colors duration-200 hover:bg-white/[0.09] hover:text-white disabled:opacity-60 ${DOCK_FOCUS}`;
 
 /** Dark and rounded, set off whatever is under it by two hairlines, not by a lift shadow or a blur. */
 export const DOCK_BAR =
-  "relative overflow-hidden rounded-[26px] bg-[#252528] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08),0_0_0_1px_rgba(0,0,0,0.28)] motion-reduce:transition-none";
+  "relative overflow-clip rounded-[26px] bg-[#252528] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08),0_0_0_1px_rgba(0,0,0,0.28)] motion-reduce:transition-none";
 
 export function DockSep() {
   return <span aria-hidden="true" className="mx-1 h-4 w-px shrink-0 bg-white/[0.14]" />;

@@ -2,18 +2,22 @@ import type { ComponentType, ReactNode } from "react";
 import Link from "next/link";
 import { AlertTriangle, ArrowRight, CheckCircle2, Info, Loader2, XCircle } from "lucide-react";
 
-/* The app's pieces, after the plates theme: a white page; sections and cards are grey plates (no border,
- * continuous corners); what sits on a plate is a white card; the space between plates is the only divider.
- * One ink with every grey drawn from it, type at 500 and under, headings in two tones (statement in ink,
- * aside in grey), and one blue, spent on the action a screen exists for. States are greys, never tinted
- * fills with coloured rings; colour only marks a small part (a dot, an icon). Tokens live in globals.css. */
+/* The site's pieces, after the plates theme: a white page; sections and cards are grey plates (no border,
+ * continuous corners); what sits on a plate is a white card set off by a single 1px hairline — never heavy
+ * outer or elevated drop shadows. One ink with every grey drawn from it, type at 500 and under, headings in
+ * two tones (statement in ink, aside in grey), and one blue, spent on the action a screen exists for.
+ * States are greys, never tinted fills with coloured rings; colour only marks a small part (a dot, an icon). */
 
 export const COLUMN = "mx-auto w-full max-w-[1120px] px-4 sm:px-6";
+export const SITE_COLUMN = "mx-auto w-full max-w-[1160px] px-4 sm:px-6";
 
 export const PLATE = "plate-corners bg-surface-2";
-export const RAISED =
-  "plate-corners-sm bg-surface shadow-[var(--plate-shadow),0_0_0_1px_rgb(var(--edge-rgb)/0.06)]";
+export const RAISED = "plate-corners-sm bg-surface shadow-[var(--plate-ring)]";
 
+export const H1_DISPLAY =
+  "text-balance text-[clamp(34px,5vw,56px)] font-medium leading-[1.06] tracking-[-0.04em] text-ink";
+export const H2_DISPLAY =
+  "text-balance text-[clamp(28px,4vw,42px)] font-medium leading-[1.09] tracking-[-0.035em] text-ink";
 export const H2 = "text-balance text-[22px] font-medium leading-[1.2] tracking-[-0.025em] text-ink sm:text-[24px]";
 export const H3 = "text-[16.5px] font-medium tracking-[-0.015em] text-ink";
 export const LEAD = "text-pretty text-[15.5px] leading-[1.6] text-ink-5";
@@ -23,13 +27,14 @@ export const EYEBROW = "text-[11.5px] font-medium uppercase tracking-[0.12em] te
 
 export const FOCUS = "outline-none focus-visible:ring-[3px] focus-visible:ring-primary/35";
 
-const PRESS = "transition-[background-color,translate,scale,opacity] duration-150 active:translate-y-px active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50";
+const PRESS =
+  "transition-[background-color,translate,scale,opacity] duration-150 active:translate-y-px active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 disabled:pointer-events-none disabled:opacity-50";
 
-/** The one accent: a pressed blue pill, for the action a screen exists for. */
-export const PRIMARY = `group inline-flex h-11 select-none items-center justify-center gap-3 whitespace-nowrap rounded-full border border-[color-mix(in_srgb,var(--primary)_76%,#0b1a4a)] bg-[color-mix(in_srgb,var(--primary)_92%,#0b1a4a)] pl-5 pr-[5px] text-[15px] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),inset_0_-1px_0_rgba(11,26,74,0.35),0_1px_2px_rgba(16,24,64,0.14)] hover:bg-primary ${PRESS} ${FOCUS}`;
-export const PRIMARY_SM = `group inline-flex h-9 select-none items-center justify-center gap-2.5 whitespace-nowrap rounded-full border border-[color-mix(in_srgb,var(--primary)_76%,#0b1a4a)] bg-[color-mix(in_srgb,var(--primary)_92%,#0b1a4a)] pl-4 pr-1 text-[14px] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),inset_0_-1px_0_rgba(11,26,74,0.35),0_1px_2px_rgba(16,24,64,0.14)] hover:bg-primary ${PRESS} ${FOCUS}`;
+/** The one accent: a pressed blue pill, for the action a screen exists for (inset bevel only, no outer drop shadow). */
+export const PRIMARY = `group inline-flex h-11 select-none items-center justify-center gap-3 whitespace-nowrap rounded-full border border-[color-mix(in_srgb,var(--primary)_76%,#0b1a4a)] bg-[color-mix(in_srgb,var(--primary)_92%,#0b1a4a)] pl-5 pr-[5px] text-[15px] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),inset_0_-1px_0_rgba(11,26,74,0.32)] hover:bg-primary ${PRESS} ${FOCUS}`;
+export const PRIMARY_SM = `touch-target group relative inline-flex h-9 select-none items-center justify-center gap-2.5 whitespace-nowrap rounded-full border border-[color-mix(in_srgb,var(--primary)_76%,#0b1a4a)] bg-[color-mix(in_srgb,var(--primary)_92%,#0b1a4a)] pl-4 pr-1 text-[14px] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),inset_0_-1px_0_rgba(11,26,74,0.32)] hover:bg-primary ${PRESS} ${FOCUS}`;
 /** The blue pill without an arrow chip, for actions that don't go anywhere (Save, Upload). */
-export const PRIMARY_PLAIN_SM = `group inline-flex h-9 select-none items-center justify-center gap-2 whitespace-nowrap rounded-full border border-[color-mix(in_srgb,var(--primary)_76%,#0b1a4a)] bg-[color-mix(in_srgb,var(--primary)_92%,#0b1a4a)] px-4 text-[14px] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),inset_0_-1px_0_rgba(11,26,74,0.35),0_1px_2px_rgba(16,24,64,0.14)] hover:bg-primary ${PRESS} ${FOCUS}`;
+export const PRIMARY_PLAIN_SM = `touch-target group relative inline-flex h-9 select-none items-center justify-center gap-2 whitespace-nowrap rounded-full border border-[color-mix(in_srgb,var(--primary)_76%,#0b1a4a)] bg-[color-mix(in_srgb,var(--primary)_92%,#0b1a4a)] px-4 text-[14px] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),inset_0_-1px_0_rgba(11,26,74,0.32)] hover:bg-primary ${PRESS} ${FOCUS}`;
 
 export function ArrowChip({
   small = false,
@@ -41,7 +46,7 @@ export function ArrowChip({
   return (
     <span
       aria-hidden="true"
-      className={`grid shrink-0 place-items-center rounded-full bg-white text-primary shadow-[0_1px_2px_rgba(11,26,74,0.18)] ${small ? "size-7" : "size-[33px]"}`}
+      className={`grid shrink-0 place-items-center rounded-full bg-white text-primary ${small ? "size-7" : "size-[33px]"}`}
     >
       <Icon
         aria-hidden
@@ -54,25 +59,25 @@ export function ArrowChip({
 
 /** Every other button: flat grey, no border. */
 export const SECONDARY = `group inline-flex h-11 select-none items-center justify-center gap-2 whitespace-nowrap rounded-full bg-surface-3 px-5 text-[15px] font-medium text-ink hover:bg-surface-4 ${PRESS} ${FOCUS}`;
-export const SECONDARY_SM = `group inline-flex h-9 select-none items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-surface-3 px-4 text-[14px] font-medium text-ink hover:bg-surface-4 ${PRESS} ${FOCUS}`;
-/** A button standing on a plate: the white card, so it still reads against the grey. */
-export const ON_PLATE = `group inline-flex h-11 select-none items-center justify-center gap-2 whitespace-nowrap rounded-full bg-surface px-5 text-[15px] font-medium text-ink shadow-[var(--plate-shadow),0_0_0_1px_rgb(var(--edge-rgb)/0.08)] hover:bg-surface-3 ${PRESS} ${FOCUS}`;
-export const ON_PLATE_SM = `group inline-flex h-9 select-none items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-surface px-4 text-[14px] font-medium text-ink shadow-[var(--plate-shadow),0_0_0_1px_rgb(var(--edge-rgb)/0.08)] hover:bg-surface-3 ${PRESS} ${FOCUS}`;
+export const SECONDARY_SM = `touch-target group relative inline-flex h-9 select-none items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-surface-3 px-4 text-[14px] font-medium text-ink hover:bg-surface-4 ${PRESS} ${FOCUS}`;
+/** A button standing on a plate: the white card with a 1px hairline, so it reads against the grey. */
+export const ON_PLATE = `group inline-flex h-11 select-none items-center justify-center gap-2 whitespace-nowrap rounded-full bg-surface px-5 text-[15px] font-medium text-ink shadow-[0_0_0_1px_rgb(var(--edge-rgb)/0.09)] hover:bg-surface-3 ${PRESS} ${FOCUS}`;
+export const ON_PLATE_SM = `touch-target group relative inline-flex h-9 select-none items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-surface px-4 text-[14px] font-medium text-ink shadow-[0_0_0_1px_rgb(var(--edge-rgb)/0.09)] hover:bg-surface-3 ${PRESS} ${FOCUS}`;
 /** A quiet text button. */
-export const GHOST_SM = `inline-flex h-9 select-none items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[14px] font-medium text-ink-5 hover:bg-surface-3 hover:text-ink ${PRESS} ${FOCUS}`;
+export const GHOST_SM = `touch-target relative inline-flex h-9 select-none items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[14px] font-medium text-ink-5 hover:bg-surface-3 hover:text-ink ${PRESS} ${FOCUS}`;
 /** A round icon button (give it an aria-label). */
-export const ICON_BTN = `inline-grid size-9 shrink-0 place-items-center rounded-full text-ink-5 hover:bg-surface-3 hover:text-ink ${PRESS} ${FOCUS}`;
-export const ICON_BTN_SM = `inline-grid size-8 shrink-0 place-items-center rounded-full text-ink-6 hover:bg-surface-3 hover:text-ink ${PRESS} ${FOCUS}`;
+export const ICON_BTN = `touch-target relative inline-grid size-9 shrink-0 place-items-center rounded-full text-ink-5 hover:bg-surface-3 hover:text-ink ${PRESS} ${FOCUS}`;
+export const ICON_BTN_SM = `touch-target relative inline-grid size-8 shrink-0 place-items-center rounded-full text-ink-6 hover:bg-surface-3 hover:text-ink ${PRESS} ${FOCUS}`;
 
-/** Segmented choices: grey track, the chosen one a white card. */
+/** Segmented choices: grey track, the chosen one a white card with a 1px hairline border. */
 export const SEGMENTS = "inline-flex items-center gap-0.5 rounded-full bg-surface-3 p-[3px]";
-export const SEGMENT = `inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[13.5px] font-medium transition-[background-color,color,box-shadow] duration-150 ${FOCUS}`;
-export const SEGMENT_ON = "bg-surface text-ink shadow-[var(--plate-shadow),0_0_0_1px_rgb(var(--edge-rgb)/0.08)]";
-export const SEGMENT_OFF = "text-ink-5 hover:text-ink";
+export const SEGMENT = `touch-target relative inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-[13.5px] font-medium transition-[background-color,color,border-color] duration-150 ${FOCUS}`;
+export const SEGMENT_ON = "border-edge/[0.09] bg-surface text-ink";
+export const SEGMENT_OFF = "border-transparent text-ink-5 hover:text-ink";
 
-/** A text field: a grey pill that turns white with a ring while you type in it. */
+/** A text field: a grey pill that turns white with a crisp ring while you type in it. */
 const FIELD_BASE =
-  "w-full bg-surface-3/70 text-ink placeholder:text-ink-7 transition-[background-color,box-shadow] duration-150 hover:bg-surface-3 focus:bg-surface focus:shadow-[0_0_0_1px_rgb(var(--edge-rgb)/0.14),0_0_0_4px_color-mix(in_srgb,var(--primary)_20%,transparent)] outline-none focus-visible:outline-none disabled:opacity-60";
+  "w-full bg-surface-3/70 text-ink placeholder:text-ink-7 transition-[background-color,box-shadow] duration-150 hover:bg-surface-3 focus:bg-surface focus:shadow-[0_0_0_1px_rgb(var(--edge-rgb)/0.14),0_0_0_3px_color-mix(in_srgb,var(--primary)_20%,transparent)] outline-none focus-visible:outline-none disabled:opacity-60";
 export const FIELD = `h-10 rounded-full px-4 text-[14.5px] ${FIELD_BASE}`;
 export const FIELD_SM = `h-9 rounded-full px-3.5 text-[13.5px] ${FIELD_BASE}`;
 export const TEXTAREA = `rounded-[16px] px-4 py-2.5 text-[14.5px] leading-[1.55] ${FIELD_BASE}`;
@@ -83,6 +88,39 @@ export const HELP = "mt-1 text-[12.5px] leading-[1.45] text-ink-6";
 
 export const INLINE_LINK =
   "font-medium text-ink underline decoration-edge/30 decoration-dashed underline-offset-4 transition-colors hover:decoration-edge/70";
+
+/** A quiet link with an arrow: how a section points onward. */
+export function MoreLink({
+  href,
+  children,
+  className = "",
+}: {
+  href: string;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <Link
+      href={href}
+      className={`touch-target group relative inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[14.5px] font-medium text-ink-4 transition-colors duration-150 hover:bg-edge/[0.05] hover:text-ink ${FOCUS} ${className}`}
+    >
+      {children}
+      <ArrowRight
+        className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none"
+        aria-hidden="true"
+      />
+    </Link>
+  );
+}
+
+/** A sentence in two tones: the statement in ink, the aside in grey. */
+export function TwoTone({ title }: { title: readonly [string, string] }) {
+  return (
+    <>
+      {title[0]} <span className="text-ink-6">{title[1]}</span>
+    </>
+  );
+}
 
 /** A page's title row: the heading in two tones when it has an aside, and at most one control beside it. */
 export function PageHeader({
@@ -101,7 +139,7 @@ export function PageHeader({
       {crumb && (
         <Link
           href={crumb.href}
-          className={`-ml-2 inline-flex w-fit items-center gap-1 rounded-full px-2 py-1 text-[13.5px] text-ink-6 transition-colors hover:text-ink ${FOCUS}`}
+          className={`touch-target relative -ml-2 inline-flex w-fit items-center gap-1 rounded-full px-2 py-1 text-[13.5px] text-ink-6 transition-colors hover:text-ink ${FOCUS}`}
         >
           <ArrowRight className="size-3.5 rotate-180" aria-hidden="true" />
           {crumb.label}
@@ -194,7 +232,7 @@ export function ProgressBar({ value, label }: { value?: number | null; label: st
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={known ? Math.round(pct) : undefined}
-      className="relative h-2 w-full overflow-hidden rounded-full bg-surface-4"
+      className="relative h-2 w-full overflow-clip rounded-full bg-surface-4"
     >
       {known ? (
         <div

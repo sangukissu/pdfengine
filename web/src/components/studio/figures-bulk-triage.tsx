@@ -139,7 +139,7 @@ export function FiguresBulkTriage({
             return (
               <li
                 key={fig.id}
-                className="plate-corners-sm flex flex-col gap-3 bg-surface p-3.5 shadow-[var(--plate-shadow),0_0_0_1px_rgb(var(--edge-rgb)/0.06)] sm:flex-row sm:p-4"
+                className="plate-corners-sm flex flex-col gap-3 bg-surface p-3.5 shadow-[var(--plate-ring)] sm:flex-row sm:p-4"
               >
                 <div className="flex items-start gap-3 sm:shrink-0">
                   <input
@@ -158,7 +158,7 @@ export function FiguresBulkTriage({
                           type="button"
                           onClick={() => onZoomImage(thumbSrc, fig.caption || fig.alt_text || `Image on page ${fig.page}`)}
                           aria-label={`Enlarge the image on page ${fig.page}`}
-                          className="absolute bottom-1.5 right-1.5 grid size-7 place-items-center rounded-full bg-black/65 text-white transition-colors hover:bg-black/80"
+                          className="touch-target absolute bottom-1.5 right-1.5 grid size-7 place-items-center rounded-full bg-black/65 text-white transition-colors hover:bg-black/80"
                         >
                           <ZoomIn className="size-3.5" aria-hidden="true" />
                         </button>

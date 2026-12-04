@@ -1,9 +1,19 @@
 import Link from "next/link";
-import { CheckCircle2, ShieldCheck } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import type { SeoPageSpec } from "@/data/seo-pages";
 import { SITE_NAME } from "@/data/site";
 import { PdfCheckerWidget } from "@/components/pdf-checker-widget";
 import { PricingGrid } from "@/components/pricing-grid";
+import { FaqAccordion } from "@/components/marketing/faq-accordion";
+import { Reveal, SectionHead } from "@/components/marketing/reveal";
+import { BODY, EYEBROW, FOCUS, H1_DISPLAY, H3, LEAD, PLATE, RAISED, SITE_COLUMN } from "@/components/app/ui";
+
+const RELATED_LINKS = [
+  { href: "/free-pdf-accessibility-checker", label: "Free PDF checker" },
+  { href: "/canvas-ally-pdf-fixer", label: "Fix Canvas Ally scores" },
+  { href: "/pdf-to-accessible-html", label: "PDF to accessible web page" },
+  { href: "/guides/ada-title-ii-april-2027-checklist", label: "ADA Title II 2027 checklist" },
+];
 
 export function SeoLandingTemplate({ page }: { page: SeoPageSpec }) {
   const faqSchema = {
@@ -17,77 +27,87 @@ export function SeoLandingTemplate({ page }: { page: SeoPageSpec }) {
   };
 
   return (
-    <div>
+    <div className="flex flex-col gap-20 pb-10 pt-10 sm:gap-28 sm:pt-16">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema).replace(/</g, "\\u003c") }}
       />
 
-      <section className="mx-auto max-w-5xl px-4 pb-14 pt-12 sm:px-6">
-        <div className="mx-auto max-w-3xl text-center">
-          <p className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-bold text-blue-900">
-            <ShieldCheck className="h-3.5 w-3.5 text-blue-700" aria-hidden="true" />
-            {page.eyebrow}
-          </p>
-          <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">
+      {/* Hero + Embedded Checker */}
+      <section className={SITE_COLUMN}>
+        <div className="mx-auto flex max-w-[44rem] flex-col items-center text-center">
+          <p className={EYEBROW}>{page.eyebrow}</p>
+          <h1 className={`mt-4 ${H1_DISPLAY}`}>
             {page.h1}
+            {page.h1Aside && <span className="text-ink-6"> {page.h1Aside}</span>}
           </h1>
-          <p className="mt-4 text-base leading-relaxed text-slate-700">{page.intro}</p>
+          <p className={`mt-5 max-w-[38rem] ${LEAD}`}>{page.intro}</p>
         </div>
 
-        <div className="mt-8">
+        <div className="mx-auto mt-10 max-w-[960px] sm:mt-12">
           <PdfCheckerWidget heading={page.checkerHeading} />
         </div>
       </section>
 
-      <section className="border-y border-slate-200 bg-slate-50 py-14">
-        <div className="mx-auto max-w-5xl px-4 sm:px-6">
-          <div className="grid gap-6 md:grid-cols-3">
-            {page.highlights.map((item) => (
-              <div key={item.heading} className="rounded-xl border border-slate-200 bg-white p-5">
-                <CheckCircle2 className="h-5 w-5 text-emerald-700" aria-hidden="true" />
-                <h2 className="mt-3 text-base font-bold text-slate-950">{item.heading}</h2>
-                <p className="mt-2 text-sm leading-relaxed text-slate-600">{item.body}</p>
-              </div>
+      {/* Highlights Plate */}
+      <section aria-label="Highlights" className={SITE_COLUMN}>
+        <div className={`${PLATE} p-1.5 sm:p-2`}>
+          <div className={`grid gap-1.5 sm:gap-2 ${page.highlights.length === 2 ? "md:grid-cols-2" : "md:grid-cols-3"}`}>
+            {page.highlights.map((item, i) => (
+              <Reveal as="article" key={item.heading} delay={i * 70} className={`${RAISED} p-5 sm:p-6`}>
+                <h2 className={H3}>{item.heading}</h2>
+                <p className={`mt-2.5 ${BODY}`}>{item.body}</p>
+              </Reveal>
             ))}
           </div>
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
-        <h2 className="text-center text-2xl font-extrabold text-slate-950">
-          Transparent self-serve pricing for {SITE_NAME}
-        </h2>
-        <div className="mt-8">
+      {/* Pricing */}
+      <section id="pricing" aria-labelledby="seo-pricing-title" className={`${SITE_COLUMN} scroll-mt-24`}>
+        <SectionHead
+          id="seo-pricing"
+          title={["Pay for the pages you fix.", "No contracts."]}
+          lead={`Check unlimited PDFs free with ${SITE_NAME}. Buy one-time packs that never expire, or a monthly plan for recurring files.`}
+        />
+        <div className="mt-10 sm:mt-12">
           <PricingGrid />
         </div>
       </section>
 
-      <section className="border-t border-slate-200 bg-slate-50 py-14">
-        <div className="mx-auto max-w-3xl px-4 sm:px-6">
-          <h2 className="text-2xl font-extrabold text-slate-950">Frequently Asked Questions</h2>
-          <dl className="mt-6 space-y-5">
-            {page.faqs.map((faq) => (
-              <div key={faq.q} className="rounded-xl border border-slate-200 bg-white p-5">
-                <dt className="text-sm font-bold text-slate-950">{faq.q}</dt>
-                <dd className="mt-2 text-sm leading-relaxed text-slate-700">{faq.a}</dd>
+      {/* FAQs */}
+      <section aria-labelledby="seo-faq-title" className={SITE_COLUMN}>
+        <div className="grid gap-10 lg:grid-cols-12 lg:gap-14">
+          <div className="lg:col-span-5">
+            <div className="lg:sticky lg:top-24">
+              <SectionHead
+                id="seo-faq"
+                align="left"
+                title={["Questions,", "answered."]}
+                lead="Straight answers before you upload or buy pages."
+              />
+              <div className={`${PLATE} mt-8 p-1.5`}>
+                <nav aria-label="Related guides" className="flex flex-col gap-1">
+                  {RELATED_LINKS.filter((l) => !l.href.endsWith(page.slug)).map((link) => (
+                    <Link
+                      key={link.href}
+                      href={link.href}
+                      className={`plate-corners-xs group flex items-center justify-between gap-3 bg-surface px-4 py-3 text-[14px] font-medium text-ink shadow-[var(--plate-ring)] transition-colors hover:bg-surface-3 ${FOCUS}`}
+                    >
+                      <span>{link.label}</span>
+                      <ArrowRight
+                        className="size-3.5 text-ink-6 transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none"
+                        aria-hidden="true"
+                      />
+                    </Link>
+                  ))}
+                </nav>
               </div>
-            ))}
-          </dl>
+            </div>
+          </div>
 
-          <div className="mt-8 flex flex-wrap gap-3 text-xs font-semibold text-blue-800">
-            <Link href="/free-pdf-accessibility-checker" className="underline">
-              Free veraPDF Checker
-            </Link>
-            <Link href="/canvas-ally-pdf-fixer" className="underline">
-              Canvas Ally Fixer
-            </Link>
-            <Link href="/pdf-to-accessible-html" className="underline">
-              PDF to WCAG HTML
-            </Link>
-            <Link href="/guides/ada-title-ii-april-2027-checklist" className="underline">
-              ADA Title II April 2027 Checklist
-            </Link>
+          <div className="lg:col-span-7">
+            <FaqAccordion items={page.faqs} idPrefix={`seo-${page.slug}`} />
           </div>
         </div>
       </section>

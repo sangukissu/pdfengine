@@ -1,13 +1,16 @@
 @import "tailwindcss";
 
-/* Dark mode follows a `.dark` class, which only the signed-in app sets (see lib/ui/theme.ts).
-   The marketing pages are light-only for now and never get the class. */
+/* Dark mode follows a `.dark` class set before first paint (see lib/ui/theme.ts). */
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* The app's palette: one ink with every grey drawn from it, white page, grey plates, one blue.
-   Greys are tuned so ink-6 still passes WCAG AA (4.5:1) on both the page and a plate. */
+/* The site's palette: one ink with every grey drawn from it, white page, grey plates, one blue.
+   Greys are tuned so ink-6 still passes WCAG AA (4.5:1) on both the page and a plate.
+   Elevation uses tonal plates and crisp 1px hairlines — never heavy outer drop shadows. */
 :root {
+  color-scheme: light;
+
   --primary: #305dde;
+  --primary-text: #305dde;
   --primary-foreground: #ffffff;
 
   --ink: #232323;
@@ -26,7 +29,7 @@
   --surface-4: #e2e2e2;
   --edge: #232323;
   --edge-rgb: 35 35 35;
-  --plate-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
+  --plate-ring: 0 0 0 1px rgb(35 35 35 / 0.07);
 
   /* Status colours: text that passes AA on the page and on a plate. */
   --good: #13794a;
@@ -35,7 +38,10 @@
 }
 
 .dark {
+  color-scheme: dark;
+
   --primary: #4a76ec;
+  --primary-text: #7aa2ff;
   --primary-foreground: #ffffff;
 
   --ink: #ededed;
@@ -54,7 +60,7 @@
   --surface-4: #333333;
   --edge: #ededed;
   --edge-rgb: 237 237 237;
-  --plate-shadow: 0 0 0 1px rgb(255 255 255 / 0.03);
+  --plate-ring: 0 0 0 1px rgb(255 255 255 / 0.07);
 
   --good: #4cc98a;
   --warn: #e0b14a;
@@ -63,6 +69,7 @@
 
 @theme inline {
   --color-primary: var(--primary);
+  --color-primary-text: var(--primary-text);
   --color-primary-foreground: var(--primary-foreground);
   --color-ink: var(--ink);
   --color-ink-2: var(--ink-2);
@@ -111,17 +118,32 @@
 }
 
 @layer base {
-  :root {
-    color-scheme: light;
+  html {
+    scrollbar-gutter: stable;
+    scroll-behavior: smooth;
   }
 
-  /* The marketing pages keep Inter on white until they are redesigned. */
   body {
-    background-color: #ffffff;
-    color: #0f172a;
-    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background-color: var(--surface);
+    color: var(--ink-4);
+    font-family: var(--font-app);
+    font-weight: 500;
+    letter-spacing: -0.03em;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-variation-settings: "ROND" 80;
+  }
+
+  code,
+  kbd,
+  pre,
+  .font-mono {
+    letter-spacing: normal;
   }
 
   /* Tailwind v4 dropped the pointer on buttons; put it back for everything clickable. */
@@ -132,6 +154,18 @@
     cursor: pointer;
   }
 
+  a,
+  button,
+  [role="button"],
+  input,
+  select,
+  textarea,
+  summary,
+  label {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
   a:focus-visible,
   button:focus-visible,
   input:focus-visible,
@@ -139,42 +173,68 @@
   select:focus-visible,
   summary:focus-visible,
   [tabindex]:focus-visible {
-    outline: 3px solid #1d4ed8;
+    outline: 2px solid var(--primary);
     outline-offset: 2px;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--primary) 22%, transparent);
   }
 }
 
-/* The signed-in app: Inrond (our rounded Inter, OFL) at medium weight pulled in by -0.03em, headings at ROND 80. */
+/* Keep iOS Safari from auto-zooming on inputs while letting desktop keep compact sizing. */
+@media (max-width: 767px), (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]),
+  textarea,
+  select {
+    font-size: max(16px, 1em) !important;
+  }
+}
+
+@media (pointer: coarse) {
+
+  /* Expand compact button/link hit areas to 44x44px on touch devices without altering visual layout. */
+  .touch-target::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    min-width: 44px;
+    min-height: 44px;
+    width: 100%;
+    height: 100%;
+  }
+
+  .app-check {
+    position: relative;
+  }
+  .app-check::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+/* Keep browser autofill readable in dark mode instead of flashing yellow/white. */
+.dark input:-webkit-autofill,
+.dark textarea:-webkit-autofill,
+.dark select:-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 1000px var(--surface-2) inset;
+  -webkit-text-fill-color: var(--ink);
+  caret-color: var(--ink);
+}
+
 .app-root {
   font-family: var(--font-app);
   font-weight: 500;
   letter-spacing: -0.03em;
   background-color: var(--surface);
   color: var(--ink-4);
-}
-.app-root h1,
-.app-root h2,
-.app-root h3 {
-  font-variation-settings: "ROND" 80;
-}
-.app-root code,
-.app-root kbd,
-.app-root pre,
-.app-root .font-mono {
-  letter-spacing: normal;
-}
-.app-root a:focus-visible,
-.app-root button:focus-visible,
-.app-root input:focus-visible,
-.app-root textarea:focus-visible,
-.app-root select:focus-visible,
-.app-root summary:focus-visible,
-.app-root [tabindex]:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 2px;
-}
-.app-root ::selection {
-  background: color-mix(in srgb, var(--primary) 22%, transparent);
 }
 
 /* A native checkbox drawn in the app's ink. */
@@ -191,8 +251,10 @@
   transition: background-color 150ms, box-shadow 150ms;
   cursor: pointer;
 }
-.app-check:hover {
-  box-shadow: inset 0 0 0 1.5px rgb(var(--edge-rgb) / 0.55);
+@media (hover: hover) and (pointer: fine) {
+  .app-check:hover {
+    box-shadow: inset 0 0 0 1.5px rgb(var(--edge-rgb) / 0.55);
+  }
 }
 .app-check:checked {
   background: var(--ink);
@@ -225,6 +287,23 @@
   color: var(--ink);
 }
 
+/* Subtle dot grid used inside interactive landing-page stages on white cards. */
+.plate-dots {
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--ink) 9%, transparent) 1px, transparent 1px);
+  background-size: 14px 14px;
+}
+
+/* Scroll reveal primitive: only elements below the fold get data-reveal="wait" from JS. */
+.plate-reveal[data-reveal="wait"] {
+  opacity: 0;
+  translate: 0 12px;
+}
+.plate-reveal[data-reveal="in"] {
+  transition:
+    opacity 620ms ease-out var(--delay, 0ms),
+    translate 620ms ease-out var(--delay, 0ms);
+}
+
 @keyframes app-indeterminate {
   from {
     transform: translateX(-100%);
@@ -235,13 +314,21 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .app-root *,
-  .app-root *::before,
-  .app-root *::after {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
+  }
+  .plate-reveal[data-reveal] {
+    opacity: 1;
+    translate: none;
+    transition: none;
   }
 }
 
@@ -250,11 +337,11 @@
   left: -9999px;
   top: 0;
   z-index: 100;
-  background: #0f172a;
-  color: #ffffff;
+  background: var(--ink);
+  color: var(--surface);
   padding: 0.65rem 1.1rem;
-  font-weight: 600;
-  border-radius: 0 0 0.5rem 0;
+  font-weight: 500;
+  border-radius: 9999px;
 }
 
 .skip-link:focus {

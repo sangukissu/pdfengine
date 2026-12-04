@@ -52,10 +52,20 @@ function Pack({
         type="button"
         onClick={onBuy}
         disabled={disabled}
-        className={`${recommended ? PRIMARY_PLAIN_SM : SECONDARY_SM} mt-5 w-full`}
+        aria-busy={busy}
+        className={`${recommended ? PRIMARY_PLAIN_SM : SECONDARY_SM} mt-5 inline-grid! w-full place-items-center`}
       >
-        {busy && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
-        {busy ? "Opening checkout…" : `Buy ${plan.pages} pages${monthly ? " a month" : ""}`}
+        <span className="invisible col-start-1 row-start-1 flex items-center gap-2" aria-hidden="true">
+          <Loader2 className="size-4" />
+          Opening checkout…
+        </span>
+        <span className="invisible col-start-1 row-start-1" aria-hidden="true">
+          {`Buy ${plan.pages} pages${monthly ? " a month" : ""}`}
+        </span>
+        <span className="col-start-1 row-start-1 inline-flex items-center justify-center gap-2">
+          {busy && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+          {busy ? "Opening checkout…" : `Buy ${plan.pages} pages${monthly ? " a month" : ""}`}
+        </span>
       </button>
     </li>
   );

@@ -26,7 +26,7 @@ export function DropZone() {
       disabled={busy}
       className={`plate-corners group flex w-full flex-col items-center justify-center gap-4 bg-surface-2 px-6 py-16 text-center transition-colors duration-150 hover:bg-surface-3 disabled:opacity-60 sm:py-24 ${FOCUS}`}
     >
-      <span className="plate-corners-sm grid size-14 place-items-center bg-surface text-ink-3 shadow-[var(--plate-shadow),0_0_0_1px_rgb(var(--edge-rgb)/0.06)] transition-transform duration-200 group-hover:-translate-y-0.5 motion-reduce:transition-none">
+      <span className="plate-corners-sm grid size-14 place-items-center bg-surface text-ink-3 shadow-[var(--plate-ring)] transition-transform duration-200 group-hover:-translate-y-0.5 motion-reduce:transition-none">
         <FileUp className="size-6" aria-hidden="true" />
       </span>
       <span className="flex flex-col gap-1.5">

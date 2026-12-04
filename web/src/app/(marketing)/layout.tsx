@@ -3,12 +3,12 @@ import { SiteFooter } from "@/components/site-footer";
 
 export default function MarketingLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-screen flex-col bg-white text-slate-900">
+    <div className="flex min-h-dvh flex-col bg-surface text-ink-4">
       <a href="#main-content" className="skip-link">
-        Skip to main content
+        Skip to content
       </a>
       <SiteHeader />
-      <main id="main-content" className="flex-1">
+      <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
         {children}
       </main>
       <SiteFooter />

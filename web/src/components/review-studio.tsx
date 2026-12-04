@@ -363,11 +363,14 @@ export function ReviewStudio({
     });
   }, [ast, currentPage, flaggedOnly, flaggedPages, searchQuery]);
 
-  const readAloud = useMemo(() => (ast ? buildScreenReaderScript(ast) : []), [ast]);
-  const accessibleSrcDoc = useMemo(() => (ast ? buildLiveHtmlPreview(ast, currentPage) : ""), [ast, currentPage]);
+  const readAloud = useMemo(() => (ast && tab === "read" ? buildScreenReaderScript(ast) : []), [ast, tab]);
+  const accessibleSrcDoc = useMemo(
+    () => (ast && view === "accessible" ? buildLiveHtmlPreview(ast, currentPage) : ""),
+    [ast, currentPage, view]
+  );
   const formSrcDoc = useMemo(
-    () => (ast ? buildScriptFreeWebFormHtml(ast.title, ast.lang, formFields) : ""),
-    [ast, formFields]
+    () => (ast && tab === "form" ? buildScriptFreeWebFormHtml(ast.title, ast.lang, formFields) : ""),
+    [ast, formFields, tab]
   );
 
   // Autosave: a moment after the last edit, the draft is stored.
@@ -701,7 +704,7 @@ export function ReviewStudio({
                   src={pageImage}
                   alt={`Page ${currentPage} of the original`}
                   onError={() => setImgFailedPage(currentPage)}
-                  className="block h-auto max-h-[calc(100dvh-14rem)] w-auto max-w-full rounded-[6px] bg-white shadow-[0_1px_3px_rgb(0_0_0/0.12)]"
+                  className="block h-auto max-h-[calc(100dvh-14rem)] w-auto max-w-full rounded-[6px] bg-white shadow-[0_0_0_1px_rgb(var(--edge-rgb)/0.1)]"
                 />
                 {activeBox && (
                   <div
@@ -719,7 +722,7 @@ export function ReviewStudio({
                   type="button"
                   onClick={() => setZoom({ src: pageImage, caption: `Page ${currentPage} of ${totalPages}` })}
                   aria-label={`Enlarge page ${currentPage}`}
-                  className="absolute bottom-2 right-2 grid size-9 place-items-center rounded-full bg-black/65 text-white transition-colors hover:bg-black/80"
+                  className="touch-target absolute bottom-2 right-2 grid size-9 place-items-center rounded-full bg-black/65 text-white transition-colors hover:bg-black/80"
                 >
                   <ZoomIn className="size-4" aria-hidden="true" />
                 </button>
@@ -960,7 +963,7 @@ export function ReviewStudio({
 
   const strip = ast && (stage === "review" || (stage === "done" && (isDirty || editedSinceVerify))) && (
     <div
-      className={`${PLATE} sticky top-3 z-20 flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5 px-4 py-2.5 shadow-[0_0_0_1px_rgb(var(--edge-rgb)/0.06),0_10px_28px_-16px_rgb(0_0_0/0.35)] sm:px-5`}
+      className={`${PLATE} sticky top-3 z-20 flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5 px-4 py-2.5 shadow-[0_0_0_1px_rgb(var(--edge-rgb)/0.1)] sm:px-5`}
     >
       <p className="min-w-0 text-[14.5px] text-ink-3">
         {stage === "done" ? "You've made changes." : stripText}

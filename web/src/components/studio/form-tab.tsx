@@ -37,7 +37,7 @@ export function FormTab({
           {fields.map((ff, i) => (
             <li
               key={ff.id}
-              className="plate-corners-sm grid gap-3 bg-surface p-3.5 shadow-[var(--plate-shadow),0_0_0_1px_rgb(var(--edge-rgb)/0.06)] sm:grid-cols-2 sm:p-4"
+              className="plate-corners-sm grid gap-3 bg-surface p-3.5 shadow-[var(--plate-ring)] sm:grid-cols-2 sm:p-4"
             >
               <label className={LABEL}>
                 Question {i + 1}

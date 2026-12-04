@@ -137,9 +137,20 @@ export function DownloadsPanel({
                 : "Copy it, then paste it into a Canvas page."
             }
             action={
-              <button type="button" onClick={() => void copyForCanvas()} className={ON_PLATE_SM} aria-live="polite">
-                {copied ? <Check className="size-4" aria-hidden="true" /> : null}
-                {copied ? "Copied" : "Copy"}
+              <button
+                type="button"
+                onClick={() => void copyForCanvas()}
+                className={`${ON_PLATE_SM} inline-grid! place-items-center`}
+                aria-live="polite"
+              >
+                <span className="invisible col-start-1 row-start-1 inline-flex items-center gap-1.5" aria-hidden="true">
+                  <Check className="size-4" />
+                  Copied
+                </span>
+                <span className="col-start-1 row-start-1 inline-flex items-center justify-center gap-1.5">
+                  {copied ? <Check className="size-4" aria-hidden="true" /> : null}
+                  {copied ? "Copied" : "Copy"}
+                </span>
               </button>
             }
           />

@@ -5,21 +5,16 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   ChevronLeft,
-  FileCheck2,
   FileText,
   Gauge,
   Layers,
   LogOut,
-  Monitor,
-  Moon,
   RotateCcw,
-  Sun,
   Upload,
   X,
 } from "lucide-react";
 import { authClient } from "@/lib/accounts/client";
-import { ThemeSync, useThemeChoice, type ThemeChoice } from "@/lib/ui/theme";
-import { SITE_NAME } from "@/data/site";
+import { BrandLogo, ThemeSwitch } from "./brand";
 import {
   DOCK_BAR,
   DOCK_EASE,
@@ -32,7 +27,6 @@ import {
   useDockTooltip,
 } from "./dock";
 import { UploadProvider, useUpload } from "./upload";
-import { FOCUS } from "./ui";
 
 /* The app's frame. A slim bar on top (the name, and the theme), the screen, and the dock at the bottom
  * carrying everything you do: your documents, uploading a new one, your pages, and your account. The
@@ -61,50 +55,6 @@ const DOCUMENTS: NavItem = {
 };
 const PAGES: NavItem = { href: "/credits", label: "Pages", icon: Layers, match: (p) => p.startsWith("/credits") };
 const COSTS: NavItem = { href: "/admin/costs", label: "Costs", icon: Gauge, match: (p) => p.startsWith("/admin") };
-
-function Logo({ href }: { href: string }) {
-  return (
-    <Link href={href} className={`flex shrink-0 items-center gap-2.5 rounded-full ${FOCUS}`} aria-label={`${SITE_NAME} home`}>
-      <span aria-hidden="true" className="grid size-[28px] place-items-center rounded-[9px] bg-ink text-surface">
-        <FileCheck2 className="size-[16px]" strokeWidth={2} />
-      </span>
-      <span className="text-[16px] font-medium tracking-[-0.03em] text-ink">{SITE_NAME}</span>
-    </Link>
-  );
-}
-
-const THEMES: Array<{ value: ThemeChoice; label: string; icon: ComponentType<{ className?: string }> }> = [
-  { value: "system", label: "Match my device", icon: Monitor },
-  { value: "light", label: "Light", icon: Sun },
-  { value: "dark", label: "Dark", icon: Moon },
-];
-
-function ThemeSwitch() {
-  const [choice, setChoice] = useThemeChoice();
-  return (
-    <div role="radiogroup" aria-label="Theme" className="inline-flex items-center gap-0.5 rounded-full bg-surface-2 p-[3px]">
-      {THEMES.map((t) => {
-        const on = choice === t.value;
-        return (
-          <button
-            key={t.value}
-            type="button"
-            role="radio"
-            aria-checked={on}
-            aria-label={t.label}
-            title={t.label}
-            onClick={() => setChoice(t.value)}
-            className={`grid size-8 place-items-center rounded-full transition-[background-color,color] duration-150 ${FOCUS} ${
-              on ? "bg-surface-4 text-ink" : "text-ink-6 hover:text-ink"
-            }`}
-          >
-            <t.icon className="size-4" aria-hidden="true" />
-          </button>
-        );
-      })}
-    </div>
-  );
-}
 
 function Avatar({ user, size = 28 }: { user: AppUser; size?: number }) {
   const initial = (user.name || user.email).trim().charAt(0).toUpperCase();
@@ -141,7 +91,7 @@ function DockLink({
       href={item.href}
       aria-current={active ? "page" : undefined}
       {...(active ? { "aria-label": name } : labelled(name))}
-      className={`relative flex h-[38px] shrink-0 items-center rounded-full px-[10px] transition-[background-color,color,scale] duration-300 active:scale-95 ${DOCK_FOCUS} ${
+      className={`touch-target relative flex h-[38px] shrink-0 items-center rounded-full px-[10px] transition-[background-color,color,scale] duration-300 active:scale-95 ${DOCK_FOCUS} ${
         active ? "bg-white/[0.14] text-white" : "text-white/60 hover:bg-white/[0.09] hover:text-white"
       }`}
     >
@@ -154,7 +104,7 @@ function DockLink({
         <span className="overflow-hidden whitespace-nowrap">
           <span className="block pl-2 pr-1 text-[13.5px] font-medium">
             {item.label}
-            {hint && <span className="text-white/55"> · {hint}</span>}
+            {hint && <span className="text-white/75"> · {hint}</span>}
           </span>
         </span>
       </span>
@@ -313,7 +263,7 @@ export function AppShell({ user, children }: { user: AppUser | null; children: R
   const content = (
     <>
       <header className="mx-auto flex h-16 w-full max-w-[1400px] items-center justify-between gap-4 px-4 sm:px-6">
-        <Logo href={user ? "/dashboard" : "/"} />
+        <BrandLogo href={user ? "/dashboard" : "/"} />
         <ThemeSwitch />
       </header>
       <main id="main-content" tabIndex={-1} className={`flex-1 outline-none ${user ? "pb-36" : "pb-16"}`}>
@@ -324,7 +274,6 @@ export function AppShell({ user, children }: { user: AppUser | null; children: R
   );
   return (
     <div className="app-root flex min-h-dvh flex-col">
-      <ThemeSync />
       <a href="#main-content" className="skip-link">
         Skip to content
       </a>

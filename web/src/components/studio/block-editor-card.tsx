@@ -93,8 +93,8 @@ export function BlockEditorCard({
       onClick={onFocus}
       className={`plate-corners-sm scroll-mt-24 bg-surface p-3.5 transition-shadow duration-150 sm:p-4 ${
         isActive
-          ? "shadow-[var(--plate-shadow),0_0_0_2px_rgb(var(--edge-rgb)/0.3)]"
-          : "shadow-[var(--plate-shadow),0_0_0_1px_rgb(var(--edge-rgb)/0.06)]"
+          ? "shadow-[0_0_0_2px_rgb(var(--edge-rgb)/0.3)]"
+          : "shadow-[var(--plate-ring)]"
       }`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -238,7 +238,7 @@ export function BlockEditorCard({
                               runs: block.runs.map((r, i) => (i === rIdx ? { ...r, href: e.target.value || null } : r)),
                             })
                           }
-                          className={`${FIELD_SM} min-w-0 flex-1 font-mono text-[12.5px]!`}
+                          className={`${FIELD_SM} min-w-0 flex-1 font-mono md:text-[12.5px]!`}
                         />
                       </div>
                     ) : null
@@ -520,7 +520,7 @@ export function BlockEditorCard({
                 type="text"
                 value={block.latex}
                 onChange={(e) => onChange({ ...block, latex: e.target.value })}
-                className={`${FIELD_SM} mt-1.5 font-mono text-[12.5px]!`}
+                className={`${FIELD_SM} mt-1.5 font-mono md:text-[12.5px]!`}
               />
             </label>
             <label className={LABEL}>
@@ -555,14 +555,14 @@ export function BlockEditorCard({
               value={block.language || ""}
               onChange={(e) => onChange({ ...block, language: e.target.value || null })}
               placeholder="Language (optional)"
-              className={`${FIELD_SM} w-48! font-mono text-[12.5px]!`}
+              className={`${FIELD_SM} w-48! font-mono md:text-[12.5px]!`}
             />
             <textarea
               rows={4}
               aria-label="Code"
               value={block.code}
               onChange={(e) => onChange({ ...block, code: e.target.value })}
-              className={`${TEXTAREA} font-mono text-[12.5px]!`}
+              className={`${TEXTAREA} font-mono md:text-[12.5px]!`}
             />
           </>
         )}

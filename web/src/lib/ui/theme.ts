@@ -3,9 +3,8 @@
 import { useCallback, useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
 
 /**
- * The app's theme: System by default, or Light / Dark chosen in the top bar.
- * Only the signed-in app sets `.dark` on <html>; leaving the app removes it, so the
- * (light-only) marketing pages are never painted dark.
+ * The site's theme: System by default, or Light / Dark chosen in the top bar.
+ * Shared seamlessly across both marketing pages and the signed-in app.
  */
 export type ThemeChoice = "system" | "light" | "dark";
 export const THEME_KEY = "a11ypdf-theme";
@@ -59,7 +58,7 @@ export function useThemeChoice(): [ThemeChoice, (next: ThemeChoice) => void] {
 
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
-/** Mounted by the app shell: applies the theme, follows the system, and clears it on the way out. */
+/** Mounted in the root layout: applies the theme and follows OS changes when set to System. */
 export function ThemeSync() {
   const [choice] = useThemeChoice();
   const [, force] = useState(0);
@@ -78,15 +77,6 @@ export function ThemeSync() {
     mq.addEventListener("change", onChange);
     return () => mq.removeEventListener("change", onChange);
   }, [choice]);
-
-  useIsoLayoutEffect(
-    () => () => {
-      const root = document.documentElement;
-      root.classList.remove("dark");
-      root.style.colorScheme = "";
-    },
-    []
-  );
 
   return null;
 }

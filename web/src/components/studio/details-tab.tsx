@@ -84,7 +84,7 @@ export function DetailsTab({
                 value={otherCode}
                 onChange={(e) => setOtherCode(e.target.value)}
                 placeholder="Language code, like es-419"
-                className={`${FIELD} min-w-0 flex-1 font-mono text-[13.5px]!`}
+                className={`${FIELD} min-w-0 flex-1 font-mono md:text-[13.5px]!`}
               />
               <button
                 type="button"

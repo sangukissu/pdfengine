@@ -1,9 +1,86 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Loader2, ShieldCheck } from "lucide-react";
-import { PLAN_LIST, type PlanCode } from "@/data/plans";
+import { Check, Loader2 } from "lucide-react";
+import { PLAN_LIST, type PlanCode, type PricingPlan } from "@/data/plans";
+import { PLATE, PRIMARY_PLAIN_SM, RAISED, SECONDARY_SM } from "@/components/app/ui";
+
+function PlanCard({
+  plan,
+  busy,
+  disabled,
+  onBuy,
+}: {
+  plan: PricingPlan;
+  busy: boolean;
+  disabled: boolean;
+  onBuy: () => void;
+}) {
+  const monthly = plan.billing === "monthly";
+  const featured = Boolean(plan.badge);
+  const idleLabel = `Buy ${plan.pages} pages${monthly ? " / mo" : ""}`;
+
+  return (
+    <li className={`${RAISED} flex flex-col p-5 sm:p-6`}>
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="whitespace-nowrap text-[15.5px] font-medium tracking-[-0.015em] text-ink">{plan.name}</h3>
+        <span className="shrink-0 whitespace-nowrap rounded-full bg-surface-2 px-2 py-0.5 text-[11.5px] font-medium text-ink-5">
+          {plan.badge ? "Popular" : monthly ? "Monthly" : "One-time"}
+        </span>
+      </div>
+
+      <div className="mt-4 flex items-baseline gap-1.5">
+        <span className="text-[38px] font-medium leading-none tracking-[-0.045em] text-ink tabular-nums">
+          ${plan.priceUsd}
+        </span>
+        <span className="text-[13.5px] text-ink-6">{monthly ? "/ month" : "one-time"}</span>
+      </div>
+
+      <p className="mt-1.5 text-[14px] text-ink-5">
+        {plan.pages} pages{monthly ? " a month" : ""} · {plan.perPage.replace(" / page", " a page")}
+      </p>
+      <p className="mt-3 text-[14px] leading-[1.55] text-ink-5">{plan.tagline}</p>
+
+      <div className="my-5 h-px bg-edge/[0.07]" aria-hidden="true" />
+
+      <ul className="flex flex-1 flex-col gap-2.5 text-[14px] leading-[1.5] text-ink-3">
+        {plan.features.map((feat) => (
+          <li key={feat} className="flex items-start gap-2.5">
+            <Check className="mt-[3px] size-4 shrink-0 text-ink-6" aria-hidden="true" />
+            <span>{feat}</span>
+          </li>
+        ))}
+      </ul>
+
+      <button
+        type="button"
+        disabled={disabled}
+        aria-busy={busy}
+        onClick={onBuy}
+        className={`${featured ? PRIMARY_PLAIN_SM : SECONDARY_SM} mt-6 inline-grid! h-10! w-full place-items-center`}
+      >
+        <span className="invisible col-start-1 row-start-1 flex items-center gap-2" aria-hidden="true">
+          <Loader2 className="size-4" />
+          Opening checkout…
+        </span>
+        <span className="invisible col-start-1 row-start-1" aria-hidden="true">
+          {idleLabel}
+        </span>
+        <span className="col-start-1 row-start-1 inline-flex items-center justify-center gap-2">
+          {busy ? (
+            <>
+              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              Opening checkout…
+            </>
+          ) : (
+            idleLabel
+          )}
+        </span>
+      </button>
+    </li>
+  );
+}
 
 export function PricingGrid({
   documentId,
@@ -13,10 +90,13 @@ export function PricingGrid({
   compact?: boolean;
 }) {
   const router = useRouter();
+  const busyRef = useRef(false);
   const [loadingPlan, setLoadingPlan] = useState<PlanCode | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   async function startCheckout(planCode: PlanCode) {
+    if (busyRef.current) return;
+    busyRef.current = true;
     setError(null);
     setLoadingPlan(planCode);
     try {
@@ -25,7 +105,7 @@ export function PricingGrid({
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ planCode, documentId }),
       });
-      const data = (await res.json()) as {
+      const data = (await res.json().catch(() => ({}))) as {
         checkoutUrl?: string;
         redirectUrl?: string;
         signInUrl?: string;
@@ -38,7 +118,7 @@ export function PricingGrid({
         return;
       }
       if (!res.ok) {
-        throw new Error(data.error || "Unable to start checkout.");
+        throw new Error(data.error || "Checkout didn't open. Try again.");
       }
       if (data.checkoutUrl) {
         window.location.href = data.checkoutUrl;
@@ -50,99 +130,37 @@ export function PricingGrid({
         return;
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Checkout failed.");
+      setError(err instanceof Error ? err.message : "Checkout didn't open. Try again.");
     } finally {
+      busyRef.current = false;
       setLoadingPlan(null);
     }
   }
 
   return (
-    <div>
+    <div className="flex flex-col gap-4">
       {error && (
-        <div
-          role="alert"
-          className="mb-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800"
-        >
+        <p role="alert" className="px-1 text-[14px] text-bad">
           {error}
-        </div>
+        </p>
       )}
 
-      <div className={`grid gap-5 ${compact ? "md:grid-cols-2" : "md:grid-cols-2 lg:grid-cols-4"}`}>
-        {PLAN_LIST.map((plan) => {
-          const isPopular = Boolean(plan.badge);
-          const isLoading = loadingPlan === plan.code;
-          return (
-            <div
+      <div className={`${PLATE} p-1.5 sm:p-2`}>
+        <ul className={`grid gap-1.5 sm:gap-2 ${compact ? "md:grid-cols-2" : "md:grid-cols-2 lg:grid-cols-4"}`}>
+          {PLAN_LIST.map((plan) => (
+            <PlanCard
               key={plan.code}
-              className={`relative flex flex-col rounded-2xl border p-6 ${
-                isPopular
-                  ? "border-blue-700 bg-blue-50/30 shadow-md ring-1 ring-blue-700"
-                  : "border-slate-200 bg-white shadow-sm"
-              }`}
-            >
-              {plan.badge && (
-                <span className="absolute -top-3 left-5 rounded-full bg-blue-700 px-3 py-0.5 text-xs font-semibold text-white">
-                  {plan.badge}
-                </span>
-              )}
-
-              <div className="flex items-baseline justify-between gap-2">
-                <h3 className="text-lg font-bold text-slate-950">{plan.name}</h3>
-                <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">
-                  {plan.billing === "one_time" ? "One-Time" : "Monthly"}
-                </span>
-              </div>
-
-              <div className="mt-4 flex items-baseline gap-1.5">
-                <span className="text-4xl font-extrabold tracking-tight text-slate-950">
-                  ${plan.priceUsd}
-                </span>
-                <span className="text-sm font-medium text-slate-600">
-                  {plan.billing === "monthly" ? "/ month" : "one-time"}
-                </span>
-              </div>
-
-              <p className="mt-1 text-sm font-semibold text-blue-800">
-                {plan.pages} pages ({plan.perPage})
-              </p>
-              <p className="mt-2 text-sm text-slate-600">{plan.tagline}</p>
-
-              <ul className="mt-5 flex-1 space-y-2.5 text-sm text-slate-700">
-                {plan.features.map((feat) => (
-                  <li key={feat} className="flex items-start gap-2">
-                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
-                    <span>{feat}</span>
-                  </li>
-                ))}
-              </ul>
-
-              <button
-                type="button"
-                disabled={loadingPlan !== null}
-                onClick={() => startCheckout(plan.code)}
-                className={`mt-6 flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition ${
-                  isPopular
-                    ? "bg-blue-700 text-white hover:bg-blue-800"
-                    : "bg-slate-900 text-white hover:bg-slate-800"
-                } disabled:opacity-60`}
-              >
-                {isLoading ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                    Opening checkout…
-                  </>
-                ) : (
-                  <>Buy {plan.pages} Pages — ${plan.priceUsd}</>
-                )}
-              </button>
-            </div>
-          );
-        })}
+              plan={plan}
+              busy={loadingPlan === plan.code}
+              disabled={loadingPlan !== null}
+              onBuy={() => void startCheckout(plan.code)}
+            />
+          ))}
+        </ul>
       </div>
 
-      <p className="mt-5 flex items-center justify-center gap-2 text-center text-xs font-medium text-slate-600">
-        <ShieldCheck className="h-4 w-4 text-emerald-700" aria-hidden="true" />
-        Zero-Error Credit Protection: If any document fails our veraPDF ISO 14289-1 verification gate, your page credits are refunded automatically.
+      <p className="px-1 text-center text-[13.5px] leading-[1.55] text-ink-6">
+        One page of a PDF uses one page. If a document can&apos;t be fixed, your pages return automatically.
       </p>
     </div>
   );
