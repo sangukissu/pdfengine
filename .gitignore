@@ -1,0 +1,15 @@
+node_modules/
+.next/
+.open-next/
+.wrangler/
+.data/
+.venv/
+.tools/
+__pycache__/
+.pytest_cache/
+*.pyc
+.env
+.env.local
+*.tsbuildinfo
+wild-test-pdfs/
+sample-pdfs/

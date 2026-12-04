@@ -1,0 +1,62 @@
+name: Deploy PDF Engine (Cloudflare Containers)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "pdf-engine/**"
+      - ".github/workflows/deploy-pdf-engine.yml"
+  workflow_dispatch:
+
+jobs:
+  verify-and-deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: pdf-engine
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build PDF Engine container image
+        run: docker build -t a11ypdf-engine:ci .
+
+      - name: Run Full veraPDF + Triage + Compiler Gate inside Container
+        run: |
+          docker run --rm \
+            -e ENVIRONMENT=development \
+            -e PYTHONPATH=/app \
+            -v "$PWD/tests:/app/tests:ro" \
+            --entrypoint bash \
+            a11ypdf-engine:ci -c "
+              ./start.sh &
+              for i in \$(seq 1 30); do
+                if curl -sf http://127.0.0.1:8080/health >/dev/null; then
+                  break
+                fi
+                sleep 2
+              done
+              pytest tests/test_zero_error_corpus.py tests/test_p0_triage_and_security.py tests/test_p1_compilers_and_extraction.py tests/test_p3_stress_concurrency.py -v
+            "
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Cloudflare Worker dependencies
+        run: npm install
+
+      - name: Deploy Cloudflare Container Worker
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::Missing CLOUDFLARE_API_TOKEN secret in GitHub repo Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+          npx wrangler deploy
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

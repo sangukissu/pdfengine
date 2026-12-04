@@ -1,0 +1,1132 @@
+from __future__ import annotations
+
+import asyncio
+import re
+from collections import Counter
+from pathlib import Path
+from typing import Any
+
+import httpx
+import pymupdf as fitz
+from google import genai
+from google.genai import types
+from pydantic import BaseModel, Field
+
+from app.auditor import _with_subkey
+from app.config import settings
+from app.normalizer import (
+    compute_numeric_recall,
+    compute_word_recall,
+    normalize_ast,
+    sanitize_lang,
+)
+from app.preprocess import (
+    FIGURE_CROP_MAX_EDGE_PX,
+    VISION_MAX_EDGE_PX,
+    apply_rotation_cw,
+    crop_figures_from_image,
+    deduplicate_repeated_slide_logos,
+    detect_and_split_two_up,
+    detect_sideways_rotation_cw,
+    encode_review_webp,
+    encode_vision_png,
+    render_page_image,
+)
+from app.schemas import (
+    Block,
+    BookmarkItem,
+    CodeBlock,
+    DocumentAST,
+    FigureBlock,
+    FormFieldBlock,
+    HeadingBlock,
+    ListBlock,
+    ListItem,
+    MathBlock,
+    PageMeta,
+    ParagraphBlock,
+    QuoteBlock,
+    TableBlock,
+    TableCell,
+    TextRun,
+)
+from app.text_quality import (
+    analyze_page_text_quality,
+    strip_repeated_headers_footers_and_watermarks,
+)
+from app.triage import _count_flat_form_fields, _estimate_page_table_columns
+
+NUMERIC_RECALL_THRESHOLD = 0.98
+STREAM_BATCH_SIZE = 5
+GEMINI_TIMEOUT_SECONDS = 60.0
+GEMINI_MAX_OUTPUT_TOKENS = 16384
+
+_SENTENCE_END_RE = re.compile(r'[.!?:;"\u201d)\]]\s*$')
+_FLAT_FIELD_LINE_RE = re.compile(
+    r"^\s*([A-Za-z][A-Za-z0-9 /\-#()]{1,60}?)\s*[:.]?\s*(?:_{4,}|\[ ?\]|[☐□])\s*(.*)$"
+)
+_CONTINUED_CAPTION_RE = re.compile(r"\s*\(?\bcont(?:inued|\.)\b\)?\s*", re.IGNORECASE)
+
+
+# ==============================================================================
+# Flat Gemini Structured Output Schema (v2: inline math, footnotes, nested lists, forms, rotation)
+# ==============================================================================
+
+
+class RawTextRun(BaseModel):
+    text: str = ""
+    bold: bool = False
+    italic: bool = False
+    code: bool = False
+    href: str | None = None
+    sup: bool = False
+    sub: bool = False
+    math_latex: str | None = None
+    math_spoken: str | None = None
+    footnote_text: str | None = None
+    lang: str | None = None
+
+
+class RawListItem(BaseModel):
+    indent: int = 0
+    ordered: bool | None = None
+    runs: list[RawTextRun] = Field(default_factory=list)
+
+
+class RawTableCell(BaseModel):
+    text: str = ""
+    colspan: int = 1
+    rowspan: int = 1
+    is_header: bool = False
+    header_scope: str = "none"
+
+
+class RawPageBlock(BaseModel):
+    type: str  # heading | paragraph | list | table | figure | math | quote | code | form_field
+    level: int | None = None
+    text: str | None = None
+    runs: list[RawTextRun] = Field(default_factory=list)
+    ordered: bool = False
+    items: list[RawListItem] = Field(default_factory=list)
+    legacy_items: list[list[RawTextRun]] = Field(default_factory=list)
+    caption: str | None = None
+    summary: str | None = None
+    header_rows: int = 1
+    has_row_headers: bool = False
+    rows: list[list[RawTableCell]] = Field(default_factory=list)
+    bbox: list[float] | None = None  # [ymin, xmin, ymax, xmax] in 0..1000
+    alt_text: str | None = None
+    is_decorative: bool = False
+    latex: str | None = None
+    spoken_alt: str | None = None
+    language: str | None = None
+    code: str | None = None
+    # Form field properties
+    field_name: str | None = None
+    label: str | None = None
+    field_type: str | None = None
+    required: bool = False
+    options: list[str] = Field(default_factory=list)
+    section: str | None = None
+    help_text: str | None = None
+
+
+class RawPageExtraction(BaseModel):
+    detected_title: str | None = None
+    detected_lang: str | None = None
+    detected_rotation: int = 0  # 0, 90, 180, or 270 clockwise correction needed
+    blocks: list[RawPageBlock] = Field(default_factory=list)
+
+
+EXTRACTION_SYSTEM_PROMPT = """You are an expert PDF/UA-1 & WCAG 2.1 AA document accessibility extraction engine.
+Convert the given PDF page image (and native text/links when provided) into a strictly structured JSON representation preserving 100% of content in true human reading order (e.g., left column top-to-bottom, then right column top-to-bottom).
+
+CRITICAL RULES:
+1. NEVER drop or summarize ANY paragraph, bullet, footnote, table cell, number, currency value, or sentence. Preserve every word and number verbatim.
+2. When native PDF text & hyperlinks are supplied, match exact spellings, numbers, emails, phone numbers, and URLs from native text while using the image for layout, columns, heading levels, tables, figures, and math.
+3. Ignore purely decorative running headers/footers (page numbers, Bates stamps, diagonal watermarks, repeated tiny running titles at top/bottom margins).
+4. Headings: use `type: "heading"` with `level` 1..6 matching logical hierarchy. Never place footnotes inside headings.
+5. Tables: use `type: "table"` with accurate `header_rows`, `has_row_headers`, optional `summary`, and `rows` of cells with `text`, `colspan`, `rowspan`, `is_header`, `header_scope` ("col"|"row"|"both"|"none"). Preserve every row, column, and numeric value.
+6. Figures / Charts / Diagrams / Photos: use `type: "figure"`, return tight normalized `bbox: [ymin, xmin, ymax, xmax]` (0-1000 scale), write concise informative `alt_text` describing actual data/visuals (never start with "Image of"), and set `is_decorative: true` for purely decorative flourishes/lines/repeated slide logos.
+7. Math Equations: use `type: "math"` for display equations (with `latex` AND natural spoken `spoken_alt`), or `math_latex` + `math_spoken` on a `TextRun` for inline equations.
+8. Footnotes: attach `footnote_text` to the exact `TextRun` where the footnote reference appears.
+9. Lists: use `type: "list"` with `ordered: true/false` and `items` of `{ indent: 0..4, ordered: true/false/null, runs: [...] }`.
+10. Forms: for printable/fillable form inputs, checkboxes, or signature fields, emit `type: "form_field"` with `field_name`, `label`, `field_type` ("text"|"textarea"|"checkbox"|"radio"|"select"|"date"|"signature"|"email"|"tel"|"number"), `required`, `options`, `section`.
+11. Links: preserve `http://`, `https://`, `mailto:`, `tel:`, and `#anchor` links as `href` on the exact TextRun.
+12. Set `detected_rotation` to `0` if upright, or `90`/`180`/`270` if the page image itself is rotated and needs clockwise rotation to be upright.
+13. Populate `detected_title` and BCP-47 `detected_lang` (e.g., "en", "es", "fr", "zh", "ar", "he", "ja", "hi").
+"""
+
+
+def _convert_raw_runs(raw_runs: list[RawTextRun]) -> list[TextRun]:
+    out: list[TextRun] = []
+    for r in raw_runs:
+        if not r.text and not r.math_latex and not r.footnote_text:
+            continue
+        out.append(
+            TextRun(
+                text=r.text or "",
+                bold=r.bold,
+                italic=r.italic,
+                code=r.code,
+                href=r.href,
+                sup=r.sup,
+                sub=r.sub,
+                math_latex=r.math_latex,
+                math_spoken=r.math_spoken,
+                footnote_text=r.footnote_text,
+                lang=r.lang,
+            )
+        )
+    return out
+
+
+def _convert_raw_blocks(page_num: int, raw_blocks: list[RawPageBlock], id_prefix: str = "") -> list[Block]:
+    out: list[Block] = []
+    valid_scopes = {"col", "row", "both", "none"}
+    valid_field_types = {
+        "text", "textarea", "checkbox", "radio", "select",
+        "date", "signature", "email", "tel", "number",
+    }
+
+    for idx, rb in enumerate(raw_blocks):
+        bid = f"p{page_num}-{id_prefix}b{idx + 1}"
+        btype = (rb.type or "").strip().lower()
+
+        if btype == "heading":
+            txt = (rb.text or "").strip() or "".join(r.text for r in rb.runs).strip()
+            if txt:
+                lvl = max(1, min(6, rb.level or 2))
+                out.append(HeadingBlock(id=bid, page=page_num, level=lvl, text=txt))
+
+        elif btype == "paragraph":
+            runs = _convert_raw_runs(rb.runs)
+            if not runs and rb.text:
+                runs = [TextRun(text=rb.text)]
+            if runs:
+                out.append(ParagraphBlock(id=bid, page=page_num, runs=runs))
+
+        elif btype == "list":
+            items: list[ListItem] = []
+            for raw_item in rb.items:
+                runs = _convert_raw_runs(raw_item.runs)
+                if runs:
+                    items.append(
+                        ListItem(
+                            indent=max(0, min(4, raw_item.indent)),
+                            ordered=raw_item.ordered,
+                            runs=runs,
+                        )
+                    )
+            if not items and rb.legacy_items:
+                for leg in rb.legacy_items:
+                    runs = _convert_raw_runs(leg)
+                    if runs:
+                        items.append(ListItem(indent=0, ordered=None, runs=runs))
+            if items:
+                out.append(ListBlock(id=bid, page=page_num, ordered=rb.ordered, items=items))
+
+        elif btype == "table":
+            rows = [
+                [
+                    TableCell(
+                        text=c.text or "",
+                        colspan=max(1, min(20, c.colspan or 1)),
+                        rowspan=max(1, min(20, c.rowspan or 1)),
+                        is_header=bool(c.is_header),
+                        header_scope=c.header_scope if c.header_scope in valid_scopes else "none",  # type: ignore[arg-type]
+                    )
+                    for c in row
+                ]
+                for row in rb.rows
+                if row
+            ]
+            if rows:
+                out.append(
+                    TableBlock(
+                        id=bid,
+                        page=page_num,
+                        caption=rb.caption,
+                        summary=rb.summary,
+                        header_rows=max(0, min(5, rb.header_rows)),
+                        has_row_headers=rb.has_row_headers,
+                        rows=rows,
+                    )
+                )
+
+        elif btype == "figure":
+            out.append(
+                FigureBlock(
+                    id=bid,
+                    page=page_num,
+                    bbox=rb.bbox if rb.bbox and len(rb.bbox) == 4 else None,
+                    alt_text=(rb.alt_text or "").strip(),
+                    caption=rb.caption,
+                    is_decorative=rb.is_decorative,
+                )
+            )
+
+        elif btype == "math":
+            latex = (rb.latex or rb.text or "").strip()
+            spoken = (rb.spoken_alt or "").strip()
+            if latex or spoken:
+                out.append(
+                    MathBlock(
+                        id=bid,
+                        page=page_num,
+                        latex=latex or spoken,
+                        spoken_alt=spoken or f"Mathematical formula: {latex}",
+                        display=True,
+                    )
+                )
+
+        elif btype == "quote":
+            runs = _convert_raw_runs(rb.runs)
+            if not runs and rb.text:
+                runs = [TextRun(text=rb.text)]
+            if runs:
+                out.append(QuoteBlock(id=bid, page=page_num, runs=runs))
+
+        elif btype == "code":
+            code_txt = rb.code or rb.text or ""
+            if code_txt.strip():
+                out.append(CodeBlock(id=bid, page=page_num, language=rb.language, code=code_txt))
+
+        elif btype == "form_field":
+            label = (rb.label or rb.text or rb.field_name or "").strip()
+            if label:
+                ft = (rb.field_type or "text").strip().lower()
+                if ft not in valid_field_types:
+                    ft = "text"
+                fname = (rb.field_name or re.sub(r"[^a-z0-9]+", "_", label.lower()).strip("_")) or bid
+                out.append(
+                    FormFieldBlock(
+                        id=bid,
+                        page=page_num,
+                        field_name=fname,
+                        label=label,
+                        field_type=ft,  # type: ignore[arg-type]
+                        required=rb.required,
+                        options=[o.strip() for o in rb.options if o and o.strip()],
+                        section=rb.section,
+                        help_text=rb.help_text,
+                    )
+                )
+
+    return out
+
+
+def _extract_native_form_fields(page: fitz.Page, page_num: int, start_idx: int) -> list[FormFieldBlock]:
+    """Extracts interactive AcroForm widgets (`page.widgets()`) into semantic `FormFieldBlock`s."""
+    fields: list[FormFieldBlock] = []
+    idx = start_idx
+    try:
+        widgets = list(page.widgets() or [])
+    except Exception:
+        return fields
+
+    for w in widgets:
+        if w.field_type == fitz.PDF_WIDGET_TYPE_SIGNATURE:
+            ftype = "signature"
+        elif w.field_type == fitz.PDF_WIDGET_TYPE_CHECKBOX:
+            ftype = "checkbox"
+        elif w.field_type == fitz.PDF_WIDGET_TYPE_RADIOBUTTON:
+            ftype = "radio"
+        elif w.field_type in (fitz.PDF_WIDGET_TYPE_COMBOBOX, fitz.PDF_WIDGET_TYPE_LISTBOX):
+            ftype = "select"
+        else:
+            ftype = "text"
+
+        raw_name = (w.field_name or "").strip()
+        label = (w.field_label or "").strip() or raw_name.replace("_", " ").replace("-", " ").strip()
+        if not label:
+            label = f"Form Field {idx + 1}"
+        fname = raw_name or f"field_p{page_num}_{idx + 1}"
+        options: list[str] = []
+        try:
+            choices = getattr(w, "choice_values", None)
+            if choices:
+                for ch in choices:
+                    if isinstance(ch, (list, tuple)) and ch:
+                        options.append(str(ch[-1]))
+                    elif ch:
+                        options.append(str(ch))
+        except Exception:
+            pass
+
+        idx += 1
+        fields.append(
+            FormFieldBlock(
+                id=f"p{page_num}-ff{idx}",
+                page=page_num,
+                field_name=fname,
+                label=label,
+                field_type=ftype,  # type: ignore[arg-type]
+                required=bool(getattr(w, "field_flags", 0) & 2),
+                options=options,
+                value=(str(w.field_value).strip() if getattr(w, "field_value", None) else None),
+            )
+        )
+    return fields
+
+
+def _extract_flat_form_fields_from_text(text: str, page_num: int, start_idx: int) -> list[FormFieldBlock]:
+    """Heuristic extractor for printable flat forms (`____`, `[ ]`, `☐`, `Signature:`) in offline mode."""
+    hits, has_sig = _count_flat_form_fields(text)
+    if hits < 4 and not (hits >= 3 and has_sig):
+        return []
+    fields: list[FormFieldBlock] = []
+    idx = start_idx
+    seen_names: set[str] = set()
+    for line in text.splitlines():
+        m = _FLAT_FIELD_LINE_RE.match(line)
+        if not m:
+            continue
+        label = m.group(1).strip()
+        if not label or len(label) < 2:
+            continue
+        lower = label.lower()
+        if "signature" in lower:
+            ftype = "signature"
+        elif "date" in lower:
+            ftype = "date"
+        elif "email" in lower:
+            ftype = "email"
+        elif "phone" in lower or "tel" in lower:
+            ftype = "tel"
+        elif "[ ]" in line or "☐" in line or "□" in line:
+            ftype = "checkbox"
+        else:
+            ftype = "text"
+        fname = re.sub(r"[^a-z0-9]+", "_", lower).strip("_") or f"field_{idx + 1}"
+        if fname in seen_names:
+            fname = f"{fname}_{idx + 1}"
+        seen_names.add(fname)
+        idx += 1
+        fields.append(
+            FormFieldBlock(
+                id=f"p{page_num}-ff{idx}",
+                page=page_num,
+                field_name=fname,
+                label=label,
+                field_type=ftype,  # type: ignore[arg-type]
+            )
+        )
+    return fields
+
+
+def _extract_page_links(page: fitz.Page) -> list[tuple[str, str]]:
+    """Extracts external URI links AND internal page-destination links (`#page-N`)."""
+    native_links: list[tuple[str, str]] = []
+    for lnk in page.get_links() or []:
+        uri = lnk.get("uri")
+        dest_page = lnk.get("page")
+        rect = lnk.get("from")
+        href: str | None = None
+        if uri:
+            href = str(uri).strip()
+        elif isinstance(dest_page, int) and dest_page >= 0:
+            href = f"#page-{dest_page + 1}"
+        if href and rect:
+            label = (page.get_textbox(fitz.Rect(rect)) or "").strip() or href
+            native_links.append((label[:120], href))
+    return native_links
+
+
+def _extract_page_heuristic_offline(
+    page: fitz.Page,
+    page_num: int,
+    figures_dir: Path,
+    *,
+    oriented_crop_img: Any | None = None,
+) -> tuple[list[Block], str | None]:
+    """
+    Deterministic PyMuPDF-only extractor used for offline unit tests (or if GEMINI_API_KEY is unset).
+    Preserves headings (by font size), paragraphs, external+internal links, AcroForm/flat form fields,
+    and cropped figures (using pixel-capped rendering).
+    """
+    blocks: list[Block] = []
+    detected_title: str | None = None
+    b_idx = 0
+
+    link_rects: list[tuple[fitz.Rect, str]] = []
+    for lnk in page.get_links() or []:
+        uri = lnk.get("uri")
+        dest_page = lnk.get("page")
+        rect = lnk.get("from")
+        href = str(uri).strip() if uri else (f"#page-{dest_page + 1}" if isinstance(dest_page, int) and dest_page >= 0 else None)
+        if href and rect:
+            link_rects.append((fitz.Rect(rect), href))
+
+    page_dict = page.get_text("dict") or {}
+    font_sizes: list[float] = []
+    for b in page_dict.get("blocks", []):
+        if b.get("type") == 0:
+            for line in b.get("lines", []):
+                for span in line.get("spans", []):
+                    if (span.get("text") or "").strip():
+                        font_sizes.append(float(span.get("size", 11.0)))
+    median_size = sorted(font_sizes)[len(font_sizes) // 2] if font_sizes else 11.0
+
+    for b in page_dict.get("blocks", []):
+        b_rect = fitz.Rect(b["bbox"])
+
+        if b.get("type") == 1:
+            b_idx += 1
+            pw, ph = float(page.rect.width) or 1.0, float(page.rect.height) or 1.0
+            bbox = [
+                round((b_rect.y0 / ph) * 1000, 1),
+                round((b_rect.x0 / pw) * 1000, 1),
+                round((b_rect.y1 / ph) * 1000, 1),
+                round((b_rect.x1 / pw) * 1000, 1),
+            ]
+            blocks.append(
+                FigureBlock(
+                    id=f"p{page_num}-b{b_idx}",
+                    page=page_num,
+                    bbox=bbox,
+                    alt_text=f"Embedded figure on page {page_num}",
+                    needs_human_alt_review=True,
+                )
+            )
+            continue
+
+        if b.get("type") != 0:
+            continue
+
+        runs: list[TextRun] = []
+        max_sz = 0.0
+        full_text_parts: list[str] = []
+        for line in b.get("lines", []):
+            for span in line.get("spans", []):
+                txt = span.get("text", "")
+                if not txt:
+                    continue
+                sz = float(span.get("size", median_size))
+                max_sz = max(max_sz, sz)
+                flags = int(span.get("flags", 0))
+                is_bold = bool(flags & 16)
+                is_italic = bool(flags & 2)
+                s_rect = fitz.Rect(span["bbox"])
+                href = None
+                for lr, uri in link_rects:
+                    if s_rect.intersects(lr):
+                        href = uri
+                        break
+                runs.append(TextRun(text=txt, bold=is_bold, italic=is_italic, href=href))
+                full_text_parts.append(txt)
+            full_text_parts.append(" ")
+            runs.append(TextRun(text=" "))
+
+        joined = re.sub(r"\s+", " ", "".join(full_text_parts)).strip()
+        if not joined:
+            continue
+
+        b_idx += 1
+        if max_sz >= median_size * 1.25 and len(joined) <= 140:
+            lvl = 1 if max_sz >= median_size * 1.55 else 2
+            if page_num == 1 and detected_title is None and lvl == 1:
+                detected_title = joined
+            blocks.append(HeadingBlock(id=f"p{page_num}-b{b_idx}", page=page_num, level=lvl, text=joined))
+        else:
+            blocks.append(ParagraphBlock(id=f"p{page_num}-b{b_idx}", page=page_num, runs=runs))
+
+    # Extract native AcroForm widgets or flat form fields
+    native_fields = _extract_native_form_fields(page, page_num, b_idx)
+    if native_fields:
+        blocks.extend(native_fields)
+    else:
+        flat_fields = _extract_flat_form_fields_from_text(page.get_text("text") or "", page_num, b_idx)
+        blocks.extend(flat_fields)
+
+    crop_img = oriented_crop_img or render_page_image(page, target_dpi=220, max_edge=FIGURE_CROP_MAX_EDGE_PX)
+    crop_figures_from_image(crop_img, blocks, figures_dir)
+    return blocks, detected_title
+
+
+async def _extract_page_with_gemini(
+    client: genai.Client,
+    model: str,
+    page_num: int,
+    png_bytes: bytes,
+    native_text: str | None,
+    native_links: list[tuple[str, str]],
+    missing_words_hint: list[str] | None = None,
+    missing_numbers_hint: list[str] | None = None,
+    expected_table_cols: int = 0,
+) -> RawPageExtraction:
+    prompt_parts: list[Any] = [
+        types.Part.from_bytes(data=png_bytes, mime_type="image/png"),
+    ]
+    user_text = f"Extract page {page_num} into structured accessible JSON blocks."
+    if native_text and native_text.strip():
+        user_text += f"\n\n--- NATIVE PDF TEXT LAYER (preserve exact spelling & numbers) ---\n{native_text[:14000]}"
+    if native_links:
+        links_str = "\n".join(f"- [{label}] -> {uri}" for label, uri in native_links[:60])
+        user_text += f"\n\n--- NATIVE HYPERLINKS ON PAGE ---\n{links_str}"
+    if expected_table_cols >= 6:
+        user_text += (
+            f"\n\nNOTE: This page contains a wide table with approximately {expected_table_cols} columns. "
+            "Preserve ALL columns and numeric values accurately without dropping or merging distinct columns."
+        )
+    if missing_words_hint:
+        user_text += (
+            "\n\nIMPORTANT: A previous pass missed these words from the page. "
+            f"Include every paragraph/table containing them verbatim: {', '.join(missing_words_hint[:25])}"
+        )
+    if missing_numbers_hint:
+        user_text += (
+            "\n\nCRITICAL: A previous pass missed these numeric/currency values. "
+            f"Ensure 100% numeric accuracy including: {', '.join(missing_numbers_hint[:20])}"
+        )
+    prompt_parts.append(user_text)
+
+    def _call() -> RawPageExtraction:
+        resp = client.models.generate_content(
+            model=model,
+            contents=prompt_parts,
+            config=types.GenerateContentConfig(
+                system_instruction=EXTRACTION_SYSTEM_PROMPT,
+                response_mime_type="application/json",
+                response_schema=RawPageExtraction,
+                temperature=0.0,
+                max_output_tokens=GEMINI_MAX_OUTPUT_TOKENS,
+            ),
+        )
+        if resp.parsed is not None:
+            return resp.parsed  # type: ignore[return-value]
+        return RawPageExtraction.model_validate_json(resp.text or "{}")
+
+    last_exc: Exception | None = None
+    for attempt in range(3):
+        try:
+            return await asyncio.wait_for(asyncio.to_thread(_call), timeout=GEMINI_TIMEOUT_SECONDS)
+        except Exception as exc:
+            last_exc = exc
+            msg = str(exc).lower()
+            is_retryable = (
+                isinstance(exc, (asyncio.TimeoutError, TimeoutError))
+                or any(code in msg for code in ("429", "500", "503", "resource_exhausted", "unavailable", "deadline"))
+            )
+            if not is_retryable or attempt == 2:
+                raise
+            await asyncio.sleep(1.0 * (2 ** attempt))
+
+    assert last_exc is not None
+    raise last_exc
+
+
+async def _upload_asset(prefix_url: str, subkey: str, data: bytes, content_type: str) -> bool:
+    url = _with_subkey(prefix_url, subkey)
+    try:
+        async with httpx.AsyncClient(timeout=60.0) as client:
+            resp = await client.put(url, content=data, headers={"Content-Type": content_type})
+            resp.raise_for_status()
+            return True
+    except Exception:
+        return False
+
+
+def _normalize_caption_for_stitch(caption: str | None) -> str:
+    if not caption:
+        return ""
+    cleaned = _CONTINUED_CAPTION_RE.sub(" ", caption).strip().lower()
+    return re.sub(r"\s+", " ", cleaned)
+
+
+def _stitch_cross_page_blocks(blocks: list[Block]) -> list[Block]:
+    """
+    Cross-page semantic stitching:
+    1) True cross-page paragraph stitching (merges sentences split across page P -> P+1,
+       handling hyphenated word breaks cleanly).
+    2) Fixed 3+ page table stitching: tracks `last_page` of each merged table so tables
+       spanning 3, 4, or 10+ pages merge continuously; deduplicates multi-row repeated headers;
+       aborts merge when captions differ meaningfully.
+    """
+    stitched: list[Block] = []
+    table_last_page: dict[int, int] = {}
+
+    for blk in blocks:
+        if stitched:
+            prev = stitched[-1]
+
+            # 1. Cross-page paragraph stitching
+            if (
+                isinstance(blk, ParagraphBlock)
+                and isinstance(prev, ParagraphBlock)
+                and blk.page == prev.page + 1
+                and prev.runs
+                and blk.runs
+            ):
+                prev_text = "".join(r.text for r in prev.runs).rstrip()
+                cur_text = "".join(r.text for r in blk.runs).lstrip()
+                if (
+                    prev_text
+                    and cur_text
+                    and not _SENTENCE_END_RE.search(prev_text)
+                    and cur_text[0].islower()
+                ):
+                    if prev_text.endswith("-") and len(prev_text) >= 2 and prev_text[-2].isalpha():
+                        # Rejoin hyphenated word split across page break
+                        last_run = prev.runs[-1]
+                        last_run.text = last_run.text.rstrip()[:-1]
+                        prev.runs.extend(blk.runs)
+                    else:
+                        prev.runs.append(TextRun(text=" "))
+                        prev.runs.extend(blk.runs)
+                    continue
+
+            # 2. 3+ page table stitching
+            if isinstance(blk, TableBlock) and isinstance(prev, TableBlock):
+                prev_last_page = table_last_page.get(id(prev), prev.page)
+                if (
+                    blk.page == prev_last_page + 1
+                    and blk.rows
+                    and prev.rows
+                    and sum(c.colspan for c in blk.rows[0]) == sum(c.colspan for c in prev.rows[0])
+                ):
+                    prev_cap = _normalize_caption_for_stitch(prev.caption)
+                    cur_cap = _normalize_caption_for_stitch(blk.caption)
+                    captions_compatible = (not cur_cap) or (not prev_cap) or (cur_cap == prev_cap)
+                    if captions_compatible:
+                        hdr_n = max(1, min(prev.header_rows, len(prev.rows)))
+                        rows_to_add = blk.rows
+                        # Deduplicate multi-row repeated header across page break
+                        if len(blk.rows) >= hdr_n:
+                            prev_hdr_sig = [
+                                [c.text.strip().lower() for c in r] for r in prev.rows[:hdr_n]
+                            ]
+                            cur_hdr_sig = [
+                                [c.text.strip().lower() for c in r] for r in blk.rows[:hdr_n]
+                            ]
+                            if cur_hdr_sig == prev_hdr_sig:
+                                rows_to_add = blk.rows[hdr_n:]
+                            elif (
+                                [c.text.strip().lower() for c in blk.rows[0]]
+                                == [c.text.strip().lower() for c in prev.rows[0]]
+                            ):
+                                rows_to_add = blk.rows[1:]
+                        prev.rows.extend(rows_to_add)
+                        table_last_page[id(prev)] = blk.page
+                        continue
+
+        stitched.append(blk)
+        if isinstance(blk, TableBlock):
+            table_last_page[id(blk)] = blk.page
+
+    return stitched
+
+
+async def extract_pdf_to_ast(
+    pdf_path: Path,
+    work_dir: Path,
+    filename: str = "document.pdf",
+    preview_page_1_only: bool = False,
+    preview_page: int | None = None,
+    page_range_start: int | None = None,
+    page_range_end: int | None = None,
+    asset_upload_prefix_url: str | None = None,
+    progress_callback: Any | None = None,
+) -> tuple[DocumentAST, float | None, int]:
+    """
+    V2 Streaming Batched PyMuPDF + Gemini Vision Extractor:
+    - Explicit `page_range_start..end` (max 50 pages; raises ValueError if >50 — zero silent truncation!)
+    - Streaming batch size 5 (discards PNGs immediately after each batch)
+    - Pixel-capped rendering (`<=2200px` vision, `<=2600px` figure crop, `<=1100px` Review WebPs)
+    - Skips blank pages; omits native_text when `text_layer_trust != "high"`
+    - Auto-rotates sideways/upside-down scans & splits 2-up landscape spreads L->R
+    - Unicode multiset word recall + >=98% numeric/currency fidelity gate
+    - Cross-page paragraph & 3+ page table stitching, bookmarks, form fields, slide logo dedup
+    """
+    figures_dir = work_dir / "figures"
+    doc = fitz.open(str(pdf_path), filetype="pdf")
+    try:
+        total_pages = len(doc)
+        if total_pages == 0:
+            raise ValueError("PDF contains 0 pages.")
+
+        # Determine exact 1-based page list (ZERO silent truncation!)
+        if preview_page is not None:
+            if preview_page < 1 or preview_page > total_pages:
+                raise ValueError(f"Requested preview page {preview_page} is out of range 1..{total_pages}.")
+            selected_pages = [preview_page]
+            range_start, range_end = preview_page, preview_page
+        elif preview_page_1_only:
+            selected_pages = [1]
+            range_start, range_end = 1, 1
+        elif page_range_start is not None or page_range_end is not None:
+            r_start = page_range_start if page_range_start is not None else 1
+            r_end = page_range_end if page_range_end is not None else total_pages
+            if r_start < 1 or r_end > total_pages or r_start > r_end:
+                raise ValueError(f"Invalid page range {r_start}..{r_end} for {total_pages}-page document.")
+            count = r_end - r_start + 1
+            if count > settings.MAX_PAGES_V1:
+                raise ValueError(
+                    f"Requested range ({count} pages) exceeds maximum {settings.MAX_PAGES_V1} pages per job."
+                )
+            selected_pages = list(range(r_start, r_end + 1))
+            range_start, range_end = r_start, r_end
+        else:
+            if total_pages > settings.MAX_PAGES_V1:
+                raise ValueError(
+                    f"Document has {total_pages} pages, exceeding the {settings.MAX_PAGES_V1}-page per-job limit. "
+                    "Pass explicit page_range_start and page_range_end (max 50 pages)."
+                )
+            selected_pages = list(range(1, total_pages + 1))
+            range_start, range_end = 1, total_pages
+
+        selected_indices = [p - 1 for p in selected_pages]
+
+        # Extract PDF bookmarks (TOC)
+        bookmarks: list[BookmarkItem] = []
+        try:
+            for lvl, b_title, b_page in doc.get_toc() or []:
+                t_clean = str(b_title or "").strip()
+                if t_clean:
+                    bookmarks.append(
+                        BookmarkItem(
+                            title=t_clean[:200],
+                            level=max(1, min(6, int(lvl))),
+                            page=max(1, int(b_page or 1)),
+                        )
+                    )
+        except Exception:
+            pass
+
+        # Pre-strip repeated headers, footers, Bates stamps & diagonal watermarks across selected pages
+        cleaned_text_by_page, _ = strip_repeated_headers_footers_and_watermarks(doc, selected_indices)
+
+        use_gemini = bool(settings.GEMINI_API_KEY)
+        gemini_client = genai.Client(api_key=settings.GEMINI_API_KEY) if use_gemini else None
+
+        sem = asyncio.Semaphore(5)
+        all_blocks: list[Block] = []
+        all_meta: list[PageMeta] = []
+        page_image_paths: list[str] = []
+        flagged_pages: list[int] = []
+        figures_cropped = 0
+        title_votes: list[str] = []
+        lang_votes: Counter[str] = Counter()
+        completed_count = 0
+        slide_aspect_count = 0
+        max_table_cols_seen = 0
+
+        # Process pages in streaming batches of STREAM_BATCH_SIZE (5) so RAM stays bounded
+        for batch_start in range(0, len(selected_pages), STREAM_BATCH_SIZE):
+            batch_pages = selected_pages[batch_start : batch_start + STREAM_BATCH_SIZE]
+            batch_items: list[dict[str, Any]] = []
+
+            # Synchronously inspect & render only this small batch (fitz is not thread-safe)
+            for pnum in batch_pages:
+                page = doc[pnum - 1]
+                pw, ph = float(page.rect.width), float(page.rect.height)
+                if ph > 0 and 1.25 <= (pw / ph) <= 1.85:
+                    slide_aspect_count += 1
+
+                pq = analyze_page_text_quality(doc, page, pnum)
+                if pq.trust == "blank":
+                    batch_items.append({"page_num": pnum, "pq": pq, "is_blank": True})
+                    continue
+
+                is_high_trust = pq.trust == "high"
+                native_text = (
+                    cleaned_text_by_page.get(pnum) or (page.get_text("text") or "").strip()
+                    if is_high_trust
+                    else None
+                )
+                est_cols = _estimate_page_table_columns(page) if is_high_trust else 0
+                if est_cols > max_table_cols_seen:
+                    max_table_cols_seen = est_cols
+
+                native_links = _extract_page_links(page) if is_high_trust else []
+                native_form_fields = _extract_native_form_fields(page, pnum, 0)
+
+                dpi = 200 if pq.is_scanned_like else 150
+                vision_img = render_page_image(page, target_dpi=dpi, max_edge=VISION_MAX_EDGE_PX)
+
+                # Scanned page orientation fix (projection variance) + 2-up spread split
+                rotation_applied = 0
+                was_two_up = False
+                sub_images = [vision_img]
+                if pq.is_scanned_like:
+                    rot_cw = detect_sideways_rotation_cw(vision_img)
+                    if rot_cw:
+                        vision_img = apply_rotation_cw(vision_img, rot_cw)
+                        rotation_applied = rot_cw
+                    was_two_up, sub_images = detect_and_split_two_up(vision_img)
+
+                review_webp_bytes = encode_review_webp(vision_img) if asset_upload_prefix_url else None
+                sub_pngs = [encode_vision_png(si, max_edge=VISION_MAX_EDGE_PX) for si in sub_images] if use_gemini else []
+
+                batch_items.append(
+                    {
+                        "page_num": pnum,
+                        "pq": pq,
+                        "is_blank": False,
+                        "native_text": native_text,
+                        "native_links": native_links,
+                        "native_form_fields": native_form_fields,
+                        "est_cols": est_cols,
+                        "rotation_applied": rotation_applied,
+                        "was_two_up": was_two_up,
+                        "vision_img": vision_img,
+                        "sub_images": sub_images,
+                        "sub_pngs": sub_pngs,
+                        "review_webp_bytes": review_webp_bytes,
+                    }
+                )
+
+            batch_results: dict[int, tuple[list[Block], PageMeta, str | None, str | None, int]] = {}
+
+            async def _process_item(item: dict[str, Any]) -> None:
+                nonlocal completed_count
+                pnum = item["page_num"]
+                pq = item["pq"]
+
+                if item["is_blank"]:
+                    meta = PageMeta(
+                        page=pnum,
+                        is_scanned=False,
+                        text_layer_trust="blank",
+                        is_blank=True,
+                    )
+                    batch_results[pnum] = ([], meta, None, None, 0)
+                else:
+                    # Upload Review Studio WebP if prefix URL supplied
+                    if asset_upload_prefix_url and item["review_webp_bytes"]:
+                        subkey = f"pages/p{pnum:03d}.webp"
+                        if await _upload_asset(asset_upload_prefix_url, subkey, item["review_webp_bytes"], "image/webp"):
+                            page_image_paths.append(subkey)
+
+                    native_text: str | None = item["native_text"]
+                    rot_applied: int = item["rotation_applied"]
+                    was_two_up: bool = item["was_two_up"]
+
+                    if not use_gemini or gemini_client is None:
+                        blocks, d_title = _extract_page_heuristic_offline(
+                            doc[pnum - 1],
+                            pnum,
+                            figures_dir,
+                            oriented_crop_img=item["vision_img"],
+                        )
+                        d_lang = None
+                        recall, nw, ew, _ = (
+                            compute_word_recall(native_text, blocks) if native_text else (None, 0, 0, [])
+                        )
+                        num_recall, _, _, _ = (
+                            compute_numeric_recall(native_text, blocks) if native_text else (None, 0, 0, [])
+                        )
+                        low_warn = bool(
+                            (recall is not None and recall < settings.WORD_RECALL_THRESHOLD)
+                            or (num_recall is not None and num_recall < NUMERIC_RECALL_THRESHOLD)
+                        )
+                        cropped_here = sum(1 for b in blocks if isinstance(b, FigureBlock) and b.local_path)
+                        meta = PageMeta(
+                            page=pnum,
+                            is_scanned=pq.is_scanned_like,
+                            text_layer_trust=pq.trust,
+                            word_recall=recall,
+                            numeric_recall=num_recall,
+                            low_recall_warning=low_warn,
+                            native_word_count=nw,
+                            extracted_word_count=ew,
+                            rotation_applied=rot_applied,
+                            was_two_up_split=was_two_up,
+                        )
+                        batch_results[pnum] = (blocks, meta, d_title, d_lang, cropped_here)
+                    else:
+                        async with sem:
+                            page_blocks: list[Block] = []
+                            d_title: str | None = None
+                            d_lang: str | None = None
+                            cropped_here = 0
+
+                            for sub_idx, (sub_img, sub_png) in enumerate(zip(item["sub_images"], item["sub_pngs"])):
+                                id_pfx = f"s{sub_idx + 1}-" if was_two_up else ""
+                                raw = await _extract_page_with_gemini(
+                                    gemini_client,
+                                    settings.GEMINI_PRIMARY_MODEL,
+                                    pnum,
+                                    sub_png,
+                                    native_text if not was_two_up else None,
+                                    item["native_links"] if not was_two_up else [],
+                                    expected_table_cols=item["est_cols"],
+                                )
+                                # If Gemini detected additional rotation (e.g. 180 deg upside-down scan), rotate & re-extract
+                                gem_rot = raw.detected_rotation if raw.detected_rotation in (90, 180, 270) else 0
+                                active_img = sub_img
+                                if gem_rot and pq.is_scanned_like:
+                                    active_img = apply_rotation_cw(sub_img, gem_rot)
+                                    rot_applied = (rot_applied + gem_rot) % 360
+                                    re_png = encode_vision_png(active_img, max_edge=VISION_MAX_EDGE_PX)
+                                    raw = await _extract_page_with_gemini(
+                                        gemini_client,
+                                        settings.GEMINI_PRIMARY_MODEL,
+                                        pnum,
+                                        re_png,
+                                        None,
+                                        [],
+                                    )
+                                sub_blocks = _convert_raw_blocks(pnum, raw.blocks, id_prefix=id_pfx)
+                                if not d_title and raw.detected_title:
+                                    d_title = raw.detected_title
+                                if not d_lang and raw.detected_lang:
+                                    d_lang = raw.detected_lang
+
+                                # Crop figures from the upright oriented image immediately
+                                cropped_here += crop_figures_from_image(active_img, sub_blocks, figures_dir)
+                                page_blocks.extend(sub_blocks)
+
+                            # Append native AcroForm widgets if Gemini didn't emit form_fields
+                            if item["native_form_fields"] and not any(
+                                isinstance(b, FormFieldBlock) for b in page_blocks
+                            ):
+                                page_blocks.extend(item["native_form_fields"])
+
+                            recall: float | None = None
+                            num_recall: float | None = None
+                            nw = 0
+                            ew = 0
+                            if native_text and not was_two_up:
+                                recall, nw, ew, missing_w = compute_word_recall(native_text, page_blocks)
+                                num_recall, _, _, missing_n = compute_numeric_recall(native_text, page_blocks)
+                                needs_retry = (
+                                    recall < settings.WORD_RECALL_THRESHOLD
+                                    or num_recall < NUMERIC_RECALL_THRESHOLD
+                                )
+                                if needs_retry and settings.GEMINI_FALLBACK_MODEL:
+                                    try:
+                                        raw_retry = await _extract_page_with_gemini(
+                                            gemini_client,
+                                            settings.GEMINI_FALLBACK_MODEL,
+                                            pnum,
+                                            item["sub_pngs"][0],
+                                            native_text,
+                                            item["native_links"],
+                                            missing_words_hint=missing_w if recall < settings.WORD_RECALL_THRESHOLD else None,
+                                            missing_numbers_hint=missing_n if num_recall < NUMERIC_RECALL_THRESHOLD else None,
+                                            expected_table_cols=item["est_cols"],
+                                        )
+                                        retry_blocks = _convert_raw_blocks(pnum, raw_retry.blocks)
+                                        r_rec, r_nw, r_ew, _ = compute_word_recall(native_text, retry_blocks)
+                                        r_num, _, _, _ = compute_numeric_recall(native_text, retry_blocks)
+                                        if (r_rec + r_num) >= (recall + num_recall):
+                                            cropped_here = crop_figures_from_image(
+                                                item["sub_images"][0], retry_blocks, figures_dir
+                                            )
+                                            page_blocks = retry_blocks
+                                            recall, nw, ew, num_recall = r_rec, r_nw, r_ew, r_num
+                                            d_title = raw_retry.detected_title or d_title
+                                            d_lang = raw_retry.detected_lang or d_lang
+                                    except Exception:
+                                        pass
+
+                            low_warn = bool(
+                                (recall is not None and recall < settings.WORD_RECALL_THRESHOLD)
+                                or (num_recall is not None and num_recall < NUMERIC_RECALL_THRESHOLD)
+                                or pq.trust in ("untrusted_mojibake", "untrusted_dirty_ocr", "none_vector_text")
+                            )
+                            meta = PageMeta(
+                                page=pnum,
+                                is_scanned=pq.is_scanned_like,
+                                text_layer_trust=pq.trust,
+                                word_recall=recall,
+                                numeric_recall=num_recall,
+                                low_recall_warning=low_warn,
+                                native_word_count=nw,
+                                extracted_word_count=ew,
+                                rotation_applied=rot_applied,
+                                was_two_up_split=was_two_up,
+                            )
+                            batch_results[pnum] = (page_blocks, meta, d_title, d_lang, cropped_here)
+
+                completed_count += 1
+                if progress_callback is not None:
+                    try:
+                        await progress_callback(completed_count, len(selected_pages))
+                    except Exception:
+                        pass
+
+            await asyncio.gather(*[_process_item(it) for it in batch_items])
+
+            # Collect ordered results for this batch & upload cropped figures immediately
+            for pnum in batch_pages:
+                p_blocks, p_meta, p_title, p_lang, p_cropped = batch_results[pnum]
+                figures_cropped += p_cropped
+                if p_meta.low_recall_warning or p_meta.is_scanned:
+                    flagged_pages.append(pnum)
+                if len(title_votes) < 3 and p_title and p_title.strip():
+                    title_votes.append(p_title.strip())
+                if len(all_meta) < 3 and p_lang and p_lang.strip():
+                    lang_votes[sanitize_lang(p_lang)] += 1
+
+                # Upload cropped figures to R2 via prefix URL immediately (zero base64 in ast.json!)
+                if asset_upload_prefix_url:
+                    for blk in p_blocks:
+                        if isinstance(blk, FigureBlock) and blk.local_path:
+                            lp = Path(blk.local_path)
+                            if lp.exists():
+                                subkey = f"figures/{blk.id}.png"
+                                if await _upload_asset(asset_upload_prefix_url, subkey, lp.read_bytes(), "image/png"):
+                                    blk.image_r2_key = subkey
+                                    blk.image_data_uri = None
+
+                all_blocks.extend(p_blocks)
+                all_meta.append(p_meta)
+
+            # Explicitly drop batch image buffers before moving to the next 5-page batch
+            batch_items.clear()
+
+        doc_title = title_votes[0] if title_votes else ((doc.metadata or {}).get("title") or None)
+        doc_lang = lang_votes.most_common(1)[0][0] if lang_votes else "en"
+    finally:
+        doc.close()
+
+    # Determine document orientation & mode
+    is_slides = (
+        len(selected_pages) >= 2
+        and (slide_aspect_count / max(1, len(selected_pages))) >= 0.70
+        and max_table_cols_seen < 6
+    )
+    has_form_fields = any(isinstance(b, FormFieldBlock) for b in all_blocks)
+    if is_slides:
+        deduplicate_repeated_slide_logos(all_blocks)
+        orientation = "slides_16_9"
+        document_mode = "slides"
+    elif has_form_fields:
+        orientation = "portrait"
+        document_mode = "web_form"
+    elif max_table_cols_seen >= 6:
+        orientation = "portrait"
+        document_mode = "wide_table"
+    else:
+        orientation = "portrait"
+        document_mode = "standard"
+
+    stitched_blocks = _stitch_cross_page_blocks(all_blocks)
+
+    raw_ast = DocumentAST(
+        title=(
+            doc_title
+            or re.sub(r"\.pdf$", "", filename, flags=re.I).replace("_", " ").strip()
+            or "Accessible Document"
+        ),
+        lang=doc_lang,
+        source_filename=filename,
+        orientation=orientation,  # type: ignore[arg-type]
+        document_mode=document_mode,  # type: ignore[arg-type]
+        has_toc=len(bookmarks) >= 3 or len(selected_pages) >= 12,
+        bookmarks=bookmarks,
+        page_image_paths=sorted(page_image_paths),
+        page_range_start=range_start,
+        page_range_end=range_end,
+        flagged_pages=sorted(set(flagged_pages)),
+        pages_meta=all_meta,
+        blocks=stitched_blocks,
+    )
+    normalized = normalize_ast(raw_ast, repair_mode=False)
+
+    recalls = [m.word_recall for m in all_meta if m.word_recall is not None]
+    min_recall = min(recalls) if recalls else None
+
+    return normalized, min_recall, figures_cropped

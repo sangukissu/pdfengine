@@ -1,0 +1,58 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "a11ypdf-web",
+  "main": "worker.ts",
+  "compatibility_date": "2026-10-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "keep_vars": true,
+  "vars": {
+    "ENVIRONMENT": "production"
+  },
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  // Cloudflare D1: Better Auth accounts + documents + atomic page credit ledger.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "a11ypdf-db",
+      "database_id": "5739c3ba-03b3-4e1b-9f92-7ae3b5cf9690"
+    }
+  ],
+  // Private R2 bucket for uploaded PDFs, cropped figures, DocumentAST JSON, and verified outputs.
+  // Create once: `npx wrangler r2 bucket create a11ypdf-docs`
+  "r2_buckets": [
+    {
+      "binding": "DOCS_BUCKET",
+      "bucket_name": "a11ypdf-docs"
+    }
+  ],
+  // Native Cloudflare Rate Limiters for free public PDF checker & Page-1 preview endpoints
+  "ratelimits": [
+    {
+      "name": "AUDIT_RATE_LIMITER",
+      "namespace_id": "2001",
+      "simple": { "limit": 6, "period": 60 }
+    },
+    {
+      "name": "PREVIEW_RATE_LIMITER",
+      "namespace_id": "2002",
+      "simple": { "limit": 5, "period": 60 }
+    }
+  ],
+  // Internal Service Binding to the Cloudflare Container PDF Engine worker (zero public exposure)
+  "services": [
+    {
+      "binding": "PDF_ENGINE",
+      "service": "a11ypdf-engine"
+    }
+  ],
+  // Reap stale processing jobs (>10m -> auto-refund credits) every 15m + purge abandoned uploads (>1h) & expired anon PDFs (>6h) hourly
+  "triggers": {
+    "crons": ["*/15 * * * *", "0 * * * *"]
+  },
+  "observability": {
+    "enabled": true
+  }
+}

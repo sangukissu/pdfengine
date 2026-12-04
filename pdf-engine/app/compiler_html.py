@@ -1,0 +1,643 @@
+from __future__ import annotations
+
+import base64
+import html
+import io
+from pathlib import Path
+
+import latex2mathml.converter
+from PIL import Image
+
+from app.latex_to_typst import latex_to_clean_unicode
+from app.normalizer import normalize_ast
+from app.schemas import (
+    CodeBlock,
+    DocumentAST,
+    FigureBlock,
+    FormFieldBlock,
+    HeadingBlock,
+    ListBlock,
+    ListItem,
+    MathBlock,
+    ParagraphBlock,
+    QuoteBlock,
+    TableBlock,
+    TableCell,
+    TextRun,
+)
+
+_RTL_LANG_PREFIXES = frozenset({"ar", "he", "iw", "fa", "ur", "yi", "ps", "sd"})
+_PNG_PASSTHROUGH_MAX_BYTES = 35 * 1024
+
+
+def _is_rtl_lang(lang: str) -> bool:
+    return (lang or "en").split("-")[0].lower() in _RTL_LANG_PREFIXES
+
+
+def _latex_to_mathml(latex: str, *, display: bool = False) -> str | None:
+    s = (latex or "").strip()
+    if s.startswith("$$") and s.endswith("$$") and len(s) >= 4:
+        s = s[2:-2].strip()
+    elif s.startswith("$") and s.endswith("$") and len(s) >= 2:
+        s = s[1:-1].strip()
+    if not s:
+        return None
+    try:
+        disp = "block" if display else "inline"
+        return latex2mathml.converter.convert(s, display=disp)
+    except Exception:
+        return None
+
+
+def _render_math_html(latex: str, spoken_alt: str, *, display: bool) -> str:
+    spoken_attr = html.escape(spoken_alt or f"Mathematical expression: {latex}", quote=True)
+    mml = _latex_to_mathml(latex, display=display)
+    if mml:
+        # W3C MathML inside role="math" with aria-label (NO duplicate .sr-only to avoid double-reading!)
+        tag = "div" if display else "span"
+        cls = "math-block" if display else "math-inline"
+        return f'<{tag} role="math" aria-label="{spoken_attr}" class="{cls}">{mml}</{tag}>'
+
+    uni = html.escape(latex_to_clean_unicode(latex))
+    tag = "p" if display else "span"
+    cls = "math-block" if display else "math-inline"
+    return f'<{tag} role="math" aria-label="{spoken_attr}" class="{cls}"><span aria-hidden="true">{uni}</span></{tag}>'
+
+
+def _render_runs_html(
+    runs: list[TextRun],
+    footnotes_out: list[str] | None = None,
+) -> str:
+    parts: list[str] = []
+    for run in runs:
+        frag = ""
+        if run.math_latex:
+            frag = _render_math_html(
+                run.math_latex,
+                run.math_spoken or f"Mathematical expression: {run.math_latex}",
+                display=False,
+            )
+        elif run.text:
+            escaped = html.escape(run.text, quote=True).replace("\n", "<br>")
+            frag = escaped
+            if run.code:
+                frag = f"<code>{frag}</code>"
+            if run.italic:
+                frag = f"<em>{frag}</em>"
+            if run.bold:
+                frag = f"<strong>{frag}</strong>"
+            if run.sup:
+                frag = f"<sup>{frag}</sup>"
+            elif run.sub:
+                frag = f"<sub>{frag}</sub>"
+            if run.lang:
+                frag = f'<span lang="{html.escape(run.lang, quote=True)}">{frag}</span>'
+            if run.href and run.text.strip():
+                safe_href = html.escape(run.href, quote=True)
+                if run.href.startswith("#"):
+                    frag = f'<a href="{safe_href}">{frag}</a>'
+                else:
+                    frag = f'<a href="{safe_href}" rel="noopener noreferrer">{frag}</a>'
+
+        if run.footnote_text and footnotes_out is not None:
+            fn_num = len(footnotes_out) + 1
+            footnotes_out.append(run.footnote_text)
+            frag = (
+                f'{frag}<sup id="fnref-{fn_num}">'
+                f'<a href="#fn-{fn_num}" aria-label="Footnote {fn_num}">{fn_num}</a></sup>'
+            )
+
+        if frag:
+            parts.append(frag)
+    return "".join(parts)
+
+
+def _render_nested_list_html(
+    blk: ListBlock,
+    footnotes_out: list[str],
+) -> str:
+    """Renders a flat indent-based `ListBlock` as valid nested HTML5 `<ul>`/`<ol>`."""
+    if not blk.items:
+        return ""
+
+    def _tag_for(item: ListItem) -> str:
+        is_ord = item.ordered if item.ordered is not None else blk.ordered
+        return "ol" if is_ord else "ul"
+
+    out: list[str] = []
+    stack: list[tuple[int, str]] = []  # (indent_level, tag_name)
+
+    for item in blk.items:
+        content = _render_runs_html(item.runs, footnotes_out)
+        if not content.strip():
+            continue
+        lvl = max(0, min(4, item.indent))
+        tag = _tag_for(item)
+
+        if not stack:
+            out.append(f"<{tag}>")
+            stack.append((lvl, tag))
+            out.append(f"<li>{content}")
+        elif lvl > stack[-1][0]:
+            # Open nested list inside the currently open <li>
+            out.append(f"<{tag}>")
+            stack.append((lvl, tag))
+            out.append(f"<li>{content}")
+        elif lvl == stack[-1][0]:
+            if tag != stack[-1][1]:
+                out.append(f"</li></{stack[-1][1]}><{tag}>")
+                stack[-1] = (lvl, tag)
+                out.append(f"<li>{content}")
+            else:
+                out.append(f"</li><li>{content}")
+        else:
+            # Close deeper lists until reaching lvl
+            while len(stack) > 1 and stack[-1][0] > lvl:
+                _, closed_tag = stack.pop()
+                out.append(f"</li></{closed_tag}>")
+            if tag != stack[-1][1]:
+                out.append(f"</li></{stack[-1][1]}><{tag}>")
+                stack[-1] = (lvl, tag)
+                out.append(f"<li>{content}")
+            else:
+                out.append(f"</li><li>{content}")
+
+    while stack:
+        _, closed_tag = stack.pop()
+        out.append(f"</li></{closed_tag}>")
+
+    return "".join(out)
+
+
+def _encode_standalone_figure_data_uri(img_path: Path) -> str | None:
+    """
+    Encodes a figure for standalone `accessible.html`:
+    - Keeps PNG verbatim if `< 35 KB` (lossless crisp icons/diagrams)
+    - Otherwise transcodes to compressed JPEG (`max_width=1200px, quality=82`)
+      cutting standalone HTML file size 5-10x.
+    """
+    if not img_path.exists():
+        return None
+    raw = img_path.read_bytes()
+    if len(raw) < _PNG_PASSTHROUGH_MAX_BYTES and img_path.suffix.lower() == ".png":
+        b64 = base64.b64encode(raw).decode("ascii")
+        return f"data:image/png;base64,{b64}"
+
+    try:
+        with Image.open(io.BytesIO(raw)) as im:
+            rgb = im.convert("RGB")
+            if rgb.width > 1200:
+                ratio = 1200.0 / float(rgb.width)
+                rgb = rgb.resize((1200, max(1, int(round(rgb.height * ratio)))), Image.Resampling.LANCZOS)
+            buf = io.BytesIO()
+            rgb.save(buf, format="JPEG", quality=82, optimize=True)
+            b64 = base64.b64encode(buf.getvalue()).decode("ascii")
+            return f"data:image/jpeg;base64,{b64}"
+    except Exception:
+        b64 = base64.b64encode(raw).decode("ascii")
+        return f"data:image/png;base64,{b64}"
+
+
+def _img_src_for_figure(
+    blk: FigureBlock,
+    figure_local_paths: dict[str, Path] | None,
+    embed_base64: bool,
+) -> str | None:
+    if not embed_base64:
+        return None
+    p = (figure_local_paths or {}).get(blk.id)
+    if p is None and blk.local_path:
+        cand = Path(blk.local_path)
+        if cand.exists():
+            p = cand
+    if p is not None and p.exists():
+        return _encode_standalone_figure_data_uri(p)
+    if blk.image_data_uri:
+        return blk.image_data_uri
+    return None
+
+
+def _render_cell_html(cell: TableCell, footnotes_out: list[str]) -> str:
+    if cell.runs:
+        return _render_runs_html(cell.runs, footnotes_out)
+    return html.escape(cell.text)
+
+
+def _render_body_blocks_html(
+    norm: DocumentAST,
+    figure_local_paths: dict[str, Path] | None = None,
+    embed_base64: bool = True,
+    canvas_safe: bool = False,
+) -> str:
+    parts: list[str] = []
+    footnotes: list[str] = []
+    parts.append(f"<h1>{html.escape(norm.title)}</h1>")
+
+    for blk in norm.blocks:
+        if isinstance(blk, HeadingBlock):
+            lvl = max(2, min(6, blk.level))
+            parts.append(f"<h{lvl}>{html.escape(blk.text)}</h{lvl}>")
+
+        elif isinstance(blk, ParagraphBlock):
+            inner = _render_runs_html(blk.runs, footnotes)
+            if inner.strip():
+                parts.append(f"<p>{inner}</p>")
+
+        elif isinstance(blk, ListBlock):
+            list_html = _render_nested_list_html(blk, footnotes)
+            if list_html:
+                parts.append(list_html)
+
+        elif isinstance(blk, TableBlock):
+            if not blk.rows:
+                continue
+            header_rows = max(1, min(blk.header_rows, len(blk.rows)))
+            tbl_style = (
+                ' style="border-collapse:collapse;width:100%;margin:1rem 0;"'
+                if canvas_safe
+                else ""
+            )
+            th_style = (
+                ' style="border:1px solid #cbd5e1;background:#f1f5f9;color:#0f172a;padding:8px;text-align:left;"'
+                if canvas_safe
+                else ""
+            )
+            td_style = (
+                ' style="border:1px solid #cbd5e1;color:#111827;padding:8px;text-align:left;"'
+                if canvas_safe
+                else ""
+            )
+            region_label = html.escape(blk.caption or "Data table", quote=True)
+            t_parts = [f'<div class="table-wrap" role="region" tabindex="0" aria-label="{region_label}">']
+            t_parts.append(f"<table{tbl_style}>")
+            if blk.caption:
+                t_parts.append(f"<caption>{html.escape(blk.caption)}</caption>")
+            t_parts.append("<thead>")
+            for row in blk.rows[:header_rows]:
+                t_parts.append("<tr>")
+                for cell in row:
+                    scope_val = "colgroup" if cell.colspan > 1 else "col"
+                    attrs = [f'scope="{scope_val}"']
+                    if cell.colspan > 1:
+                        attrs.append(f'colspan="{cell.colspan}"')
+                    if cell.rowspan > 1:
+                        attrs.append(f'rowspan="{cell.rowspan}"')
+                    t_parts.append(
+                        f"<th {' '.join(attrs)}{th_style}>{_render_cell_html(cell, footnotes)}</th>"
+                    )
+                t_parts.append("</tr>")
+            t_parts.append("</thead><tbody>")
+            for row in blk.rows[header_rows:]:
+                t_parts.append("<tr>")
+                for idx, cell in enumerate(row):
+                    is_hdr = (
+                        cell.is_header
+                        or cell.header_scope in ("row", "both")
+                        or (blk.has_row_headers and idx == 0)
+                    )
+                    tag = "th" if is_hdr else "td"
+                    attrs: list[str] = []
+                    if tag == "th":
+                        if cell.colspan > 1 and cell.header_scope in ("col", "both"):
+                            attrs.append('scope="colgroup"')
+                        elif cell.rowspan > 1:
+                            attrs.append('scope="rowgroup"')
+                        else:
+                            attrs.append('scope="row"')
+                    if cell.colspan > 1:
+                        attrs.append(f'colspan="{cell.colspan}"')
+                    if cell.rowspan > 1:
+                        attrs.append(f'rowspan="{cell.rowspan}"')
+                    attr_s = (" " + " ".join(attrs)) if attrs else ""
+                    style_s = th_style if tag == "th" else td_style
+                    t_parts.append(f"<{tag}{attr_s}{style_s}>{_render_cell_html(cell, footnotes)}</{tag}>")
+                t_parts.append("</tr>")
+            t_parts.append("</tbody></table></div>")
+            parts.append("".join(t_parts))
+
+        elif isinstance(blk, FigureBlock):
+            alt_attr = html.escape(blk.alt_text, quote=True)
+            cap_html = f"<figcaption>{html.escape(blk.caption)}</figcaption>" if blk.caption else ""
+            if canvas_safe:
+                # Canvas LMS strips ALL data:image/* URIs -> emit zero data URIs, reference bundle figures/{id}.jpg
+                fig_file = html.escape(f"figures/{blk.id}.jpg", quote=True)
+                parts.append(
+                    f'<figure role="group" aria-label="{alt_attr}" data-figure-file="{fig_file}" '
+                    f'style="border:1px solid #cbd5e1;padding:12px;margin:1rem 0;border-radius:6px;background:#f8fafc;">'
+                    f'<p style="margin:0 0 0.4rem;"><strong>Figure ({fig_file}):</strong> {html.escape(blk.alt_text)}</p>'
+                    f"{cap_html}</figure>"
+                )
+            else:
+                img_src = _img_src_for_figure(blk, figure_local_paths, embed_base64=embed_base64)
+                if img_src:
+                    parts.append(f'<figure><img src="{img_src}" alt="{alt_attr}">{cap_html}</figure>')
+                else:
+                    parts.append(
+                        f'<figure role="group" aria-label="{alt_attr}"><p><strong>Figure description:</strong> {html.escape(blk.alt_text)}</p>{cap_html}</figure>'
+                    )
+
+        elif isinstance(blk, MathBlock):
+            parts.append(_render_math_html(blk.latex, blk.spoken_alt, display=blk.display))
+
+        elif isinstance(blk, QuoteBlock):
+            inner = _render_runs_html(blk.runs, footnotes)
+            if inner.strip():
+                parts.append(f"<blockquote><p>{inner}</p></blockquote>")
+
+        elif isinstance(blk, CodeBlock):
+            parts.append(f"<pre><code>{html.escape(blk.code)}</code></pre>")
+
+        elif isinstance(blk, FormFieldBlock):
+            req = " (Required)" if blk.required else ""
+            opts = f" — Options: {', '.join(blk.options)}" if blk.options else ""
+            parts.append(
+                f"<p><strong>{html.escape(blk.label)}{req}:</strong> "
+                f"{html.escape(blk.field_type)}{html.escape(opts)}</p>"
+            )
+
+    if footnotes:
+        fn_items = "".join(
+            f'<li id="fn-{i}">{html.escape(txt)} '
+            f'<a href="#fnref-{i}" aria-label="Back to reference {i}">&#8617;</a></li>'
+            for i, txt in enumerate(footnotes, start=1)
+        )
+        parts.append(
+            '<section class="footnotes" aria-labelledby="footnotes-heading">'
+            '<h2 id="footnotes-heading">Footnotes</h2>'
+            f"<ol>{fn_items}</ol></section>"
+        )
+
+    return "\n".join(parts)
+
+
+def compile_wcag_html(
+    ast: DocumentAST,
+    figure_local_paths: dict[str, Path] | None = None,
+) -> tuple[str, str]:
+    """
+    Returns `(standalone_wcag_html, canvas_lms_snippet_html)`.
+    - `standalone_wcag_html`: WCAG 2.1 AA full HTML document with `dir="rtl"` when RTL,
+      keyboard-scrollable `<div class="table-wrap" role="region" tabindex="0">`,
+      W3C MathML (`<math>`), nested lists, bidirectional footnotes, and compressed JPEG figures.
+    - `canvas_lms_snippet_html`: Canvas RCE-safe HTML snippet with **ZERO `data:image/*` base64 URIs**
+      (references `figures/{id}.jpg` from `bundle.zip`).
+    """
+    norm = normalize_ast(ast, repair_mode=False)
+    body_html = _render_body_blocks_html(
+        norm, figure_local_paths=figure_local_paths, embed_base64=True, canvas_safe=False
+    )
+    canvas_html = _render_body_blocks_html(
+        norm, figure_local_paths=figure_local_paths, embed_base64=False, canvas_safe=True
+    )
+
+    dir_attr = ' dir="rtl"' if _is_rtl_lang(norm.lang) else ""
+    standalone = f"""<!DOCTYPE html>
+<html lang="{html.escape(norm.lang, quote=True)}"{dir_attr}>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{html.escape(norm.title)}</title>
+  <style>
+    :root {{ color-scheme: light; }}
+    body {{
+      font-family: Inter, "Noto Sans", "Noto Sans CJK SC", "Noto Sans Arabic", "Noto Sans Hebrew", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: #111827;
+      background: #ffffff;
+      line-height: 1.65;
+      max-width: 72ch;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 4rem;
+    }}
+    .skip-link {{
+      position: absolute;
+      left: -9999px;
+      top: 0;
+      background: #0f172a;
+      color: #ffffff;
+      padding: 0.6rem 1rem;
+      z-index: 100;
+    }}
+    .skip-link:focus {{ left: 1rem; top: 1rem; }}
+    h1, h2, h3, h4, h5, h6 {{ color: #0f172a; line-height: 1.25; margin-top: 1.75rem; }}
+    h1 {{ font-size: 2rem; margin-top: 0; }}
+    a {{ color: #1d4ed8; text-decoration: underline; text-underline-offset: 2px; }}
+    a:focus, .table-wrap:focus {{ outline: 3px solid #1d4ed8; outline-offset: 2px; }}
+    .table-wrap {{ overflow-x: auto; margin: 1.25rem 0; border-radius: 4px; }}
+    table {{ border-collapse: collapse; width: 100%; }}
+    caption {{ font-weight: 700; text-align: left; margin-bottom: 0.5rem; color: #0f172a; }}
+    th, td {{ border: 1px solid #cbd5e1; padding: 0.55rem 0.75rem; text-align: left; vertical-align: top; }}
+    thead th, tbody th {{ background: #f1f5f9; color: #0f172a; font-weight: 700; }}
+    figure {{ margin: 1.5rem 0; }}
+    figure img {{ max-width: 100%; height: auto; display: block; border: 1px solid #e2e8f0; border-radius: 4px; }}
+    figcaption {{ font-size: 0.92rem; color: #374151; margin-top: 0.45rem; }}
+    blockquote {{ border-left: 4px solid #334155; margin: 1.25rem 0; padding: 0.25rem 0 0.25rem 1rem; color: #1f2937; }}
+    pre {{ background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; padding: 0.85rem; overflow-x: auto; }}
+    code {{ font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.92em; }}
+    .math-block {{ background: #f8fafc; border: 1px solid #e2e8f0; padding: 0.75rem 1rem; border-radius: 6px; font-size: 1.05rem; margin: 1rem 0; overflow-x: auto; }}
+    .math-inline {{ display: inline-block; }}
+    .footnotes {{ margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid #cbd5e1; font-size: 0.95rem; }}
+    @media print {{ body {{ max-width: none; padding: 0; }} .skip-link {{ display: none; }} .table-wrap {{ overflow: visible; }} }}
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <main id="main-content">
+{body_html}
+  </main>
+</body>
+</html>
+"""
+    return standalone, canvas_html
+
+
+def compile_accessible_web_form(ast: DocumentAST) -> str:
+    """
+    Generates a **100% script-free** WCAG 2.1 AA HTML5 `<form>` (`web-form.html`)
+    with `<fieldset>`, `<legend>`, explicit `<label for>`, `aria-describedby`,
+    and `@media print` CSS for municipal/university CMS compatibility (zero `<script>` tags).
+    """
+    norm = normalize_ast(ast, repair_mode=False)
+    dir_attr = ' dir="rtl"' if _is_rtl_lang(norm.lang) else ""
+
+    # Group FormFieldBlocks by section (preserving order)
+    sections: list[tuple[str, list[FormFieldBlock]]] = []
+    current_sec = "Form Details"
+    current_fields: list[FormFieldBlock] = []
+    intro_notes: list[str] = []
+
+    for blk in norm.blocks:
+        if isinstance(blk, HeadingBlock):
+            if current_fields:
+                sections.append((current_sec, current_fields))
+                current_fields = []
+            current_sec = blk.text
+        elif isinstance(blk, ParagraphBlock) and not sections and not current_fields:
+            txt = "".join(r.text for r in blk.runs).strip()
+            if txt:
+                intro_notes.append(f"<p>{html.escape(txt)}</p>")
+        elif isinstance(blk, FormFieldBlock):
+            sec_name = blk.section or current_sec
+            if sec_name != current_sec and current_fields:
+                sections.append((current_sec, current_fields))
+                current_fields = []
+            current_sec = sec_name
+            current_fields.append(blk)
+
+    if current_fields:
+        sections.append((current_sec, current_fields))
+
+    fieldsets_html: list[str] = []
+    for sec_idx, (sec_title, fields) in enumerate(sections, start=1):
+        items: list[str] = [f"<fieldset><legend>{html.escape(sec_title)}</legend>"]
+        for f_idx, fld in enumerate(fields, start=1):
+            fid = html.escape(f"fld-{sec_idx}-{f_idx}-{fld.field_name}", quote=True)
+            fname = html.escape(fld.field_name, quote=True)
+            flabel = html.escape(fld.label)
+            req_attr = ' required aria-required="true"' if fld.required else ""
+            req_badge = ' <span class="req" aria-hidden="true">*</span>' if fld.required else ""
+            help_id = f"{fid}-help"
+            desc_attr = f' aria-describedby="{help_id}"' if fld.help_text else ""
+            help_html = (
+                f'<p id="{help_id}" class="help-text">{html.escape(fld.help_text)}</p>'
+                if fld.help_text
+                else ""
+            )
+            val_attr = f' value="{html.escape(fld.value, quote=True)}"' if fld.value else ""
+
+            if fld.field_type == "textarea":
+                items.append(
+                    f'<div class="field"><label for="{fid}">{flabel}{req_badge}</label>'
+                    f'<textarea id="{fid}" name="{fname}" rows="4"{req_attr}{desc_attr}>{html.escape(fld.value or "")}</textarea>'
+                    f"{help_html}</div>"
+                )
+            elif fld.field_type == "select":
+                opts = "".join(
+                    f'<option value="{html.escape(o, quote=True)}">{html.escape(o)}</option>'
+                    for o in (fld.options or ["Select an option"])
+                )
+                items.append(
+                    f'<div class="field"><label for="{fid}">{flabel}{req_badge}</label>'
+                    f'<select id="{fid}" name="{fname}"{req_attr}{desc_attr}><option value="">-- Choose --</option>{opts}</select>'
+                    f"{help_html}</div>"
+                )
+            elif fld.field_type == "radio" and fld.options:
+                radios = "".join(
+                    f'<label class="choice"><input type="radio" id="{fid}-{oi}" name="{fname}" '
+                    f'value="{html.escape(o, quote=True)}"{req_attr}> {html.escape(o)}</label>'
+                    for oi, o in enumerate(fld.options, start=1)
+                )
+                items.append(
+                    f'<fieldset class="sub-fieldset"><legend>{flabel}{req_badge}</legend>'
+                    f'<div class="choice-group"{desc_attr}>{radios}</div>{help_html}</fieldset>'
+                )
+            elif fld.field_type == "checkbox":
+                if fld.options:
+                    checks = "".join(
+                        f'<label class="choice"><input type="checkbox" id="{fid}-{oi}" name="{fname}" '
+                        f'value="{html.escape(o, quote=True)}"> {html.escape(o)}</label>'
+                        for oi, o in enumerate(fld.options, start=1)
+                    )
+                    items.append(
+                        f'<fieldset class="sub-fieldset"><legend>{flabel}{req_badge}</legend>'
+                        f'<div class="choice-group"{desc_attr}>{checks}</div>{help_html}</fieldset>'
+                    )
+                else:
+                    items.append(
+                        f'<div class="field field-check">'
+                        f'<input type="checkbox" id="{fid}" name="{fname}" value="yes"{req_attr}{desc_attr}>'
+                        f'<label for="{fid}">{flabel}{req_badge}</label>{help_html}</div>'
+                    )
+            elif fld.field_type == "signature":
+                sig_help_id = f"{fid}-sig-help"
+                items.append(
+                    f'<div class="field"><label for="{fid}">{flabel}{req_badge}</label>'
+                    f'<input type="text" id="{fid}" name="{fname}" autocomplete="name" '
+                    f'placeholder="Type full legal name to sign"{req_attr} aria-describedby="{sig_help_id}"{val_attr}>'
+                    f'<p id="{sig_help_id}" class="help-text">'
+                    f"{html.escape(fld.help_text or 'Type your full name as an electronic signature, or print this page to sign by hand.')}"
+                    f"</p></div>"
+                )
+            else:
+                input_type = fld.field_type if fld.field_type in ("text", "email", "tel", "number", "date") else "text"
+                items.append(
+                    f'<div class="field"><label for="{fid}">{flabel}{req_badge}</label>'
+                    f'<input type="{input_type}" id="{fid}" name="{fname}"{req_attr}{desc_attr}{val_attr}>'
+                    f"{help_html}</div>"
+                )
+
+        items.append("</fieldset>")
+        fieldsets_html.append("\n".join(items))
+
+    if not fieldsets_html:
+        fieldsets_html.append(
+            '<fieldset><legend>Form Information</legend>'
+            '<p>No interactive form fields were detected in this document.</p></fieldset>'
+        )
+
+    intro_html = "\n".join(intro_notes[:3])
+    form_body = "\n".join(fieldsets_html)
+
+    return f"""<!DOCTYPE html>
+<html lang="{html.escape(norm.lang, quote=True)}"{dir_attr}>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{html.escape(norm.title)} — Accessible Web Form</title>
+  <style>
+    :root {{ color-scheme: light; }}
+    body {{
+      font-family: Inter, "Noto Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: #111827;
+      background: #ffffff;
+      line-height: 1.6;
+      max-width: 68ch;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 4rem;
+    }}
+    .skip-link {{ position: absolute; left: -9999px; top: 0; background: #0f172a; color: #fff; padding: 0.6rem 1rem; }}
+    .skip-link:focus {{ left: 1rem; top: 1rem; }}
+    h1 {{ font-size: 1.85rem; color: #0f172a; margin-top: 0; }}
+    fieldset {{ border: 1px solid #cbd5e1; border-radius: 6px; padding: 1.15rem 1.25rem; margin: 1.25rem 0; }}
+    legend {{ font-weight: 700; color: #0f172a; padding: 0 0.4rem; font-size: 1.1rem; }}
+    .sub-fieldset {{ border: 1px solid #e2e8f0; padding: 0.85rem 1rem; margin: 0.85rem 0; }}
+    .sub-fieldset legend {{ font-size: 0.98rem; }}
+    .field {{ margin-bottom: 1rem; }}
+    .field label {{ display: block; font-weight: 600; margin-bottom: 0.3rem; color: #0f172a; }}
+    .field-check {{ display: flex; align-items: flex-start; gap: 0.55rem; flex-wrap: wrap; }}
+    .field-check label {{ display: inline; font-weight: 500; margin-bottom: 0; }}
+    input[type="text"], input[type="email"], input[type="tel"], input[type="number"], input[type="date"], select, textarea {{
+      width: 100%;
+      box-sizing: border-box;
+      border: 1px solid #64748b;
+      border-radius: 4px;
+      padding: 0.55rem 0.7rem;
+      font: inherit;
+      color: #111827;
+      background: #ffffff;
+    }}
+    input:focus, select:focus, textarea:focus {{ outline: 3px solid #1d4ed8; outline-offset: 2px; border-color: #1d4ed8; }}
+    .choice-group {{ display: flex; flex-direction: column; gap: 0.4rem; margin-top: 0.35rem; }}
+    .choice {{ display: flex; align-items: center; gap: 0.45rem; font-weight: 500; }}
+    .req {{ color: #b91c1c; font-weight: 700; }}
+    .help-text {{ margin: 0.3rem 0 0; font-size: 0.88rem; color: #374151; }}
+    .print-note {{ margin-top: 1.5rem; padding: 0.85rem 1rem; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.92rem; }}
+    @media print {{
+      body {{ max-width: none; padding: 0; }}
+      .skip-link, .print-note {{ display: none; }}
+      fieldset {{ break-inside: avoid; }}
+    }}
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <main id="main-content">
+    <h1>{html.escape(norm.title)}</h1>
+    {intro_html}
+    <form method="post" action="#" aria-label="{html.escape(norm.title, quote=True)}">
+{form_body}
+      <p class="print-note">This accessible HTML5 web form is 100% script-free. Fill it out in your browser and use Print (Ctrl+P / Cmd+P) to save a completed copy, or connect the form <code>action</code> attribute to your submission endpoint.</p>
+    </form>
+  </main>
+</body>
+</html>
+"""

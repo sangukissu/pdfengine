@@ -1,0 +1,222 @@
+[
+  {
+    "id": "cat1_syllabus_sfasu",
+    "category": "Cat 1: University Syllabi",
+    "expected_tier": "green",
+    "source_url": "https://orion.sfasu.edu/courseinformation/syl/202602/BIOL23612.pdf",
+    "local_filename": "01_syllabus_sfasu_biol2361.pdf",
+    "sha256": "514b13fbc29c117f8b31ab231a9b31a91885ae7cbf5db9e93d0bee832df2a6b8",
+    "page_count": 5,
+    "size_bytes": 148868,
+    "notes": "Stephen F. Austin State University BIOL 2361 course syllabus (schedule table, grading policy, links)."
+  },
+  {
+    "id": "cat1_syllabus_ufl",
+    "category": "Cat 1: University Syllabi",
+    "expected_tier": "green",
+    "source_url": "https://biology.ufl.edu/wp-content/uploads/sites/25/BSC2011-syllabus-Fall-2025-1.pdf",
+    "local_filename": "02_syllabus_ufl_bsc2011.pdf",
+    "sha256": "78209093ef1185f76ca659a4299643f04077c332699c0949f6e8d4e0b1010d61",
+    "page_count": 20,
+    "size_bytes": 2863454,
+    "notes": "University of Florida BSC 2011 Fall 2025 biology syllabus (20 pages, tables, policies, links)."
+  },
+  {
+    "id": "cat2_scanned_nasa_1976",
+    "category": "Cat 2: Scanned / OCR",
+    "expected_tier": "yellow",
+    "source_url": "https://ntrs.nasa.gov/api/citations/19760012945/downloads/19760012945.pdf",
+    "local_filename": "03_scanned_nasa_1976_ntrs.pdf",
+    "sha256": "b284301bd21b43228de366e5eca0c2c1fcbc20abc7f25afa880a1cc571671811",
+    "page_count": 13,
+    "size_bytes": 6743150,
+    "notes": "NASA NTRS 1976 vintage scanned technical report (full-page scans with embedded OCR layer)."
+  },
+  {
+    "id": "cat2_scanned_eric",
+    "category": "Cat 2: Scanned / OCR",
+    "expected_tier": "yellow",
+    "source_url": "https://files.eric.ed.gov/fulltext/ED359965.pdf",
+    "local_filename": "04_scanned_eric_ed359965.pdf",
+    "sha256": "aefae2eeb70bd95cc0490e20ecedf75866c54cf38323790346e570611e546888",
+    "page_count": 13,
+    "size_bytes": 298900,
+    "notes": "ERIC ED359965 vintage microfiche-scanned education report (OCR-layered scan)."
+  },
+  {
+    "id": "cat3_agenda_discovery_bay_20p",
+    "category": "Cat 3: Municipal Agenda Packets",
+    "expected_tier": "yellow",
+    "source_url": "https://todb.ca.gov/files/e16db7577/Agenda+Packet+-+Special+Annual+Board+Planning+Meeting+03+20+25.pdf",
+    "local_filename": "05_agenda_discovery_bay_20p.pdf",
+    "sha256": "3ebda0811751dbca848289fb33809195db589ba8799fd8ca5e4c931360fe63f0",
+    "page_count": 20,
+    "size_bytes": 5308571,
+    "notes": "Town of Discovery Bay (CA) 20-page special board planning meeting agenda packet."
+  },
+  {
+    "id": "cat3_agenda_sonoma_102p",
+    "category": "Cat 3: Municipal Agenda Packets",
+    "expected_tier": "yellow",
+    "source_url": "https://zerowastesonoma.gov/uploads/meetings/Agenda-Packet-March-19-2026.pdf",
+    "local_filename": "06_agenda_sonoma_102p.pdf",
+    "sha256": "3a3daa78546eb4cf99e52e2e4c297840293231f834aadaa302f303f5515b205e",
+    "page_count": 102,
+    "size_bytes": 2678960,
+    "notes": "Zero Waste Sonoma (CA) 102-page board agenda packet to verify Yellow large_packet_split mode (51-150p)."
+  },
+  {
+    "id": "cat4_budget_longbeach",
+    "category": "Cat 4: Wide Financial Budgets",
+    "expected_tier": "yellow",
+    "source_url": "https://www.longbeach.gov/globalassets/finance/media-library/documents/city-budget-and-finances/budget/budget-documents/fy-27-proposed-budget/06-executive-summary",
+    "local_filename": "07_budget_longbeach_fy27.pdf",
+    "sha256": "c3b7b7295f6426e6632995319edac208392fdc267b997892e87327ad77a4f90f",
+    "page_count": 22,
+    "size_bytes": 1740430,
+    "notes": "City of Long Beach (CA) FY27 Proposed Budget Executive Summary with wide 10-column financial tables."
+  },
+  {
+    "id": "cat4_budget_govinfo_fy25",
+    "category": "Cat 4: Wide Financial Budgets",
+    "expected_tier": "yellow",
+    "source_url": "https://www.govinfo.gov/content/pkg/BUDGET-2025-PER/pdf/BUDGET-2025-PER-3-5.pdf",
+    "local_filename": "08_budget_govinfo_fy25_balances.pdf",
+    "sha256": "81ff6e53e49791da1a8d9bd185b791971d736af01f057516e559deff22e1149b",
+    "page_count": 6,
+    "size_bytes": 642364,
+    "notes": "U.S. Federal Budget FY25 Balances of Budget Authority (wide 11-column federal financial tables)."
+  },
+  {
+    "id": "cat5_slides_mit_lec2",
+    "category": "Cat 5: Landscape Slide Decks",
+    "expected_tier": "yellow",
+    "source_url": "https://people.csail.mit.edu/dsontag/courses/ml14/slides/lecture2.pdf",
+    "local_filename": "09_slides_mit_ml_lec2.pdf",
+    "sha256": "5fe9998571d4004d0e3b3ce735bdf39e42cb51c1949079366ac502eece459b6f",
+    "page_count": 31,
+    "size_bytes": 2665580,
+    "notes": "MIT CSAIL Machine Learning Lecture 2 (31-page 11x8.5 landscape slide deck with diagrams and math)."
+  },
+  {
+    "id": "cat5_slides_mit_lec3",
+    "category": "Cat 5: Landscape Slide Decks",
+    "expected_tier": "yellow",
+    "source_url": "https://people.csail.mit.edu/dsontag/courses/ml14/slides/lecture3.pdf",
+    "local_filename": "10_slides_mit_ml_lec3.pdf",
+    "sha256": "66595aa6420f39104907a3916d0b3bfc10a05d812c4e0cc5ac8dc102a10aee16",
+    "page_count": 18,
+    "size_bytes": 5398457,
+    "notes": "MIT CSAIL Machine Learning Lecture 3 (18-page 11x8.5 landscape slide deck with charts and figures)."
+  },
+  {
+    "id": "cat6_brochure_uw_viewbook",
+    "category": "Cat 6: Graphic Brochures",
+    "expected_tier": "green",
+    "source_url": "https://admit.washington.edu/wp-content/uploads/Viewbook-2023-2024.pdf",
+    "local_filename": "11_brochure_uw_viewbook.pdf",
+    "sha256": "7d59a1526ade304fe0210fdc3baf3dbda6373ec76c546303956c52b21255b40e",
+    "page_count": 21,
+    "size_bytes": 5363131,
+    "notes": "University of Washington Admissions Viewbook (21-page graphic-heavy multi-column brochure)."
+  },
+  {
+    "id": "cat6_brochure_nasa_spinoff",
+    "category": "Cat 6: Graphic Brochures",
+    "expected_tier": "green",
+    "source_url": "https://spinoff.nasa.gov/sites/default/files/2024-01/NASA.Spinoff.2024.brochure_508.pdf",
+    "local_filename": "12_brochure_nasa_spinoff_508.pdf",
+    "sha256": "525cd13a4f1dc320d2d5d2aebcc1caca2d8a25833cc4e63424a0ef105d9d9e5d",
+    "page_count": 8,
+    "size_bytes": 21541963,
+    "notes": "NASA Spinoff 2024 glossy 17x11 tabloid brochure (published as Section 508-remediated PDF)."
+  },
+  {
+    "id": "cat7_form_uscourts_ao88",
+    "category": "Cat 7: Government Forms",
+    "expected_tier": "yellow",
+    "source_url": "https://www.uscourts.gov/sites/default/files/ao088.pdf",
+    "local_filename": "13_form_uscourts_ao88_acroform.pdf",
+    "sha256": "ac00b579d43b2c0bf905384d2a6770886852ce0f8fccda0d23d04ba4828fd69e",
+    "page_count": 3,
+    "size_bytes": 774547,
+    "notes": "U.S. Courts AO 88 Subpoena interactive AcroForm (32 fillable fields, non-XFA)."
+  },
+  {
+    "id": "cat7_form_osu_flat",
+    "category": "Cat 7: Government Forms",
+    "expected_tier": "yellow",
+    "source_url": "https://wexnermedical.osu.edu/-/media/files/wexnermedical/patient-care/healthcare-services/brain-spine-neuro/memory-disorders/sage/forms/sage-form-1-nz.pdf?la=en&hash=9D23C7AE73D17CA105295E50E80ACF7C713CF561",
+    "local_filename": "14_form_osu_sage_flat.pdf",
+    "sha256": "93a0db9a7cd29e31cb0f3592f6974ad754b84edef3c6ba10118112a62405450f",
+    "page_count": 5,
+    "size_bytes": 285616,
+    "notes": "Ohio State University Wexner Medical SAGE Form 1 flat printable paper form (fill-in-the-blank lines & checkboxes)."
+  },
+  {
+    "id": "cat7_form_irs_fw9",
+    "category": "Cat 7: Government Forms",
+    "expected_tier": "yellow",
+    "source_url": "https://www.irs.gov/pub/irs-pdf/fw9.pdf",
+    "local_filename": "15_form_irs_fw9_xfa.pdf",
+    "sha256": "2d420cbb4123dcf1fb82595b2359cfbb5d81f00b9df9d359fcc7af361d093f53",
+    "page_count": 6,
+    "size_bytes": 140815,
+    "notes": "IRS Form W-9 official federal PDF (hybrid AcroForm + /XFA architecture)."
+  },
+  {
+    "id": "cat8_arxiv_resnet",
+    "category": "Cat 8: arXiv 2-Column STEM",
+    "expected_tier": "green",
+    "source_url": "https://arxiv.org/pdf/1512.03385",
+    "local_filename": "16_arxiv_resnet_1512_03385.pdf",
+    "sha256": "1e0651b6810ecba34a3dbc5b5b0209226f889004607c1f203540a48d64e5a93a",
+    "page_count": 12,
+    "size_bytes": 819383,
+    "notes": "He et al. Deep Residual Learning (ResNet) \u2014 12p 2-column CVPR STEM paper with LaTeX equations, tables, and multi-panel figures."
+  },
+  {
+    "id": "cat8_arxiv_ligo",
+    "category": "Cat 8: arXiv 2-Column STEM",
+    "expected_tier": "green",
+    "source_url": "https://arxiv.org/pdf/1602.03837",
+    "local_filename": "17_arxiv_ligo_1602_03837.pdf",
+    "sha256": "e5e864c23d015b69be17e5b5d51b5b462d2829353a867513414b6728f54589c4",
+    "page_count": 16,
+    "size_bytes": 935476,
+    "notes": "LIGO Gravitational Waves discovery paper \u2014 16p 2-column PRL physics paper with dense math, plots, and references."
+  },
+  {
+    "id": "cat9_map_dexter_zoning",
+    "category": "Cat 9: GIS Zoning Map",
+    "expected_tier": "red",
+    "source_url": "https://www.dextertownshipmi.gov/wp-content/uploads/2021/05/36x48-Zoning-Map-Adopted-10.13.20-1.pdf",
+    "local_filename": "18_map_dexter_zoning_36x48.pdf",
+    "sha256": "37a80921db8b850d79506f3fa6e4c9c306182bc4d72dcffe62fec9b575939056",
+    "page_count": 1,
+    "size_bytes": 1797720,
+    "notes": "Dexter Township (MI) official 36x48-inch large-format GIS parcel zoning map (proves Red Block + zero-OOM safeguard)."
+  },
+  {
+    "id": "cat10_multilingual_irs_arabic",
+    "category": "Cat 10: Multilingual .gov",
+    "expected_tier": "green",
+    "source_url": "https://www.irs.gov/pub/irs-pdf/p1ar.pdf",
+    "local_filename": "19_multilingual_irs_p1_arabic.pdf",
+    "sha256": "3bf73157c5170446af9d66afe6d4fa44de7997313117b3e8f04b832c524759db",
+    "page_count": 2,
+    "size_bytes": 115120,
+    "notes": "IRS Publication 1 (Your Rights as a Taxpayer) official Arabic RTL government notice."
+  },
+  {
+    "id": "cat10_multilingual_irs_chinese",
+    "category": "Cat 10: Multilingual .gov",
+    "expected_tier": "green",
+    "source_url": "https://www.irs.gov/pub/irs-pdf/p594zhs.pdf",
+    "local_filename": "20_multilingual_irs_p594_chinese.pdf",
+    "sha256": "b48fbc0b58d16613029415bda559c08f92a3c1236b694948ca9395ada5992e09",
+    "page_count": 8,
+    "size_bytes": 661814,
+    "notes": "IRS Publication 594 (The IRS Collection Process) official Simplified Chinese (CJK) government notice."
+  }
+]
