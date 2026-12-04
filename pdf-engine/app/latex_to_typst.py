@@ -22,17 +22,18 @@ _LATEX_SYMBOL_MAP: dict[str, str] = {
     "sim": "tilde.op", "simeq": "tilde.eq", "cong": "tilde.equiv", "propto": "prop",
     "ll": "lt.double", "gg": "gt.double", "subset": "subset", "subseteq": "subset.eq",
     "supset": "supset", "supseteq": "supset.eq", "in": "in", "notin": "in.not",
-    "ni": "in.rev", "cup": "union", "cap": "sect", "emptyset": "emptyset",
+    "ni": "in.rev", "cup": "union", "cap": "inter", "emptyset": "emptyset",
     "varnothing": "emptyset", "forall": "forall", "exists": "exists", "neg": "not",
     "lnot": "not", "land": "and", "lor": "or", "wedge": "and", "vee": "or",
     "times": "times", "cdot": "dot.op", "ast": "ast.op", "star": "star.op",
     "circ": "circle.tiny", "bullet": "bullet", "pm": "plus.minus", "mp": "minus.plus",
-    "div": "div", "oplus": "plus.circle", "otimes": "times.circle",
-    # Calculus & Big Operators
-    "infty": "infinity", "partial": "diff", "nabla": "nabla",
+    "div": "div", "oplus": "plus.o", "otimes": "times.o",
+    # Calculus & Big Operators (names as Typst 0.15.1 knows them; `diff`, `sect`, `planck.reduce`,
+    # `plus.circle`, `lbrace` were removed, and one of them fails the whole compile)
+    "infty": "infinity", "partial": "partial", "nabla": "nabla",
     "sum": "sum", "prod": "product", "coprod": "product.co",
     "int": "integral", "iint": "integral.double", "iiint": "integral.triple",
-    "oint": "integral.cont", "bigcup": "union.big", "bigcap": "sect.big",
+    "oint": "integral.cont", "bigcup": "union.big", "bigcap": "inter.big",
     # Arrows
     "rightarrow": "->", "to": "->", "leftarrow": "<-", "gets": "<-",
     "leftrightarrow": "<->", "Rightarrow": "=>", "Leftarrow": "<=",
@@ -41,7 +42,7 @@ _LATEX_SYMBOL_MAP: dict[str, str] = {
     # Dots & Misc
     "ldots": "dots.h", "cdots": "dots.c", "vdots": "dots.v", "ddots": "dots.down",
     "dots": "dots.h", "angle": "angle", "perp": "perp", "parallel": "parallel",
-    "degree": "degree", "prime": "'", "ell": "ell", "hbar": "planck.reduce",
+    "degree": "degree", "prime": "'", "ell": "ell", "hbar": "planck",
     "Re": "Re", "Im": "Im", "aleph": "aleph",
     # Standard Functions
     "sin": "sin", "cos": "cos", "tan": "tan", "cot": "cot", "sec": "sec", "csc": "csc",
@@ -55,7 +56,7 @@ _LATEX_SYMBOL_MAP: dict[str, str] = {
     ",": "thin", ";": "med", ":": "med", "!": "", "quad": "quad", "qquad": "wide",
     " ": " ",
     # Delimiters
-    "{": "lbrace", "}": "rbrace", "|": "bar.v.double",
+    "{": "brace.l", "}": "brace.r", "|": "bar.v.double",
     "langle": "chevron.l", "rangle": "chevron.r",
     "lfloor": "floor.l", "rfloor": "floor.r",
     "lceil": "ceil.l", "rceil": "ceil.r",

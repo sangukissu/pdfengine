@@ -190,26 +190,36 @@ async def build_and_verify_zero_error_pdf(
             except RuntimeError as exc2:
                 last_err = str(exc2)
 
-        # Tier 1 Surgical Repair: downgrade ONLY the failing math block(s) from @block:<id>
+        # Tier 1 Surgical Repair: downgrade ONLY the failing math block(s) from @block:<id>.
+        # Typst reports the first failing equation and stops, so a document with several bad
+        # equations needs one round per equation. After a few rounds, or when the error can't be
+        # mapped to a block, every math block is downgraded at once (still ZERO link wiping!).
         repair_used = True
-        typ_src_on_disk = typ_path.read_text(encoding="utf-8") if typ_path.exists() else ""
-        failing_ids = _map_typst_error_lines_to_blocks(typ_src_on_disk, last_err)
-        if failing_ids:
-            downgraded_math_ids.update(failing_ids)
-        else:
-            # If error line couldn't be mapped, downgrade math blocks only (still ZERO link wiping!)
-            downgraded_math_ids.update(b.id for b in ast.blocks)
-
-        pdf_path, vp, _ = await _compile_and_validate(
-            ast,
-            work_dir,
-            figure_local_paths,
-            use_a11y_extras=use_a11y_extras,
-            downgraded_math_ids=downgraded_math_ids,
-            flatten_table_spans=flatten_table_spans,
-            strip_urls=None,
-            strip_all_links=False,
-        )
+        max_targeted_rounds = 6
+        for attempt in range(max_targeted_rounds + 1):
+            typ_src_on_disk = typ_path.read_text(encoding="utf-8") if typ_path.exists() else ""
+            failing_ids = _map_typst_error_lines_to_blocks(typ_src_on_disk, last_err) - downgraded_math_ids
+            targeted = bool(failing_ids) and attempt < max_targeted_rounds
+            if targeted:
+                downgraded_math_ids.update(failing_ids)
+            else:
+                downgraded_math_ids.update(b.id for b in ast.blocks)
+            try:
+                pdf_path, vp, _ = await _compile_and_validate(
+                    ast,
+                    work_dir,
+                    figure_local_paths,
+                    use_a11y_extras=use_a11y_extras,
+                    downgraded_math_ids=downgraded_math_ids,
+                    flatten_table_spans=flatten_table_spans,
+                    strip_urls=None,
+                    strip_all_links=False,
+                )
+                break
+            except RuntimeError as exc:
+                if not targeted:
+                    raise  # every math block is already downgraded: nothing left to repair
+                last_err = str(exc)
         if vp.is_compliant and vp.failed_checks == 0:
             return (pdf_path, vp, True, _stream_sha256(pdf_path))
 

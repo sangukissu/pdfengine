@@ -401,3 +401,59 @@ def test_table_without_header_row_keeps_a_repeated_data_row_across_pages() -> No
     stitched = _stitch_cross_page_blocks([first, rest])
     assert len(stitched) == 1
     assert len(stitched[0].rows) == 3
+
+
+def test_calculus_symbols_compile_in_pinned_typst_without_repair(tmp_path: Path) -> None:
+    """Typst 0.15.1 dropped `diff`, `sect`, `planck.reduce`, `plus.circle`, `lbrace`: ∂ in two equations
+    used to fail the whole document (the repair pass only fixed the first one)."""
+    from app.schemas import MathBlock
+
+    latex = [
+        r"\frac{\partial L}{\partial w} = w - \sum_j \alpha_j y_j x_j",
+        r"\frac{\partial L}{\partial b} = 0",
+        r"A \cap B \subseteq \bigcap_i A_i",
+        r"E = \hbar \omega",
+        r"x \oplus y \otimes z",
+        r"S = \{x : x > 0\}",
+    ]
+    ast = DocumentAST(
+        title="Calculus symbols",
+        lang="en",
+        blocks=[HeadingBlock(id="h", level=1, text="Calculus symbols")]
+        + [MathBlock(id=f"m{i}", latex=s, spoken_alt=f"equation {i}") for i, s in enumerate(latex)],
+    )
+    norm = normalize_ast(ast)
+    out_pdf, vp, repair_used, _ = asyncio.run(build_and_verify_zero_error_pdf(norm, tmp_path))
+    assert vp.is_compliant is True and vp.failed_checks == 0, f"veraPDF errors: {vp}"
+    assert repair_used is False
+
+
+def test_math_repair_downgrades_each_failing_equation_in_turn(tmp_path: Path, monkeypatch) -> None:
+    """Typst stops at the first bad equation, so repair must go round once per bad equation."""
+    import app.postprocess as pp
+    from app.schemas import MathBlock, VeraPdfSummary
+
+    ast = DocumentAST(
+        title="Three bad equations",
+        lang="en",
+        blocks=[MathBlock(id=f"bad{i}", latex="x", spoken_alt="x") for i in range(3)],
+    )
+    calls: list[set[str]] = []
+
+    async def fake_compile(ast, work_dir, figure_local_paths, *, downgraded_math_ids, **_):
+        calls.append(set(downgraded_math_ids))
+        src = "\n".join(f"// @block:{b.id}\n$ x $" for b in ast.blocks)
+        (work_dir / "accessible.typ").write_text(src, encoding="utf-8")
+        pending = [b.id for b in ast.blocks if b.id not in downgraded_math_ids]
+        if pending:
+            line = src.splitlines().index(f"// @block:{pending[0]}") + 2
+            raise RuntimeError(f"error: unknown variable: diff\n  accessible.typ:{line}:3")
+        pdf = work_dir / "accessible.pdf"
+        pdf.write_bytes(b"%PDF-1.7\n")
+        return pdf, VeraPdfSummary(is_compliant=True), ""
+
+    monkeypatch.setattr(pp, "_compile_and_validate", fake_compile)
+    _, vp, repair_used, _ = asyncio.run(pp.build_and_verify_zero_error_pdf(ast, tmp_path))
+    assert vp.is_compliant is True and repair_used is True
+    # One targeted round per equation: nothing downgraded that didn't fail.
+    assert calls == [set(), {"bad0"}, {"bad0", "bad1"}, {"bad0", "bad1", "bad2"}]
