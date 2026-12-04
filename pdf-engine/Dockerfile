@@ -39,6 +39,7 @@ RUN curl -fsSL "https://github.com/typst/typst/releases/download/v${TYPST_VERSIO
 
 # 3. Copy veraPDF v1.30.4 REST jar & config from official image
 COPY --from=verapdf_base /opt/verapdf-rest /opt/verapdf-rest
+RUN test -f /opt/verapdf-rest/verapdf-rest.jar
 
 WORKDIR /app
 

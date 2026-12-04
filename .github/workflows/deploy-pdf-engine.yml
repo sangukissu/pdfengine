@@ -34,11 +34,13 @@ jobs:
             a11ypdf-engine:ci -c "
               ./start.sh &
               for i in \$(seq 1 30); do
-                if curl -sf http://127.0.0.1:8080/health >/dev/null; then
+                if curl -sf http://127.0.0.1:8080/health >/dev/null && curl -sf http://127.0.0.1:8081/api/info >/dev/null; then
+                  echo "FastAPI (:8080) and veraPDF REST (:8081) are ready!"
                   break
                 fi
                 sleep 2
               done
+              curl -sf http://127.0.0.1:8081/api/info
               pytest tests/test_zero_error_corpus.py tests/test_p0_triage_and_security.py tests/test_p1_compilers_and_extraction.py tests/test_p3_stress_concurrency.py -v
             "
 
