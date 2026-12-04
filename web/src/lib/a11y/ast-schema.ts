@@ -3,7 +3,7 @@ import { z } from "zod";
 export const MAX_SLIM_AST_BYTES = 500 * 1024; // 500 KiB hard ceiling for Worker RAM safety
 
 export const TextRunSchema = z.object({
-  text: z.string(),
+  text: z.string().default(""),
   bold: z.boolean().default(false),
   italic: z.boolean().default(false),
   code: z.boolean().default(false),
@@ -20,10 +20,10 @@ export const TextRunSchema = z.object({
 
 export const TableCellSchema = z.object({
   text: z.string().default(""),
-  runs: z.array(TextRunSchema).optional(),
+  runs: z.array(TextRunSchema).nullable().optional(),
   colspan: z.number().int().min(1).max(20).default(1),
   rowspan: z.number().int().min(1).max(20).default(1),
-  is_header: z.boolean().optional(),
+  is_header: z.boolean().nullable().optional(),
   header_scope: z
     .enum(["col", "row", "colgroup", "rowgroup", "both", "none"])
     .nullable()
@@ -59,7 +59,7 @@ export const ListBlockSchema = z.object({
   page: z.number().int().min(1).default(1),
   ordered: z.boolean().default(false),
   // Label pattern such as "[1]", "(a)" or "1.a."; absent means "1.".
-  numbering: z.string().max(16).nullable().optional(),
+  numbering: z.string().max(32).nullable().optional(),
   items: z.array(z.union([ListItemSchema, z.array(TextRunSchema)])).default([]),
 });
 
@@ -83,7 +83,7 @@ export const FigureBlockSchema = z.object({
   image_r2_key: z.string().nullable().optional(),
   local_path: z.string().nullable().optional(),
   image_data_uri: z.string().nullable().optional(),
-  bbox: z.array(z.number()).length(4).nullable().optional(),
+  bbox: z.array(z.number()).nullable().optional(),
   alt_text: z.string().default(""),
   caption: z.string().nullable().optional(),
   is_decorative: z.boolean().default(false),
@@ -156,13 +156,16 @@ export const BlockSchema = z.discriminatedUnion("type", [
 export const PageMetaSchema = z.object({
   page: z.number().int().min(1),
   is_scanned: z.boolean().default(false),
+  text_layer_trust: z.string().nullable().optional(),
   word_recall: z.number().nullable().optional(),
+  numeric_recall: z.number().nullable().optional(),
   low_recall_warning: z.boolean().default(false),
   native_word_count: z.number().int().default(0),
   extracted_word_count: z.number().int().default(0),
   page_webp_r2_key: z.string().nullable().optional(),
-  rotation_applied: z.number().int().optional(),
-  was_two_up_split: z.boolean().optional(),
+  rotation_applied: z.number().int().nullable().optional(),
+  was_two_up_split: z.boolean().nullable().optional(),
+  is_blank: z.boolean().nullable().optional(),
 });
 
 export const BookmarkItemSchema = z.object({

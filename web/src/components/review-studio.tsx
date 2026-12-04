@@ -386,7 +386,10 @@ export function ReviewStudio({
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ ast: snapshot }),
         });
-        if (!res.ok) throw new Error();
+        if (!res.ok) {
+          console.error("[studio] autosave failed:", res.status, await res.json().catch(() => null));
+          throw new Error();
+        }
         if (editSeq.current === seq) setIsDirty(false);
         setSaveState("saved");
       } catch {
@@ -568,6 +571,10 @@ export function ReviewStudio({
 
   async function buildFiles() {
     if (!ast) return;
+    if (!ast.title.trim()) {
+      setMessage({ tone: "bad", text: "Add a title in Details before making your files." });
+      return;
+    }
     setMessage(null);
     setBuilding(true);
     try {
@@ -576,7 +583,17 @@ export function ReviewStudio({
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ ast }),
       });
-      const data = (await res.json().catch(() => ({}))) as { status?: string; verifiedZeroErrors?: boolean };
+      const data = (await res.json().catch(() => ({}))) as {
+        status?: string;
+        verifiedZeroErrors?: boolean;
+        code?: string;
+        error?: string;
+        issues?: Array<{ path?: Array<string | number>; message?: string }>;
+      };
+      if (res.status === 401) {
+        router.push(`/sign-in?next=${encodeURIComponent(`/documents/${doc.id}`)}`);
+        return;
+      }
       if (res.status === 202 || data.status === "compiling") {
         // The build carries the latest edits, so there's nothing left to save.
         setIsDirty(false);
@@ -584,7 +601,20 @@ export function ReviewStudio({
         window.scrollTo({ top: 0 });
         return;
       }
-      if (!res.ok || !data.verifiedZeroErrors) throw new Error();
+      if (!res.ok || !data.verifiedZeroErrors) {
+        console.error("[studio] compile failed:", res.status, data);
+        if (res.status === 400 && data.issues?.some((i) => i.path?.[0] === "title")) {
+          setBuilding(false);
+          setMessage({ tone: "bad", text: "Add a title in Details before making your files." });
+          return;
+        }
+        if (data.code === "AST_TOO_LARGE") {
+          setBuilding(false);
+          setMessage({ tone: "bad", text: "This document has too many edits to build at once." });
+          return;
+        }
+        throw new Error();
+      }
       setIsDirty(false);
       setEditedSinceVerify(false);
       await refresh();

@@ -165,7 +165,8 @@ export function buildLiveHtmlPreview(ast: DocumentAST, pageFilter?: number): str
                     : "";
                   const cs = c.colspan > 1 ? ` colspan="${c.colspan}"` : "";
                   const rs = c.rowspan > 1 ? ` rowspan="${c.rowspan}"` : "";
-                  return `<${tag}${scope}${cs}${rs}>${escapeHtml(c.text)}</${tag}>`;
+                  const inner = c.runs && c.runs.length > 0 ? renderRunsHtml(c.runs) : escapeHtml(c.text);
+                  return `<${tag}${scope}${cs}${rs}>${inner}</${tag}>`;
                 })
                 .join("");
               return `<tr>${cells}</tr>`;

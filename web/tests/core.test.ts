@@ -187,3 +187,128 @@ test("DocumentAST Zod schema and screen-reader script builder", () => {
   assert.equal(lines.length, 3);
   assert.match(lines[2].spoken, /E equals m c squared/);
 });
+
+test("DocumentAST Zod schema accepts Pydantic null optionals (table cell runs: null, page meta, style)", () => {
+  // Mirrors pdf-engine DocumentAST.model_dump_json() where Optional[...] fields serialize as null.
+  const pydanticAst = {
+    title: "DOCUMENT RESUME",
+    lang: "en",
+    author: null,
+    source_filename: "04_scanned_eric_ed359965.pdf",
+    orientation: "portrait",
+    document_mode: "standard",
+    has_toc: false,
+    bookmarks: [{ title: "Intro", level: 1, page: 1 }],
+    page_image_paths: [],
+    page_range_start: null,
+    page_range_end: null,
+    flagged_pages: [1],
+    pages_meta: [
+      {
+        page: 1,
+        is_scanned: true,
+        text_layer_trust: "untrusted",
+        word_recall: null,
+        numeric_recall: null,
+        low_recall_warning: true,
+        native_word_count: 0,
+        extracted_word_count: 142,
+        rotation_applied: 0,
+        was_two_up_split: false,
+        is_blank: false,
+      },
+    ],
+    style: {
+      font_family: "serif",
+      body_size_pt: null,
+      justify: false,
+      paper: null,
+    },
+    blocks: [
+      {
+        type: "table",
+        id: "p1-b3",
+        page: 1,
+        caption: null,
+        summary: null,
+        header_rows: 1,
+        has_row_headers: true,
+        force_landscape: null,
+        rows: [
+          [
+            {
+              text: "TITLE",
+              runs: null,
+              colspan: 1,
+              rowspan: 1,
+              is_header: true,
+              header_scope: "row",
+            },
+            {
+              text: "Documenting Community Organizations",
+              runs: [
+                {
+                  text: "Documenting Community Organizations",
+                  bold: true,
+                  italic: false,
+                  code: false,
+                  href: null,
+                  sup: false,
+                  sub: false,
+                  math_latex: null,
+                  math_spoken: null,
+                  footnote_text: null,
+                  lang: null,
+                  color: null,
+                },
+              ],
+              colspan: 1,
+              rowspan: 1,
+              is_header: false,
+              header_scope: "none",
+            },
+          ],
+        ],
+      },
+      {
+        type: "list",
+        id: "p1-b4",
+        page: 1,
+        ordered: true,
+        numbering: "[1]",
+        items: [
+          {
+            indent: 0,
+            ordered: null,
+            number: 1,
+            runs: [{ text: "Item one", bold: false, italic: false, code: false, color: null }],
+          },
+        ],
+      },
+      {
+        type: "figure",
+        id: "p1-b5",
+        page: 1,
+        r2_key: null,
+        image_r2_key: "figures/p1-b5.png",
+        local_path: null,
+        image_data_uri: null,
+        bbox: [10, 20, 300, 400],
+        alt_text: "Organization chart",
+        caption: null,
+        is_decorative: false,
+        needs_human_alt_review: false,
+      },
+    ],
+  };
+
+  const res = DocumentASTSchema.safeParse(pydanticAst);
+  assert.equal(res.success, true, res.success ? "" : JSON.stringify(res.error.issues));
+  assert.equal(res.data.pages_meta[0]?.text_layer_trust, "untrusted");
+  assert.equal(res.data.pages_meta[0]?.is_blank, false);
+  const tbl = res.data.blocks[0];
+  assert.equal(tbl?.type, "table");
+  if (tbl?.type === "table") {
+    assert.equal(tbl.rows[0]?.[0]?.runs, null);
+  }
+});

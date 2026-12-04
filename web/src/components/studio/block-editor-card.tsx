@@ -428,12 +428,16 @@ export function BlockEditorCard({
                           <input
                             type="text"
                             aria-label={`Row ${rIdx + 1}, column ${cIdx + 1}`}
-                            value={cell.text}
+                            value={cell.text || (cell.runs ? runsToPlainText(cell.runs) : "")}
                             onChange={(e) =>
                               onChange({
                                 ...block,
                                 rows: block.rows.map((r, ri) =>
-                                  ri === rIdx ? r.map((c, ci) => (ci === cIdx ? { ...c, text: e.target.value } : c)) : r
+                                  ri === rIdx
+                                    ? r.map((c, ci) =>
+                                        ci === cIdx ? { ...c, text: e.target.value, runs: null } : c
+                                      )
+                                    : r
                                 ),
                               })
                             }
