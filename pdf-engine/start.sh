@@ -21,8 +21,10 @@ server:
 logging:
   level: WARN
 EOF
+    mkdir -p /opt/verapdf-rest/config /app/config
     (
       set +e
+      cd /opt/verapdf-rest
       while true; do
         java -Djava.awt.headless=true ${JAVA_OPTS:--Xms256m -Xmx1536m -XX:+UseSerialGC} -jar "${VERAPDF_JAR}" server /tmp/verapdf-server.yml
         exit_code=$?

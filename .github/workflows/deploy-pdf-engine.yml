@@ -32,6 +32,7 @@ jobs:
             -v "$PWD/tests:/app/tests:ro" \
             --entrypoint bash \
             a11ypdf-engine:ci -c '
+              set -e
               ./start.sh &
               for i in $(seq 1 30); do
                 if curl -sf http://127.0.0.1:8080/health >/dev/null && curl -sf http://127.0.0.1:8081/api/info >/dev/null; then
