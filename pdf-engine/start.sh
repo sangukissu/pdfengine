@@ -9,7 +9,6 @@ if [ -d "/opt/verapdf-rest" ]; then
     echo "[start.sh] Launching veraPDF REST daemon: ${VERAPDF_JAR}" >&2
     cat > /tmp/verapdf-server.yml <<'EOF'
 server:
-  rootPath: '/api/*'
   applicationConnectors:
     - type: http
       port: 8081
