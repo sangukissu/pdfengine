@@ -76,7 +76,7 @@ export class PDFEngineContainer extends Container<EngineEnv> {
       ENGINE_SHARED_SECRET: env.ENGINE_SHARED_SECRET ?? "",
       ENVIRONMENT: env.ENVIRONMENT ?? "production",
       GEMINI_API_KEY: env.GEMINI_API_KEY ?? "",
-      GEMINI_PRIMARY_MODEL: env.GEMINI_PRIMARY_MODEL ?? "gemini-3.8-flash",
+      GEMINI_PRIMARY_MODEL: env.GEMINI_PRIMARY_MODEL ?? "gemini-3.5-flash-lite",
       GEMINI_FALLBACK_MODEL: env.GEMINI_FALLBACK_MODEL ?? "gemini-3.8-flash",
     };
   }

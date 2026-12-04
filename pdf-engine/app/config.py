@@ -52,7 +52,7 @@ class Settings:
     ENGINE_SHARED_SECRET: str = os.getenv("ENGINE_SHARED_SECRET", "")
     ENVIRONMENT: str = os.getenv("ENVIRONMENT", "development")
     GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "")
-    GEMINI_PRIMARY_MODEL: str = os.getenv("GEMINI_PRIMARY_MODEL", "gemini-3.8-flash")
+    GEMINI_PRIMARY_MODEL: str = os.getenv("GEMINI_PRIMARY_MODEL", "gemini-3.5-flash-lite")
     GEMINI_FALLBACK_MODEL: str = os.getenv("GEMINI_FALLBACK_MODEL", "gemini-3.8-flash")
     MAX_PAGES_V1: int = int(os.getenv("MAX_PAGES_V1", "50"))
     MAX_PDF_DOWNLOAD_BYTES: int = int(os.getenv("MAX_PDF_DOWNLOAD_BYTES", str(55 * 1024 * 1024)))

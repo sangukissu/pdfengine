@@ -55,6 +55,7 @@ from app.schemas import (
     TextRun,
 )
 from app.metering import record_gemini_failure, record_gemini_usage
+from app.fidelity import recount_fidelity
 from app.source_layer import add_source_fields, native_form_fields, restore_form_number, restore_list_labels
 from app.style_transfer import apply_native_colors, detect_document_style, native_word_colors
 from app.text_quality import (
@@ -1145,7 +1146,7 @@ async def extract_pdf_to_ast(
                         recall, nw, ew, _ = (
                             compute_word_recall(native_text, blocks) if native_text else (None, 0, 0, [])
                         )
-                        num_recall, _, _, _ = (
+                        num_recall, nn, _, _ = (
                             compute_numeric_recall(native_text, blocks) if native_text else (None, 0, 0, [])
                         )
                         low_warn = bool(
@@ -1161,6 +1162,7 @@ async def extract_pdf_to_ast(
                             numeric_recall=num_recall,
                             low_recall_warning=low_warn,
                             native_word_count=nw,
+                            native_number_count=nn,
                             extracted_word_count=ew,
                             rotation_applied=rot_applied,
                             was_two_up_split=was_two_up,
@@ -1299,9 +1301,10 @@ async def extract_pdf_to_ast(
                             hallucinated_nums: list[str] = []
                             nw = raw_page_words
                             ew = ext_word_count
+                            nn = 0
                             if native_text and not was_two_up:
                                 recall, nw, ew, missing_w = compute_word_recall(native_text, page_blocks)
-                                num_recall, _, _, missing_n = compute_numeric_recall(native_text, page_blocks)
+                                num_recall, nn, _, missing_n = compute_numeric_recall(native_text, page_blocks)
                                 hallucinated_nums = compute_numeric_hallucinations(native_text, page_blocks)
                                 needs_retry = (
                                     recall < settings.WORD_RECALL_THRESHOLD
@@ -1325,7 +1328,7 @@ async def extract_pdf_to_ast(
                                         retry_blocks = _convert_raw_blocks(pnum, raw_retry.blocks)
                                         _restore_from_text_layer(retry_blocks, native_text, pnum, pnum == selected_pages[0])
                                         r_rec, r_nw, r_ew, _ = compute_word_recall(native_text, retry_blocks)
-                                        r_num, _, _, _ = compute_numeric_recall(native_text, retry_blocks)
+                                        r_num, r_nn, _, _ = compute_numeric_recall(native_text, retry_blocks)
                                         r_hal = compute_numeric_hallucinations(native_text, retry_blocks)
                                         cur_score = recall + num_recall - 0.05 * len(hallucinated_nums)
                                         new_score = r_rec + r_num - 0.05 * len(r_hal)
@@ -1334,11 +1337,12 @@ async def extract_pdf_to_ast(
                                                 item["sub_images"][0], retry_blocks, figures_dir
                                             )
                                             page_blocks = retry_blocks
-                                            recall, nw, ew, num_recall, hallucinated_nums = (
+                                            recall, nw, ew, num_recall, nn, hallucinated_nums = (
                                                 r_rec,
                                                 r_nw,
                                                 r_ew,
                                                 r_num,
+                                                r_nn,
                                                 r_hal,
                                             )
                                             d_title = raw_retry.detected_title or d_title
@@ -1362,6 +1366,7 @@ async def extract_pdf_to_ast(
                                 numeric_recall=num_recall,
                                 low_recall_warning=low_warn,
                                 native_word_count=nw,
+                                native_number_count=nn,
                                 extracted_word_count=ew,
                                 rotation_applied=rot_applied,
                                 was_two_up_split=was_two_up,
@@ -1475,6 +1480,10 @@ async def extract_pdf_to_ast(
         blocks=stitched_blocks,
         style=document_style,
     )
+    try:
+        recount_fidelity(all_meta, all_blocks, cleaned_text_by_page, raw_ast.title, selected_pages[0])
+    except Exception as exc:  # the reading's own counts stand
+        print(f"[extractor] final word count skipped: {exc}")
     normalized = normalize_ast(raw_ast, repair_mode=False, keep_decorative_figures=True)
 
     recalls = [m.word_recall for m in all_meta if m.word_recall is not None]

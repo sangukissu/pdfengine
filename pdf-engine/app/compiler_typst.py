@@ -951,6 +951,7 @@ async def compile_compliance_certificate(
     document_lang: str | None = None,
     output_version: int = 1,
     structure_summary: str | None = None,
+    fidelity_text: str | None = None,
 ) -> Path:
     now_dt = datetime.datetime.now(datetime.timezone.utc)
     now_date_long = f"{now_dt.strftime('%B')} {now_dt.day}, {now_dt.year}"
@@ -1037,6 +1038,13 @@ async def compile_compliance_certificate(
     )
 
     seal_caption = "ISO 14289-1 · 0 ERRORS" if is_pass else "VERIFICATION RECORD"
+
+    fidelity_rows = (
+        f'  [#text(font: sans-font, size: 8pt, weight: "medium", fill: ink-muted)[Words and Numbers]],\n'
+        f'  [#text(font: serif-font, size: 8.6pt, fill: ink-body)[{escape_typst_markup(fidelity_text.strip())}]],\n'
+        if fidelity_text and fidelity_text.strip()
+        else ""
+    )
 
     typ_content = f"""#set document(
   title: "{escape_typst_string(pdf_doc_title)}",
@@ -1217,7 +1225,7 @@ async def compile_compliance_certificate(
   [#text(font: serif-font, size: 8.9pt, weight: "semibold", fill: ink)[{escape_typst_markup(status_lead)}] #text(font: serif-font, size: 8.6pt, fill: ink-muted)[ ({escape_typst_markup(status_detail)})]],
   [#text(font: sans-font, size: 8pt, weight: "medium", fill: ink-muted)[Verified Structure]],
   [#text(font: serif-font, size: 8.6pt, fill: ink-body)[{escape_typst_markup(structure_cell)}]],
-  [#text(font: sans-font, size: 8pt, weight: "medium", fill: ink-muted)[Date of Verification]],
+{fidelity_rows}  [#text(font: sans-font, size: 8pt, weight: "medium", fill: ink-muted)[Date of Verification]],
   [#text(font: serif-font, size: 8.9pt, fill: ink)[{escape_typst_markup(now_full_utc)}]],
   [#text(font: sans-font, size: 8pt, weight: "medium", fill: ink-muted)[Source PDF SHA-256]],
   [{src_sha_cell}],

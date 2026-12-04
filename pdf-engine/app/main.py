@@ -17,6 +17,7 @@ from app.compiler_html import compile_accessible_web_form, compile_wcag_html
 from app.compiler_typst import compile_compliance_certificate
 from app.config import settings
 from app.extractor import extract_pdf_to_ast
+from app.fidelity import fidelity_sentence, fidelity_summary
 from app.metering import start_job_meter
 from app.postprocess import (
     apply_pdf_ua1_postprocess,
@@ -495,6 +496,7 @@ async def compile_endpoint(req: CompileRequest) -> CompileResponse:
                     document_lang=ast.lang,
                     output_version=out_ver,
                     structure_summary=" · ".join(struct_parts) if struct_parts else None,
+                    fidelity_text=fidelity_sentence(fidelity_summary(ast.pages_meta)),
                 )
                 apply_pdf_ua1_postprocess(cert_path, "en")
                 cert_bytes = cert_path.read_bytes()

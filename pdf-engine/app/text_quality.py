@@ -638,9 +638,16 @@ def is_rotated_diagonal_line(line: dict) -> bool:
     return dx > 0.18 and dy > 0.18
 
 
+# A running header that ends in its own page number ("... Civil Action (page 2)", "Report, page 3 of 9").
+_TRAILING_PAGE_RE = re.compile(r"[\s,;:–—-]*[(\[]?\s*(?:page|p\.)\s*#(?:\s*(?:of|/)\s*#)?\s*[)\]]?$")
+
+
 def _normalize_artifact_key(text: str) -> str:
     collapsed = re.sub(r"\s+", " ", text.strip()).lower()
-    return _DIGIT_NORM_RE.sub("#", collapsed)
+    keyed = _DIGIT_NORM_RE.sub("#", collapsed)
+    # The same header on every page, numbered or not, is one key; a bare "page 2" stays itself.
+    trimmed = _TRAILING_PAGE_RE.sub("", keyed)
+    return trimmed if trimmed else keyed
 
 
 def strip_repeated_headers_footers_and_watermarks(

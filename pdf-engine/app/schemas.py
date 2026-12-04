@@ -193,6 +193,8 @@ class PageMeta(BaseModel):
     numeric_recall: Optional[float] = None
     low_recall_warning: bool = False
     native_word_count: int = 0
+    # Numbers in the page's own text layer; with numeric_recall it gives "N of M numbers match".
+    native_number_count: int = 0
     extracted_word_count: int = 0
     rotation_applied: int = 0
     was_two_up_split: bool = False

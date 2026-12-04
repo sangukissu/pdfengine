@@ -1410,11 +1410,15 @@ def compute_word_recall(native_text: str, blocks: list[Block]) -> tuple[float, i
     CJK ideographs/kana/hangul, Cyrillic, Greek, Devanagari, Thai).
     Returns `(recall_ratio, native_word_count, extracted_word_count, sample_missing_words)`.
     """
+    return word_recall_from_text(native_text, extract_plain_text_from_blocks(blocks))
+
+
+def word_recall_from_text(native_text: str, extracted_text: str) -> tuple[float, int, int, list[str]]:
+    """`compute_word_recall` against text already taken out of the blocks."""
     native_words = [w.lower() for w in UNICODE_WORD_RE.findall(native_text or "")]
     if len(native_words) < 8:
         return (1.0, len(native_words), len(native_words), [])
 
-    extracted_text = extract_plain_text_from_blocks(blocks)
     extracted_words = [w.lower() for w in UNICODE_WORD_RE.findall(extracted_text)]
 
     native_counts = Counter(native_words)
@@ -1438,12 +1442,16 @@ def compute_numeric_recall(native_text: str, blocks: list[Block]) -> tuple[float
     Uses multiset `Counter` over normalized numeric tokens.
     Returns `(numeric_recall, native_num_count, extracted_num_count, sample_missing_numbers)`.
     """
+    return numeric_recall_from_text(native_text, extract_plain_text_from_blocks(blocks))
+
+
+def numeric_recall_from_text(native_text: str, extracted_text: str) -> tuple[float, int, int, list[str]]:
+    """`compute_numeric_recall` against text already taken out of the blocks."""
     raw_native = NUMERIC_TOKEN_RE.findall(native_text or "")
     native_nums = [_normalize_numeric_token(n) for n in raw_native if _normalize_numeric_token(n)]
     if len(native_nums) < 4:
         return (1.0, len(native_nums), len(native_nums), [])
 
-    extracted_text = extract_plain_text_from_blocks(blocks)
     raw_ext = NUMERIC_TOKEN_RE.findall(extracted_text)
     ext_nums = [_normalize_numeric_token(n) for n in raw_ext if _normalize_numeric_token(n)]
 
