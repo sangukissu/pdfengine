@@ -1,6 +1,8 @@
 import { triageSchema, type AuditReport, type TriageResult } from "./ast-schema";
 
-export const MAX_PAGES_PER_JOB = 50;
+import { MAX_PAGES_PER_JOB } from "./limits";
+
+export { MAX_PAGES_PER_JOB, MAX_TOTAL_PAGES } from "./limits";
 
 export interface RemediateRequestOptions {
   allowHtmlConversion?: boolean;
@@ -165,4 +167,27 @@ export function validateRemediateRequest(
     ownerRestrictionAck: ownerAckGiven,
     triage,
   };
+}
+
+/**
+ * The page range a fresh paid job reads, once the server has counted the file's pages.
+ * The browser counted `claimedPages` and the buyer paid for `claimedStart..claimedEnd`.
+ * A range that ran to the last page follows the file's real length (up to one job's 50 pages);
+ * any other range is kept, trimmed to the file. Null when the range isn't in the file at all.
+ */
+export function paidRangeAfterCount(input: {
+  claimedPages: number;
+  claimedStart: number;
+  claimedEnd: number;
+  actualPages: number;
+}): { start: number; end: number } | null {
+  const { claimedPages, claimedStart, claimedEnd, actualPages } = input;
+  if (!Number.isInteger(actualPages) || actualPages < 1 || claimedStart < 1 || claimedStart > actualPages) {
+    return null;
+  }
+  const toTheEnd = claimedEnd >= claimedPages;
+  const end = toTheEnd
+    ? Math.min(actualPages, claimedStart + MAX_PAGES_PER_JOB - 1)
+    : Math.min(claimedEnd, actualPages);
+  return end >= claimedStart ? { start: claimedStart, end } : null;
 }

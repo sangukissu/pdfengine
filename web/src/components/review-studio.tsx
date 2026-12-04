@@ -45,6 +45,7 @@ import { DeleteDocument } from "@/components/app/delete-document";
 import { UploadButton } from "@/components/app/upload-button";
 import { plural } from "@/components/app/doc-status";
 import { blockedReason, failureMessage } from "@/components/app/doc-copy";
+import { fidelitySummary } from "@/lib/a11y/fidelity";
 
 export interface ClientDocument {
   id: string;
@@ -1185,6 +1186,7 @@ export function ReviewStudio({
             sourceSha256: doc.sourceSha256 ?? null,
             auditAfter: doc.auditAfter,
             structureSummary,
+            fidelity: fidelitySummary(ast?.pages_meta),
           }}
         />
       )}

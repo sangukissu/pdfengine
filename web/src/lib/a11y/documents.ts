@@ -1,5 +1,3 @@
-import crypto from "crypto";
-import { cookies } from "next/headers";
 import type { D1Like } from "../cf/bindings";
 import {
   triageSchema,
@@ -13,8 +11,6 @@ export {
   deleteR2PrefixPaginated,
   type DeletableDocumentRef,
 } from "./storage-cleanup";
-
-export const ANON_COOKIE_NAME = "a11ypdf_anon_sid";
 
 export type DocumentStatus =
   | "uploading"
@@ -112,43 +108,6 @@ export interface DocumentSummaryRow {
   updatedAt: string;
 }
 
-function anonSecret(): string {
-  const secret =
-    process.env.BETTER_AUTH_SECRET?.trim() || process.env.ENGINE_SHARED_SECRET?.trim();
-  if (secret) return secret;
-  if (process.env.NODE_ENV === "production" || process.env.ENVIRONMENT === "production") {
-    throw new Error(
-      "Fail-closed security error: BETTER_AUTH_SECRET must be set in production"
-    );
-  }
-  return "a11ypdf-local-anon-secret";
-}
-
-export function hashAnonToken(raw: string): string {
-  return crypto.createHmac("sha256", anonSecret()).update(raw).digest("base64url");
-}
-
-export async function getOrCreateAnonCookie(): Promise<{
-  rawToken: string;
-  tokenHash: string;
-  isNew: boolean;
-}> {
-  const store = await cookies();
-  const existing = store.get(ANON_COOKIE_NAME)?.value?.trim();
-  if (existing && existing.length >= 24) {
-    return { rawToken: existing, tokenHash: hashAnonToken(existing), isNew: false };
-  }
-  const rawToken = crypto.randomBytes(24).toString("base64url");
-  return { rawToken, tokenHash: hashAnonToken(rawToken), isNew: true };
-}
-
-export async function readAnonTokenHash(): Promise<string | null> {
-  const store = await cookies();
-  const existing = store.get(ANON_COOKIE_NAME)?.value?.trim();
-  if (!existing || existing.length < 24) return null;
-  return hashAnonToken(existing);
-}
-
 /**
  * Strips inline base64 data URIs from AuditReport before persisting in D1 so rows stay <50 KB.
  */
@@ -220,39 +179,15 @@ export async function listUserDocuments(
   return results;
 }
 
-/**
- * Verifies caller owns the document (via Better Auth userId OR anonymous session cookie).
- * If an authenticated user accesses a document created under their own anonymous cookie,
- * automatically attaches the document to their account!
- */
+/** The document, if the signed-in caller owns it. Every document belongs to an account. */
 export async function authorizeDocumentAccess(
   db: D1Like,
   documentId: string,
-  userId: string | null,
-  anonTokenHash: string | null
+  userId: string | null
 ): Promise<DocumentRow | null> {
+  if (!userId) return null;
   const doc = await getDocumentById(db, documentId);
-  if (!doc) return null;
-
-  if (userId && doc.userId === userId) {
-    return doc;
-  }
-
-  if (anonTokenHash && doc.anonTokenHash === anonTokenHash) {
-    if (userId && !doc.userId) {
-      const now = new Date().toISOString();
-      await db
-        .prepare(
-          `UPDATE "documents" SET "userId" = ?, "expiresAt" = NULL, "updatedAt" = ? WHERE "id" = ?`
-        )
-        .bind(userId, now, doc.id)
-        .run();
-      return { ...doc, userId, expiresAt: null, updatedAt: now };
-    }
-    return doc;
-  }
-
-  return null;
+  return doc && doc.userId === userId ? doc : null;
 }
 
 export function serializeDocumentSummaryForClient(doc: DocumentSummaryRow) {

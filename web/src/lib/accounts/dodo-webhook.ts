@@ -1,18 +1,17 @@
-import { getPlan, getPlanByDodoProductId } from "../../data/plans";
-import type { D1Like } from "../cf/bindings";
 import {
-  cancelWalletSubscription,
-  grantCreditsIdempotent,
-  recordPaymentRefundAudit,
-  recordPendingGuestGrant,
-  syncWalletSubscriptionOnly,
-} from "./credits";
+  PER_PAGE_CODE,
+  getPack,
+  getPackByDodoProductId,
+  isPageProduct,
+  purchaseLabel,
+} from "../../data/plans";
+import type { D1Like } from "../cf/bindings";
+import { grantCreditsIdempotent, recordPaymentRefundAudit, recordPendingGuestGrant } from "./credits";
 
 export interface DodoWebhookEvent {
   type?: string;
   data?: {
     payment_id?: string;
-    subscription_id?: string;
     status?: string;
     metadata?: Record<string, string>;
     customer?: { customer_id?: string; email?: string };
@@ -43,11 +42,48 @@ async function resolveTargetUserId(
 }
 
 /**
- * Pure Dodo webhook business logic:
- * - Grants credits ONLY on `payment.succeeded` (deduplicated strictly by canonical `payment_id`).
- * - `subscription.active` / `subscription.renewed` updates `planTier`/`dodoSubscriptionId` ONLY (0 page grant).
- * - `subscription.cancelled` / `subscription.canceled` resets `planTier='free'` & clears `dodoSubscriptionId`.
- * - `payment.refunded` / `refund.succeeded` writes an immutable `payment_refunded` ledger audit record.
+ * The pages a payment bought. The cart Dodo charged for decides: a pack line adds its pages, a
+ * "1 page" line adds its quantity. The checkout's own metadata (written by our server) is the
+ * fallback when the event carries no cart.
+ */
+export function resolvePurchase(
+  data: NonNullable<DodoWebhookEvent["data"]>
+): { pages: number; planCode: string } | null {
+  const cart = data.product_cart?.length
+    ? data.product_cart
+    : data.product_id
+      ? [{ product_id: data.product_id, quantity: 1 }]
+      : [];
+
+  let pages = 0;
+  let planCode: string | null = null;
+  for (const line of cart) {
+    const qty = Number.isInteger(line.quantity) && (line.quantity ?? 0) > 0 ? line.quantity! : 1;
+    const pack = getPackByDodoProductId(line.product_id);
+    if (pack) {
+      pages += pack.pages * qty;
+      planCode ??= pack.code;
+    } else if (isPageProduct(line.product_id)) {
+      pages += qty;
+      planCode ??= PER_PAGE_CODE;
+    }
+  }
+  if (pages > 0 && planCode) return { pages, planCode };
+
+  const metaPack = getPack(data.metadata?.plan_code);
+  if (metaPack) return { pages: metaPack.pages, planCode: metaPack.code };
+  if (data.metadata?.plan_code === PER_PAGE_CODE) {
+    const metaPages = Number(data.metadata.pages);
+    if (Number.isInteger(metaPages) && metaPages > 0) return { pages: metaPages, planCode: PER_PAGE_CODE };
+  }
+  return null;
+}
+
+/**
+ * Dodo webhook business logic:
+ * - Pages are granted ONLY on `payment.succeeded`, once per `payment_id`.
+ * - `payment.refunded` / `refund.succeeded` writes an audit row in the ledger.
+ * There are no subscriptions: every other event is ignored.
  */
 export async function processDodoWebhookEvent(
   db: D1Like,
@@ -55,31 +91,15 @@ export async function processDodoWebhookEvent(
 ): Promise<DodoWebhookProcessResult> {
   const eventType = (event.type || "").trim();
   const data = event.data;
-  if (!data) {
-    return { status: 200, body: { ignored: true } };
-  }
+  if (!data) return { status: 200, body: { ignored: true } };
 
   const customerEmail = data.customer?.email?.trim().toLowerCase() || "";
   const customerId = data.customer?.customer_id || null;
-  const subscriptionId = data.subscription_id || null;
-  const targetUserId = await resolveTargetUserId(db, data.metadata?.user_id, customerEmail);
 
-  // 1. Subscription cancellation
-  if (eventType === "subscription.cancelled" || eventType === "subscription.canceled") {
-    const updated = await cancelWalletSubscription(db, {
-      userId: targetUserId,
-      dodoSubscriptionId: subscriptionId,
-      dodoCustomerId: customerId,
-    });
-    return { status: 200, body: { ok: true, subscriptionCancelled: true, updated } };
-  }
-
-  // 2. Payment refund audit logging
   if (eventType === "payment.refunded" || eventType === "refund.succeeded") {
     const paymentId = data.payment_id?.trim();
-    if (!paymentId) {
-      return { status: 400, body: { error: "Missing payment_id on refund event" } };
-    }
+    if (!paymentId) return { status: 400, body: { error: "Missing payment_id on refund event" } };
+    const targetUserId = await resolveTargetUserId(db, data.metadata?.user_id, customerEmail);
     let auditRecorded = false;
     if (targetUserId) {
       auditRecorded = await recordPaymentRefundAudit(db, {
@@ -88,94 +108,57 @@ export async function processDodoWebhookEvent(
         note: `Dodo ${eventType} (${paymentId})`,
       });
     }
-    console.warn("[dodo-webhook] Payment refunded:", {
-      eventType,
-      paymentId,
-      targetUserId,
-      customerEmail,
-    });
+    console.warn("[dodo-webhook] Payment refunded:", { eventType, paymentId, targetUserId });
     return { status: 200, body: { ok: true, refundLogged: true, auditRecorded } };
   }
 
-  // Resolve plan for payment / subscription activation events
-  const metaPlan = getPlan(data.metadata?.plan_code);
-  const productId = data.product_id || data.product_cart?.[0]?.product_id || null;
-  const plan = metaPlan || getPlanByDodoProductId(productId);
-
-  // 3. Subscription activation / status sync ONLY (0 page credits granted -> prevents 2x double-grant!)
-  if (eventType === "subscription.active" || eventType === "subscription.renewed") {
-    if (!plan) {
-      return { status: 200, body: { ignored: true, reason: "unknown_plan" } };
-    }
-    if (targetUserId) {
-      await syncWalletSubscriptionOnly(db, {
-        userId: targetUserId,
-        planCode: plan.code,
-        dodoCustomerId: customerId,
-        dodoSubscriptionId: subscriptionId,
-      });
-    }
-    return {
-      status: 200,
-      body: { ok: true, granted: false, subscriptionSynced: Boolean(targetUserId) },
-    };
-  }
-
-  // 4. Canonical credit grant ONLY on `payment.succeeded`
   if (eventType !== "payment.succeeded") {
     return { status: 200, body: { ignored: true, type: eventType } };
   }
 
   const paymentId = data.payment_id?.trim();
-  if (!paymentId) {
-    return { status: 400, body: { error: "Missing canonical payment_id" } };
-  }
+  if (!paymentId) return { status: 400, body: { error: "Missing canonical payment_id" } };
 
-  if (!plan) {
-    console.warn("[dodo-webhook] Unmapped product/plan:", {
-      eventType,
-      productId,
-      meta: data.metadata,
+  const purchase = resolvePurchase(data);
+  if (!purchase) {
+    console.warn("[dodo-webhook] Payment for an unknown product:", {
+      productIds: (data.product_cart ?? []).map((l) => l.product_id),
+      planCode: data.metadata?.plan_code,
     });
-    return { status: 200, body: { ignored: true, reason: "unknown_plan" } };
+    return { status: 200, body: { ignored: true, reason: "unknown_product" } };
   }
+  const label = purchaseLabel(purchase.planCode, purchase.pages);
 
+  const targetUserId = await resolveTargetUserId(db, data.metadata?.user_id, customerEmail);
   if (targetUserId) {
     const res = await grantCreditsIdempotent(db, {
       userId: targetUserId,
-      pages: plan.pages,
-      planCode: plan.code,
+      pages: purchase.pages,
+      planCode: purchase.planCode,
       dodoPaymentId: paymentId,
-      reason: plan.billing === "monthly" ? "subscription_grant" : "purchase",
       dodoCustomerId: customerId,
-      dodoSubscriptionId: subscriptionId,
     });
     return {
       status: 200,
       body: { ok: true, granted: res.granted, newBalance: res.newBalance },
       notifyEmail:
-        res.granted && customerEmail
-          ? { email: customerEmail, planName: plan.name, pages: plan.pages }
-          : undefined,
+        res.granted && customerEmail ? { email: customerEmail, planName: label, pages: purchase.pages } : undefined,
     };
   }
 
-  // Guest checkout before account creation -> store pending grant claimed on verified email sign-in
+  // Bought before having an account: held for whoever signs in with that verified email.
   if (customerEmail) {
     const inserted = await recordPendingGuestGrant(db, {
       email: customerEmail,
-      pages: plan.pages,
-      planCode: plan.code,
+      pages: purchase.pages,
+      planCode: purchase.planCode,
       dodoPaymentId: paymentId,
       dodoCustomerId: customerId,
-      dodoSubscriptionId: subscriptionId,
     });
     return {
       status: 200,
       body: { ok: true, pendingGuestClaim: true, inserted },
-      notifyEmail: inserted
-        ? { email: customerEmail, planName: plan.name, pages: plan.pages }
-        : undefined,
+      notifyEmail: inserted ? { email: customerEmail, planName: label, pages: purchase.pages } : undefined,
     };
   }
 

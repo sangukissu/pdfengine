@@ -6,7 +6,7 @@ import { requireSession } from "@/lib/accounts/session";
 import { isOwner } from "@/lib/accounts/owner";
 import { listRecentEngineRuns, toMeteredRun, type EngineRunRow } from "@/lib/a11y/engine-runs";
 import { AWAKE_RATE_PER_SECOND, formatUsd, priceRuns, type PricedRun } from "@/lib/a11y/run-cost";
-import { PLAN_LIST } from "@/data/plans";
+import { PACKS } from "@/data/plans";
 import { COLUMN, FOCUS, PageHeader, PLATE, RAISED } from "@/components/app/ui";
 
 export const dynamic = "force-dynamic";
@@ -127,7 +127,7 @@ export default async function CostsPage() {
   const total = gemini + container;
   const pagesFixed = docs.reduce((n, d) => n + d.pages, 0);
   const perPage = pagesFixed > 0 ? total / pagesFixed : 0;
-  const cheapest = Math.min(...PLAN_LIST.map((p) => p.priceUsd / p.pages));
+  const cheapest = Math.min(...PACKS.map((p) => p.priceUsd / p.pages));
   const margin = perPage > 0 ? 1 - perPage / cheapest : null;
 
   return (

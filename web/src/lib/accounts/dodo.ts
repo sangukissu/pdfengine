@@ -1,4 +1,4 @@
-import { PLANS, type PlanCode } from "../../data/plans";
+import { PAGE_PRODUCT_ENV, PER_PAGE_CODE, type PagePack } from "../../data/plans";
 
 export const dodoMode = () => (process.env.DODO_PAYMENTS_MODE === "live" ? "live" : "test");
 
@@ -7,10 +7,6 @@ const baseUrl = () =>
 
 export function dodoConfigured(): boolean {
   return Boolean(process.env.DODO_PAYMENTS_API_KEY && process.env.DODO_PAYMENTS_WEBHOOK_SECRET);
-}
-
-export function dodoProductIdForPlan(planCode: PlanCode): string {
-  return process.env[PLANS[planCode].dodoEnvKey]?.trim() || "";
 }
 
 async function dodoCall<T>(path: string, init: RequestInit = {}): Promise<T> {
@@ -29,8 +25,11 @@ async function dodoCall<T>(path: string, init: RequestInit = {}): Promise<T> {
   return (await res.json()) as T;
 }
 
+/** What is being bought: a pack, or a number of single pages for one document. */
+export type CheckoutItem = { kind: "pack"; pack: PagePack } | { kind: "pages"; pages: number };
+
 export async function createDodoCheckout(input: {
-  planCode: PlanCode;
+  item: CheckoutItem;
   email?: string;
   name?: string;
   userId?: string;
@@ -38,21 +37,23 @@ export async function createDodoCheckout(input: {
   returnUrl: string;
   cancelUrl: string;
 }): Promise<{ session_id: string; checkout_url: string | null }> {
-  const productId = dodoProductIdForPlan(input.planCode);
-  if (!productId) {
-    throw new Error(`Dodo product ID missing for plan "${input.planCode}" (${PLANS[input.planCode].dodoEnvKey})`);
-  }
+  const { item } = input;
+  const envKey = item.kind === "pack" ? item.pack.dodoEnvKey : PAGE_PRODUCT_ENV;
+  const productId = process.env[envKey]?.trim();
+  if (!productId) throw new Error(`Dodo product ID missing (${envKey})`);
+  const quantity = item.kind === "pack" ? 1 : item.pages;
+  const pages = item.kind === "pack" ? item.pack.pages : item.pages;
 
   return dodoCall("/checkouts", {
     method: "POST",
     body: JSON.stringify({
-      product_cart: [{ product_id: productId, quantity: 1 }],
+      product_cart: [{ product_id: productId, quantity }],
       ...(input.email ? { customer: { email: input.email, ...(input.name ? { name: input.name } : {}) } } : {}),
       return_url: input.returnUrl,
       cancel_url: input.cancelUrl,
       metadata: {
-        plan_code: input.planCode,
-        pages: String(PLANS[input.planCode].pages),
+        plan_code: item.kind === "pack" ? item.pack.code : PER_PAGE_CODE,
+        pages: String(pages),
         ...(input.userId ? { user_id: input.userId } : {}),
         ...(input.documentId ? { document_id: input.documentId } : {}),
       },

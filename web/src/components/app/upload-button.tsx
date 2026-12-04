@@ -32,7 +32,7 @@ export function DropZone() {
       <span className="flex flex-col gap-1.5">
         <span className="text-[18px] font-medium tracking-[-0.02em] text-ink">Drop a PDF here, or choose one</span>
         <span className="text-[14.5px] text-ink-5">
-          We check it for free and show you what&apos;s wrong. Up to 50 MB.
+          We check it on this computer, free, and show the price. Up to 50 MB.
         </span>
       </span>
     </button>

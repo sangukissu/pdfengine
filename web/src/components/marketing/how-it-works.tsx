@@ -188,7 +188,7 @@ const STEPS = [
   {
     num: "01",
     title: "Check it free",
-    body: "Drop any PDF with no account. We scan text, headings, tables, links and images and show every issue in plain words.",
+    body: "Drop any PDF. The check runs on your computer, nothing is uploaded, and shows every issue in plain words.",
     Scene: CheckScene,
   },
   {

@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import type { SeoPageSpec } from "@/data/seo-pages";
-import { SITE_NAME } from "@/data/site";
 import { PdfCheckerWidget } from "@/components/pdf-checker-widget";
 import { PricingGrid } from "@/components/pricing-grid";
 import { FaqAccordion } from "@/components/marketing/faq-accordion";
@@ -68,7 +67,7 @@ export function SeoLandingTemplate({ page }: { page: SeoPageSpec }) {
         <SectionHead
           id="seo-pricing"
           title={["Pay for the pages you fix.", "No contracts."]}
-          lead={`Check unlimited PDFs free with ${SITE_NAME}. Buy one-time packs that never expire, or a monthly plan for recurring files.`}
+          lead="Check as many PDFs as you like, free. Pay $0.50 a page to fix one, or buy pages that never expire."
         />
         <div className="mt-10 sm:mt-12">
           <PricingGrid />

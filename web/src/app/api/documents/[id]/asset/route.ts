@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { getBindings } from "@/lib/cf/bindings";
 import { getSession } from "@/lib/accounts/session";
-import { authorizeDocumentAccess, readAnonTokenHash } from "@/lib/a11y/documents";
+import { authorizeDocumentAccess } from "@/lib/a11y/documents";
 import { hasUnsafeR2Path } from "@/lib/a11y/r2-signed";
 
 export const dynamic = "force-dynamic";
@@ -32,12 +32,10 @@ export async function GET(
   }
 
   const session = await getSession();
-  const anonHash = await readAnonTokenHash();
   const doc = await authorizeDocumentAccess(
     bindings.db,
     id,
-    session?.user.id ?? null,
-    anonHash
+    session?.user.id ?? null
   );
   if (!doc) {
     return Response.json({ error: "Document not found" }, { status: 404 });

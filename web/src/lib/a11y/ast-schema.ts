@@ -163,6 +163,7 @@ export const PageMetaSchema = z.object({
   numeric_recall: z.number().nullable().optional(),
   low_recall_warning: z.boolean().default(false),
   native_word_count: z.number().int().default(0),
+  native_number_count: z.number().int().default(0),
   extracted_word_count: z.number().int().default(0),
   page_webp_r2_key: z.string().nullable().optional(),
   rotation_applied: z.number().int().nullable().optional(),
@@ -253,6 +254,7 @@ export type FigureBlock = z.infer<typeof FigureBlockSchema>;
 export type MathBlock = z.infer<typeof MathBlockSchema>;
 export type FormFieldBlock = z.infer<typeof FormFieldBlockSchema>;
 export type DocumentAST = z.infer<typeof DocumentASTSchema>;
+export type PageMeta = z.infer<typeof PageMetaSchema>;
 export type TriageTier = z.infer<typeof TriageTierSchema>;
 export type TriageResult = z.infer<typeof triageSchema>;
 

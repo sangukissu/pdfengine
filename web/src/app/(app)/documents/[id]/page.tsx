@@ -5,7 +5,6 @@ import { requireSession } from "@/lib/accounts/session";
 import { ensureWallet } from "@/lib/accounts/credits";
 import {
   authorizeDocumentAccess,
-  readAnonTokenHash,
   serializeDocumentForClient,
 } from "@/lib/a11y/documents";
 import type { DocumentAST } from "@/lib/a11y/ast-schema";
@@ -22,9 +21,7 @@ export default async function DocumentStudioPage(context: {
 
   const bindings = await getBindings();
   if (!bindings) notFound();
-
-  const anonHash = await readAnonTokenHash();
-  const doc = await authorizeDocumentAccess(bindings.db, id, session.user.id, anonHash);
+  const doc = await authorizeDocumentAccess(bindings.db, id, session.user.id);
   if (!doc) notFound();
 
   const wallet = await ensureWallet(bindings.db, session.user.id);

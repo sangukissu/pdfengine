@@ -21,7 +21,7 @@ import {
   refundPageCredits,
 } from "../src/lib/accounts/credits.ts";
 import { processDodoWebhookEvent } from "../src/lib/accounts/dodo-webhook.ts";
-import { PLANS } from "../src/data/plans.ts";
+import { PER_PAGE_CODE, getPack } from "../src/data/plans.ts";
 import { validateRemediateRequest } from "../src/lib/a11y/remediate-guard.ts";
 import {
   INLINE_HTML_SANDBOX_CSP,
@@ -33,7 +33,7 @@ import {
   type DeletableDocumentRef,
 } from "../src/lib/a11y/storage-cleanup.ts";
 import {
-  cleanupExpiredAnonymousDocs,
+  purgeExpiredDocuments,
   reapStaleJobs,
 } from "../src/lib/a11y/maintenance.ts";
 import {
@@ -41,7 +41,7 @@ import {
   callPdfEngine,
   shardForEngineCall,
 } from "../src/lib/a11y/engine-client.ts";
-import { hashAnonToken, listUserDocuments } from "../src/lib/a11y/documents.ts";
+import { authorizeDocumentAccess, listUserDocuments } from "../src/lib/a11y/documents.ts";
 
 // -----------------------------------------------------------------------------
 // In-Memory Spy R2 Bucket (tracks putCalls, supports paginated list with tiny page size)
@@ -441,7 +441,6 @@ test("Production runtime fails closed when signing / auth / engine secrets are m
       assert.throws(() => getR2SigningSecret(), /Fail-closed security error/);
       assert.throws(() => verifySignedR2Token("abc.def", "get"), /Fail-closed security error/);
       assert.throws(() => verifyR2Token("docs/d1/source.pdf", "get", "9999999999", "sig"), /Fail-closed security error/);
-      assert.throws(() => hashAnonToken("raw-session-token-1234567890"), /Fail-closed security error/);
 
       // handleInternalR2 returns HTTP 500 rather than falling back to hardcoded dev secret
       const bucket = new SpyR2Bucket();
@@ -638,82 +637,61 @@ test("Atomic lock-first double-debit race: 2 concurrent calls yield exactly 1 de
 });
 
 // =============================================================================
-// 4. Dodo Webhook: payment.succeeded + subscription.active replay -> 1 grant
+// 4. Dodo Webhook: a pack or pages for one document, granted once per payment
 // =============================================================================
 
-test("Dodo payment.succeeded + subscription.active (either order) + replay grants credits strictly ONCE", async () => {
+test("Dodo payment.succeeded grants a pack or per-page pages exactly ONCE; subscriptions are ignored", async () => {
   const db = await openDevDatabase(path.resolve(process.cwd()), ":memory:");
-  await seedUserAndDoc(db, "u-sub", "sub@city.gov", "doc-sub");
+  await seedUserAndDoc(db, "u-pack", "pack@city.gov", "doc-pack");
 
-  const baseData = {
-    payment_id: "pay_dodo_sub_001",
-    subscription_id: "sub_dodo_001",
-    metadata: { user_id: "u-sub", plan_code: "pro" },
-    customer: { customer_id: "cus_dodo_001", email: "sub@city.gov" },
+  // 1. A pack, named in the checkout metadata, grants its pages once; a replay grants nothing.
+  const packData = {
+    payment_id: "pay_dodo_pack_001",
+    metadata: { user_id: "u-pack", plan_code: "pages_300" },
+    customer: { customer_id: "cus_dodo_001", email: "pack@city.gov" },
   };
-
-  // 1. subscription.active arrives first -> updates tier/subId ONLY, grants 0 pages
-  const rActive1 = await processDodoWebhookEvent(db, {
-    type: "subscription.active",
-    data: baseData,
-  });
-  assert.equal(rActive1.status, 200);
-  assert.equal(rActive1.body.granted, false);
-  assert.equal((await ensureWallet(db, "u-sub")).pageCredits, 0);
-  assert.equal((await ensureWallet(db, "u-sub")).planTier, "pro");
-
-  // 2. payment.succeeded arrives -> grants pro pages ONCE
-  const expectedProPages = PLANS.pro.pages;
-  const rPay1 = await processDodoWebhookEvent(db, {
-    type: "payment.succeeded",
-    data: baseData,
-  });
+  const packPages = getPack("pages_300")!.pages;
+  const rPay1 = await processDodoWebhookEvent(db, { type: "payment.succeeded", data: packData });
   assert.equal(rPay1.status, 200);
   assert.equal(rPay1.body.granted, true);
-  assert.equal((await ensureWallet(db, "u-sub")).pageCredits, expectedProPages);
+  assert.equal((await ensureWallet(db, "u-pack")).pageCredits, packPages);
+  const rReplay = await processDodoWebhookEvent(db, { type: "payment.succeeded", data: packData });
+  assert.equal(rReplay.body.granted, false);
+  assert.equal((await ensureWallet(db, "u-pack")).pageCredits, packPages);
 
-  // 3. Duplicate payment.succeeded replay + duplicate subscription.active -> STILL 1x (never 2x!)
-  const rPayReplay = await processDodoWebhookEvent(db, {
+  // 2. Pages for one document ($0.50 each) grant exactly the quantity bought.
+  const perPage = await processDodoWebhookEvent(db, {
     type: "payment.succeeded",
-    data: baseData,
+    data: {
+      payment_id: "pay_dodo_pages_002",
+      metadata: { user_id: "u-pack", plan_code: PER_PAGE_CODE, pages: "12" },
+      customer: { customer_id: "cus_dodo_001", email: "pack@city.gov" },
+    },
   });
-  assert.equal(rPayReplay.body.granted, false);
-  const rActiveReplay = await processDodoWebhookEvent(db, {
+  assert.equal(perPage.body.granted, true);
+  assert.equal((await ensureWallet(db, "u-pack")).pageCredits, packPages + 12);
+
+  // 3. Subscription events no longer grant or change anything.
+  const rSub = await processDodoWebhookEvent(db, {
     type: "subscription.active",
-    data: baseData,
+    data: { ...packData, payment_id: "pay_dodo_sub_003", subscription_id: "sub_dodo_003" },
   });
-  assert.equal(rActiveReplay.body.granted, false);
-  assert.equal((await ensureWallet(db, "u-sub")).pageCredits, expectedProPages);
+  assert.equal(rSub.status, 200);
+  assert.notEqual(rSub.body.granted, true);
+  assert.equal((await ensureWallet(db, "u-pack")).pageCredits, packPages + 12);
 
-  // 3b. Reverse delivery order on a second user: payment.succeeded FIRST, then subscription.active
-  await seedUserAndDoc(db, "u-sub-rev", "subrev@city.gov", "doc-sub-rev");
-  const revData = {
-    payment_id: "pay_dodo_sub_rev_002",
-    subscription_id: "sub_dodo_rev_002",
-    metadata: { user_id: "u-sub-rev", plan_code: "agency" },
-    customer: { customer_id: "cus_dodo_rev_002", email: "subrev@city.gov" },
-  };
-  const revPay = await processDodoWebhookEvent(db, { type: "payment.succeeded", data: revData });
-  assert.equal(revPay.body.granted, true);
-  const revAct = await processDodoWebhookEvent(db, { type: "subscription.active", data: revData });
-  assert.equal(revAct.body.granted, false);
-  assert.equal((await ensureWallet(db, "u-sub-rev")).pageCredits, PLANS.agency.pages);
-
-  // 4. subscription.cancelled resets planTier to 'free' and clears subscription ID (preserves unused credits)
-  const rCancel = await processDodoWebhookEvent(db, {
-    type: "subscription.cancelled",
-    data: { subscription_id: "sub_dodo_001", customer: { customer_id: "cus_dodo_001" } },
+  // 4. An unknown product grants nothing.
+  const unknown = await processDodoWebhookEvent(db, {
+    type: "payment.succeeded",
+    data: { payment_id: "pay_dodo_unknown_004", metadata: { user_id: "u-pack", plan_code: "pro" } },
   });
-  assert.equal(rCancel.status, 200);
-  const wCancelled = await ensureWallet(db, "u-sub");
-  assert.equal(wCancelled.planTier, "free");
-  assert.equal(wCancelled.dodoSubscriptionId, null);
-  assert.equal(wCancelled.pageCredits, expectedProPages);
+  assert.notEqual(unknown.body.granted, true);
+  assert.equal((await ensureWallet(db, "u-pack")).pageCredits, packPages + 12);
 
-  // 5. payment.refunded writes immutable ledger audit record
+  // 5. payment.refunded writes an audit record in the ledger.
   const rRefund = await processDodoWebhookEvent(db, {
     type: "payment.refunded",
-    data: { payment_id: "pay_dodo_sub_001", customer: { email: "sub@city.gov" } },
+    data: { payment_id: "pay_dodo_pack_001", customer: { email: "pack@city.gov" } },
   });
   assert.equal(rRefund.status, 200);
   assert.equal(rRefund.body.auditRecorded, true);
@@ -921,9 +899,11 @@ test("r2SourceKey refcount protects shared source.pdf across Split-Part siblings
   assert.equal(bucket.store.has(sharedSourceKey), false, "Final sibling delete must clean up shared source.pdf");
   assert.equal(bucket.store.size, 0, "All R2 objects should be cleanly deleted");
 
-  // Also verify hourly maintenance purges abandoned uploading (>1h) & expired anon (>6h)
+  // The hourly purge: abandoned uploads (>1h), documents past 30 days, and any document with no owner.
+  // A recent document and one still running are kept.
   const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();
   const eightHoursAgo = new Date(Date.now() - 8 * 60 * 60 * 1000).toISOString();
+  const thirtyOneDaysAgo = new Date(Date.now() - 31 * 24 * 60 * 60 * 1000).toISOString();
   await db
     .prepare(
       `INSERT INTO "documents" ("id", "userId", "filename", "r2SourceKey", "status", "createdAt", "updatedAt")
@@ -938,12 +918,34 @@ test("r2SourceKey refcount protects shared source.pdf across Split-Part siblings
     )
     .bind(eightHoursAgo, eightHoursAgo)
     .run();
-  await bucket.put("docs/doc-abandoned/source.pdf", "%PDF-1.7");
-  await bucket.put("docs/doc-anon-old/source.pdf", "%PDF-1.7");
+  await db
+    .prepare(
+      `INSERT INTO "documents" ("id", "userId", "filename", "r2SourceKey", "status", "createdAt", "updatedAt")
+       VALUES ('doc-expired', 'u-split', 'old.pdf', 'docs/doc-expired/source.pdf', 'completed', ?, ?),
+              ('doc-running-old', 'u-split', 'busy.pdf', 'docs/doc-running-old/source.pdf', 'processing', ?, ?),
+              ('doc-recent', 'u-split', 'new.pdf', 'docs/doc-recent/source.pdf', 'completed', ?, ?)`
+    )
+    .bind(thirtyOneDaysAgo, thirtyOneDaysAgo, thirtyOneDaysAgo, thirtyOneDaysAgo, eightHoursAgo, eightHoursAgo)
+    .run();
+  for (const id of ["doc-abandoned", "doc-anon-old", "doc-expired", "doc-running-old", "doc-recent"]) {
+    await bucket.put(`docs/${id}/source.pdf`, "%PDF-1.7");
+  }
 
-  const cleaned = await cleanupExpiredAnonymousDocs(db, bucket);
-  assert.equal(cleaned.deleted, 2);
-  assert.equal(bucket.store.size, 0);
+  const cleaned = await purgeExpiredDocuments(db, bucket);
+  assert.equal(cleaned.deleted, 3);
+  assert.deepEqual(
+    [...bucket.store.keys()].sort(),
+    ["docs/doc-recent/source.pdf", "docs/doc-running-old/source.pdf"],
+    "A recent document and one still running are kept"
+  );
+  await db.prepare(`DELETE FROM "documents" WHERE "id" IN ('doc-running-old', 'doc-recent')`).run();
+  bucket.store.clear();
+
+  // A document is only ever served to the account that owns it.
+  await seedUserAndDoc(db, "u-owner", "owner@city.gov", "doc-owned");
+  assert.ok(await authorizeDocumentAccess(db, "doc-owned", "u-owner"));
+  assert.equal(await authorizeDocumentAccess(db, "doc-owned", "u-split"), null);
+  assert.equal(await authorizeDocumentAccess(db, "doc-owned", null), null);
 
   // Slim listUserDocuments omits heavy auditBeforeJson / previewHtml blobs
   await seedUserAndDoc(db, "u-split", "split@city.gov", "doc-slim");

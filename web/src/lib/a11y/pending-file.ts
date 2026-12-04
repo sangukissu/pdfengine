@@ -1,0 +1,100 @@
+/**
+ * The file waiting to be fixed, kept in the visitor's browser (IndexedDB) while they sign in and
+ * pay. Nothing reaches the server until the pages are paid for. One file at a time; it is cleared
+ * once its job starts.
+ */
+
+export interface PendingChoice {
+  /** Pages to fix, 1-based and inclusive. */
+  start: number;
+  end: number;
+  /** The visitor confirmed they may change a PDF its owner locked against copying. */
+  ownerAck: boolean;
+}
+
+export interface PendingFile {
+  file: File;
+  choice: PendingChoice | null;
+  savedAt: number;
+}
+
+const DB_NAME = "a11ypdf";
+const STORE = "pending";
+const KEY = "file";
+/** A file left waiting this long is dropped. */
+const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+
+interface StoredRecord {
+  blob: Blob;
+  name: string;
+  type: string;
+  lastModified: number;
+  choice: PendingChoice | null;
+  savedAt: number;
+}
+
+function openDb(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    if (typeof indexedDB === "undefined") return reject(new Error("IndexedDB is not available"));
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = () => {
+      if (!req.result.objectStoreNames.contains(STORE)) req.result.createObjectStore(STORE);
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error ?? new Error("IndexedDB failed to open"));
+  });
+}
+
+async function withStore<T>(mode: IDBTransactionMode, run: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+  const db = await openDb();
+  try {
+    return await new Promise<T>((resolve, reject) => {
+      const tx = db.transaction(STORE, mode);
+      const req = run(tx.objectStore(STORE));
+      tx.oncomplete = () => resolve(req.result);
+      tx.onerror = () => reject(tx.error ?? new Error("IndexedDB transaction failed"));
+      tx.onabort = () => reject(tx.error ?? new Error("IndexedDB transaction aborted"));
+    });
+  } finally {
+    db.close();
+  }
+}
+
+export async function savePendingFile(file: File, choice: PendingChoice | null = null): Promise<void> {
+  const record: StoredRecord = {
+    blob: file,
+    name: file.name,
+    type: file.type || "application/pdf",
+    lastModified: file.lastModified,
+    choice,
+    savedAt: Date.now(),
+  };
+  await withStore("readwrite", (s) => s.put(record, KEY));
+}
+
+export async function savePendingChoice(choice: PendingChoice): Promise<void> {
+  const current = await withStore<StoredRecord | undefined>("readonly", (s) => s.get(KEY));
+  if (!current) return;
+  await withStore("readwrite", (s) => s.put({ ...current, choice }, KEY));
+}
+
+export async function loadPendingFile(): Promise<PendingFile | null> {
+  try {
+    const rec = await withStore<StoredRecord | undefined>("readonly", (s) => s.get(KEY));
+    if (!rec?.blob) return null;
+    if (Date.now() - rec.savedAt > MAX_AGE_MS) {
+      await clearPendingFile();
+      return null;
+    }
+    const file = new File([rec.blob], rec.name, { type: rec.type, lastModified: rec.lastModified });
+    return { file, choice: rec.choice ?? null, savedAt: rec.savedAt };
+  } catch {
+    return null;
+  }
+}
+
+export async function clearPendingFile(): Promise<void> {
+  try {
+    await withStore("readwrite", (s) => s.delete(KEY));
+  } catch {}
+}

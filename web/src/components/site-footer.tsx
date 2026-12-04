@@ -8,6 +8,8 @@ const TOOLS = [
   { href: "/pdf-to-accessible-html", label: "PDF to accessible web page" },
   { href: "/canvas-ally-pdf-fixer", label: "Fix red Canvas Ally scores" },
   { href: "/pricing", label: "Pages & pricing" },
+  { href: "/examples", label: "Before and after files" },
+  { href: "/procurement", label: "Procurement & invoices" },
 ];
 
 const ALTERNATIVES = [

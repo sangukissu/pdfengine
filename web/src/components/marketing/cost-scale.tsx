@@ -33,9 +33,9 @@ const DATA: Record<Mode, { caption: string; rows: ScaleEntry[] }> = {
       },
       {
         name: SITE_NAME,
-        note: "$0.17 to $0.38 per page, starting with a $19 pack",
-        figure: "$3.40 – $7.60",
-        ratio: 0.03,
+        note: "$0.50 a page, or $0.16 to $0.40 with a pack",
+        figure: "$3.20 – $10",
+        ratio: 0.02,
         ours: true,
       },
     ],
@@ -139,7 +139,7 @@ export function CostScale() {
 
             <p className="mt-7 border-t border-edge/[0.07] pt-5 text-[13.5px] leading-[1.55] text-ink-6">
               Enterprise suites like Equidox, CommonLook and DocAccess typically start at $2,000 to $15,000 a year and
-              require sales demos and annual procurement. {SITE_NAME} starts at $19 with no contract.
+              require sales demos and annual procurement. {SITE_NAME} is $0.50 a page with no contract.
             </p>
           </div>
         </div>

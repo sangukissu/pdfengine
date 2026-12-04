@@ -18,35 +18,35 @@ export const CORE_TOOL_PAGES: Record<string, SeoPageSpec> = {
     title: "Free PDF accessibility checker online",
     metaTitle: "Free PDF Accessibility Checker Online for ADA Title II and Canvas",
     metaDescription:
-      "Check any PDF free online with no signup. Get a plain-English report covering scanned text, structure, headings, table headers, links and image descriptions.",
+      "Check any PDF free, right in your browser: the file never leaves your computer. A plain-English report on scanned pages, tags, headings, tables, image descriptions and form fields.",
     eyebrow: "Free online checker",
     h1: "Check any PDF for free.",
     h1Aside: "See every issue in plain words.",
     intro:
-      "Drop any PDF below to run a full accessibility check with no account required. You see immediately what stops screen readers from reading your document and how to fix it.",
+      "Drop any PDF below. The check runs on your computer, so nothing is uploaded and you need no account. You see what stops a screen reader in your document, and what the fix does about each problem.",
     checkerHeading: "Drop any PDF for a free accessibility check",
     highlights: [
       {
-        heading: "Real check, not surface guesswork",
-        body: "Lightweight browser checks only glance at basic file metadata. We inspect the full document structure, text layer, headings, tables, links and images on our server.",
+        heading: "Your file never leaves your computer",
+        body: "The check reads the PDF in your browser: every page's text, the tag tree, headings, tables, image descriptions, bookmarks and form fields. Safe for drafts and student records.",
       },
       {
         heading: "Written in plain English",
         body: "Instead of cryptic code numbers, you see straight answers: whether pages are scanned images, whether headings are out of order, and which tables or images need attention.",
       },
       {
-        heading: "Preview one fixed page free",
-        body: "Before you spend a page, preview how one page looks rebuilt. When you are ready, review the full file in your browser and download the accessible PDF and web page.",
+        heading: "See real before and after files",
+        body: "Real public documents, fixed and left as they came out: the original, the accessible PDF, the web page and the certificate. Then fix yours for $0.50 a page.",
       },
     ],
     faqs: [
       {
         q: "Why did my PDF pass Adobe Acrobat's checker but still get flagged elsewhere?",
-        a: "Adobe Acrobat's built-in checker skips many structural and font checks that strict accessibility validators and learning platforms catch. Our check tests the full file structure.",
+        a: "Adobe Acrobat's built-in checker skips many structural and font checks that strict validators and learning platforms catch. The free check here is a quick first look; every fixed file then goes through veraPDF, the full PDF/UA test.",
       },
       {
         q: "Is the PDF checker really free?",
-        a: "Yes. Checking PDFs and seeing the full plain-English report is completely free with no account required. You only use pages if you choose to fix and download the rebuilt files.",
+        a: "Yes, and unlimited. It runs in your browser, so it costs us nothing and needs no account. You pay only to fix a file: $0.50 a page.",
       },
     ],
   },
@@ -60,8 +60,8 @@ export const CORE_TOOL_PAGES: Record<string, SeoPageSpec> = {
     h1: "Turn any PDF into a clean web page.",
     h1Aside: "Readable on phones and screen readers.",
     intro:
-      "Replacing hard-to-read PDFs with real web pages is often the cleanest way to meet ADA Title II and European Accessibility Act deadlines. Every fix exports a standalone HTML page, a Canvas or WordPress paste copy, and an accessible PDF together.",
-    checkerHeading: "Drop a PDF to check it and preview one page as clean HTML",
+      "Publishing a real web page instead of a hard-to-read PDF is often the cleanest answer to the ADA Title II and European Accessibility Act deadlines. Every fix exports a standalone HTML page, a Canvas or WordPress paste copy, and an accessible PDF together.",
+    checkerHeading: "Drop a PDF to check it free",
     highlights: [
       {
         heading: "Clean files you own outright",
@@ -78,8 +78,8 @@ export const CORE_TOOL_PAGES: Record<string, SeoPageSpec> = {
     ],
     faqs: [
       {
-        q: "Does replacing a PDF with an accessible web page meet ADA Title II?",
-        a: "Yes. Publishing native accessible web pages instead of legacy PDFs is widely recommended for public websites and courses, and you also get a fixed accessible PDF whenever a download is needed.",
+        q: "Is a web page better than a PDF for ADA Title II?",
+        a: "Often. The rule asks for WCAG 2.1 AA, and a plain web page is easier to get there and easier to read on a phone. You get the accessible PDF too, for when a download is needed. Review both before you publish.",
       },
       {
         q: "Does it work on scanned PDFs where you cannot highlight text?",
@@ -98,10 +98,10 @@ export const CORE_TOOL_PAGES: Record<string, SeoPageSpec> = {
     h1Aside: "Without fighting Adobe Acrobat.",
     intro:
       "Facing a pile of red Canvas Ally dials on scanned book chapters, course syllabi and handouts before the April 26, 2027 ADA Title II deadline? Check your file free and export a fixed accessible PDF plus a Canvas page copy in minutes.",
-    checkerHeading: "Drop your course PDF to check all 8 Canvas Ally rules free",
+    checkerHeading: "Drop your course PDF to check it free",
     highlights: [
       {
-        heading: "Fixes every Canvas Ally check in one pass",
+        heading: "What Ally flags, fixed in one pass",
         body: "Selectable text on scans, document structure, language, title, sequential headings, image descriptions, table headers and high-contrast text all come out clean together.",
       },
       {
@@ -110,7 +110,7 @@ export const CORE_TOOL_PAGES: Record<string, SeoPageSpec> = {
       },
       {
         heading: "P-card friendly, no procurement wait",
-        body: "Start with 50 pages for $19 ($0.38 a page) or 200 pages for $49 ($0.25 a page). One-time packs never expire and need no annual contract.",
+        body: "$0.50 a page for one document, or 300 pages for $89 for a whole course. Pages never expire and there's no contract.",
       },
     ],
     faqs: [
@@ -130,23 +130,23 @@ export const ALTERNATIVE_PAGES: Record<string, SeoPageSpec> = {
   equidox: {
     slug: "equidox",
     title: "Equidox alternative with clear self-serve pricing",
-    metaTitle: "Self-Serve Equidox Alternative with Clear Pricing ($19 Pack)",
+    metaTitle: "Self-Serve Equidox Alternative with Clear Pricing ($0.50 a Page)",
     metaDescription:
-      "Need an affordable, self-serve Equidox alternative without enterprise sales calls? Fix PDFs for $0.17 to $0.38 a page, starting at $19.",
+      "Need a self-serve Equidox alternative without enterprise sales calls? Fix PDFs for $0.50 a page, or $0.16 to $0.40 with a pack that never expires.",
     eyebrow: "Alternative to Equidox",
     h1: "A self-serve Equidox alternative.",
     h1Aside: "Clear pricing, no sales calls.",
     intro:
-      "Equidox is built for large enterprise teams on annual contracts and custom quotes. If you need to fix 20 to 600 pages right now on a department card, check your PDF free and start at $19 for 50 pages.",
+      "Equidox is built for large enterprise teams on annual contracts and custom quotes. If you need to fix 20 to 600 pages right now on a department card, check your PDF free and pay $0.50 a page.",
     checkerHeading: "Check your PDF right now, no sales demo needed",
     highlights: [
       {
         heading: "Start immediately with no demo gate",
-        body: "Upload a PDF right away, inspect every issue in plain English, preview one fixed page free, and buy only the pages you need.",
+        body: "Check a PDF right away, see every issue in plain English and real before and after files, then pay for exactly the pages you fix.",
       },
       {
         heading: "Accessible PDF and web page together",
-        body: "Every fix includes a rebuilt accessible PDF, a clean web page, a Canvas or WordPress copy, and a compliance certificate for your records.",
+        body: "Every fix includes a rebuilt accessible PDF, a clean web page, a Canvas or WordPress copy, and a certificate with the PDF/UA check's report.",
       },
       {
         heading: "Honest about what fits best",
@@ -156,7 +156,7 @@ export const ALTERNATIVE_PAGES: Record<string, SeoPageSpec> = {
     faqs: [
       {
         q: "How does pricing compare to Equidox?",
-        a: "Equidox uses custom annual enterprise quotes that typically run thousands of dollars a year. Our self-serve packs start at $19 one-time for 50 pages ($0.38 a page) or $49 for 200 pages ($0.25 a page).",
+        a: "Equidox uses custom annual enterprise quotes that typically run thousands of dollars a year. Here it's $0.50 a page for one document, or packs from $24 for 60 pages down to $0.16 a page for 30,000. Pages never expire.",
       },
     ],
   },
@@ -165,7 +165,7 @@ export const ALTERNATIVE_PAGES: Record<string, SeoPageSpec> = {
     title: "CommonLook alternative for small teams and schools",
     metaTitle: "CommonLook Alternative: Browser-Based PDF Accessibility Fixer",
     metaDescription:
-      "Fix PDFs directly in your browser without Windows Acrobat plugins or steep training. Self-serve page packs start at $19.",
+      "Fix PDFs directly in your browser without Windows Acrobat plugins or steep training. $0.50 a page, no subscription.",
     eyebrow: "Alternative to CommonLook",
     h1: "A browser-based CommonLook alternative.",
     h1Aside: "No Acrobat plugin required.",
@@ -184,8 +184,8 @@ export const ALTERNATIVE_PAGES: Record<string, SeoPageSpec> = {
     ],
     faqs: [
       {
-        q: "Do you provide proof for compliance records like CommonLook?",
-        a: "Yes. Every fixed document includes a downloadable certificate recording the before and after check counts for your records.",
+        q: "Do you provide proof for our records like CommonLook?",
+        a: "Yes. Every fixed document includes a certificate with the PDF/UA check's before and after counts, and how many words and numbers match your original.",
       },
     ],
   },
@@ -223,7 +223,7 @@ export const ALTERNATIVE_PAGES: Record<string, SeoPageSpec> = {
     title: "DocAccess alternative with files you own",
     metaTitle: "DocAccess Alternative: Owned Accessible HTML and Fixed PDFs",
     metaDescription:
-      "Instead of a hosted viewer tied to a recurring contract, download clean HTML web pages and fixed accessible PDFs you keep forever. Starts at $19.",
+      "Instead of a hosted viewer tied to a recurring contract, download clean HTML web pages and fixed accessible PDFs you keep forever. $0.50 a page.",
     eyebrow: "Alternative to DocAccess",
     h1: "Accessible HTML and fixed PDFs.",
     h1Aside: "Files you keep forever.",
@@ -290,7 +290,7 @@ const GUIDE_DEFINITIONS: Array<[string, string, string, string, string]> = [
     "CivicPlus municipal PDF accessibility.",
     "Without enterprise add-on quotes.",
     "Fix town notices, ordinances and packets for CivicPlus portals using transparent P-card pricing.",
-    "Local governments running CivicPlus portals often face steep add-on quotes. Fix public notices, agendas and policies on demand for $0.17 to $0.38 a page with a proof certificate included.",
+    "Local governments running CivicPlus portals often face steep add-on quotes. Fix public notices, agendas and policies on demand for $0.50 a page, or less with a pack, with a certificate included.",
   ],
   [
     "powerpoint-to-pdf",
@@ -318,7 +318,7 @@ const GUIDE_DEFINITIONS: Array<[string, string, string, string, string]> = [
     "Accessible guides for public libraries.",
     "Priced for library budgets.",
     "Affordable PDF accessibility built for public library teams preparing for ADA Title II deadlines.",
-    "Public libraries serve every patron on tight budgets and cannot justify $5 to $25 a page vendors. Start with $19 for 50 pages that never expire.",
+    "Public libraries serve every patron on tight budgets and cannot justify $5 to $25 a page vendors. Pay $0.50 a page, or $24 for 60 pages that never expire.",
   ],
   [
     "stem-math-pdfs",
@@ -332,7 +332,7 @@ const GUIDE_DEFINITIONS: Array<[string, string, string, string, string]> = [
     "European Accessibility Act PDF guide.",
     "Ready for EU rules already in force.",
     "Meet European Accessibility Act rules for customer statements, guides and e-commerce PDFs.",
-    "The European Accessibility Act applies across banking, e-commerce, telecoms, transport and digital services. Check customer PDFs free and export clean multilingual accessible documents and web pages.",
+    "The European Accessibility Act applies across banking, e-commerce, telecoms, transport and digital services. Check customer PDFs free and export accessible documents and web pages.",
   ],
 ];
 
@@ -352,7 +352,7 @@ export const GUIDE_PAGES: Record<string, SeoPageSpec> = Object.fromEntries(
       highlights: [
         {
           heading: "Check the file free first",
-          body: "Drop any PDF above to see in plain English what blocks screen readers, with no account required.",
+          body: "Drop any PDF above to see in plain English what blocks screen readers. It runs on your computer; nothing is uploaded.",
         },
         {
           heading: "Review text, images and read-aloud order",
@@ -360,7 +360,7 @@ export const GUIDE_PAGES: Record<string, SeoPageSpec> = Object.fromEntries(
         },
         {
           heading: "Download ready files and proof",
-          body: "Export an accessible PDF, clean web page, Canvas copy and compliance certificate. Pages return automatically if a document cannot be fixed.",
+          body: "Export an accessible PDF, clean web page, Canvas copy and a certificate. Pages come back if a document can't be fixed.",
         },
       ],
       faqs: [
@@ -370,7 +370,7 @@ export const GUIDE_PAGES: Record<string, SeoPageSpec> = Object.fromEntries(
         },
         {
           q: "Can we buy pages without an enterprise procurement process?",
-          a: "Yes. One-time packs start at $19 for 50 pages and $49 for 200 pages, fitting standard department cards with instant receipts.",
+          a: "Yes. Pay by card at checkout: $0.50 a page for one document, or a pack from $24 to $4,800, all under a $5,000 card limit. Need an invoice or a PO? Ask on the procurement page.",
         },
       ],
     },

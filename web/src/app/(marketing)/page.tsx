@@ -27,8 +27,8 @@ import {
 export const dynamic = "force-dynamic";
 
 const TRUST_NOTES = [
-  "Free check, no account",
-  "No subscription required",
+  "Free check, nothing uploaded",
+  "$0.50 a page, no subscription",
   "Pages back if a file can't be fixed",
 ];
 
@@ -36,7 +36,7 @@ const HANDLES_WELL = [
   "Course syllabi, scanned book chapters, readings and STEM handouts",
   "City council agendas, school board minutes, public notices and policies",
   "Annual reports, handbooks, research papers and exported slide decks",
-  "Includes an accessible PDF, clean web page, Canvas copy and proof certificate",
+  "Includes an accessible PDF, clean web page, Canvas copy and a certificate",
 ];
 
 const WORKFLOW_LINKS = [
@@ -51,11 +51,15 @@ const WORKFLOW_LINKS = [
 const HOME_FAQS: FaqItem[] = [
   {
     q: "What do I get when I fix a PDF?",
-    a: "Every fixed document comes with four ready files: an accessible PDF screen readers handle cleanly, a standalone accessible web page, a copy formatted to paste straight into Canvas, and a proof certificate for your records. If your PDF is a form, you also get a fillable web form.",
+    a: "Four ready files: an accessible PDF that passes the PDF/UA check, a standalone accessible web page, a copy to paste straight into Canvas, and a certificate with the check's report and how many words and numbers match your original. If your PDF is a form, you also get a fillable web form.",
+  },
+  {
+    q: "Why not just paste the PDF into ChatGPT?",
+    a: "A chat model retypes your document, and it can drop or change words and numbers without telling you. It also can't hand you a tagged PDF that passes the PDF/UA check. We rebuild the file, run veraPDF on it, and count every word and number in the new file against your original, so you see how many match before you download.",
   },
   {
     q: "Does it work on scanned PDFs where I can't highlight text?",
-    a: "Yes. We read scanned pages automatically, pull out the text, headings, tables, math formulas and charts, and let you review everything side by side with the original page before downloading.",
+    a: "Yes. We read scanned pages, pull out the text, headings, tables, math and charts, and you review it side by side with the page. A scan has no text to count against, so for scans that side-by-side review is the check.",
   },
   {
     q: "What happens if a PDF can't be fixed?",
@@ -63,11 +67,15 @@ const HOME_FAQS: FaqItem[] = [
   },
   {
     q: "Will my rebuilt PDF keep the exact graphic layout of a designed poster?",
-    a: "No, and we tell you upfront. Instead of patching fragile internal tags inside a broken layout, we rebuild your content into a clean, readable, high-contrast document. Try the free 1-page preview on any file to see the result first.",
+    a: "No, and we tell you upfront. Instead of patching fragile internal tags inside a broken layout, we rebuild your content into a clean, readable, high-contrast document. See real before and after files on the examples page first.",
   },
   {
     q: "Do I need an annual contract or sales call to buy pages?",
-    a: "No. One-time packs start at $19 for 50 pages and $49 for 200 pages, never expire, and work on a regular department card or personal card.",
+    a: "No. Pay $0.50 a page for one document ($3 minimum), or buy a pack from $24 for 60 pages. Pages never expire and work on a department or personal card.",
+  },
+  {
+    q: "What happens to my file?",
+    a: "The free check runs in your browser, so the file never leaves your computer. When you fix one, it's uploaded, read through Google's paid Gemini API, which doesn't use it to improve Google's products, and deleted after 30 days, or sooner if you delete it.",
   },
   {
     q: "Can I edit image descriptions or headings after fixing?",
@@ -82,16 +90,15 @@ export default function HomePage() {
     <div className="flex flex-col gap-24 pb-10 pt-10 sm:gap-36 sm:pt-16">
       {/* Hero + Live Checker Plate */}
       <section className={SITE_COLUMN}>
-        <div className="mx-auto flex max-w-[48rem] flex-col items-center text-center">
-          <h1 className="text-balance text-[clamp(36px,7.5vw,68px)] font-medium leading-[1.04] tracking-[-0.045em] text-ink">
-            <span className="block">Make any PDF readable.</span>
-            <span className="block text-ink-6">Without rebuilding it by hand.</span>
+        <div className="mx-auto flex max-w-[52rem] flex-col items-center text-center">
+          <h1 className="text-balance text-[clamp(34px,7vw,56px)] font-medium leading-[1.04] tracking-[-0.045em] text-ink">
+            <span className="block">Accessible PDFs that pass the PDF/UA check.</span>
+            <span className="block text-ink-6">Every word and number checked against your original.</span>
           </h1>
 
           <p className="mt-5 max-w-[36rem] text-pretty text-[16px] leading-[1.6] text-ink-5 sm:mt-6 sm:text-[17px]">
-            <span className="text-ink">Drop a file to check it free.</span> Review headings, tables, math and cropped
-            images in your browser, then download an accessible PDF and web page ready for Canvas, WordPress and ADA
-            Title II.
+            <span className="text-ink">$0.50 a page.</span> Check any PDF free on your computer, then get an accessible
+            PDF, a web page for Canvas or WordPress, and a certificate with the check&apos;s report.
           </p>
 
           <div className="mt-8 flex w-full flex-col justify-center gap-2.5 sm:w-auto sm:flex-row">
@@ -106,12 +113,12 @@ export default function HomePage() {
 
           <ul
             aria-label="Key assurances"
-            className="mt-5 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-[13.5px] text-ink-6"
+            className="mt-5 flex flex-col items-center justify-center gap-x-2.5 gap-y-1 text-[13.5px] text-ink-6 sm:flex-row sm:flex-wrap"
           >
             {TRUST_NOTES.map((note, idx) => (
               <li key={note} className="flex items-center gap-2.5">
                 {idx > 0 && (
-                  <span aria-hidden="true" className="text-ink-9">
+                  <span aria-hidden="true" className="hidden text-ink-9 sm:inline">
                     ·
                   </span>
                 )}
@@ -176,7 +183,12 @@ export default function HomePage() {
               </div>
               <p className="mt-auto flex items-start gap-2.5 pt-6 text-[13.5px] leading-[1.5] text-ink-6">
                 <Info className="mt-[3px] size-4 shrink-0 text-ink-6" aria-hidden="true" />
-                Try the free 1-page preview on any document to inspect the rebuilt layout first.
+                <span>
+                  <Link href="/examples" className={INLINE_LINK}>
+                    See real before and after files
+                  </Link>{" "}
+                  to judge the rebuilt layout first.
+                </span>
               </p>
             </div>
           </Reveal>
@@ -187,8 +199,8 @@ export default function HomePage() {
       <section id="pricing" aria-labelledby="home-pricing-title" className={`${SITE_COLUMN} scroll-mt-24`}>
         <SectionHead
           id="home-pricing"
-          title={["Pay for the pages you fix.", "Keep them forever."]}
-          lead="Unlimited free checks with no account. Pick a one-time pack that fits on a department card, or go monthly for ongoing work."
+          title={["Pay for the pages you fix.", "They never expire."]}
+          lead="Free checks, as many as you like. Pay $0.50 a page for one document, or buy a pack that fits on a department card."
         />
         <div className="mt-10 sm:mt-14">
           <PricingGrid />
@@ -274,7 +286,7 @@ export default function HomePage() {
               Drop a PDF. <span className="text-ink-6">See what needs fixing in seconds.</span>
             </h2>
             <p className={`mt-4 max-w-[30rem] ${LEAD}`}>
-              Free checks with no account. Preview one fixed page before you spend anything.
+              Free, on your computer. Nothing is uploaded until you choose to fix it.
             </p>
             <div className="mt-8 flex w-full flex-col justify-center gap-2.5 sm:w-auto sm:flex-row">
               <a href="#checker" className={PRIMARY}>

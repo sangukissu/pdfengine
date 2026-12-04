@@ -18,19 +18,14 @@ import {
   splitDocumentIntoParts,
   type SplittableDocument,
 } from "../src/lib/a11y/split-document.ts";
-import { validateRemediateRequest } from "../src/lib/a11y/remediate-guard.ts";
+import { paidRangeAfterCount, validateRemediateRequest } from "../src/lib/a11y/remediate-guard.ts";
 import {
   deleteDocumentWithRefcount,
   type DeletableDocumentRef,
 } from "../src/lib/a11y/storage-cleanup.ts";
-import {
-  acquirePreviewLock,
-  finalizePreviewInDb,
-  findExistingPreviewForDocOrCaller,
-  releasePreviewLockOnFailure,
-} from "../src/lib/a11y/preview-lock.ts";
 import { processEngineCallback } from "../src/lib/a11y/engine-callback.ts";
 import {
+  adjustDocumentCharge,
   debitPageCredits,
   ensureWallet,
   grantCreditsIdempotent,
@@ -479,126 +474,60 @@ test("splitDocumentIntoParts splits 115p doc into 3 parts (1-50, 51-100, 101-115
 });
 
 // =============================================================================
-// 3. Atomic 1-Page Preview Lock (Per Document & Per SHA+Caller Across Re-Uploads)
+// 3. A paid job: charged first, counted again, then settled to the real page count
 // =============================================================================
 
-test("Atomic 1-page preview lock prevents concurrent/re-upload scraping and keeps D1 previewHtml NULL", async () => {
+test("Paid job debits into auditing, settles the range after the recount, and refunds or charges the difference", async () => {
   const db = await openDevDatabase(path.resolve(process.cwd()), ":memory:");
-  await seedUser(db, "u-prev", "faculty@uni.edu");
-  await seedUser(db, "u-other", "other@uni.edu");
+  await seedUser(db, "u-pay", "clerk@city.gov");
+  await grantCreditsIdempotent(db, { userId: "u-pay", pages: 60, planCode: "pages_60", dodoPaymentId: "pay_settle_1" });
 
-  const sha = "c".repeat(64);
-  await seedDocument(db, {
-    id: "doc-prev-1",
-    userId: "u-prev",
-    sourceSha256: sha,
-    pageCount: 40,
-    previewHtml: "<h1>legacy-should-be-cleared</h1>",
+  // The browser said 12 pages; the job charges 12 and holds the document in 'auditing'.
+  await seedDocument(db, { id: "doc-settle", userId: "u-pay", pageCount: 12, status: "uploading" });
+  const debit = await debitPageCredits(db, "u-pay", "doc-settle", 12, {
+    fromStatuses: ["uploading", "failed"],
+    toStatus: "auditing",
+    pageRangeStart: 1,
+    pageRangeEnd: 12,
   });
+  assert.equal(debit.success, true);
+  assert.equal(debit.remainingCredits, 48);
+  const held = await db.prepare(`SELECT "status", "creditsCharged" FROM "documents" WHERE "id" = 'doc-settle'`).first<{ status: string; creditsCharged: number }>();
+  assert.equal(held?.status, "auditing");
+  assert.equal(held?.creditsCharged, 12);
 
-  // 1. Concurrent lock acquisition race: 2 callers request page 2 & page 3 -> only 1 wins
-  const [lockA, lockB] = await Promise.all([
-    acquirePreviewLock(db, "doc-prev-1", 2),
-    acquirePreviewLock(db, "doc-prev-1", 3),
-  ]);
-  const winners = [lockA, lockB].filter(Boolean);
-  assert.equal(winners.length, 1, "Only one concurrent preview lock must succeed");
+  // A second start at the same moment isn't charged again: it finds the charge already made, and
+  // the route answers 409 because the document is running (see `runningNow` in the remediate route).
+  const again = await debitPageCredits(db, "u-pay", "doc-settle", 12, { fromStatuses: ["uploading", "failed"], toStatus: "auditing" });
+  assert.equal(again.debited, false);
+  assert.equal((await ensureWallet(db, "u-pay")).pageCredits, 48);
+  const routeSrc = fs.readFileSync(path.resolve(process.cwd(), "src/app/api/documents/[id]/remediate/route.ts"), "utf8");
+  assert.equal(routeSrc.match(/debit\.alreadyCharged && \(await runningNow\(/g)?.length, 2, "both start paths refuse a running document");
 
-  const wonPage = lockA ? 2 : 3;
-  const r2Key = `docs/doc-prev-1/preview/p${wonPage}.html`;
-  await finalizePreviewInDb(db, "doc-prev-1", r2Key, wonPage, JSON.stringify({ is_compliant: true, failed_checks: 0 }));
+  // The server counts 10 pages: a range that ran to the end follows the file; 2 pages come back.
+  assert.deepEqual(paidRangeAfterCount({ claimedPages: 12, claimedStart: 1, claimedEnd: 12, actualPages: 10 }), { start: 1, end: 10 });
+  const down = await adjustDocumentCharge(db, "doc-settle", 10, "Counted 10 pages");
+  assert.equal(down.success, true);
+  assert.equal(down.delta, -2);
+  assert.equal(down.remainingCredits, 50);
 
-  // Verify D1 previewHtml is NULL and R2 key is persisted
-  const row1 = await db
-    .prepare(`SELECT "previewHtml", "previewR2Key", "previewPage", "status" FROM "documents" WHERE "id" = 'doc-prev-1'`)
-    .first<{
-      previewHtml: string | null;
-      previewR2Key: string | null;
-      previewPage: number | null;
-      status: string;
-    }>();
-  assert.equal(row1?.previewHtml, null, "D1 previewHtml must stay NULL (stored in R2 instead)");
-  assert.equal(row1?.previewR2Key, r2Key);
-  assert.equal(row1?.previewPage, wonPage);
-  assert.equal(row1?.status, "audited");
+  // It counts 14 instead: 4 more are charged from the wallet.
+  const up = await adjustDocumentCharge(db, "doc-settle", 14, "Counted 14 pages");
+  assert.equal(up.success, true);
+  assert.equal(up.delta, 4);
+  assert.equal(up.remainingCredits, 46);
 
-  // 2. Re-uploading the SAME PDF (same SHA256) by the SAME user -> locked to cached R2 preview!
-  await seedDocument(db, {
-    id: "doc-prev-reupload",
-    userId: "u-prev",
-    sourceSha256: sha,
-    pageCount: 40,
-  });
-  const lookupSameUser = await findExistingPreviewForDocOrCaller(
-    db,
-    {
-      id: "doc-prev-reupload",
-      sourceSha256: sha,
-      previewR2Key: null,
-      previewHtml: null,
-      previewPage: null,
-      previewVerapdfJson: null,
-    },
-    { userId: "u-prev", anonTokenHash: null }
-  );
-  assert.equal(lookupSameUser.status, "cached");
-  if (lookupSameUser.status === "cached") {
-    assert.equal(lookupSameUser.matchedBySha, true);
-    assert.equal(lookupSameUser.previewPage, wonPage);
-    assert.equal(lookupSameUser.previewR2Key, r2Key);
-  }
-  const reuploadRow = await db
-    .prepare(`SELECT "previewHtml", "previewR2Key", "previewPage" FROM "documents" WHERE "id" = 'doc-prev-reupload'`)
-    .first<{ previewHtml: string | null; previewR2Key: string | null; previewPage: number | null }>();
-  assert.equal(reuploadRow?.previewHtml, null);
-  assert.equal(reuploadRow?.previewR2Key, r2Key);
-  assert.equal(reuploadRow?.previewPage, wonPage);
+  // More than the wallet holds: nothing moves.
+  const tooMany = await adjustDocumentCharge(db, "doc-settle", 14 + 47, "Counted far more pages");
+  assert.equal(tooMany.success, false);
+  const after = await db.prepare(`SELECT "creditsCharged" FROM "documents" WHERE "id" = 'doc-settle'`).first<{ creditsCharged: number }>();
+  assert.equal(after?.creditsCharged, 14);
+  assert.equal((await ensureWallet(db, "u-pay")).pageCredits, 46);
 
-  // 3. Anonymous caller re-upload with same (sourceSha256, anonTokenHash) is ALSO locked!
-  const anonHash = "anon-hash-xyz";
-  const anonSha = "d".repeat(64);
-  await seedDocument(db, { id: "doc-anon-1", anonTokenHash: anonHash, sourceSha256: anonSha, pageCount: 20 });
-  assert.equal(await acquirePreviewLock(db, "doc-anon-1", 4), true);
-  await finalizePreviewInDb(db, "doc-anon-1", "docs/doc-anon-1/preview/p4.html", 4, null);
-
-  await seedDocument(db, { id: "doc-anon-2", anonTokenHash: anonHash, sourceSha256: anonSha, pageCount: 20 });
-  const lookupAnon = await findExistingPreviewForDocOrCaller(
-    db,
-    {
-      id: "doc-anon-2",
-      sourceSha256: anonSha,
-      previewR2Key: null,
-      previewHtml: null,
-      previewPage: null,
-      previewVerapdfJson: null,
-    },
-    { userId: null, anonTokenHash: anonHash }
-  );
-  assert.equal(lookupAnon.status, "cached");
-  if (lookupAnon.status === "cached") {
-    assert.equal(lookupAnon.matchedBySha, true);
-    assert.equal(lookupAnon.previewPage, 4);
-  }
-
-  // 4. Different user with same SHA is NOT blocked, and failure releases lock cleanly
-  await seedDocument(db, { id: "doc-other-user", userId: "u-other", sourceSha256: sha, pageCount: 40 });
-  const lookupOther = await findExistingPreviewForDocOrCaller(
-    db,
-    {
-      id: "doc-other-user",
-      sourceSha256: sha,
-      previewR2Key: null,
-      previewHtml: null,
-      previewPage: null,
-      previewVerapdfJson: null,
-    },
-    { userId: "u-other", anonTokenHash: null }
-  );
-  assert.equal(lookupOther.status, "none");
-
-  assert.equal(await acquirePreviewLock(db, "doc-other-user", 5), true);
-  await releasePreviewLockOnFailure(db, "doc-other-user", 5);
-  assert.equal(await acquirePreviewLock(db, "doc-other-user", 6), true);
+  // A middle range stays as chosen; a range past the file's end is refused.
+  assert.deepEqual(paidRangeAfterCount({ claimedPages: 120, claimedStart: 51, claimedEnd: 100, actualPages: 118 }), { start: 51, end: 100 });
+  assert.deepEqual(paidRangeAfterCount({ claimedPages: 40, claimedStart: 1, claimedEnd: 40, actualPages: 90 }), { start: 1, end: 50 });
+  assert.equal(paidRangeAfterCount({ claimedPages: 12, claimedStart: 11, claimedEnd: 12, actualPages: 9 }), null);
 });
 
 // =============================================================================

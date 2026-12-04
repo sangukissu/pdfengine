@@ -60,8 +60,10 @@ export interface ServiceFetcherLike {
 export interface AppBindings {
   db: D1Like;
   bucket: R2BucketLike;
-  auditLimiter: RateLimiterLike | null;
-  previewLimiter: RateLimiterLike | null;
+  /** Uploads per signed-in account (6 a minute). */
+  uploadLimiter: RateLimiterLike | null;
+  /** Public forms such as the invoice request, per IP (5 a minute). */
+  formLimiter: RateLimiterLike | null;
   pdfEngine: ServiceFetcherLike | null;
   waitUntil?: (promise: Promise<unknown>) => void;
 }
@@ -83,16 +85,16 @@ export async function getBindings(): Promise<AppBindings | null> {
     const bound = env as unknown as {
       DB?: D1Like;
       DOCS_BUCKET?: R2BucketLike;
-      AUDIT_RATE_LIMITER?: RateLimiterLike;
-      PREVIEW_RATE_LIMITER?: RateLimiterLike;
+      UPLOAD_RATE_LIMITER?: RateLimiterLike;
+      FORM_RATE_LIMITER?: RateLimiterLike;
       PDF_ENGINE?: ServiceFetcherLike;
     };
     if (!bound.DB || !bound.DOCS_BUCKET) return null;
     return {
       db: bound.DB,
       bucket: bound.DOCS_BUCKET,
-      auditLimiter: bound.AUDIT_RATE_LIMITER ?? null,
-      previewLimiter: bound.PREVIEW_RATE_LIMITER ?? null,
+      uploadLimiter: bound.UPLOAD_RATE_LIMITER ?? null,
+      formLimiter: bound.FORM_RATE_LIMITER ?? null,
       pdfEngine: bound.PDF_ENGINE ?? null,
       waitUntil: ctx && typeof ctx.waitUntil === "function" ? (p) => ctx.waitUntil(p) : undefined,
     };

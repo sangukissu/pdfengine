@@ -3,14 +3,14 @@
  * - Intercepts `/api/internal/r2` BEFORE OpenNext (`next.fetch()`) for true zero-buffer
  *   streaming (<256 KB Worker RAM on 50 MB PDFs & ZIP bundles).
  * - Wraps OpenNext's generated Next.js Worker (`.open-next/worker.js`).
- * - Runs scheduled crons for stale-job refunds (every 15m) and abandoned upload /
- *   expired anonymous R2 cleanup (hourly).
+ * - Runs scheduled crons for stale-job refunds (every 15m) and, hourly, deletes abandoned
+ *   uploads and documents past the 30-day retention.
  */
 // @ts-ignore: generated during `opennextjs-cloudflare build`
 import { default as next } from "./.open-next/worker.js";
 import type { D1Like, R2BucketLike } from "./src/lib/cf/bindings";
 import { handleInternalR2 } from "./src/lib/a11y/r2-handler";
-import { cleanupExpiredAnonymousDocs, reapStaleJobs } from "./src/lib/a11y/maintenance";
+import { purgeExpiredDocuments, reapStaleJobs } from "./src/lib/a11y/maintenance";
 
 type WorkerEnv = {
   DB?: D1Like;
@@ -50,8 +50,8 @@ export default {
       );
     } else if (controller.cron === "0 * * * *" || controller.cron === "0 3 * * *") {
       ctx.waitUntil(
-        cleanupExpiredAnonymousDocs(env.DB, env.DOCS_BUCKET ?? null).catch((err) =>
-          console.error("[cron] cleanupExpiredAnonymousDocs failed:", err)
+        purgeExpiredDocuments(env.DB, env.DOCS_BUCKET ?? null).catch((err) =>
+          console.error("[cron] purgeExpiredDocuments failed:", err)
         )
       );
     }

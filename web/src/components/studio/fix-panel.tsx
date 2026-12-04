@@ -16,7 +16,8 @@ import {
   SECONDARY,
   SECONDARY_SM,
 } from "@/components/app/ui";
-import { CreditPacks, packFor } from "@/components/app/credit-packs";
+import { BuyPagesButton, CreditPacks } from "@/components/app/credit-packs";
+import { PERSONAL_PACKS } from "@/data/plans";
 import { plural } from "@/components/app/doc-status";
 import { PROBLEM, goodToKnow } from "@/components/app/doc-copy";
 
@@ -271,9 +272,11 @@ export function FixPanel({
               )}
 
               <div className="mt-auto pt-6">
-                {short > 0 ? (
+                {short > 0 && !ackMissing && selected > 0 && !rangeTooBig ? (
+                  <BuyPagesButton neededPages={selected} balance={credits} documentId={documentId} />
+                ) : short > 0 ? (
                   <p className="text-[14px] leading-[1.55] text-ink-3">
-                    You need {plural(short, "more page")}. Pick a pack below.
+                    You need {plural(short, "more page")}.
                   </p>
                 ) : alreadyPasses ? (
                   <button type="button" onClick={() => fix(true)} disabled={!canFix} className={`${SECONDARY} w-full`}>
@@ -304,10 +307,10 @@ export function FixPanel({
       {short > 0 && !parts && (
         <section aria-label="Buy pages" className="flex flex-col gap-3">
           <h2 className="px-1 text-[17px] font-medium tracking-[-0.02em] text-ink">
-            Buy pages.
-            <span className="text-ink-6"> One-time packs never expire.</span>
+            Or buy a pack.
+            <span className="text-ink-6"> Cheaper a page, and pages never expire.</span>
           </h2>
-          <CreditPacks documentId={documentId} recommend={packFor(short)} />
+          <CreditPacks documentId={documentId} packs={PERSONAL_PACKS} />
         </section>
       )}
     </div>

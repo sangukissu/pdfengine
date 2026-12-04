@@ -7,6 +7,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const urls: string[] = [
     "/",
     "/pricing",
+    "/procurement",
+    "/examples",
     ...Object.keys(CORE_TOOL_PAGES).map((s) => `/${s}`),
     ...Object.keys(ALTERNATIVE_PAGES).map((s) => `/alternatives/${s}`),
     ...Object.keys(GUIDE_PAGES).map((s) => `/guides/${s}`),

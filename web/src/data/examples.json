@@ -1,0 +1,56 @@
+[
+  {
+    "slug": "archives-memo",
+    "title": "Richard Nixon Presidential Library Contested Materials Collection Folder List",
+    "kind": "Scanned typewritten memo",
+    "origin": "National Archives, Nixon Presidential Library",
+    "pages": 4,
+    "scannedPages": 3,
+    "before": {
+      "failedChecks": 408
+    },
+    "after": {
+      "failedChecks": 0,
+      "passedChecks": 8092
+    },
+    "fidelity": {
+      "wordsMatched": 49,
+      "wordsTotal": 49,
+      "numbersMatched": 8,
+      "numbersTotal": 8,
+      "pagesCompared": 1,
+      "pagesTotal": 4
+    },
+    "files": {
+      "webForm": false
+    },
+    "shownPage": 4
+  },
+  {
+    "slug": "subpoena-form",
+    "title": "Subpoena to Appear and Testify at a Hearing or Trial in a Civil Action",
+    "kind": "Court form",
+    "origin": "U.S. Courts, form AO 88",
+    "pages": 3,
+    "scannedPages": 0,
+    "before": {
+      "failedChecks": 859
+    },
+    "after": {
+      "failedChecks": 0,
+      "passedChecks": 17222
+    },
+    "fidelity": {
+      "wordsMatched": 1425,
+      "wordsTotal": 1435,
+      "numbersMatched": 29,
+      "numbersTotal": 29,
+      "pagesCompared": 3,
+      "pagesTotal": 3
+    },
+    "files": {
+      "webForm": true
+    },
+    "shownPage": 1
+  }
+]

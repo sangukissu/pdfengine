@@ -4,7 +4,6 @@ import { getSession } from "@/lib/accounts/session";
 import {
   authorizeDocumentAccess,
   deleteDocumentWithRefcount,
-  readAnonTokenHash,
   serializeDocumentForClient,
 } from "@/lib/a11y/documents";
 import type { DocumentAST } from "@/lib/a11y/ast-schema";
@@ -22,12 +21,10 @@ export async function GET(
   if (!bindings) return Response.json({ error: "Service unavailable" }, { status: 503 });
 
   const session = await getSession();
-  const anonHash = await readAnonTokenHash();
   const doc = await authorizeDocumentAccess(
     bindings.db,
     id,
-    session?.user.id ?? null,
-    anonHash
+    session?.user.id ?? null
   );
 
   if (!doc) {
@@ -65,12 +62,10 @@ export async function DELETE(
   if (!bindings) return Response.json({ error: "Service unavailable" }, { status: 503 });
 
   const session = await getSession();
-  const anonHash = await readAnonTokenHash();
   const doc = await authorizeDocumentAccess(
     bindings.db,
     id,
-    session?.user.id ?? null,
-    anonHash
+    session?.user.id ?? null
   );
 
   if (!doc) {

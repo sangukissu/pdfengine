@@ -2,10 +2,12 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { PENDING_FILE_EVENT } from "@/components/check/fix-flow-events";
+import { savePendingFile } from "@/lib/a11y/pending-file";
 
-/* Uploading lives in the app shell, so a PDF can be added from any screen: the dock's Upload button, the
- * Documents page or a file dropped anywhere on the window. The dock shows the progress; when the check is
- * done the document opens. */
+/* Adding a PDF lives in the app shell, so it works from any screen: the dock's Upload button, the
+ * Documents page or a file dropped anywhere on the window. The file stays in the browser and opens on
+ * /fix, which checks it on this computer and shows the price. Nothing is uploaded until the job starts. */
 
 export type UploadState =
   | { phase: "idle" }
@@ -24,31 +26,6 @@ interface UploadApi {
 const UploadContext = createContext<UploadApi | null>(null);
 
 const MAX_BYTES = 50 * 1024 * 1024;
-
-function putWithProgress(url: string, file: File, onProgress: (pct: number) => void): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open("PUT", url, true);
-    xhr.setRequestHeader("Content-Type", "application/pdf");
-    xhr.upload.onprogress = (evt) => {
-      if (evt.lengthComputable && evt.total > 0) {
-        onProgress(Math.min(100, Math.round((evt.loaded / evt.total) * 100)));
-      }
-    };
-    xhr.onload = () => {
-      if (xhr.status >= 200 && xhr.status < 300) return resolve();
-      let msg = "The upload didn't go through. Check that the file is a PDF and try again.";
-      try {
-        const parsed = JSON.parse(xhr.responseText) as { error?: string };
-        if (parsed.error) msg = parsed.error;
-      } catch {}
-      reject(new Error(msg));
-    };
-    xhr.onerror = () => reject(new Error("The connection dropped during the upload. Try again."));
-    xhr.onabort = () => reject(new Error("Upload cancelled."));
-    xhr.send(file);
-  });
-}
 
 function validate(file: File): string | null {
   if (!file.name.toLowerCase().endsWith(".pdf") && file.type !== "application/pdf") {
@@ -73,42 +50,17 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
         setState({ phase: "error", filename: file.name, message: problem });
         return;
       }
-      setState({ phase: "uploading", filename: file.name, pct: 0 });
+      setState({ phase: "checking", filename: file.name });
       try {
-        const initRes = await fetch("/api/documents/init", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ filename: file.name, sizeBytes: file.size }),
-        });
-        const init = (await initRes.json().catch(() => ({}))) as {
-          id?: string;
-          uploadUrl?: string;
-          error?: string;
-        };
-        if (!initRes.ok || !init.id || !init.uploadUrl) {
-          throw new Error(init.error || "Couldn't start the upload. Try again.");
-        }
-
-        await putWithProgress(init.uploadUrl, file, (pct) =>
-          setState({ phase: "uploading", filename: file.name, pct })
-        );
-
-        setState({ phase: "checking", filename: file.name });
-        const auditRes = await fetch(`/api/documents/${encodeURIComponent(init.id)}/audit`, {
-          method: "POST",
-        });
-        const audit = (await auditRes.json().catch(() => ({}))) as { error?: string };
-        if (!auditRes.ok) {
-          throw new Error(audit.error || "We couldn't read this PDF. Try again in a moment.");
-        }
+        await savePendingFile(file);
+        window.dispatchEvent(new Event(PENDING_FILE_EVENT));
         setState({ phase: "idle" });
-        router.push(`/documents/${init.id}`);
-        router.refresh();
-      } catch (err) {
+        router.push("/fix");
+      } catch {
         setState({
           phase: "error",
           filename: file.name,
-          message: err instanceof Error ? err.message : "Upload failed. Try again.",
+          message: "This browser couldn't hold the file. Try again, or use another browser.",
         });
       }
     },
@@ -211,7 +163,7 @@ function WindowDrop({ onFile, disabled }: { onFile: (file: File) => void; disabl
     >
       <div className="plate-corners grid w-full max-w-md place-items-center gap-2 bg-surface-2 px-8 py-14 text-center shadow-[0_0_0_1px_rgb(var(--edge-rgb)/0.08)]">
         <p className="text-[22px] font-medium tracking-[-0.03em] text-ink">Drop to upload</p>
-        <p className="text-[14.5px] text-ink-5">We&apos;ll check the PDF and open it.</p>
+        <p className="text-[14.5px] text-ink-5">We&apos;ll check it on this computer and show the price.</p>
       </div>
     </div>
   );

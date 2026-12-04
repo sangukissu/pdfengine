@@ -283,8 +283,8 @@ export function createDevBindings(): Promise<AppBindings> {
   ]).then(([db, bucket]) => ({
     db,
     bucket,
-    auditLimiter: null,
-    previewLimiter: null,
+    uploadLimiter: null,
+    formLimiter: null,
     pdfEngine: null,
   }));
   return g.__a11yDevBindings;

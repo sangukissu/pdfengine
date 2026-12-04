@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Check, Copy, Download, ExternalLink } from "lucide-react";
 import type { VeraPdfSummary } from "@/lib/a11y/ast-schema";
+import { fidelityCounts, fidelitySkipped, type Fidelity } from "@/lib/a11y/fidelity";
 import { Dialog } from "@/components/app/dialog";
 import { ON_PLATE_SM, PRIMARY_PLAIN_SM } from "@/components/app/ui";
 
@@ -18,6 +19,8 @@ export interface CertificateData {
   sourceSha256: string | null;
   auditAfter: VeraPdfSummary | null;
   structureSummary: string | null;
+  /** Words and numbers from the original's text found in the fixed document; null for scans. */
+  fidelity: Fidelity | null;
 }
 
 function formatLanguageLabel(code: string | null | undefined): string {
@@ -301,6 +304,17 @@ export function CertificateDialog({
                         {structureText}
                       </td>
                     </tr>
+                    {data.fidelity && (
+                      <tr>
+                        <td className="py-3 pr-4 align-top text-[12px] font-medium leading-[1.6] text-[#595959]">
+                          Words and Numbers
+                        </td>
+                        <td style={{ fontFamily: SERIF }} className="py-3 text-[13px] leading-[1.68] text-[#2E2E2E]">
+                          {fidelityCounts(data.fidelity)} in the original&apos;s text match the fixed document
+                          {fidelitySkipped(data.fidelity) ? ` (${fidelitySkipped(data.fidelity)})` : ""}.
+                        </td>
+                      </tr>
+                    )}
                     <tr>
                       <td className="py-3 pr-4 align-top text-[12px] font-medium leading-[1.6] text-[#595959]">
                         Date of Verification

@@ -4,7 +4,7 @@ import { getBindings } from "@/lib/cf/bindings";
 import { requireSession } from "@/lib/accounts/session";
 import { ensureWallet } from "@/lib/accounts/credits";
 import { listCreditHistory, type CreditHistoryRow } from "@/lib/accounts/credit-history";
-import { getPlan } from "@/data/plans";
+import { getPack, purchaseLabel } from "@/data/plans";
 import { COLUMN, FOCUS, PageHeader, PLATE, RAISED } from "@/components/app/ui";
 import { CreditPacks } from "@/components/app/credit-packs";
 import { PaidNotice } from "@/components/app/paid-notice";
@@ -14,16 +14,15 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Pages" };
 
 function describe(row: CreditHistoryRow): string {
-  const plan = getPlan(row.planCode);
   switch (row.reason) {
     case "purchase":
-      return plan ? `Bought ${plan.name}` : "Bought pages";
+      return `Bought ${purchaseLabel(row.planCode, row.delta)}`;
     case "subscription_grant":
-      return plan ? `${plan.name}, this month's pages` : "This month's pages";
+      return "Monthly pages";
     case "remediation_debit":
       return "Fixed";
     case "remediation_refund":
-      return "Returned, couldn't fix";
+      return "Returned";
     case "payment_refunded":
       return "Payment refunded";
     default:
@@ -31,14 +30,15 @@ function describe(row: CreditHistoryRow): string {
   }
 }
 
-export default async function CreditsPage() {
-  const session = await requireSession("/credits");
+export default async function CreditsPage(context: { searchParams: Promise<{ pack?: string }> }) {
+  const sp = await context.searchParams;
+  const chosen = getPack(sp.pack);
+  const session = await requireSession(chosen ? `/credits?pack=${chosen.code}` : "/credits");
   const bindings = await getBindings();
   const wallet = bindings
     ? await ensureWallet(bindings.db, session.user.id)
-    : { pageCredits: 0, planTier: "free" as string };
+    : { pageCredits: 0 };
   const history = bindings ? await listCreditHistory(bindings.db, session.user.id, 50) : [];
-  const monthly = getPlan(wallet.planTier);
 
   return (
     <div className={`${COLUMN} flex flex-col gap-6 pt-4 sm:gap-8 sm:pt-8`}>
@@ -49,12 +49,11 @@ export default async function CreditsPage() {
       <PaidNotice startBalance={wallet.pageCredits} />
 
       <p className="-mt-2 max-w-[60ch] text-[15.5px] leading-[1.6] text-ink-5 sm:-mt-4">
-        <span className="text-ink">Each page of a PDF you fix uses one page.</span> If we can&apos;t fix a document,
-        its pages come back to you.
-        {monthly && monthly.billing === "monthly" ? ` You're on ${monthly.name}: ${monthly.pages} new pages arrive each month.` : ""}
+        <span className="text-ink">Each page of a PDF you fix uses one page.</span> Pages never expire, and if we
+        can&apos;t fix a document its pages come back to you.
       </p>
 
-      <CreditPacks returnTo="credits" />
+      <CreditPacks returnTo="credits" featured={chosen?.code} />
 
       <section aria-labelledby="history-heading" className="flex flex-col gap-3 pt-2">
         <h2 id="history-heading" className="px-1 text-[17px] font-medium tracking-[-0.02em] text-ink">

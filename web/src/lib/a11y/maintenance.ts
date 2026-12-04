@@ -4,7 +4,7 @@ import { deleteDocumentWithRefcount, type DeletableDocumentRef } from "./storage
 
 /**
  * Scheduled every 15 minutes via worker.ts:
- * Finds jobs stuck in `processing` or `compiling` for > 10 minutes:
+ * Finds jobs stuck in `auditing` (a paid job's first step), `processing` or `compiling` for > 10 minutes:
  * - If never verified (`firstVerifiedAt IS NULL`), marks `failed` and auto-refunds credits.
  * - If already verified (`firstVerifiedAt IS NOT NULL`), reverts status to `verified`
  *   so prior verified outputs remain downloadable with ZERO refund abuse.
@@ -15,7 +15,7 @@ export async function reapStaleJobs(db: D1Like): Promise<{ reaped: number; refun
     .prepare(
       `SELECT "id", "firstVerifiedAt"
        FROM "documents"
-       WHERE "status" IN ('processing', 'compiling') AND "updatedAt" < ?
+       WHERE "status" IN ('auditing', 'processing', 'compiling') AND "updatedAt" < ?
        LIMIT 50`
     )
     .bind(cutoff)
@@ -49,9 +49,9 @@ export async function reapStaleJobs(db: D1Like): Promise<{ reaped: number; refun
         `UPDATE "documents"
          SET "status" = 'failed',
              "errorCode" = 'JOB_TIMEOUT',
-             "errorMessage" = 'Processing exceeded 10 minutes. Credits were automatically refunded.',
+             "errorMessage" = 'Processing exceeded 10 minutes. Your pages are back.',
              "updatedAt" = ?
-         WHERE "id" = ? AND "status" IN ('processing', 'compiling')`
+         WHERE "id" = ? AND "status" IN ('auditing', 'processing', 'compiling')`
       )
       .bind(now, row.id)
       .run();
@@ -66,22 +66,24 @@ export async function reapStaleJobs(db: D1Like): Promise<{ reaped: number; refun
   return { reaped, refunded };
 }
 
+/** How long a document and its files are kept. People can delete sooner. */
+export const RETENTION_DAYS = 30;
+
 /**
- * Scheduled hourly (`0 * * * *`) via worker.ts:
- * Purges up to 500 documents per run:
- *  1. Abandoned `uploading` documents older than 1 hour
- *  2. Expired anonymous documents (`expiresAt < now` or unowned docs > 6 hours old)
- * Uses paginated R2 deletion + `r2SourceKey` refcount checks so Split-Part siblings
- * never break shared `source.pdf`.
+ * Scheduled hourly (`0 * * * *`) via worker.ts. Purges up to 500 documents per run:
+ *  1. Uploads that never started a job (`uploading` for more than an hour).
+ *  2. Documents older than 30 days, with every file they made.
+ *  3. Any document without an account (left from the time checks ran on the server).
+ * Jobs still running are left until they finish. R2 deletion is paginated and respects
+ * `r2SourceKey` reference counts, so split parts never lose a shared `source.pdf`.
  */
-export async function cleanupExpiredAnonymousDocs(
+export async function purgeExpiredDocuments(
   db: D1Like,
   bucket: R2BucketLike | null
 ): Promise<{ deleted: number }> {
   const nowMs = Date.now();
-  const nowIso = new Date(nowMs).toISOString();
   const abandonedUploadCutoff = new Date(nowMs - 60 * 60 * 1000).toISOString();
-  const expiredAnonCutoff = new Date(nowMs - 6 * 60 * 60 * 1000).toISOString();
+  const retentionCutoff = new Date(nowMs - RETENTION_DAYS * 24 * 60 * 60 * 1000).toISOString();
 
   const { results } = await db
     .prepare(
@@ -91,11 +93,11 @@ export async function cleanupExpiredAnonymousDocs(
          "outputCertR2Key", "outputWebFormR2Key", "outputZipR2Key"
        FROM "documents"
        WHERE ("status" = 'uploading' AND "updatedAt" < ?)
-          OR ("userId" IS NULL AND "expiresAt" IS NOT NULL AND "expiresAt" < ?)
-          OR ("userId" IS NULL AND "expiresAt" IS NULL AND "createdAt" < ?)
+          OR ("createdAt" < ? AND "status" NOT IN ('auditing', 'processing', 'compiling'))
+          OR ("userId" IS NULL AND "status" NOT IN ('auditing', 'processing', 'compiling'))
        LIMIT 500`
     )
-    .bind(abandonedUploadCutoff, nowIso, expiredAnonCutoff)
+    .bind(abandonedUploadCutoff, retentionCutoff)
     .all<DeletableDocumentRef>();
 
   let deleted = 0;
@@ -103,6 +105,5 @@ export async function cleanupExpiredAnonymousDocs(
     await deleteDocumentWithRefcount(db, bucket, doc);
     deleted += 1;
   }
-
   return { deleted };
 }

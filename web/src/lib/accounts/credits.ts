@@ -12,6 +12,10 @@ export interface UserWallet {
 
 export interface DebitPageCreditsOptions {
   astKey?: string;
+  /** Statuses the document may be in. Default: audited or failed (a re-run). */
+  fromStatuses?: string[];
+  /** Status while the job runs. Default: processing. A fresh upload is charged first, then checked. */
+  toStatus?: "processing" | "auditing";
   pageRangeStart?: number | null;
   pageRangeEnd?: number | null;
   ownerRestrictionAck?: boolean;
@@ -136,11 +140,15 @@ export async function debitPageCredits(
     options.pageRangeEnd !== undefined ? options.pageRangeEnd : doc.pageRangeEnd;
   const nextOwnerAck = options.ownerRestrictionAck ? 1 : doc.ownerRestrictionAck;
 
+  const fromStatuses = options.fromStatuses?.length ? options.fromStatuses : ["audited", "failed"];
+  const toStatus = options.toStatus ?? "processing";
+  const statusSlots = fromStatuses.map(() => "?").join(", ");
+
   // Step 1: Atomic lock-first conditional UPDATE on documents row BEFORE touching user_wallet
   const lockRes = await db
     .prepare(
       `UPDATE "documents"
-       SET "status" = 'processing',
+       SET "status" = ?,
            "pagesProcessed" = 0,
            "creditsCharged" = ?,
            "creditsRefunded" = 0,
@@ -153,10 +161,11 @@ export async function debitPageCredits(
            "updatedAt" = ?
        WHERE "id" = ?
          AND "userId" = ?
-         AND "status" IN ('audited', 'failed')
+         AND "status" IN (${statusSlots})
          AND ("creditsCharged" = 0 OR "creditsRefunded" = 1)`
     )
     .bind(
+      toStatus,
       pages,
       nextAstKey,
       nextRangeStart,
@@ -164,7 +173,8 @@ export async function debitPageCredits(
       nextOwnerAck,
       now,
       documentId,
-      userId
+      userId,
+      ...fromStatuses
     )
     .run();
 
@@ -202,7 +212,7 @@ export async function debitPageCredits(
              "pageRangeEnd" = ?,
              "ownerRestrictionAck" = ?,
              "updatedAt" = ?
-         WHERE "id" = ? AND "status" = 'processing' AND "creditsCharged" = ? AND "creditsRefunded" = 0`
+         WHERE "id" = ? AND "status" = ? AND "creditsCharged" = ? AND "creditsRefunded" = 0`
       )
       .bind(
         doc.status,
@@ -214,6 +224,7 @@ export async function debitPageCredits(
         doc.ownerRestrictionAck,
         new Date().toISOString(),
         documentId,
+        toStatus,
         pages
       )
       .run();
@@ -223,7 +234,7 @@ export async function debitPageCredits(
       success: false,
       debited: false,
       remainingCredits: fresh.pageCredits,
-      error: `Need ${pages} page credits, but you have ${fresh.pageCredits}.`,
+      error: `Need ${pages} pages, but you have ${fresh.pageCredits}.`,
     };
   }
 
@@ -239,6 +250,91 @@ export async function debitPageCredits(
 
   const updated = await ensureWallet(db, userId);
   return { success: true, debited: true, remainingCredits: updated.pageCredits };
+}
+
+/**
+ * Changes what a running job is charged, once its pages have been counted on the server.
+ * Fewer pages than charged: the difference goes back. More: the difference is taken from the
+ * wallet, or nothing changes and `success` is false when the wallet can't cover it.
+ * Only a job that is charged, not refunded and not yet verified can change.
+ */
+export async function adjustDocumentCharge(
+  db: D1Like,
+  documentId: string,
+  newPages: number,
+  note: string
+): Promise<{ success: boolean; delta: number; remainingCredits: number }> {
+  const doc = await db
+    .prepare(
+      `SELECT "userId", "creditsCharged", "creditsRefunded", "firstVerifiedAt" FROM "documents" WHERE "id" = ?`
+    )
+    .bind(documentId)
+    .first<{ userId: string | null; creditsCharged: number; creditsRefunded: number; firstVerifiedAt: string | null }>();
+  if (!doc?.userId || !Number.isInteger(newPages) || newPages <= 0) {
+    return { success: false, delta: 0, remainingCredits: 0 };
+  }
+  const userId = doc.userId;
+  const charged = doc.creditsCharged;
+  const delta = newPages - charged;
+  if (delta === 0 || doc.creditsRefunded !== 0 || charged <= 0 || doc.firstVerifiedAt !== null) {
+    const wallet = await ensureWallet(db, userId);
+    return { success: delta === 0, delta: 0, remainingCredits: wallet.pageCredits };
+  }
+
+  const now = new Date().toISOString();
+  // Move the document's charge first, conditional on nothing else having moved it.
+  const moved = await db
+    .prepare(
+      `UPDATE "documents" SET "creditsCharged" = ?, "updatedAt" = ?
+       WHERE "id" = ? AND "creditsCharged" = ? AND "creditsRefunded" = 0 AND "firstVerifiedAt" IS NULL`
+    )
+    .bind(newPages, now, documentId, charged)
+    .run();
+  if (!moved.meta.changes) {
+    const wallet = await ensureWallet(db, userId);
+    return { success: false, delta: 0, remainingCredits: wallet.pageCredits };
+  }
+
+  if (delta > 0) {
+    const debit = await db
+      .prepare(
+        `UPDATE "user_wallet" SET "pageCredits" = "pageCredits" - ?, "updatedAt" = ?
+         WHERE "userId" = ? AND "pageCredits" >= ?`
+      )
+      .bind(delta, now, userId, delta)
+      .run();
+    if (!debit.meta.changes) {
+      await db
+        .prepare(`UPDATE "documents" SET "creditsCharged" = ? WHERE "id" = ? AND "creditsCharged" = ?`)
+        .bind(charged, documentId, newPages)
+        .run();
+      const wallet = await ensureWallet(db, userId);
+      return { success: false, delta: 0, remainingCredits: wallet.pageCredits };
+    }
+  } else {
+    await db
+      .prepare(`UPDATE "user_wallet" SET "pageCredits" = "pageCredits" + ?, "updatedAt" = ? WHERE "userId" = ?`)
+      .bind(-delta, now, userId)
+      .run();
+  }
+  await db
+    .prepare(
+      `INSERT INTO "credit_ledger" ("id", "userId", "delta", "reason", "documentId", "note", "createdAt")
+       VALUES (?, ?, ?, ?, ?, ?, ?)`
+    )
+    .bind(
+      crypto.randomUUID(),
+      userId,
+      -delta,
+      delta > 0 ? "remediation_debit" : "remediation_refund",
+      documentId,
+      note,
+      now
+    )
+    .run();
+
+  const wallet = await ensureWallet(db, userId);
+  return { success: true, delta, remainingCredits: wallet.pageCredits };
 }
 
 /**
@@ -320,9 +416,7 @@ export async function grantCreditsIdempotent(
     pages: number;
     planCode: string;
     dodoPaymentId: string;
-    reason?: "purchase" | "subscription_grant";
     dodoCustomerId?: string | null;
-    dodoSubscriptionId?: string | null;
   }
 ): Promise<{ granted: boolean; newBalance: number }> {
   await ensureWallet(db, input.userId);
@@ -339,10 +433,10 @@ export async function grantCreditsIdempotent(
       ledgerId,
       input.userId,
       input.pages,
-      input.reason ?? "purchase",
+      "purchase",
       input.planCode,
       input.dodoPaymentId,
-      `Dodo ${input.planCode} (+${input.pages} pages)`,
+      `Bought ${input.pages} pages (${input.planCode})`,
       now
     )
     .run();
@@ -356,106 +450,15 @@ export async function grantCreditsIdempotent(
     .prepare(
       `UPDATE "user_wallet"
        SET "pageCredits" = "pageCredits" + ?,
-           "planTier" = ?,
            "dodoCustomerId" = COALESCE(?, "dodoCustomerId"),
-           "dodoSubscriptionId" = COALESCE(?, "dodoSubscriptionId"),
            "updatedAt" = ?
        WHERE "userId" = ?`
     )
-    .bind(
-      input.pages,
-      input.planCode,
-      input.dodoCustomerId ?? null,
-      input.dodoSubscriptionId ?? null,
-      now,
-      input.userId
-    )
+    .bind(input.pages, input.dodoCustomerId ?? null, now, input.userId)
     .run();
 
   const updated = await ensureWallet(db, input.userId);
   return { granted: true, newBalance: updated.pageCredits };
-}
-
-/**
- * Syncs subscription metadata (`planTier`, `dodoCustomerId`, `dodoSubscriptionId`) ONLY —
- * grants ZERO page credits so `subscription.active` + `payment.succeeded` can never double-grant!
- */
-export async function syncWalletSubscriptionOnly(
-  db: D1Like,
-  input: {
-    userId: string;
-    planCode: string;
-    dodoCustomerId?: string | null;
-    dodoSubscriptionId?: string | null;
-  }
-): Promise<void> {
-  await ensureWallet(db, input.userId);
-  const now = new Date().toISOString();
-  await db
-    .prepare(
-      `UPDATE "user_wallet"
-       SET "planTier" = ?,
-           "dodoCustomerId" = COALESCE(?, "dodoCustomerId"),
-           "dodoSubscriptionId" = COALESCE(?, "dodoSubscriptionId"),
-           "updatedAt" = ?
-       WHERE "userId" = ?`
-    )
-    .bind(
-      input.planCode,
-      input.dodoCustomerId ?? null,
-      input.dodoSubscriptionId ?? null,
-      now,
-      input.userId
-    )
-    .run();
-}
-
-/**
- * Marks a cancelled Dodo subscription back to `free` tier while keeping unused rollover pageCredits.
- */
-export async function cancelWalletSubscription(
-  db: D1Like,
-  input: {
-    userId?: string | null;
-    dodoSubscriptionId?: string | null;
-    dodoCustomerId?: string | null;
-  }
-): Promise<boolean> {
-  const now = new Date().toISOString();
-  if (input.userId) {
-    const res = await db
-      .prepare(
-        `UPDATE "user_wallet"
-         SET "planTier" = 'free', "dodoSubscriptionId" = NULL, "updatedAt" = ?
-         WHERE "userId" = ?`
-      )
-      .bind(now, input.userId)
-      .run();
-    return Boolean(res.meta.changes && res.meta.changes > 0);
-  }
-  if (input.dodoSubscriptionId) {
-    const res = await db
-      .prepare(
-        `UPDATE "user_wallet"
-         SET "planTier" = 'free', "dodoSubscriptionId" = NULL, "updatedAt" = ?
-         WHERE "dodoSubscriptionId" = ?`
-      )
-      .bind(now, input.dodoSubscriptionId)
-      .run();
-    return Boolean(res.meta.changes && res.meta.changes > 0);
-  }
-  if (input.dodoCustomerId) {
-    const res = await db
-      .prepare(
-        `UPDATE "user_wallet"
-         SET "planTier" = 'free', "dodoSubscriptionId" = NULL, "updatedAt" = ?
-         WHERE "dodoCustomerId" = ?`
-      )
-      .bind(now, input.dodoCustomerId)
-      .run();
-    return Boolean(res.meta.changes && res.meta.changes > 0);
-  }
-  return false;
 }
 
 /**
@@ -499,7 +502,6 @@ export async function recordPendingGuestGrant(
     planCode: string;
     dodoPaymentId: string;
     dodoCustomerId?: string | null;
-    dodoSubscriptionId?: string | null;
   }
 ): Promise<boolean> {
   const now = new Date().toISOString();
@@ -516,7 +518,7 @@ export async function recordPendingGuestGrant(
       input.planCode,
       input.dodoPaymentId,
       input.dodoCustomerId ?? null,
-      input.dodoSubscriptionId ?? null,
+      null,
       now
     )
     .run();
@@ -534,7 +536,7 @@ export async function claimPendingGrantsByEmail(
   const cleanEmail = email.trim().toLowerCase();
   const { results } = await db
     .prepare(
-      `SELECT "id", "pages", "planCode", "dodoPaymentId", "dodoCustomerId", "dodoSubscriptionId"
+      `SELECT "id", "pages", "planCode", "dodoPaymentId", "dodoCustomerId"
        FROM "pending_credit_grants"
        WHERE lower("email") = ? AND "claimedByUserId" IS NULL`
     )
@@ -545,7 +547,6 @@ export async function claimPendingGrantsByEmail(
       planCode: string;
       dodoPaymentId: string;
       dodoCustomerId: string | null;
-      dodoSubscriptionId: string | null;
     }>();
 
   let totalClaimed = 0;
@@ -566,7 +567,6 @@ export async function claimPendingGrantsByEmail(
       planCode: row.planCode,
       dodoPaymentId: row.dodoPaymentId,
       dodoCustomerId: row.dodoCustomerId,
-      dodoSubscriptionId: row.dodoSubscriptionId,
     });
     if (granted.granted) totalClaimed += row.pages;
   }

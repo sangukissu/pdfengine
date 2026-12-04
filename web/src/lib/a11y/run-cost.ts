@@ -58,7 +58,17 @@ const GEMINI_FLASH_RATES: DatedRate[] = [
   { from: "2027-01-01", input: 1.5, output: 7.5, cached: 0.15 },
 ];
 
+/**
+ * Gemini 3.5 Flash-Lite list prices (paid tier, standard), the primary reading model.
+ * The cache rate is assumed at a tenth of input, as for Flash. Google has announced
+ * no 2027 change for Flash-Lite; add a dated row here if it does.
+ */
+const GEMINI_FLASH_LITE_RATES: DatedRate[] = [
+  { from: "2000-01-01", input: 0.3, output: 2.5, cached: 0.03 },
+];
+
 const GEMINI_RATE_TABLE: Array<{ match: RegExp; rates: DatedRate[] }> = [
+  { match: /^gemini-3\.5-flash-lite/i, rates: GEMINI_FLASH_LITE_RATES },
   { match: /^gemini-3\.8-flash/i, rates: GEMINI_FLASH_RATES },
 ];
 

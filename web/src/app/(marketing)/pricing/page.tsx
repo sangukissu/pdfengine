@@ -1,36 +1,40 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { SITE_NAME, SUPPORT_EMAIL } from "@/data/site";
+import { SITE_NAME } from "@/data/site";
 import { PricingGrid } from "@/components/pricing-grid";
 import { FaqAccordion, type FaqItem } from "@/components/marketing/faq-accordion";
 import { ArrowChip, H1_DISPLAY, H2, INLINE_LINK, LEAD, PLATE, PRIMARY, RAISED, SITE_COLUMN } from "@/components/app/ui";
 
 export const metadata: Metadata = {
-  title: "Pricing — Simple self-serve page packs",
+  title: "Pricing: $0.50 a page, no subscription",
   description:
-    "Clear self-serve page packs ($19 for 50 pages, $49 for 200 pages) and monthly plans. Free PDF checks with no account needed.",
+    "Fix an accessible PDF for $0.50 a page ($3 minimum), or buy pages that never expire: 60 pages for $24 up to 30,000 pages for $4,800. Free PDF checks in your browser.",
 };
 
 const PRICING_FAQS: FaqItem[] = [
   {
     q: "How are pages counted?",
-    a: "One page of a PDF uses one page credit when you fix it. Checking a PDF and previewing one sample page are completely free.",
+    a: "One page of a PDF is one page, scanned or not, with tables, math or forms. Checking a PDF is free and runs on your computer.",
   },
   {
-    q: "Do one-time page packs expire?",
-    a: "No. Starter Pack (50 pages) and Department Pack (200 pages) stay in your account until you use them, with no subscription.",
+    q: "Do pages expire?",
+    a: "No. Pages you buy, one document's worth or a pack, stay in your account until you use them. There's no subscription to cancel.",
   },
   {
     q: "What if a document can't be fixed?",
-    a: "Every rebuilt PDF is checked automatically before download. If a file cannot pass, the pages used return to your balance automatically.",
+    a: "Every rebuilt PDF goes through veraPDF, the PDF/UA check, before you download it. If a document can't pass, its pages come back to your account.",
   },
   {
-    q: "Can I buy on a university or city P-card?",
-    a: "Yes. Both one-time packs are $19 and $49, well under standard department card limits, with an instant invoice emailed on checkout.",
+    q: "Can I pay with a university or city purchasing card?",
+    a: "Yes. Every purchase is a card payment at checkout with a receipt by email, and the largest pack, 30,000 pages for $4,800, stays under a $5,000 card limit.",
+  },
+  {
+    q: "Can we pay by invoice or purchase order?",
+    a: "Yes. Send the request from the procurement page and we reply with an invoice, payable by card or bank transfer. Vendor registration and tax forms are available on request.",
   },
   {
     q: "Can I edit a fixed document without paying again?",
-    a: "Yes. Once you fix a document, you can edit its text, headings, tables and image descriptions and rebuild your files as many times as you like at no extra cost.",
+    a: "Yes. Once a document is fixed you can edit its text, headings, tables and image descriptions and rebuild the files as often as you like.",
   },
 ];
 
@@ -40,17 +44,17 @@ export default function PricingPage() {
       <section className={SITE_COLUMN}>
         <div className="mx-auto flex max-w-[44rem] flex-col items-center text-center">
           <h1 className={H1_DISPLAY}>
-            Pay for the pages you fix.
-            <span className="text-ink-6"> No sales calls.</span>
+            $0.50 a page.
+            <span className="text-ink-6"> Pages never expire.</span>
           </h1>
           <p className={`mt-5 max-w-[38rem] ${LEAD}`}>
-            <span className="text-ink">Unlimited free PDF checks.</span> Buy a one-time pack on a department or personal
-            card, or pick a monthly plan for steady volume.
+            <span className="text-ink">Check any PDF free, on your computer.</span> Then pay for exactly its pages, or
+            buy a pack for a course, an office or a whole college. No subscription and no sales call.
           </p>
         </div>
 
         <div className="mt-10 sm:mt-12">
-          <PricingGrid />
+          <PricingGrid full />
         </div>
       </section>
 
@@ -62,8 +66,8 @@ export default function PricingPage() {
                 Pages back if we can&apos;t fix it.
               </h2>
               <p className="mt-2.5 text-[15px] leading-[1.6] text-ink-5">
-                Before {SITE_NAME} hands over your files, we verify the rebuilt PDF automatically. If a document cannot
-                be fixed cleanly, your pages return to your account automatically so you never pay for a broken result.
+                Before {SITE_NAME} hands over your files, the rebuilt PDF goes through veraPDF, the PDF/UA check. If a
+                document can&apos;t pass, its pages come back to your account.
               </p>
             </div>
             <Link href="/free-pdf-accessibility-checker" className={PRIMARY}>
@@ -77,15 +81,18 @@ export default function PricingPage() {
       <section aria-labelledby="pricing-faq-heading" className={SITE_COLUMN}>
         <div className="grid gap-10 lg:grid-cols-12 lg:gap-14">
           <div className="lg:col-span-5">
-            <h2 id="pricing-faq-heading" className="text-balance text-[28px] font-medium leading-[1.1] tracking-[-0.035em] text-ink sm:text-[36px]">
+            <h2
+              id="pricing-faq-heading"
+              className="text-balance text-[28px] font-medium leading-[1.1] tracking-[-0.035em] text-ink sm:text-[36px]"
+            >
               Billing questions, <span className="text-ink-6">answered.</span>
             </h2>
             <p className={`mt-4 max-w-[30rem] ${LEAD}`}>
-              Need a larger batch or have a procurement question? Email{" "}
-              <a href={`mailto:${SUPPORT_EMAIL}`} className={INLINE_LINK}>
-                {SUPPORT_EMAIL}
-              </a>
-              .
+              Buying for a department? The{" "}
+              <Link href="/procurement" className={INLINE_LINK}>
+                procurement page
+              </Link>{" "}
+              covers invoices, what we keep and for how long, and vendor forms.
             </p>
           </div>
           <div className="lg:col-span-7">

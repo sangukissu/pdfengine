@@ -1,104 +1,121 @@
-export type PlanCode = "starter" | "department" | "pro" | "agency";
+/**
+ * What pages cost. Two ways to pay, no subscriptions:
+ *  - per document: $0.50 a page, at least 6 pages ($3) a purchase, bought as a quantity of the
+ *    "1 page" Dodo product. Pages left over stay in the account.
+ *  - page packs that never expire, for repeat buyers and institutions. The largest fits a $5,000
+ *    purchasing card.
+ * Every page costs the same, scanned or not. Pages come back if a document can't be fixed.
+ */
 
-export interface PricingPlan {
-  code: PlanCode;
-  name: string;
-  billing: "one_time" | "monthly";
-  priceUsd: number;
+export const PAGE_PRICE_USD = 0.5;
+/** The smallest per-document purchase: covers Dodo's fixed fee. */
+export const MIN_PAGES_PER_PURCHASE = 6;
+/** The largest per-document purchase. Bigger needs go through a pack. */
+export const MAX_PAGES_PER_PURCHASE = 1000;
+/** Dodo product id of the "1 page" product, bought with a quantity. */
+export const PAGE_PRODUCT_ENV = "DODO_PRODUCT_PAGE";
+/** Ledger plan code for pages bought one by one. */
+export const PER_PAGE_CODE = "page";
+
+export type PackCode = "pages_60" | "pages_300" | "pages_1500" | "pages_6000" | "pages_30000";
+
+export interface PagePack {
+  code: PackCode;
   pages: number;
-  perPage: string;
-  badge?: string;
-  tagline: string;
-  features: string[];
+  priceUsd: number;
+  /** Shown as "$0.40 a page". */
+  perPageUsd: number;
+  /** Who it's for, one short line. */
+  audience: string;
   dodoEnvKey: string;
 }
 
-export const PLANS: Record<PlanCode, PricingPlan> = {
-  starter: {
-    code: "starter",
-    name: "Starter Pack",
-    billing: "one_time",
-    priceUsd: 19,
-    pages: 50,
-    perPage: "$0.38 / page",
-    tagline: "For a few documents. No subscription.",
-    features: [
-      "50 pages that never expire",
-      "An accessible PDF and web page for each document",
-      "A certificate you can keep as proof",
-      "Pages back if a document can't be fixed",
-    ],
-    dodoEnvKey: "DODO_PRODUCT_STARTER",
+export const PACKS: PagePack[] = [
+  {
+    code: "pages_60",
+    pages: 60,
+    priceUsd: 24,
+    perPageUsd: 0.4,
+    audience: "One person, a few documents",
+    dodoEnvKey: "DODO_PRODUCT_PACK_60",
   },
-  department: {
-    code: "department",
-    name: "Department Pack",
-    billing: "one_time",
-    priceUsd: 49,
-    pages: 200,
-    perPage: "$0.25 / page",
-    badge: "Most Popular",
-    tagline: "For a course, an office or a pile of scans.",
-    features: [
-      "200 pages that never expire",
-      "Scanned pages read and fixed",
-      "Tables, math and forms kept",
-      "An accessible PDF, web page and certificate for each",
-    ],
-    dodoEnvKey: "DODO_PRODUCT_DEPARTMENT",
+  {
+    code: "pages_300",
+    pages: 300,
+    priceUsd: 89,
+    perPageUsd: 0.3,
+    audience: "A course or a semester",
+    dodoEnvKey: "DODO_PRODUCT_PACK_300",
   },
-  pro: {
-    code: "pro",
-    name: "Pro Monthly",
-    billing: "monthly",
-    priceUsd: 39,
-    pages: 150,
-    perPage: "$0.26 / page",
-    tagline: "For people who fix documents every week.",
-    features: [
-      "150 pages every month",
-      "Unused pages roll over",
-      "Edit and rebuild as often as you like",
-      "Cancel anytime",
-    ],
-    dodoEnvKey: "DODO_PRODUCT_PRO",
+  {
+    code: "pages_1500",
+    pages: 1500,
+    priceUsd: 349,
+    perPageUsd: 0.23,
+    audience: "An office or a consultant",
+    dodoEnvKey: "DODO_PRODUCT_PACK_1500",
   },
-  agency: {
-    code: "agency",
-    name: "Agency & Gov",
-    billing: "monthly",
-    priceUsd: 99,
-    pages: 600,
-    perPage: "$0.17 / page",
-    tagline: "For agencies, school districts and large archives.",
-    features: [
-      "600 pages every month",
-      "Up to 50 pages per document at a time",
-      "Certificates to hand to your clients",
-      "Priority email support",
-    ],
-    dodoEnvKey: "DODO_PRODUCT_AGENCY",
+  {
+    code: "pages_6000",
+    pages: 6000,
+    priceUsd: 1200,
+    perPageUsd: 0.2,
+    audience: "A department's year",
+    dodoEnvKey: "DODO_PRODUCT_PACK_6000",
   },
-};
-
-export const PLAN_LIST: PricingPlan[] = [
-  PLANS.starter,
-  PLANS.department,
-  PLANS.pro,
-  PLANS.agency,
+  {
+    code: "pages_30000",
+    pages: 30000,
+    priceUsd: 4800,
+    perPageUsd: 0.16,
+    audience: "A whole college or city",
+    dodoEnvKey: "DODO_PRODUCT_PACK_30000",
+  },
 ];
 
-export function getPlan(code: string | null | undefined): PricingPlan | null {
+/** Packs a person buys for themselves; the two largest are for institutions. */
+export const PERSONAL_PACKS = PACKS.slice(0, 3);
+export const INSTITUTION_PACKS = PACKS.slice(3);
+
+export function getPack(code: string | null | undefined): PagePack | null {
   if (!code) return null;
-  const key = code.toLowerCase() as PlanCode;
-  return PLANS[key] ?? null;
+  return PACKS.find((p) => p.code === code) ?? null;
 }
 
-export function getPlanByDodoProductId(productId: string | null | undefined): PricingPlan | null {
+export function getPackByDodoProductId(productId: string | null | undefined): PagePack | null {
   if (!productId) return null;
-  for (const plan of PLAN_LIST) {
-    const configured = process.env[plan.dodoEnvKey]?.trim();
-    if (configured && configured === productId) return plan;
-  }
-  return null;
+  return PACKS.find((p) => process.env[p.dodoEnvKey]?.trim() === productId) ?? null;
+}
+
+export function isPageProduct(productId: string | null | undefined): boolean {
+  const configured = process.env[PAGE_PRODUCT_ENV]?.trim();
+  return Boolean(productId && configured && productId === configured);
+}
+
+/** How many pages to buy so a document of `neededPages` can start, given the balance. */
+export function pagesToBuy(neededPages: number, balance: number): number {
+  const short = Math.max(0, neededPages - Math.max(0, balance));
+  if (short === 0) return 0;
+  return Math.min(MAX_PAGES_PER_PURCHASE, Math.max(MIN_PAGES_PER_PURCHASE, short));
+}
+
+export function pagesPriceUsd(pages: number): number {
+  return Math.round(pages * PAGE_PRICE_USD * 100) / 100;
+}
+
+/** "$6", "$7.50", "$4,800". */
+export function formatUsd(amount: number): string {
+  const whole = Number.isInteger(amount);
+  return `$${amount.toLocaleString("en-US", {
+    minimumFractionDigits: whole ? 0 : 2,
+    maximumFractionDigits: 2,
+  })}`;
+}
+
+/** A label for a ledger row's plan code. */
+export function purchaseLabel(planCode: string | null | undefined, pages: number): string {
+  const pack = getPack(planCode);
+  if (pack) return `${pack.pages.toLocaleString("en-US")}-page pack`;
+  if (planCode === PER_PAGE_CODE) return `${pages} ${pages === 1 ? "page" : "pages"}`;
+  return "Pages";
 }

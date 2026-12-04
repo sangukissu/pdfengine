@@ -6,6 +6,7 @@ import type { ComponentType } from "react";
 import { GHOST_SM, H2, Notice, ON_PLATE_SM, PLATE, PRIMARY_PLAIN_SM, RAISED } from "@/components/app/ui";
 import { plural } from "@/components/app/doc-status";
 import { CertificateDialog, type CertificateData } from "./certificate-dialog";
+import { fidelityCounts } from "@/lib/a11y/fidelity";
 
 function FileRow({
   icon: Icon,
@@ -177,8 +178,14 @@ export function DownloadsPanel({
             }
           />
         </ul>
-        <p className="px-4 pb-3 pt-3.5 text-[13px] text-ink-6 sm:px-5">
+        <p className="px-4 pb-3 pt-3.5 text-[13px] leading-[1.5] text-ink-6 sm:px-5">
           Passes PDF/UA (ISO 14289-1) with 0 errors.
+          {certificate?.fidelity && (
+            <>
+              {" "}
+              <span className="text-ink-3">{fidelityCounts(certificate.fidelity)}</span> match your original.
+            </>
+          )}
         </p>
       </div>
       {copyFailed && (

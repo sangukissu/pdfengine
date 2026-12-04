@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { getBindings } from "@/lib/cf/bindings";
 import { getSession } from "@/lib/accounts/session";
-import { authorizeDocumentAccess, readAnonTokenHash } from "@/lib/a11y/documents";
+import { authorizeDocumentAccess } from "@/lib/a11y/documents";
 import { DocumentASTSchema, validateSlimAst } from "@/lib/a11y/ast-schema";
 
 export const dynamic = "force-dynamic";
@@ -16,9 +16,7 @@ export async function PUT(
 
   const bindings = await getBindings();
   if (!bindings) return Response.json({ error: "Service unavailable" }, { status: 503 });
-
-  const anonHash = await readAnonTokenHash();
-  const doc = await authorizeDocumentAccess(bindings.db, id, session.user.id, anonHash);
+  const doc = await authorizeDocumentAccess(bindings.db, id, session.user.id);
   if (!doc) return Response.json({ error: "Document not found" }, { status: 404 });
 
   const rawBody = await request.json().catch(() => null);
