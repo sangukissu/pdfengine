@@ -9,7 +9,7 @@ import { ArrowChip, FOCUS, H1_DISPLAY, H2, LEAD, ON_PLATE_SM, PLATE, PRIMARY, RA
 export const metadata: Metadata = {
   title: "Before and after: real PDFs, fixed",
   description:
-    "Public documents run through the same steps as a paid job: the original, the accessible PDF, the web page and the certificate, with veraPDF results and word and number counts.",
+    "Public documents run through the same steps as a paid job: the original, the accessible PDF, the web page and the certificate, with full PDF/UA verification results and word and number counts.",
 };
 
 type Example = (typeof examples)[number];
@@ -78,7 +78,7 @@ function ExampleCard({ ex }: { ex: Example }) {
 
         <div className={`${RAISED} flex flex-col gap-2 p-3 sm:p-4`}>
           <Fact
-            label="PDF/UA check (veraPDF), failed checks"
+            label="PDF/UA-1 (ISO 14289-1) failed checks"
             value={`${n(ex.before.failedChecks)} → ${n(ex.after.failedChecks)}`}
             note={`${n(ex.after.passedChecks)} checks pass in the fixed file.`}
           />

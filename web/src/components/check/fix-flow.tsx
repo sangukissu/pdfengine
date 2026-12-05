@@ -442,7 +442,7 @@ export function FixFlow({ initialBalance, freeCheck }: { initialBalance: number;
               {stage.kind === "uploading" || stage.kind === "starting" ? (
                 <div aria-live="polite">
                   <p className="text-[15px] font-medium text-ink">
-                    {stage.kind === "uploading" ? `Uploading ${stage.pct}%` : "veraPDF is checking it…"}
+                    {stage.kind === "uploading" ? `Uploading ${stage.pct}%` : "Checking every page…"}
                   </p>
                   <div className="mt-3">
                     <ProgressBar
@@ -454,8 +454,8 @@ export function FixFlow({ initialBalance, freeCheck }: { initialBalance: number;
                     {stage.kind !== "starting"
                       ? "Keep this page open."
                       : purpose === "check"
-                        ? "It tests every page against the PDF/UA rules. The results open when it's done."
-                        : "It tests every page against the PDF/UA rules. Then the document opens and its reading starts."}
+                        ? "We test every page against the full PDF/UA standard. Your report opens when it's ready."
+                        : "We check every page against the PDF/UA rules, then start rebuilding your document."}
                   </p>
                 </div>
               ) : stage.kind === "awaiting_payment" ? (
@@ -517,7 +517,7 @@ export function FixFlow({ initialBalance, freeCheck }: { initialBalance: number;
                     Run the full PDF/UA check, free
                   </button>
                   <p className="mt-2 text-[13px] leading-[1.5] text-ink-6">
-                    veraPDF on our server, every rule on every page. One free check per account.
+                    Every PDF/UA rule checked on every page. One free full check per account.
                   </p>
                 </div>
               )}

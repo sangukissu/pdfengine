@@ -4,6 +4,7 @@ import { GET_STARTED_HREF, SITE_NAME, SUPPORT_EMAIL } from "@/data/site";
 import { PricingGrid } from "@/components/pricing-grid";
 import { HowItWorks } from "@/components/marketing/how-it-works";
 import { HeroSeal } from "@/components/marketing/hero-seal";
+import { HeroDitherCanvas } from "@/components/marketing/hero-dither-canvas";
 import { CostScale } from "@/components/marketing/cost-scale";
 import { FaqAccordion, type FaqItem } from "@/components/marketing/faq-accordion";
 import { Reveal, SectionHead } from "@/components/marketing/reveal";
@@ -48,8 +49,12 @@ const HOME_FAQS: FaqItem[] = [
     a: "Four ready files: an accessible PDF that passes the PDF/UA check, a standalone accessible web page, a copy to paste straight into Canvas, and a certificate with the check's report and how many words and numbers match your original. If your PDF is a form, you also get a fillable web form.",
   },
   {
+    q: "Does this cover ADA Title II, Section 508, AODA, and the EAA?",
+    a: "Those laws all point to the same two technical standards: PDF/UA-1 (ISO 14289-1) and WCAG 2.1 AA. We rebuild your file to pass ISO 14289-1 with zero failed checks and export matching WCAG 2.1 AA HTML, along with a conformance certificate for your records. Because contextual image descriptions and reading order always need human sign-off, review your document in the Studio before publishing.",
+  },
+  {
     q: "Why not just paste the PDF into ChatGPT?",
-    a: "A chat model retypes your document, and it can drop or change words and numbers without telling you. It also can't hand you a tagged PDF that passes the PDF/UA check. We rebuild the file, run veraPDF on it, and count every word and number in the new file against your original, so you see how many match before you download.",
+    a: "A chat model retypes your document, and it can drop or change words and numbers without telling you. It also can't hand you a tagged PDF that passes the PDF/UA standard. We rebuild the file, verify every PDF/UA rule automatically, and count every word and number in the new file against your original, so you see how many match before you download.",
   },
   {
     q: "Does it work on scanned PDFs where I can't highlight text?",
@@ -80,20 +85,28 @@ const HOME_FAQS: FaqItem[] = [
 export default function HomePage() {
   return (
     <div className="flex flex-col gap-24 pb-10 sm:gap-36">
-      {/* Hero: the claim over an engraved plate, and the seal of a real certificate rising over its floor */}
+      {/* Hero: live 8×8 Bayer gradient dither field with the verification seal rising over its floor */}
       <section className="hero-seal">
-        <div className={`${SITE_COLUMN} relative z-[1] pt-10 sm:pt-14`}>
+        <HeroDitherCanvas />
+        <div className={`${SITE_COLUMN} relative z-[1] pt-6 sm:pt-9`}>
           <div className="mx-auto flex max-w-[52rem] flex-col items-center text-center">
-            <h1 className="text-balance text-[clamp(40px,5.4vw,66px)] font-medium leading-[1.02] tracking-[-0.05em] text-ink">
+            <p className="hero-badge inline-flex items-center gap-2.5 rounded-full p-1 pr-3.5 text-[12.5px] font-medium tracking-[-0.01em] text-ink-3">
+              <span className="hero-badge-tag rounded-full px-2.5 py-0.5 text-[11px] font-semibold tracking-[0.02em]">
+                PDF/UA-1
+              </span>
+              <span>Automated remediation · WCAG 2.1 AA</span>
+            </p>
+
+            <h1 className="mt-4 text-balance text-[clamp(38px,5.1vw,62px)] font-medium leading-[1.02] tracking-[-0.05em] text-ink">
               PDF remediation you can prove.
             </h1>
 
-            <p className="mt-5 max-w-[36rem] text-pretty text-[16px] leading-[1.6] text-ink-5 sm:mt-6 sm:text-[17px]">
+            <p className="mt-3.5 max-w-[36rem] text-pretty text-[15.5px] leading-[1.58] text-ink-5 sm:mt-4 sm:text-[16.5px]">
               <span className="text-ink">Every file rebuilt to pass PDF/UA.</span> Every word and number counted
               against your original, and a certificate for your records. $0.50 a page.
             </p>
 
-            <div className="mt-8 flex w-full flex-col justify-center gap-2.5 sm:w-auto sm:flex-row">
+            <div className="mt-5 flex w-full flex-col justify-center gap-2.5 sm:mt-6 sm:w-auto sm:flex-row">
               <Link href={GET_STARTED_HREF} className={PRIMARY}>
                 Get started
                 <ArrowChip />
@@ -103,7 +116,7 @@ export default function HomePage() {
               </Link>
             </div>
 
-            <p className="mt-5 text-[13.5px] text-ink-6">Your first full PDF/UA check is on us.</p>
+            <p className="mt-3 text-[13px] text-ink-6">Your first full PDF/UA check is on us.</p>
           </div>
 
         </div>

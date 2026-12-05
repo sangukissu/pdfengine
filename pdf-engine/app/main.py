@@ -573,7 +573,7 @@ async def compile_endpoint(req: CompileRequest) -> CompileResponse:
                 error=(
                     None
                     if verified_zero
-                    else f"PDF/UA-1 gate blocked delivery: {vp_after.failed_checks} failed veraPDF checks."
+                    else f"PDF/UA-1 verification blocked delivery: {vp_after.failed_checks} failed structural checks."
                 ),
                 meter=meter.finish(),
             )

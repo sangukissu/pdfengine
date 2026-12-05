@@ -21,7 +21,7 @@ const PRICING_FAQS: FaqItem[] = [
   },
   {
     q: "What if a document can't be fixed?",
-    a: "Every rebuilt PDF goes through veraPDF, the PDF/UA check, before you download it. If a document can't pass, its pages come back to your account.",
+    a: "Every rebuilt PDF is verified against the full PDF/UA (ISO 14289-1) standard before you download it. If a document can't pass with zero failed checks, its pages come back to your account.",
   },
   {
     q: "Can I pay with a university or city purchasing card?",

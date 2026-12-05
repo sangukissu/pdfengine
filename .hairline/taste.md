@@ -17,6 +17,26 @@ Rule: <what to do from now on>
 
 ## The owner's verdicts (A11yPDF). Newest on top; these win over the seeds below.
 
+### Craft the hero badge & keep horizon dither soft (2026-12-05)
+Verdict: "this dither is too sharp and feels too mountainic... i wanted small curves in teh previous dither... this iditoic badge doesnt prasie teh hero quality adn design aestehitc/palate... and upon refresh the heroi flashes, tehre is some lag or perofrmance issue" / "i want pre3vious to previosu dither abck,...and why teh fcuk u removed badge... i told that that it was iditpically designed..."
+Trigger: Lazy flat grey dot-pill badge above the hero H1 (and then deleting it instead of crafting it properly), steep Gaussian peaks turning the horizon into sharp triangles, and an unoptimized canvas + competing SSR CSS gradient causing refresh flash and lag.
+Rule: Design the hero eyebrow badge with real surface craft matching the site's pill-in-pill + cyan-hairline aesthetic (frosted translucent surface, nested cyan-tinted tag pill, inner specular top highlight) — never a lazy flat grey dot-pill. Keep the gradient dither as the crisp 3px undulating lower horizon (spotless upper ~55%, zero sharp mountain spikes), hoist trig out of the inner pixel loop, fade the canvas in only after frame 1 paints, and never run continuous infinite CSS spin on inner SVG `<g>` elements.
+
+### Match the site's soft geometric DNA (2026-12-05)
+Verdict: "this checkmark is competly off teh site desing aestehitc... it doesnt belongs to current hero... looks liek somehting else."
+Trigger: A sharp-edged copperplate-style checkmark with double-striped inline cutout, drop-line offset shadow, and vintage diamond ornaments placed inside the soft, modern rounded hero.
+Rule: Every graphic inside the hero must share the exact visual language of the page: `Inrond`'s soft rounded strokes (`stroke-linecap: round`, `stroke-linejoin: round`, smooth curves), neutral tonal plates (`var(--surface-2)`), ultra-fine architectural hairlines (`0.75px–1.25px`), and clean cyan accents (`var(--primary)`). Never introduce sharp vintage/crest/diamond ornaments or heavy double-striped clipart.
+
+### No contextless stats in hero graphics (2026-12-05)
+Verdict: "where '8092 checks passed, 0 failed, 49 of 49 words, 8 of 8 numbers'.. its just BS.. no context. Crafting enterprise-grade messaging requires strict precision on technical scope boundaries, avoiding exaggerated guarantees while highlighting verified standards adherence"
+Trigger: An engraved hero seal displaying counts from an unnamed sample memo (`8,092 checks passed · 49 of 49 words · 8 of 8 numbers`) with no visible document attached.
+Rule: Never display sample document counts (`49 of 49 words`, `8,092 checks`) unless the specific document they came from is visibly shown right alongside them. Hero graphics and seals should carry precise, standalone standards and scope boundaries (`ISO 14289-1 (PDF/UA-1)`, `WCAG 2.1 AA`, `ADA Title II`, `Section 508`, `AODA`, `EAA`, verified structure + Studio review).
+
+### Sell our product, not our tech stack (2026-12-05)
+Verdict: "if you filter and search.. you will find verapdf verpdf evwerywhere i.e 'veraPDF reads every page. Then the document opens and its reading starts.' wtf... it means you are not selling your own product instead you are advertising another tech stack which you have used.. your user shouldnt give s shit about.. they should only know you..you are the service provider to them ,..not verapdf..."
+Trigger: `veraPDF` named as the actor across loading states, hero seal, FAQs, standards strip, SEO pages, certificate sentences, and downloaded filenames (`-veraPDF-certificate.pdf`).
+Rule: A11yPDF is the service provider. Never advertise internal libraries or engines (`veraPDF`, `Typst`, `pdf.js`, `PyMuPDF`) in headlines, UI copy, loading states, badges, buttons, certificates, or filenames. Name our product (`A11yPDF` / "we") and the standards buyers care about (`PDF/UA-1 (ISO 14289-1)`, `WCAG 2.1 AA`, `ADA Title II`, `Section 508`, `AODA`, `EAA`). Subprocessors (Google paid API no-training terms, payment processor) belong strictly in procurement/privacy disclosures where IT or finance asks for them.
+
 ### We sell the fix, not the deadline (2026-12-05)
 Verdict: "why the hell do we need this...??? ... you still dont know whom you are sellign.. and who you are as this saas.. you are not fucing gov who is warnign them for the date.."
 Trigger: a plan that leaned on the ADA Title II countdown (a stakes section, a deadline headline), and asked the owner for legal dates, customer logos and references before building.

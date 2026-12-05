@@ -346,7 +346,7 @@ export async function adjustDocumentCharge(
 export async function refundPageCredits(
   db: D1Like,
   documentId: string,
-  reason = "Automatic refund: zero-error veraPDF gate did not pass"
+  reason = "Automatic refund: document did not pass PDF/UA-1 verification"
 ): Promise<{ refunded: boolean; pagesRestored: number }> {
   const doc = await db
     .prepare(

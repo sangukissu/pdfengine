@@ -515,7 +515,7 @@ async def audit_pdf_file(
                     "mode": "already_compliant",
                     "headline": "Already PDF/UA-1 & WCAG 2.1 AA Compliant",
                     "explanation": (
-                        "This PDF passed veraPDF ISO 14289-1 with 0 errors and all 8 Canvas Ally checks. "
+                        "This PDF passed ISO 14289-1 (PDF/UA-1) with 0 errors and all 8 accessibility checks. "
                         "No remediation is needed, though you can still convert it to WCAG 2.1 AA HTML if desired."
                     ),
                 }

@@ -218,7 +218,7 @@ export async function processEngineCallback(
       .bind(docId)
       .first<{ firstVerifiedAt: string | null }>();
 
-    const errMsg = (body.error || "Compilation did not pass the 0-error veraPDF gate.").slice(
+    const errMsg = (body.error || "Document did not pass our zero-error PDF/UA-1 verification.").slice(
       0,
       500
     );

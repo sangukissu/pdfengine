@@ -15,18 +15,18 @@ export const CORE_TOOL_PAGES: Record<string, SeoPageSpec> = {
   "free-pdf-accessibility-checker": {
     slug: "free-pdf-accessibility-checker",
     title: "PDF accessibility checker",
-    metaTitle: "PDF Accessibility Checker: the Full PDF/UA Test with veraPDF",
+    metaTitle: "PDF Accessibility Checker: Full PDF/UA (ISO 14289-1) Compliance Test",
     metaDescription:
-      "Check a PDF against every PDF/UA rule with veraPDF, explained in plain English: scanned pages, tags, headings, tables, image descriptions and form fields. Then fix it for $0.50 a page.",
+      "Check a PDF against every PDF/UA (ISO 14289-1) rule, explained in plain English: scanned pages, tags, headings, tables, image descriptions and form fields. Then fix it for $0.50 a page.",
     eyebrow: "PDF accessibility checker",
     h1: "Check a PDF against PDF/UA.",
     h1Aside: "Every rule, in plain words.",
     intro:
-      "Add a PDF and see at once what stops a screen reader: scanned pages, headings, tables, image descriptions and form fields. The full check runs veraPDF, the open PDF/UA validator, on every page.",
+      "Add a PDF and see at once what stops a screen reader: scanned pages, headings, tables, image descriptions and form fields. The full check tests every page against every rule in the ISO 14289-1 (PDF/UA-1) standard.",
     highlights: [
       {
         heading: "A quick look, then the full test",
-        body: "The first look reads the file on your computer: every page's text, the tag tree, headings, tables, image descriptions, bookmarks and form fields. The full check runs veraPDF on our server, every rule on every page.",
+        body: "The first look reads the file on your computer: every page's text, the tag tree, headings, tables, image descriptions, bookmarks and form fields. The full check runs our complete PDF/UA validation against every rule on every page.",
       },
       {
         heading: "Written in plain English",
@@ -40,7 +40,7 @@ export const CORE_TOOL_PAGES: Record<string, SeoPageSpec> = {
     faqs: [
       {
         q: "Why did my PDF pass Adobe Acrobat's checker but still get flagged elsewhere?",
-        a: "Adobe Acrobat's built-in checker skips many structural and font checks that strict validators and learning platforms catch. veraPDF runs the full PDF/UA test, and every file we fix goes through it before you download.",
+        a: "Adobe Acrobat's built-in checker skips many structural and font checks that strict ISO 14289-1 validators and learning platforms catch. We test every rule in the PDF/UA-1 standard, and every file we fix passes with zero failed checks before you download.",
       },
       {
         q: "What does a check cost?",

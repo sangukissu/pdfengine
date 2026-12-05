@@ -33,10 +33,10 @@ const FACTS = [
     ],
   },
   {
-    title: "What the files are checked against",
+    title: "Standards & verification",
     body: [
-      "Every fixed PDF passes veraPDF, the open PDF/UA validator, before it can be downloaded, and its certificate records the result and how many words and numbers match the original.",
-      "That's a technical check, not a legal ruling. Review the files before you publish them, as you would any vendor's work.",
+      `${SITE_NAME} rebuilds every document into a tagged ISO 14289-1 (PDF/UA-1) file and semantic WCAG 2.1 AA HTML—the technical standards behind ADA Title II, Section 508, AODA, and the European Accessibility Act (EAA). Every PDF passes automated structural validation with zero failed checks before download, and includes a conformance certificate with original-to-rebuilt word and number counts.`,
+      "Automated validation checks technical structure, not legal compliance. Review image descriptions and reading order in the Studio before you publish.",
     ],
   },
 ] as const;

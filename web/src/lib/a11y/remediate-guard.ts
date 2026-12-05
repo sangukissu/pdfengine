@@ -99,7 +99,7 @@ export function validateRemediateRequest(
       status: 422,
       code: "ALREADY_COMPLIANT",
       error:
-        "This PDF already passes with 0 veraPDF errors. Pass allowHtmlConversion: true to convert to WCAG HTML anyway.",
+        "This PDF already passes PDF/UA-1 with 0 errors. Pass allowHtmlConversion: true to convert to WCAG HTML anyway.",
       extra: { requiresAllowHtmlConversion: true },
     };
   }

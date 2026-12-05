@@ -7,9 +7,10 @@ The aim: a home page that reads like a funded enterprise company. The site stops
 ## 1. Decisions on content and funnel
 
 1. **No upload on any public page.** The in-browser checker leaves the home page and every SEO page (`seo-landing-template.tsx` embeds it). `pdf-checker-widget.tsx` is retired. `lib/a11y/browser-check.ts` stays: the signed-in `/fix` flow and `check-report.tsx` still use it.
-2. **The entry is sign-up.** The primary CTA everywhere is **Get started**, which goes to `/sign-in`. A new account gets one full veraPDF check, already built (`free-check.ts`). The page mentions that once, as a quiet line beside the CTA, never as the pitch.
+2. **The entry is sign-up.** The primary CTA everywhere is **Get started**, which goes to `/sign-in`. A new account gets one full PDF/UA check, already built (`free-check.ts`). The page mentions that once, as a quiet line beside the CTA, never as the pitch.
 3. **`/free-pdf-accessibility-checker` keeps its URL,** because it's an SEO page. It becomes "PDF accessibility checker": what the full check reports, with an example report, and Get started as its CTA. "Free checker" leaves the nav and the footer.
 4. **The funnel becomes:** find (SEO pages) → Get started → one full check → buy pages. `pricing-and-funnel.md` needs updating to match: its rule "the server does no paid work before payment" now has one exception, the per-account check (about $0.006 each).
+5. **We are the service provider, not our tech stack.** Never name internal libraries or engines (`veraPDF`, `Typst`, `pdf.js`, `PyMuPDF`) in public copy, UI states, badges, buttons, certificates, or downloaded filenames. Sell **A11yPDF** and the **standards buyers are audited against**: `PDF/UA-1 (ISO 14289-1)`, `WCAG 2.1 AA`, `ADA Title II`, `Section 508`, `AODA`, and `EAA`. Subprocessors (Google's paid API no-training terms, payment merchant of record) stay strictly inside procurement and data-privacy answers where IT and purchasing ask for them.
 
 ## 2. Facts, from the code
 
@@ -40,8 +41,14 @@ The aim: a home page that reads like a funded enterprise company. The site stops
 **The look stays theirs** (`style_transfer.py`): serif or sans, body size, paper size and justification are measured from the original. Coloured emphasis words keep their colour, darkened until it reads at 4.5:1.
 
 **Proof:**
-- `postprocess.py` validates every file with veraPDF against ISO 14289-1, repairs only the broken part, and ships with 0 failed checks.
+- `postprocess.py` validates every rebuilt PDF against ISO 14289-1 (PDF/UA-1), repairs only the broken part, and blocks download unless it passes with 0 failed checks.
 - `fidelity.py` and `normalizer.py` count words and numbers against the original's text layer. They also catch any number that isn't in the original (for example $14,250 read as $14,520). Scanned pages have no text layer to count against, so they're left out of the count and named.
+
+**Standards & compliance mapping (from the code):**
+- `PDF/UA-1 (ISO 14289-1)`: every rebuilt PDF is compiled tagged and validated to 0 failed checks before delivery (`compiler_typst.py`, `postprocess.py`, `verapdf_client.py`).
+- `WCAG 2.1 AA`: high-contrast typography (minimum 4.5:1 via `style_transfer.py`, colored emphasis paired with bold so color is never the sole cue), semantic headings, table header scopes, language/RTL declarations, spoken math + MathML, alt text / decorative artifacting, skip links, keyboard-scrollable tables, and script-free labeled HTML5 forms (`compiler_html.py`).
+- **Regulations served:** ADA Title II (WCAG 2.1 AA), Section 508 (WCAG 2.0 AA + PDF/UA-1), AODA (WCAG 2.0 AA), and the European Accessibility Act / EN 301 549 (WCAG 2.1 AA + PDF/UA). All of them map to the same two technical standards we verify.
+- **Honest boundaries (never overclaimed):** we rebuild into a clean reflowable layout rather than tagging graphic posters in place; fillable PDF forms convert to an accessible HTML5 web form plus a readable PDF/UA-1 copy; contextual accuracy of image descriptions and reading order still requires human review in the Studio. Automated validation verifies technical structure, never a legal guarantee.
 
 **Outputs, one bundle:**
 - `accessible.pdf`
@@ -93,6 +100,7 @@ Why: "remediation" is the buyer's own word; it's what coordinators and clerks se
 
 | Section | Statement | Aside |
 | --- | --- | --- |
+| Standards | Built for global accessibility standards. | Verified before download. |
 | Pipeline | From broken file to certified, in minutes. | |
 | Hard files | Built for the files nobody wants to fix. | |
 | Proof | Rebuilt, not retyped. | A changed number never ships quietly. |
@@ -101,11 +109,33 @@ Why: "remediation" is the buyer's own word; it's what coordinators and clerks se
 | Procurement | Ready for procurement. | Card, invoice or PO. |
 | Pricing | $0.50 a page. | Packs that never expire. |
 
+### Exact standards & compliance copy (drop-in)
+
+Buyers and purchasing managers rarely search for "ISO 14289-1"—they look for the standards and regulations their organization has to meet. Name those plainly, tie them directly to what A11yPDF verifies, and never promise a legal ruling or use lawsuit scare copy.
+
+**1. Standards strip (Section 2, directly beneath the hero)**
+- **Row:** `PDF/UA-1 (ISO 14289-1)` · `WCAG 2.1 AA` · `ADA Title II` · `Section 508` · `AODA` · `EAA`
+- **Line:**
+  > Rebuilt to ISO 14289-1 (PDF/UA-1) and WCAG 2.1 AA—built for teams meeting ADA Title II, Section 508, AODA, and European Accessibility Act requirements.
+
+**2. Procurement / compliance card (Section 9 & `/procurement`)**
+- **Heading:** `Standards & verification`
+- **Copy:**
+  > A11yPDF rebuilds every document into a tagged ISO 14289-1 (PDF/UA-1) file and semantic WCAG 2.1 AA HTML—the technical standards behind ADA Title II, Section 508, AODA, and the European Accessibility Act (EAA). Every PDF passes automated structural validation with zero failed checks before download, and includes a conformance certificate with original-to-rebuilt word and number counts.
+  >
+  > Automated validation checks technical structure, not legal compliance. Review image descriptions and reading order in the Studio before you publish.
+
+**3. FAQ entry (Section 11 & home FAQ)**
+- **Q:** `Does A11yPDF cover ADA Title II, Section 508, AODA, and the EAA?`
+- **A:** `Those laws all point to the same two technical standards: PDF/UA-1 (ISO 14289-1) and WCAG 2.1 AA. A11yPDF rebuilds your file to pass ISO 14289-1 with zero failed checks and exports matching WCAG 2.1 AA HTML, along with a conformance certificate for your records. Because contextual image descriptions and reading order always need human sign-off, use the Studio to review your document before publishing.`
+
+*(Note on WCAG 2.2 AA: static PDF/HTML documents already align with WCAG 2.2 AA except for `2.5.8 Target Size (24×24px)` on interactive checkboxes/radios inside `web-form.html`. Only add `WCAG 2.2 AA` to copy once those form controls enforce a 24×24px minimum hit target in `compiler_html.py`.)*
+
 ## 4. Concept
 
 **The page shows the layer a screen reader reads.**
 
-Every accessible PDF carries an invisible layer: its tags, reading order, descriptions and language. That layer decides what a blind reader hears. The page draws it in cyan over real documents, as outlined blocks, a numbered reading path and the spoken line, and then proves it with the count and veraPDF.
+Every accessible PDF carries an invisible layer: its tags, reading order, descriptions and language. That layer decides what a blind reader hears. The page draws it in cyan over real documents, as outlined blocks, a numbered reading path and the spoken line, and then proves it with the word count and zero-error PDF/UA-1 validation.
 
 **Candidates:**
 
@@ -145,16 +175,16 @@ Every accessible PDF carries an invisible layer: its tags, reading order, descri
 
 | # | Section | Proves | Mechanic (a variation on the layer) | Composition |
 | --- | --- | --- | --- | --- |
-| 1 | Hero | What it is, and that it's proven | The studio window shows the subpoena form. Its layer traces in reading order, the Read aloud strip speaks the current block, and a status line shows "veraPDF 0 failed · 1,425 of 1,435 words · 29 of 29 numbers". | Left-aligned headline, with the line and CTA to its right. Full-width lit window below, standing on the fold. Phone: a rendered composition. |
-| 2 | Standards strip | What it's measured against | Static: veraPDF · PDF/UA-1 (ISO 14289-1) · WCAG 2.1 AA web output · Canvas · WordPress. Standards and real integrations, not customer logos. | One quiet row |
-| 4 | Pipeline | It's a real pipeline, not a chatbot | Scroll-scrubbed. One real page passes through five states, each adding to the layer: triage (green tier, "page 3 sideways"), read, rebuild, validate (rules tick to 0 failed), count. | Pinned split: steps left, page right |
+| 1 | Hero | What it is, and that it's proven | The studio window shows the subpoena form. Its layer traces in reading order, the Read aloud strip speaks the current block, and a status line shows "PDF/UA-1 · 0 failed · 1,425 of 1,435 words · 29 of 29 numbers". | Left-aligned headline, with the line and CTA to its right. Full-width lit window below, standing on the fold. Phone: a rendered composition. |
+| 2 | Standards strip | What it's built for and measured against | Static row: `PDF/UA-1 (ISO 14289-1) · WCAG 2.1 AA · ADA Title II · Section 508 · AODA · EAA`, plus the one-line standards mapping from §3. Real standards and regulations buyers are audited against, never internal library names or fake customer logos. | One quiet row |
+| 4 | Pipeline | It's a real pipeline, not a chatbot | Scroll-scrubbed. One real page passes through five states, each adding to the layer: triage (green tier, "page 3 sideways"), read, rebuild, validate (PDF/UA-1 rules tick to 0 failed), count. | Pinned split: steps left, page right |
 | 5 | Hard files | It handles the mess real backlogs are made of | Eight lit tiles, each a small before→after with its layer: a sideways scan, a two-page spread, a table across three pages, an equation (spoken line plus MathML), a form (to fields), Arabic right-to-left, a JSTOR stamp (decorative), Wingdings bullets (a list). | Bento grid |
 | 6 | Proof | Rebuilt, not retyped | A budget table whose numbers match in cyan as it scrolls in. One altered figure ($14,250 → $14,520) is caught in red as "Not in your original". The real certificate sits beside it. | Large object plus table |
 | 7 | Studio | People review only what needs a person | Runs in place when it scrolls into view: the Images tab fills "Needs a description", Details sets the title and language, Read aloud speaks. | Wide app window |
-| 8 | Outputs | One job serves every channel | Five real files from the subpoena example (PDF, web page, Canvas copy, web form, certificate), each linking to the real file. Plus "Canvas Ally checks: 8 of 8". | A row of file objects |
-| 9 | Procurement | It can be bought inside a university or a city | Facts only: 30-day deletion, Gemini's paid API, card, invoice or PO, vendor forms, SHA-256 on the certificate, no contract. | Two-column spec sheet |
+| 8 | Outputs | One job serves every channel | Five real files from the subpoena example (PDF, web page, Canvas copy, web form, certificate), each linking to the real file. Plus "Canvas Ally checks: 8 of 8" and platform row (`Canvas · Blackboard · WordPress · Drupal · CivicPlus`). | A row of file objects |
+| 9 | Procurement | It can be bought inside a university or a city | Facts only: standards & verification (§3 copy), 30-day deletion, paid API no-training terms, card, invoice or PO, vendor forms, SHA-256 on the certificate, no contract. | Two-column spec sheet |
 | 10 | Pricing | The deal | The pack ladder, rewritten, with Get started. | Existing data, new copy |
-| 11 | FAQ | The doubts | Rewritten from §2: the 150-page limit, what can't be fixed (triage says so first), scans, languages, layout, "why not ChatGPT", data, editing. | Sticky split |
+| 11 | FAQ | The doubts | Rewritten from §2 and §3: ADA / Section 508 / AODA / EAA coverage, the 150-page limit, what can't be fixed (triage says so first), scans, languages, layout, "why not ChatGPT", data, editing. | Sticky split |
 | 12 | Closing | Pays off the concept | "This page has a reading order too." This page's own headings appear as a screen reader reads them, ending on "Link: Get started". | Full-width, quiet |
 
 What goes: the current drop zone, the three "how it works" plates (replaced by §4), the "Built for real documents / Honest about the rest" pair (its facts move to the FAQ and §5), the workflow link grid (it moves to the footer), and the trust line.
@@ -166,7 +196,8 @@ What goes: the current drop zone, the three "how it works" plates (replaced by �
 - **`pricing-grid.tsx`, `pricing/page.tsx`:** "Check a PDF free" → "Get started"; meta description, lead and FAQ rewritten.
 - **`seo-landing-template.tsx`:** remove the widget and the "check as many as you like, free" lead. Each SEO page ends on Get started.
 - **`free-pdf-accessibility-checker`:** rewritten as the explainer described in §1.3.
-- **`examples/page.tsx`, `procurement/page.tsx`:** the "the free check never uploads" lines go.
+- **`examples/page.tsx`, `procurement/page.tsx`:** the "the free check never uploads" lines go; add the standards & compliance mapping on `procurement/page.tsx`.
+- **Site-wide tech-stack cleanup (no `veraPDF` leaks):** remove `veraPDF` from all customer-facing copy, UI loading states (`fix-flow.tsx`), hero seal (`hero-seal.tsx`), FAQs (`page.tsx`, `pricing/page.tsx`, `seo-pages.ts`), example labels (`examples/page.tsx`), certificate copy (`certificate-dialog.tsx`, `compiler_typst.py`), download filename (`download-headers.ts` → `-compliance-certificate.pdf`), and user-visible API error strings (`remediate-guard.ts`, `engine-callback.ts`, `credits.ts`). A11yPDF is the service provider; PDF/UA-1 (ISO 14289-1) is the standard.
 - **`how-it-works.tsx`, `pdf-checker-widget.tsx`:** retired once the new sections land.
 - **`docs/plans/pricing-and-funnel.md`:** the funnel update from §1.4.
 
@@ -189,7 +220,8 @@ What goes: the current drop zone, the three "how it works" plates (replaced by �
 ## 9. Kept out on purpose
 
 - Fake logos, quotes and stats.
-- "ADA compliant" and "WCAG guaranteed".
+- Internal tech-stack names (`veraPDF`, `Typst`, `pdf.js`) in public copy, UI states, badges, certificates, or downloaded filenames — A11yPDF is the service provider.
+- Legal guarantees ("ADA compliant", "WCAG guaranteed", "lawsuit-proof") and lawsuit fear-mongering — name the standards and regulations honestly ("built for teams meeting…", "verified against ISO 14289-1"), never promise a legal ruling.
 - Any public upload.
 - The before/after slider.
 - Stamps and seals.

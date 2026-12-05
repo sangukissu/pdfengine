@@ -59,7 +59,7 @@ export function resolveDownloadFormat(
       return {
         format: "certificate",
         r2Key: doc.outputCertR2Key,
-        filename: `${stem}-veraPDF-certificate.pdf`,
+        filename: `${stem}-compliance-certificate.pdf`,
         contentType: "application/pdf",
       };
     case "zip":

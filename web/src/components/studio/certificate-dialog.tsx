@@ -128,7 +128,6 @@ export function CertificateDialog({
   const passedChecks = data.auditAfter?.passed_checks ?? 0;
   const passedRules = data.auditAfter?.passed_rules ?? 0;
   const failedChecks = data.auditAfter?.failed_checks ?? 0;
-  const engineName = data.auditAfter?.engine || "veraPDF";
   const profileName = cleanProfile(data.auditAfter?.profile);
   const version = Math.max(1, data.outputVersion || 1);
   const { dateLong, fullUtc } = formatUtcDates(data.verifiedAt);
@@ -239,8 +238,8 @@ export function CertificateDialog({
                   className="mx-auto max-w-xl text-[14px] leading-[1.8] text-[#2E2E2E]"
                 >
                   was checked automatically against the machine-verifiable structural requirements of{" "}
-                  <strong className="font-semibold text-[#141414]">ISO 14289-1 (PDF/UA-1)</strong> using{" "}
-                  {engineName} and achieved full automated conformance with{" "}
+                  <strong className="font-semibold text-[#141414]">ISO 14289-1 (PDF/UA-1)</strong> and achieved full
+                  automated conformance with{" "}
                   <strong className="font-semibold text-[#141414]">zero failed checks</strong>
                   {passedChecks > 0 ? ` across ${passedChecks.toLocaleString()} verified checks` : ""}
                   {extrasParen}.
@@ -279,10 +278,10 @@ export function CertificateDialog({
                     </tr>
                     <tr>
                       <td className="py-3 pr-4 align-top text-[12px] font-medium leading-[1.6] text-[#595959]">
-                        Validation Engine
+                        Verification
                       </td>
                       <td style={{ fontFamily: SERIF }} className="py-3 text-[13.5px] leading-[1.6] text-[#141414]">
-                        {engineName} · {profileName}
+                        A11yPDF · {profileName}
                       </td>
                     </tr>
                     <tr>

@@ -970,7 +970,6 @@ async def compile_compliance_certificate(
 
     display_title = _trim_text(document_title or "Untitled Document", 145)
     pdf_doc_title = _trim_text(f"Certificate of Conformance — {display_title}", 180)
-    engine_name = (after_verapdf.engine or "veraPDF").strip()
     profile_name = _clean_cert_profile(after_verapdf.profile)
 
     passed_checks = int(after_verapdf.passed_checks)
@@ -998,13 +997,13 @@ async def compile_compliance_certificate(
     if is_pass:
         attestation_markup = (
             f"was checked automatically against the machine-verifiable structural requirements of "
-            f"#strong[ISO 14289-1 (PDF/UA-1)] using {escape_typst_markup(engine_name)} and achieved full automated "
+            f"#strong[ISO 14289-1 (PDF/UA-1)] and achieved full automated "
             f"conformance with #strong[zero failed checks] across {passed_checks_str} verified checks"
             f"{escape_typst_markup(extras_paren)}."
         )
     else:
         attestation_markup = (
-            f"was evaluated against ISO 14289-1 (PDF/UA-1) using {escape_typst_markup(engine_name)} "
+            f"was evaluated against ISO 14289-1 (PDF/UA-1) "
             f"and recorded {failed_checks:,} failed checks across {passed_checks_str} verified checks."
         )
 
@@ -1141,7 +1140,7 @@ async def compile_compliance_certificate(
   #line(length: 1.5in, stroke: 0.6pt + rule-mid)
 ]
 
-#v(18pt)
+#v(14pt)
 
 = Certificate of Conformance
 
@@ -1151,7 +1150,7 @@ async def compile_compliance_certificate(
   ]
 ]
 
-#v(24pt)
+#v(18pt)
 
 #align(center)[
   #block(above: 0pt, below: 12pt)[
@@ -1176,7 +1175,7 @@ async def compile_compliance_certificate(
 
   #line(length: 1.9in, stroke: 0.5pt + rule-mid)
 
-  #v(16pt)
+  #v(12pt)
 
   #block(width: 90%, above: 0pt, below: 0pt)[
     #set par(leading: 0.84em)
@@ -1186,7 +1185,7 @@ async def compile_compliance_certificate(
   ]
 ]
 
-#v(18pt)
+#v(14pt)
 
 #stack(
   spacing: 2.5pt,
@@ -1207,8 +1206,8 @@ async def compile_compliance_certificate(
   inset: (x, y) => (
     left: 0pt,
     right: if x == 0 {{ 14pt }} else {{ 0pt }},
-    top: 7.5pt,
-    bottom: 7.5pt,
+    top: 6pt,
+    bottom: 6pt,
   ),
   fill: none,
   table.header(
@@ -1219,8 +1218,8 @@ async def compile_compliance_certificate(
   [#text(font: mono-font, size: 8.1pt, weight: "bold", fill: ink)[{escape_typst_markup(cert_id)}]],
   [#text(font: sans-font, size: 8pt, weight: "medium", fill: ink-muted)[Standard]],
   [#text(font: serif-font, size: 8.9pt, fill: ink)[ISO 14289-1 (PDF/UA-1)]],
-  [#text(font: sans-font, size: 8pt, weight: "medium", fill: ink-muted)[Validation Engine]],
-  [#text(font: serif-font, size: 8.9pt, fill: ink)[{escape_typst_markup(engine_name)} · {escape_typst_markup(profile_name)}]],
+  [#text(font: sans-font, size: 8pt, weight: "medium", fill: ink-muted)[Verification]],
+  [#text(font: serif-font, size: 8.9pt, fill: ink)[A11yPDF · {escape_typst_markup(profile_name)}]],
   [#text(font: sans-font, size: 8pt, weight: "medium", fill: ink-muted)[Conformance Status]],
   [#text(font: serif-font, size: 8.9pt, weight: "semibold", fill: ink)[{escape_typst_markup(status_lead)}] #text(font: serif-font, size: 8.6pt, fill: ink-muted)[ ({escape_typst_markup(status_detail)})]],
   [#text(font: sans-font, size: 8pt, weight: "medium", fill: ink-muted)[Verified Structure]],
