@@ -7,13 +7,13 @@ import { H1_DISPLAY, INLINE_LINK, LEAD, SITE_COLUMN } from "@/components/app/ui"
 export const metadata: Metadata = {
   title: "Pricing: $0.50 a page, no subscription",
   description:
-    "Fix an accessible PDF for $0.50 a page ($3 minimum), or buy pages that never expire: 60 pages for $24 up to 30,000 pages for $4,800. Free PDF checks in your browser.",
+    "Fix an accessible PDF for $0.50 a page ($3 minimum), or buy pages that never expire: 60 pages for $24 up to 30,000 pages for $4,800.",
 };
 
 const PRICING_FAQS: FaqItem[] = [
   {
     q: "How are pages counted?",
-    a: "One page of a PDF is one page, scanned or not, with tables, math or forms. Checking a PDF is free and runs on your computer.",
+    a: "One page of a PDF is one page, scanned or not, with tables, math or forms. You see the count when you add the file, before you pay.",
   },
   {
     q: "Do pages expire?",
@@ -47,8 +47,8 @@ export default function PricingPage() {
             <span className="text-ink-6"> Pages never expire.</span>
           </h1>
           <p className={`mt-5 max-w-[38rem] ${LEAD}`}>
-            <span className="text-ink">Check any PDF free, on your computer.</span> Then pay for exactly its pages, or
-            buy a pack for a course, an office or a whole college. No subscription and no sales call.
+            <span className="text-ink">Pay for exactly a document&apos;s pages,</span> or buy a pack for a course, an
+            office or a whole college. No subscription and no sales call.
           </p>
         </div>
 

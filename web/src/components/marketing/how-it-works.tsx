@@ -187,8 +187,8 @@ function ExportScene() {
 const STEPS = [
   {
     num: "01",
-    title: "Check it free",
-    body: "Drop any PDF. The check runs on your computer, nothing is uploaded, and shows every issue in plain words.",
+    title: "Add your PDF",
+    body: "Drop it in and see every issue in plain words, with the page count, before you pay for anything.",
     Scene: CheckScene,
   },
   {
@@ -213,7 +213,7 @@ export function HowItWorks() {
       <SectionHead
         id="how"
         title={["From broken PDF to ready files", "in minutes."]}
-        lead="Check any document free, review only what needs your eyes, and download files screen readers handle cleanly."
+        lead="Add a document, review only what needs your eyes, and download files screen readers handle cleanly."
       />
 
       <ol className="m-0 mt-12 grid list-none gap-3 p-0 sm:mt-14 sm:gap-4 md:grid-cols-3">

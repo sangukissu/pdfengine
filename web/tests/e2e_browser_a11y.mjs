@@ -165,54 +165,7 @@ async function main() {
     // PART B: Real Wild-PDF Browser Upload Flows
     // =========================================================================
 
-    // Flow 1: Real 36x48" GIS Zoning Map -> RED blocked card, 0 credits, ZERO Fix CTA
-    await page.goto(`${BASE_URL}/`, { waitUntil: "networkidle" });
-    const gisPath = path.join(WILD_DIR, "18_map_dexter_zoning_36x48.pdf");
-    assert.ok(fs.existsSync(gisPath), `Missing wild GIS map: ${gisPath}`);
-    await page.locator('input[type="file"]').first().setInputFiles(gisPath);
-
-    // Wait for RED blocked triage banner
-    await page.getByText(/Blocked|Map|Blueprint|Cannot Be|Not Supported/i).first().waitFor({ timeout: 30_000 });
-    await page.waitForTimeout(400);
-    const redBody = await page.locator("main").innerText();
-    assert.match(redBody, /Map|Blueprint|Oversized/i, "Expected GIS map Red triage headline");
-    // Ensure zero paid remediation Fix CTA is rendered for Red-blocked PDF
-    const fixButtonsRed = await page.getByRole("button", { name: /Fix All|Remediate|Unlock/i }).count();
-    assert.equal(fixButtonsRed, 0, `Expected 0 Fix CTAs on Red-blocked GIS map, found ${fixButtonsRed}`);
-    const vRed = await runAxeAudit(page, "flow:red-gis-map");
-    for (const item of vRed) allViolations.push({ where: "flow:red-gis-map", ...item });
-
-    const ss1 = path.join(SCREENSHOT_DIR, "e2e_1_red_gis_map_triage.png");
-    await page.screenshot({ path: ss1, fullPage: false });
-    screenshots.push({ path: ss1, caption: "Red-blocked 36x48 GIS zoning map with zero Fix CTA" });
-    console.log("[FLOW 1 PASS] Real 36x48 GIS map -> RED blocked, 0 Fix CTA");
-
-    // Flow 2: Real 102p Municipal Agenda Packet -> YELLOW card, Page-Range Picker & Split into Parts
-    await page.goto(`${BASE_URL}/`, { waitUntil: "networkidle" });
-    const packet102Path = path.join(WILD_DIR, "06_agenda_sonoma_102p.pdf");
-    assert.ok(fs.existsSync(packet102Path), `Missing wild 102p packet: ${packet102Path}`);
-    await page.locator('input[type="file"]').first().setInputFiles(packet102Path);
-
-    await page.getByRole("button", { name: /Split into 50-Page Parts/i }).waitFor({ timeout: 45_000 });
-    await page.waitForTimeout(400);
-    const vYellow = await runAxeAudit(page, "flow:yellow-102p-packet");
-    for (const item of vYellow) allViolations.push({ where: "flow:yellow-102p-packet", ...item });
-
-    // Click "Split into 50-Page Parts" and verify 3 parts created
-    await page.getByRole("button", { name: /Split into 50-Page Parts/i }).click();
-    await page.getByText(/Part 1|Part 3|101/i).first().waitFor({ timeout: 15_000 });
-    await page.waitForTimeout(300);
-
-    const ss2 = path.join(SCREENSHOT_DIR, "e2e_2_yellow_102p_split_picker.png");
-    await page.screenshot({ path: ss2, fullPage: false });
-    screenshots.push({ path: ss2, caption: "Yellow 102-page municipal packet with split 50-page parts" });
-    console.log("[FLOW 2 PASS] Real 102p Sonoma agenda -> YELLOW picker + Split into 3 parts");
-
-    await publicCtx.close();
-
-    // =========================================================================
-    // PART C: Authenticated Flow — Real .edu Syllabus -> Preview -> Remediate -> Review Studio -> Async Compile -> Delete
-    // =========================================================================
+    // Uploads live behind sign-in at /fix; public pages have none.
     const auth = seedAuthenticatedSession();
     const authCtx = await browser.newContext({ viewport: { width: 1440, height: 960 } });
     await authCtx.addCookies([
@@ -227,8 +180,57 @@ async function main() {
     ]);
     const authPage = await authCtx.newPage();
 
+    // Flow 1: Real 36x48" GIS Zoning Map -> RED blocked card, 0 credits, ZERO Fix CTA
+    await authPage.goto(`${BASE_URL}/fix`, { waitUntil: "networkidle" });
+    const gisPath = path.join(WILD_DIR, "18_map_dexter_zoning_36x48.pdf");
+    assert.ok(fs.existsSync(gisPath), `Missing wild GIS map: ${gisPath}`);
+    await authPage.locator('input[type="file"]').first().setInputFiles(gisPath);
+
+    // Wait for RED blocked triage banner
+    await authPage.getByText(/Blocked|Map|Blueprint|Cannot Be|Not Supported/i).first().waitFor({ timeout: 30_000 });
+    await authPage.waitForTimeout(400);
+    const redBody = await authPage.locator("main").innerText();
+    assert.match(redBody, /Map|Blueprint|Oversized/i, "Expected GIS map Red triage headline");
+    // Ensure zero paid remediation Fix CTA is rendered for Red-blocked PDF
+    const fixButtonsRed = await authPage.getByRole("button", { name: /Fix All|Remediate|Unlock/i }).count();
+    assert.equal(fixButtonsRed, 0, `Expected 0 Fix CTAs on Red-blocked GIS map, found ${fixButtonsRed}`);
+    const vRed = await runAxeAudit(authPage, "flow:red-gis-map");
+    for (const item of vRed) allViolations.push({ where: "flow:red-gis-map", ...item });
+
+    const ss1 = path.join(SCREENSHOT_DIR, "e2e_1_red_gis_map_triage.png");
+    await authPage.screenshot({ path: ss1, fullPage: false });
+    screenshots.push({ path: ss1, caption: "Red-blocked 36x48 GIS zoning map with zero Fix CTA" });
+    console.log("[FLOW 1 PASS] Real 36x48 GIS map -> RED blocked, 0 Fix CTA");
+
+    // Flow 2: Real 102p Municipal Agenda Packet -> YELLOW card, Page-Range Picker & Split into Parts
+    await authPage.goto(`${BASE_URL}/fix`, { waitUntil: "networkidle" });
+    const packet102Path = path.join(WILD_DIR, "06_agenda_sonoma_102p.pdf");
+    assert.ok(fs.existsSync(packet102Path), `Missing wild 102p packet: ${packet102Path}`);
+    await authPage.locator('input[type="file"]').first().setInputFiles(packet102Path);
+
+    await authPage.getByRole("button", { name: /Split into 50-Page Parts/i }).waitFor({ timeout: 45_000 });
+    await authPage.waitForTimeout(400);
+    const vYellow = await runAxeAudit(authPage, "flow:yellow-102p-packet");
+    for (const item of vYellow) allViolations.push({ where: "flow:yellow-102p-packet", ...item });
+
+    // Click "Split into 50-Page Parts" and verify 3 parts created
+    await authPage.getByRole("button", { name: /Split into 50-Page Parts/i }).click();
+    await authPage.getByText(/Part 1|Part 3|101/i).first().waitFor({ timeout: 15_000 });
+    await authPage.waitForTimeout(300);
+
+    const ss2 = path.join(SCREENSHOT_DIR, "e2e_2_yellow_102p_split_picker.png");
+    await authPage.screenshot({ path: ss2, fullPage: false });
+    screenshots.push({ path: ss2, caption: "Yellow 102-page municipal packet with split 50-page parts" });
+    console.log("[FLOW 2 PASS] Real 102p Sonoma agenda -> YELLOW picker + Split into 3 parts");
+
+    await publicCtx.close();
+
+    // =========================================================================
+    // PART C: Authenticated Flow — Real .edu Syllabus -> Preview -> Remediate -> Review Studio -> Async Compile -> Delete
+    // =========================================================================
+
     // Flow 3: Upload real 5p SFASU .edu syllabus while authenticated -> Audit + Free 1-Page Preview
-    await authPage.goto(`${BASE_URL}/`, { waitUntil: "networkidle" });
+    await authPage.goto(`${BASE_URL}/fix`, { waitUntil: "networkidle" });
     const syllabusPath = path.join(WILD_DIR, "01_syllabus_sfasu_biol2361.pdf");
     assert.ok(fs.existsSync(syllabusPath), `Missing wild syllabus: ${syllabusPath}`);
 

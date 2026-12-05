@@ -7,14 +7,14 @@ import { BODY, H1_DISPLAY, H2, H3, INLINE_LINK, LEAD, PLATE, RAISED, SITE_COLUMN
 export const metadata: Metadata = {
   title: "Procurement: invoices, POs, data retention",
   description:
-    "Pay by card, invoice or purchase order. Files are deleted after 30 days, the free check never uploads, and pages are read through Google's paid Gemini API, which doesn't use them to improve Google's products.",
+    "Pay by card, invoice or purchase order. Files are deleted after 30 days, and pages are read through Google's paid Gemini API, which doesn't use them to improve Google's products.",
 };
 
 const FACTS = [
   {
     title: "What we keep, and for how long",
     body: [
-      "The free check never uploads anything: it reads the PDF in the browser.",
+      "A file stays on your computer until you start a check or a fix on our server.",
       "When you fix a PDF we keep the original, the fixed files and our reading of it for 30 days, so you can edit and download again. Then they're deleted automatically. You can delete a document sooner from your account.",
     ],
   },

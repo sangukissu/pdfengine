@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { BrandLogo, ThemeSwitch } from "@/components/app/brand";
 import { FOCUS, PRIMARY_PLAIN_SM, SECONDARY_SM } from "@/components/app/ui";
+import { GET_STARTED_HREF } from "@/data/site";
 
 const EASE = "cubic-bezier(0.16,1,0.3,1)";
 const GLIDE = "cubic-bezier(0.34,1.36,0.64,1)";
@@ -16,11 +17,11 @@ const COMPACT_AT = 12;
 const PILL_ROOM = 64;
 
 const NAV_LINKS = [
-  { href: "/free-pdf-accessibility-checker", label: "Free checker", match: (p: string) => p.startsWith("/free-pdf-accessibility-checker") },
   { href: "/canvas-ally-pdf-fixer", label: "Canvas", match: (p: string) => p.startsWith("/canvas-ally-pdf-fixer") },
   { href: "/pdf-to-accessible-html", label: "PDF to web page", match: (p: string) => p.startsWith("/pdf-to-accessible-html") },
+  { href: "/examples", label: "Examples", match: (p: string) => p.startsWith("/examples") },
   { href: "/pricing", label: "Pricing", match: (p: string) => p.startsWith("/pricing") },
-  { href: "/guides/ada-title-ii-april-2027-checklist", label: "ADA 2027 guide", match: (p: string) => p.startsWith("/guides") },
+  { href: "/procurement", label: "Procurement", match: (p: string) => p.startsWith("/procurement") },
 ];
 
 /** Stagger slot for one row of the phone menu (see .nav-sheet-item in globals.css). */
@@ -171,8 +172,8 @@ export function SiteHeaderClient({ signedIn, credits }: { signedIn: boolean; cre
                 <Link href="/sign-in" onClick={close} className={`${SECONDARY_SM} h-11! w-full text-[15px]!`}>
                   Sign in
                 </Link>
-                <Link href="/pricing" onClick={close} className={`${PRIMARY_PLAIN_SM} h-11! w-full text-[15px]!`}>
-                  Buy pages
+                <Link href={GET_STARTED_HREF} onClick={close} className={`${PRIMARY_PLAIN_SM} h-11! w-full text-[15px]!`}>
+                  Get started
                 </Link>
               </>
             )}
@@ -248,8 +249,8 @@ export function SiteHeaderClient({ signedIn, credits }: { signedIn: boolean; cre
                 >
                   Sign in
                 </Link>
-                <Link href="/pricing" {...foldWhileOpen} className={`${PRIMARY_PLAIN_SM} ${foldClass}`}>
-                  Buy pages
+                <Link href={GET_STARTED_HREF} {...foldWhileOpen} className={`${PRIMARY_PLAIN_SM} ${foldClass}`}>
+                  Get started
                 </Link>
               </>
             )}

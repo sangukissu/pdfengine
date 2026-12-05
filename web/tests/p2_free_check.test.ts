@@ -43,7 +43,24 @@ test("The free check needs a session, skips the wallet only for purpose 'check',
   assert.ok(lock > 0 && claim > lock, "the document is locked before the free check is claimed");
   assert.ok(release > claim, "a failed read gives the free check back");
 
-  // Public pages never reach it: only the signed-in /fix flow calls /check.
-  const widget = fs.readFileSync(path.resolve("src/components/pdf-checker-widget.tsx"), "utf8");
-  assert.ok(!widget.includes(`/api/documents`), "the public widget never calls the server");
+  // Public pages never reach it, and have no upload of their own: only the signed-in /fix flow checks files.
+  assert.ok(!fs.existsSync(path.resolve("src/components/pdf-checker-widget.tsx")), "the public drop zone is gone");
+  const publicFiles = [
+    ...listTsx(path.resolve("src/app/(marketing)")),
+    ...listTsx(path.resolve("src/components/marketing")),
+    path.resolve("src/components/seo-landing-template.tsx"),
+    path.resolve("src/components/pricing-grid.tsx"),
+  ];
+  for (const file of publicFiles) {
+    const src = fs.readFileSync(file, "utf8");
+    assert.ok(!/type=["']file["']|browser-check|\/api\/documents/.test(src), `${path.relative(process.cwd(), file)} has no upload`);
+  }
 });
+
+function listTsx(dir: string): string[] {
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) return listTsx(full);
+    return entry.name.endsWith(".tsx") ? [full] : [];
+  });
+}

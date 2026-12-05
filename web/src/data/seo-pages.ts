@@ -7,7 +7,6 @@ export interface SeoPageSpec {
   h1: string;
   h1Aside?: string;
   intro: string;
-  checkerHeading: string;
   highlights: Array<{ heading: string; body: string }>;
   faqs: Array<{ q: string; a: string }>;
 }
@@ -15,20 +14,19 @@ export interface SeoPageSpec {
 export const CORE_TOOL_PAGES: Record<string, SeoPageSpec> = {
   "free-pdf-accessibility-checker": {
     slug: "free-pdf-accessibility-checker",
-    title: "Free PDF accessibility checker online",
-    metaTitle: "Free PDF Accessibility Checker Online for ADA Title II and Canvas",
+    title: "PDF accessibility checker",
+    metaTitle: "PDF Accessibility Checker: the Full PDF/UA Test with veraPDF",
     metaDescription:
-      "Check any PDF free, right in your browser: the file never leaves your computer. A plain-English report on scanned pages, tags, headings, tables, image descriptions and form fields.",
-    eyebrow: "Free online checker",
-    h1: "Check any PDF for free.",
-    h1Aside: "See every issue in plain words.",
+      "Check a PDF against every PDF/UA rule with veraPDF, explained in plain English: scanned pages, tags, headings, tables, image descriptions and form fields. Then fix it for $0.50 a page.",
+    eyebrow: "PDF accessibility checker",
+    h1: "Check a PDF against PDF/UA.",
+    h1Aside: "Every rule, in plain words.",
     intro:
-      "Drop any PDF below. The check runs on your computer, so nothing is uploaded and you need no account. You see what stops a screen reader in your document, and what the fix does about each problem.",
-    checkerHeading: "Drop any PDF for a free accessibility check",
+      "Add a PDF and see at once what stops a screen reader: scanned pages, headings, tables, image descriptions and form fields. The full check runs veraPDF, the open PDF/UA validator, on every page.",
     highlights: [
       {
-        heading: "Your file never leaves your computer",
-        body: "The check reads the PDF in your browser: every page's text, the tag tree, headings, tables, image descriptions, bookmarks and form fields. Safe for drafts and student records.",
+        heading: "A quick look, then the full test",
+        body: "The first look reads the file on your computer: every page's text, the tag tree, headings, tables, image descriptions, bookmarks and form fields. The full check runs veraPDF on our server, every rule on every page.",
       },
       {
         heading: "Written in plain English",
@@ -42,11 +40,11 @@ export const CORE_TOOL_PAGES: Record<string, SeoPageSpec> = {
     faqs: [
       {
         q: "Why did my PDF pass Adobe Acrobat's checker but still get flagged elsewhere?",
-        a: "Adobe Acrobat's built-in checker skips many structural and font checks that strict validators and learning platforms catch. The free check here is a quick first look; every fixed file then goes through veraPDF, the full PDF/UA test.",
+        a: "Adobe Acrobat's built-in checker skips many structural and font checks that strict validators and learning platforms catch. veraPDF runs the full PDF/UA test, and every file we fix goes through it before you download.",
       },
       {
-        q: "Is the PDF checker really free?",
-        a: "Yes, and unlimited. It runs in your browser, so it costs us nothing and needs no account. You pay only to fix a file: $0.50 a page.",
+        q: "What does a check cost?",
+        a: "Your first full PDF/UA check is on us when you create an account. Fixing a file is $0.50 a page, and every fixed file is checked again before you download it.",
       },
     ],
   },
@@ -61,7 +59,6 @@ export const CORE_TOOL_PAGES: Record<string, SeoPageSpec> = {
     h1Aside: "Readable on phones and screen readers.",
     intro:
       "Publishing a real web page instead of a hard-to-read PDF is often the cleanest answer to the ADA Title II and European Accessibility Act deadlines. Every fix exports a standalone HTML page, a Canvas or WordPress paste copy, and an accessible PDF together.",
-    checkerHeading: "Drop a PDF to check it free",
     highlights: [
       {
         heading: "Clean files you own outright",
@@ -97,8 +94,7 @@ export const CORE_TOOL_PAGES: Record<string, SeoPageSpec> = {
     h1: "Fix red Canvas Ally PDF scores.",
     h1Aside: "Without fighting Adobe Acrobat.",
     intro:
-      "Facing a pile of red Canvas Ally dials on scanned book chapters, course syllabi and handouts before the April 26, 2027 ADA Title II deadline? Check your file free and export a fixed accessible PDF plus a Canvas page copy in minutes.",
-    checkerHeading: "Drop your course PDF to check it free",
+      "Facing a pile of red Canvas Ally dials on scanned book chapters, course syllabi and handouts? Rebuild each file into an accessible PDF plus a Canvas page copy in minutes.",
     highlights: [
       {
         heading: "What Ally flags, fixed in one pass",
@@ -137,12 +133,11 @@ export const ALTERNATIVE_PAGES: Record<string, SeoPageSpec> = {
     h1: "A self-serve Equidox alternative.",
     h1Aside: "Clear pricing, no sales calls.",
     intro:
-      "Equidox is built for large enterprise teams on annual contracts and custom quotes. If you need to fix 20 to 600 pages right now on a department card, check your PDF free and pay $0.50 a page.",
-    checkerHeading: "Check your PDF right now, no sales demo needed",
+      "Equidox is built for large enterprise teams on annual contracts and custom quotes. If you need to fix 20 to 600 pages right now on a department card, pay $0.50 a page and start today.",
     highlights: [
       {
         heading: "Start immediately with no demo gate",
-        body: "Check a PDF right away, see every issue in plain English and real before and after files, then pay for exactly the pages you fix.",
+        body: "Sign up, add a PDF and see every issue in plain English, then pay for exactly the pages you fix.",
       },
       {
         heading: "Accessible PDF and web page together",
@@ -171,7 +166,6 @@ export const ALTERNATIVE_PAGES: Record<string, SeoPageSpec> = {
     h1Aside: "No Acrobat plugin required.",
     intro:
       "CommonLook requires desktop Adobe Acrobat plugins, Windows setup and enterprise licensing. Fix everyday ADA Title II documents straight in your browser on Mac, Windows or Chromebook.",
-    checkerHeading: "Check your PDF free in your browser",
     highlights: [
       {
         heading: "Nothing to install",
@@ -200,7 +194,6 @@ export const ALTERNATIVE_PAGES: Record<string, SeoPageSpec> = {
     h1Aside: "Without fighting Acrobat tag trees.",
     intro:
       "Anyone who has repaired a PDF in Adobe Acrobat knows the drill: one wrong drag breaks an hour of work, and passing Acrobat's own check still fails strict school and government checks. Rebuild a clean file in minutes instead.",
-    checkerHeading: "See what Adobe Acrobat's checker missed",
     highlights: [
       {
         heading: "No brittle tag trees to drag by hand",
@@ -229,7 +222,6 @@ export const ALTERNATIVE_PAGES: Record<string, SeoPageSpec> = {
     h1Aside: "Files you keep forever.",
     intro:
       "Hosted document viewers tie your public files to an ongoing vendor contract. Download both clean semantic HTML and a real accessible PDF you host on your own site with zero ongoing lock-in.",
-    checkerHeading: "Check any public PDF free before converting",
     highlights: [
       {
         heading: "No subscription required to keep files accessible",
@@ -269,7 +261,7 @@ const GUIDE_DEFINITIONS: Array<[string, string, string, string, string]> = [
     "Fix red Blackboard Ally PDF scores.",
     "Fast cleanup for course readings.",
     "Simple workflow to fix scanned and broken PDFs flagged red by Blackboard Ally.",
-    "Blackboard Ally checks every uploaded course PDF for selectable text, structure, language, headings, table headers, contrast and image descriptions. Check your file free and rebuild it cleanly.",
+    "Blackboard Ally checks every uploaded course PDF for selectable text, structure, language, headings, table headers, contrast and image descriptions. Rebuild flagged files cleanly in one pass.",
   ],
   [
     "wordpress",
@@ -283,7 +275,7 @@ const GUIDE_DEFINITIONS: Array<[string, string, string, string, string]> = [
     "Drupal PDF accessibility workflow.",
     "Built for universities and agencies.",
     "Convert Drupal media-library PDFs into clean accessible web pages and verified PDF downloads.",
-    "Drupal powers thousands of public university and state portals facing the April 26, 2027 deadline. Check legacy attachments free and convert text-heavy PDFs cleanly.",
+    "Drupal powers thousands of public university and state portals. Convert legacy media-library attachments and text-heavy PDFs cleanly.",
   ],
   [
     "civicplus",
@@ -332,7 +324,7 @@ const GUIDE_DEFINITIONS: Array<[string, string, string, string, string]> = [
     "European Accessibility Act PDF guide.",
     "Ready for EU rules already in force.",
     "Meet European Accessibility Act rules for customer statements, guides and e-commerce PDFs.",
-    "The European Accessibility Act applies across banking, e-commerce, telecoms, transport and digital services. Check customer PDFs free and export accessible documents and web pages.",
+    "The European Accessibility Act applies across banking, e-commerce, telecoms, transport and digital services. Turn customer PDFs into accessible documents and web pages.",
   ],
 ];
 
@@ -342,17 +334,16 @@ export const GUIDE_PAGES: Record<string, SeoPageSpec> = Object.fromEntries(
     {
       slug,
       title: h1.replace(/\.$/, ""),
-      metaTitle: `${h1.replace(/\.$/, "")} | Free PDF Checker and Fixer`,
+      metaTitle: `${h1.replace(/\.$/, "")} | PDF Accessibility Fixer`,
       metaDescription,
       eyebrow: "Accessibility guide",
       h1,
       h1Aside,
       intro,
-      checkerHeading: "Drop your PDF to check it free right now",
       highlights: [
         {
-          heading: "Check the file free first",
-          body: "Drop any PDF above to see in plain English what blocks screen readers. It runs on your computer; nothing is uploaded.",
+          heading: "Know what a file needs first",
+          body: "Add a PDF and see in plain English what blocks screen readers, with the page count, before you pay.",
         },
         {
           heading: "Review text, images and read-aloud order",

@@ -1,0 +1,220 @@
+# A11yPDF landing page: content overhaul and redesign plan (2026-12-05)
+
+Plan only, nothing built yet. This is also the design brief (the skill's `DESIGN.md`); the taste file and ledger it was checked against are in `.hairline/` at the repo root.
+
+The aim: a home page that reads like a funded enterprise company. The site stops selling a free check, and every claim comes from what the code does.
+
+## 1. Decisions on content and funnel
+
+1. **No upload on any public page.** The in-browser checker leaves the home page and every SEO page (`seo-landing-template.tsx` embeds it). `pdf-checker-widget.tsx` is retired. `lib/a11y/browser-check.ts` stays: the signed-in `/fix` flow and `check-report.tsx` still use it.
+2. **The entry is sign-up.** The primary CTA everywhere is **Get started**, which goes to `/sign-in`. A new account gets one full veraPDF check, already built (`free-check.ts`). The page mentions that once, as a quiet line beside the CTA, never as the pitch.
+3. **`/free-pdf-accessibility-checker` keeps its URL,** because it's an SEO page. It becomes "PDF accessibility checker": what the full check reports, with an example report, and Get started as its CTA. "Free checker" leaves the nav and the footer.
+4. **The funnel becomes:** find (SEO pages) → Get started → one full check → buy pages. `pricing-and-funnel.md` needs updating to match: its rule "the server does no paid work before payment" now has one exception, the per-account check (about $0.006 each).
+
+## 2. Facts, from the code
+
+**What it does:** it rebuilds a PDF as a tagged PDF/UA-1 file that a screen reader reads in the right order. It proves every word and number of the original came through, and it delivers the same document for the web, for Canvas, and as a fillable form.
+
+**Before spending** (`triage.py`, no AI used): it rates each file green, yellow or red, and finds:
+- sideways and upside-down scans, and two-page textbook spreads;
+- garbled text layers, invisible bad OCR, and outlined "design" text (Canva);
+- maps and blueprints, encrypted or locked files, XFA forms, portfolios and signatures;
+- unsupported scripts and very wide tables.
+
+**Reading** (`extractor.py`, `preprocess.py`, `text_quality.py`, `source_layer.py`):
+- Every page is read as an image together with its own text layer.
+- Scans are turned upright, and two-page spreads are split left to right.
+- Tables are stitched across three or more pages, and paragraphs are joined across page breaks.
+- Running headers, footers, watermarks (DRAFT, CONFIDENTIAL), Bates stamps and repeated library stamps (JSTOR, ERIC) are stripped or marked decorative.
+- Wingdings bullets become real lists. Legal list labels like "(1)(A)(ii)" and form IDs like "AO 88 (Rev. 02/14)" are restored.
+- Fillable fields are copied from the original.
+- Supported scripts: Latin, Arabic and Hebrew (right to left), CJK, Cyrillic, Greek, Devanagari and Thai.
+
+**Structure** (`normalizer.py`):
+- One title, and heading levels in order.
+- Regular tables with header scope.
+- A description on every meaningful image; when the reader couldn't write one, the image is flagged for a person.
+- A spoken version of every equation, with MathML on the web.
+- Code blocks, quotes, footnotes that link both ways, and bookmarks.
+
+**The look stays theirs** (`style_transfer.py`): serif or sans, body size, paper size and justification are measured from the original. Coloured emphasis words keep their colour, darkened until it reads at 4.5:1.
+
+**Proof:**
+- `postprocess.py` validates every file with veraPDF against ISO 14289-1, repairs only the broken part, and ships with 0 failed checks.
+- `fidelity.py` and `normalizer.py` count words and numbers against the original's text layer. They also catch any number that isn't in the original (for example $14,250 read as $14,520). Scanned pages have no text layer to count against, so they're left out of the count and named.
+
+**Outputs, one bundle:**
+- `accessible.pdf`
+- `accessible.html` (WCAG 2.1 AA, MathML, tables that scroll by keyboard)
+- `canvas-snippet.html` (safe for Canvas's editor)
+- `web-form.html` (for forms; no scripts, fieldsets and labels)
+- `compliance-certificate.pdf` (ISO 14289-1, 0 failed checks, the source file's SHA-256, the word and number counts)
+
+**The studio** (`review-studio.tsx`):
+- The original and the rebuilt page side by side.
+- Tabs: Text, Images (descriptions in bulk, with "Needs a description"), Details (the title screen readers announce, the language, the layout), Form, and Read aloud (the exact script a screen reader will speak).
+- Rebuilding is free, as many times as needed.
+
+**Canvas:** eight checks that mirror Ally's (`auditor.py`).
+
+**Limits:** 150 pages per file, read 50 at a time; 50 MB.
+
+**Data and buying:**
+- Files are deleted after 30 days (`maintenance.ts`).
+- Pages are read through Google's paid Gemini API, which doesn't use them to improve Google's products.
+- Card, invoice or PO; vendor registration and tax forms on request.
+
+**The deal:** $0.50 a page ($3 minimum). Packs never expire: 60 pages for $24, 300 for $89, 1,500 for $349, 6,000 for $1,200 and 30,000 for $4,800.
+
+**Real proof on hand:**
+- Two real examples in `public/examples`, each with the original, the fixed file, the web page and the certificate:
+  - the subpoena form: **1,425 of 1,435 words, 29 of 29 numbers, 0 failed checks**;
+  - the archives memo: 49 of 49 words, 8 of 8 numbers.
+- Four sample files in `sample-pdfs/`.
+- No customers, logos or quotes yet. None are invented.
+
+## 3. The headline
+
+Landing copy, not a blog title: one short claim, with the explaining left to the line under it.
+
+**Recommended:**
+
+> # PDF remediation you can prove.
+> Every file rebuilt to pass PDF/UA, every word and number counted against your original, and a certificate for your records. $0.50 a page.
+> **[Get started]**  See pricing
+> *Your first full check is on us.*
+
+Why: "remediation" is the buyer's own word; it's what coordinators and clerks search for and put in RFPs. "Prove" is the one thing no rival offers together: a validator pass, a word count and a certificate.
+
+**Alternates:**
+- "Accessible PDFs. Every word accounted for."
+
+**Section headings,** first drafts, in the site's two tones (a statement, then an aside):
+
+| Section | Statement | Aside |
+| --- | --- | --- |
+| Pipeline | From broken file to certified, in minutes. | |
+| Hard files | Built for the files nobody wants to fix. | |
+| Proof | Rebuilt, not retyped. | A changed number never ships quietly. |
+| Studio | Your team checks only what needs a person. | |
+| Outputs | One upload. Everywhere you publish. | |
+| Procurement | Ready for procurement. | Card, invoice or PO. |
+| Pricing | $0.50 a page. | Packs that never expire. |
+
+## 4. Concept
+
+**The page shows the layer a screen reader reads.**
+
+Every accessible PDF carries an invisible layer: its tags, reading order, descriptions and language. That layer decides what a blind reader hears. The page draws it in cyan over real documents, as outlined blocks, a numbered reading path and the spoken line, and then proves it with the count and veraPDF.
+
+**Candidates:**
+
+| Candidate | Verdict |
+| --- | --- |
+| A. The layer a screen reader reads | **Won.** One glance shows it; it carries every section, each with a different layer type; buyers recognise tags from Acrobat and Ally; and it's built from our real Read aloud tab. |
+| B. Every word accounted for | Kept as the proof section. On its own it's numbers and text, which risks "hell of text". |
+| C. The backlog cleared | Urgency, not identity, and a stack of files is a prop. Dropped: we sell the fix, not the deadline. |
+| D. The before/after slider | The whole category uses it, so it fails the swap test. |
+| E. The certificate as a seal | Too close to the stamps the owner already rejected. The certificate appears plainly. |
+
+**What the visitor does:** they hover over (or tap) any block on any document, and its tag and spoken line appear, in the hero, the hard-files tiles and the studio. The closing section reveals this page's own layer.
+
+## 5. System
+
+- **Colour:**
+  - Neutral greys as today, dark by default.
+  - **Cyan means two things only: the action, and the structure layer** (what a machine reads).
+  - Ink and grey are the document as people see it.
+  - Red is only for a failed check or a changed number; green only for a match or a pass.
+  - The hero keeps the cyan room light. The hero window is lit from inside: a screen that's on.
+- **Type:**
+  - Inrond for words.
+  - One mono face for the layer's tags (H2, TH, Figure, the reading numbers) and for figures. The page has no mono kickers.
+  - The headline sits large and left-aligned, tight. The ledger says v1 was centred.
+- **Shape language:**
+  - The human UI is round: plates, pills, the studio window.
+  - The machine layer is square: 1.5px cyan outlines with a 3px radius and a square tag tab on the corner.
+  - That contrast is the system, and it applies to every overlay.
+- **Imagery:**
+  - Real pages from our own runs (`public/examples`, plus `sample-pdfs` once rendered), shown as the documents themselves.
+  - Product UI built in HTML with real data, 11 to 13px with real chrome.
+  - Phones get their own composition, rendered to images.
+  - No stock art and no generated images.
+
+## 6. Section map
+
+| # | Section | Proves | Mechanic (a variation on the layer) | Composition |
+| --- | --- | --- | --- | --- |
+| 1 | Hero | What it is, and that it's proven | The studio window shows the subpoena form. Its layer traces in reading order, the Read aloud strip speaks the current block, and a status line shows "veraPDF 0 failed · 1,425 of 1,435 words · 29 of 29 numbers". | Left-aligned headline, with the line and CTA to its right. Full-width lit window below, standing on the fold. Phone: a rendered composition. |
+| 2 | Standards strip | What it's measured against | Static: veraPDF · PDF/UA-1 (ISO 14289-1) · WCAG 2.1 AA web output · Canvas · WordPress. Standards and real integrations, not customer logos. | One quiet row |
+| 4 | Pipeline | It's a real pipeline, not a chatbot | Scroll-scrubbed. One real page passes through five states, each adding to the layer: triage (green tier, "page 3 sideways"), read, rebuild, validate (rules tick to 0 failed), count. | Pinned split: steps left, page right |
+| 5 | Hard files | It handles the mess real backlogs are made of | Eight lit tiles, each a small before→after with its layer: a sideways scan, a two-page spread, a table across three pages, an equation (spoken line plus MathML), a form (to fields), Arabic right-to-left, a JSTOR stamp (decorative), Wingdings bullets (a list). | Bento grid |
+| 6 | Proof | Rebuilt, not retyped | A budget table whose numbers match in cyan as it scrolls in. One altered figure ($14,250 → $14,520) is caught in red as "Not in your original". The real certificate sits beside it. | Large object plus table |
+| 7 | Studio | People review only what needs a person | Runs in place when it scrolls into view: the Images tab fills "Needs a description", Details sets the title and language, Read aloud speaks. | Wide app window |
+| 8 | Outputs | One job serves every channel | Five real files from the subpoena example (PDF, web page, Canvas copy, web form, certificate), each linking to the real file. Plus "Canvas Ally checks: 8 of 8". | A row of file objects |
+| 9 | Procurement | It can be bought inside a university or a city | Facts only: 30-day deletion, Gemini's paid API, card, invoice or PO, vendor forms, SHA-256 on the certificate, no contract. | Two-column spec sheet |
+| 10 | Pricing | The deal | The pack ladder, rewritten, with Get started. | Existing data, new copy |
+| 11 | FAQ | The doubts | Rewritten from §2: the 150-page limit, what can't be fixed (triage says so first), scans, languages, layout, "why not ChatGPT", data, editing. | Sticky split |
+| 12 | Closing | Pays off the concept | "This page has a reading order too." This page's own headings appear as a screen reader reads them, ending on "Link: Get started". | Full-width, quiet |
+
+What goes: the current drop zone, the three "how it works" plates (replaced by §4), the "Built for real documents / Honest about the rest" pair (its facts move to the FAQ and §5), the workflow link grid (it moves to the footer), and the trust line.
+
+## 7. Site-wide copy changes (scope)
+
+- **`site-header-client.tsx`:** nav becomes Product · Canvas · PDF to web page · Pricing · Procurement; CTAs Sign in and Get started.
+- **`site-footer.tsx`:** drop "Free PDF checker" and "Free checks, no account needed"; rewrite the blurb; take in the guide links.
+- **`pricing-grid.tsx`, `pricing/page.tsx`:** "Check a PDF free" → "Get started"; meta description, lead and FAQ rewritten.
+- **`seo-landing-template.tsx`:** remove the widget and the "check as many as you like, free" lead. Each SEO page ends on Get started.
+- **`free-pdf-accessibility-checker`:** rewritten as the explainer described in §1.3.
+- **`examples/page.tsx`, `procurement/page.tsx`:** the "the free check never uploads" lines go.
+- **`how-it-works.tsx`, `pdf-checker-widget.tsx`:** retired once the new sections land.
+- **`docs/plans/pricing-and-funnel.md`:** the funnel update from §1.4.
+
+## 8. Motion
+
+**Big moments:**
+- The hero layer traces in reading order on load, in CSS.
+- The pipeline is scroll-scrubbed (one page, five states, on a damped spring).
+- The changed number is caught in Proof.
+- The closing outline appears.
+
+**Small motion:** hover or tap on a block reveals its tag and spoken line. Nothing fades up by reflex.
+
+**Loops:** the hero's reading path cycles 3 to 4 blocks only while on screen, and holds under hover.
+
+**Reduced motion:** every layer is shown finished.
+
+**Performance:** checked at 4× CPU slowdown and at 390px.
+
+## 9. Kept out on purpose
+
+- Fake logos, quotes and stats.
+- "ADA compliant" and "WCAG guaranteed".
+- Any public upload.
+- The before/after slider.
+- Stamps and seals.
+- Cyan text cards on black.
+- Glow halos and lifted cards.
+- Mono kickers.
+- An announcement bar.
+- Modals (demos run in place, and the outputs link to real files).
+- Explanations in the hero.
+- "Pages come back" reassurance in the pitch.
+
+## 10. Decided, not asked
+
+- **No deadline anywhere on the home page:** no countdown, no stakes section, no warnings. We're a software company selling the fix (owner, 2026-12-05). The guide pages about Title II stay as search content.
+- **Proof** is the real example runs, the standards it's checked against and the certificate. No logos or quotes until real ones exist.
+- **More example files** for the hard-files tiles cost a few cents of Gemini each; I'll ask before running them.
+
+## 11. Build order
+
+1. **Content cleanup** (§1, §7). Small, and shipped first, so the live site stops selling free today.
+2. **The hero's first screen** on desktop and phone, put beside the best pages and shown to the owner before anything else is built.
+3. Sections 3 to 12.
+4. `look.mjs` at 1440 and 390, the cold critic, a 4× CPU check, then the owner.
+
+## 12. Checked / not checked
+
+- **Checked:** every claim in §2 against the source files named there; the example counts from the real certificates.
+- **Not checked:** whether R2 encryption at rest can be claimed (left out until verified); and every visual (nothing is rendered yet).

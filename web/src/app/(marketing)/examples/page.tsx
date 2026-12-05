@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import examples from "@/data/examples.json";
+import { GET_STARTED_HREF } from "@/data/site";
 import { ArrowChip, FOCUS, H1_DISPLAY, H2, LEAD, ON_PLATE_SM, PLATE, PRIMARY, RAISED, SITE_COLUMN } from "@/components/app/ui";
 
 export const metadata: Metadata = {
@@ -137,13 +138,13 @@ export default function ExamplesPage() {
           <div className={`${RAISED} flex flex-col items-start justify-between gap-5 p-6 sm:flex-row sm:items-center sm:p-8`}>
             <div>
               <p className={H2}>
-                Now check yours.
-                <span className="text-ink-6"> Free, on your computer.</span>
+                Now fix yours.
+                <span className="text-ink-6"> With the same proof.</span>
               </p>
-              <p className="mt-2 text-[14.5px] leading-[1.6] text-ink-5">Fixing it is $0.50 a page.</p>
+              <p className="mt-2 text-[14.5px] leading-[1.6] text-ink-5">$0.50 a page. Your first full PDF/UA check is on us.</p>
             </div>
-            <Link href="/free-pdf-accessibility-checker" className={PRIMARY}>
-              Check a PDF free
+            <Link href={GET_STARTED_HREF} className={PRIMARY}>
+              Get started
               <ArrowChip />
             </Link>
           </div>

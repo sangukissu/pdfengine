@@ -1,8 +1,10 @@
 # Pricing and funnel plan (2026-12-04)
 
-The rule: **the server does no paid work for anyone who hasn't paid.** No free pages, no free preview, no server-side check, for visitors and for signed-in accounts alike. A fake account, or a thousand of them, costs nothing.
+The rule: **the server does no paid work for anyone who hasn't paid,** with one exception: each account gets one free veraPDF check (31bbbb7). No free pages and no free preview. A fake account costs at most one container wake.
 
-- **The free check** runs in the visitor's browser, so it costs nothing however many people use it.
+> **Changed 2026-12-05:** public pages no longer have an upload or sell a free check. Every public CTA is "Get started" → `/fix`, which signs the visitor in and brings them back. The in-browser check now runs only inside `/fix`; the public widget (`pdf-checker-widget.tsx`) is deleted. Public copy mentions the free check once, quietly: "Your first full PDF/UA check is on us." See `docs/plans/landing-redesign.md`.
+
+- **The quick check** runs in the browser inside `/fix`, so it costs nothing however many people use it.
 - **Proof** comes from a static before/after gallery and from the check itself, which lists exactly what we fix.
 - **The first purchase is one document at its exact price,** so starting is an obvious, small step.
 - **Packs that never expire** serve repeat buyers. The biggest are sized to fit a university or government purchasing card.
@@ -78,12 +80,12 @@ Every competitor that gives anything away does it after sign-up, never to anonym
 
 ## The funnel
 
-1. **Find:** SEO pages: the Title II deadlines, an accessible syllabus for Canvas, accessible meeting agendas, fixing scanned PDFs. Each one leads to the free check.
-2. **Free check, in the browser:** pdf.js reads the file on the visitor's own computer. Nothing is uploaded, the server does no work, and the check is unlimited. "Your file never leaves your computer" is also what universities worried about student data want to hear.
+1. **Find:** SEO pages: the Title II deadlines, an accessible syllabus for Canvas, accessible meeting agendas, fixing scanned PDFs. Each one leads to "Get started" (sign-in, then `/fix`) and the examples.
+2. **Quick check, in the browser, after sign-in (since 2026-12-05):** pdf.js reads the file on the visitor's own computer inside `/fix`. Nothing is uploaded and the server does no work. The account's one free veraPDF check is offered there too.
    - **What it checks:** tagged structure, language, title, selectable text per page (finds scanned pages), image descriptions (from the structure tree), bookmarks on long documents, labelled form fields.
    - **The price shown next to the result:** "Fix this 12-page PDF: $6", plus each failing check named with what we do about it.
    Under the result, the same page links to the before/after gallery: real public documents (a syllabus, a council agenda, a scanned handout, a form), converted once by the owner and served as static files. It shows the PDF, the web page and the certificate a buyer gets.
-3. **Sign in:** an email code. Signing in costs nothing on our side: no upload and no engine call. The file waits in the visitor's browser (IndexedDB).
+3. **Sign in** (now before the check): an email code. Signing in costs nothing on our side: no upload and no engine call.
 4. **Pay:** "Fix this 12-page PDF: $6", or pages from a pack they already own. Dodo checkout, then back to the app.
 5. **Only now does the server work:** the file uploads from the browser, then the paid job runs (check, AI reading, rebuild, veraPDF) and the result opens in the studio. The "before" veraPDF count for the certificate is part of this paid job.
 6. **Institutions:** the pricing page shows the 6,000 and 30,000 packs with card checkout. "Need an invoice or a PO?" opens a short form that emails the owner, who replies with a Dodo invoice. A procurement page covers:

@@ -1,14 +1,27 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import type { SeoPageSpec } from "@/data/seo-pages";
-import { PdfCheckerWidget } from "@/components/pdf-checker-widget";
+import { GET_STARTED_HREF } from "@/data/site";
 import { PricingGrid } from "@/components/pricing-grid";
 import { FaqAccordion } from "@/components/marketing/faq-accordion";
 import { Reveal, SectionHead } from "@/components/marketing/reveal";
-import { BODY, EYEBROW, FOCUS, H1_DISPLAY, H3, LEAD, PLATE, RAISED, SITE_COLUMN } from "@/components/app/ui";
+import {
+  ArrowChip,
+  BODY,
+  EYEBROW,
+  FOCUS,
+  H1_DISPLAY,
+  H3,
+  LEAD,
+  PLATE,
+  PRIMARY,
+  RAISED,
+  SECONDARY,
+  SITE_COLUMN,
+} from "@/components/app/ui";
 
 const RELATED_LINKS = [
-  { href: "/free-pdf-accessibility-checker", label: "Free PDF checker" },
+  { href: "/examples", label: "Before and after files" },
   { href: "/canvas-ally-pdf-fixer", label: "Fix Canvas Ally scores" },
   { href: "/pdf-to-accessible-html", label: "PDF to accessible web page" },
   { href: "/guides/ada-title-ii-april-2027-checklist", label: "ADA Title II 2027 checklist" },
@@ -32,7 +45,7 @@ export function SeoLandingTemplate({ page }: { page: SeoPageSpec }) {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema).replace(/</g, "\\u003c") }}
       />
 
-      {/* Hero + Embedded Checker */}
+      {/* Hero */}
       <section className={SITE_COLUMN}>
         <div className="mx-auto flex max-w-[44rem] flex-col items-center text-center">
           <p className={EYEBROW}>{page.eyebrow}</p>
@@ -41,10 +54,16 @@ export function SeoLandingTemplate({ page }: { page: SeoPageSpec }) {
             {page.h1Aside && <span className="text-ink-6"> {page.h1Aside}</span>}
           </h1>
           <p className={`mt-5 max-w-[38rem] ${LEAD}`}>{page.intro}</p>
-        </div>
-
-        <div className="mx-auto mt-10 max-w-[960px] sm:mt-12">
-          <PdfCheckerWidget heading={page.checkerHeading} />
+          <div className="mt-8 flex w-full flex-col justify-center gap-2.5 sm:w-auto sm:flex-row">
+            <Link href={GET_STARTED_HREF} className={PRIMARY}>
+              Get started
+              <ArrowChip />
+            </Link>
+            <Link href="/examples" className={SECONDARY}>
+              See real files
+            </Link>
+          </div>
+          <p className="mt-5 text-[13.5px] text-ink-6">Your first full PDF/UA check is on us.</p>
         </div>
       </section>
 
@@ -67,7 +86,7 @@ export function SeoLandingTemplate({ page }: { page: SeoPageSpec }) {
         <SectionHead
           id="seo-pricing"
           title={["Pay for the pages you fix.", "No contracts."]}
-          lead="Check as many PDFs as you like, free. Pay $0.50 a page to fix one, or buy pages that never expire."
+          lead="Pay $0.50 a page to fix one PDF, or buy pages that never expire."
         />
         <div className="mt-10 sm:mt-12">
           <PricingGrid />

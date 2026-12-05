@@ -4,7 +4,6 @@ import { BrandLogo } from "@/components/app/brand";
 import { FOCUS, INLINE_LINK, SITE_COLUMN } from "@/components/app/ui";
 
 const TOOLS = [
-  { href: "/free-pdf-accessibility-checker", label: "Free PDF checker" },
   { href: "/pdf-to-accessible-html", label: "PDF to accessible web page" },
   { href: "/canvas-ally-pdf-fixer", label: "Fix red Canvas Ally scores" },
   { href: "/pricing", label: "Pages & pricing" },
@@ -53,8 +52,8 @@ export function SiteFooter() {
         <div className="col-span-2 lg:col-span-1">
           <BrandLogo href="/" />
           <p className="mt-4 max-w-[19rem] text-[14px] leading-[1.6] text-ink-5">
-            Turn scanned and broken PDFs into readable documents and web pages. Check any file free before you spend a
-            page.
+            PDF remediation you can prove. Every file rebuilt to pass PDF/UA, with every word and number counted
+            against your original.
           </p>
           <p className="mt-4 text-[13.5px] text-ink-6">
             Questions?{" "}
@@ -72,7 +71,7 @@ export function SiteFooter() {
       <div className={SITE_COLUMN}>
         <div className="flex flex-col gap-2 border-t border-edge/[0.08] py-7 text-[13px] text-ink-6 sm:flex-row sm:items-center sm:justify-between">
           <p suppressHydrationWarning>© {new Date().getFullYear()} {SITE_NAME}.</p>
-          <p>Free checks, no account needed.</p>
+          <p>$0.50 a page. Pages never expire.</p>
         </div>
       </div>
     </footer>

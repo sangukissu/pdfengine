@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, Check, Info } from "lucide-react";
-import { SITE_NAME, SUPPORT_EMAIL, getDaysUntilAdaDeadline } from "@/data/site";
-import { PdfCheckerWidget } from "@/components/pdf-checker-widget";
+import { GET_STARTED_HREF, SITE_NAME, SUPPORT_EMAIL } from "@/data/site";
 import { PricingGrid } from "@/components/pricing-grid";
 import { HowItWorks } from "@/components/marketing/how-it-works";
 import { CostScale } from "@/components/marketing/cost-scale";
@@ -25,11 +24,6 @@ import {
 } from "@/components/app/ui";
 
 export const dynamic = "force-dynamic";
-
-const TRUST_NOTES = [
-  "Free check, nothing uploaded",
-  "$0.50 a page, no subscription",
-];
 
 const HANDLES_WELL = [
   "Course syllabi, scanned book chapters, readings and STEM handouts",
@@ -62,7 +56,7 @@ const HOME_FAQS: FaqItem[] = [
   },
   {
     q: "What happens if a PDF can't be fixed?",
-    a: "Some files (like password-locked PDFs, oversized blueprints or files over 150 pages) cannot be rebuilt automatically. The free check tells you before you spend anything. If a supported file ever fails our automatic verification, your pages return to your account automatically.",
+    a: "Some files (like password-locked PDFs, oversized blueprints or files over 150 pages) can't be rebuilt automatically, and you see that the moment you add one, before you pay. If a supported file ever fails our automatic verification, its pages return to your account.",
   },
   {
     q: "Will my rebuilt PDF keep the exact graphic layout of a designed poster?",
@@ -74,7 +68,7 @@ const HOME_FAQS: FaqItem[] = [
   },
   {
     q: "What happens to my file?",
-    a: "The free check runs in your browser, so the file never leaves your computer. When you fix one, it's uploaded, read through Google's paid Gemini API, which doesn't use it to improve Google's products, and deleted after 30 days, or sooner if you delete it.",
+    a: "A file stays on your computer until you start a check or a fix. Then it's uploaded, read through Google's paid Gemini API, which doesn't use it to improve Google's products, and deleted after 30 days, or sooner if you delete it.",
   },
   {
     q: "Can I edit image descriptions or headings after fixing?",
@@ -83,52 +77,31 @@ const HOME_FAQS: FaqItem[] = [
 ];
 
 export default function HomePage() {
-  const daysLeft = getDaysUntilAdaDeadline();
-
   return (
     <div className="flex flex-col gap-24 pb-10 pt-10 sm:gap-36 sm:pt-16">
-      {/* Hero + Live Checker Plate */}
+      {/* Hero */}
       <section className={SITE_COLUMN}>
         <div className="mx-auto flex max-w-[52rem] flex-col items-center text-center">
-          <h1 className="text-balance text-[clamp(34px,7vw,56px)] font-medium leading-[1.04] tracking-[-0.045em] text-ink">
-            <span className="block">Accessible PDFs that pass the PDF/UA check.</span>
-            <span className="block text-ink-6">Every word and number checked against your original.</span>
+          <h1 className="text-balance text-[clamp(38px,8vw,68px)] font-medium leading-[1.02] tracking-[-0.05em] text-ink">
+            PDF remediation you can prove.
           </h1>
 
           <p className="mt-5 max-w-[36rem] text-pretty text-[16px] leading-[1.6] text-ink-5 sm:mt-6 sm:text-[17px]">
-            <span className="text-ink">$0.50 a page.</span> Check any PDF free on your computer, then get an accessible
-            PDF, a web page for Canvas or WordPress, and a certificate with the check&apos;s report.
+            <span className="text-ink">Every file rebuilt to pass PDF/UA.</span> Every word and number counted against
+            your original, and a certificate for your records. $0.50 a page.
           </p>
 
           <div className="mt-8 flex w-full flex-col justify-center gap-2.5 sm:w-auto sm:flex-row">
-            <a href="#checker" className={PRIMARY}>
-              Check a PDF free
+            <Link href={GET_STARTED_HREF} className={PRIMARY}>
+              Get started
               <ArrowChip />
-            </a>
+            </Link>
             <Link href="#pricing" className={SECONDARY}>
               See pricing
             </Link>
           </div>
 
-          <ul
-            aria-label="Key assurances"
-            className="mt-5 flex flex-col items-center justify-center gap-x-2.5 gap-y-1 text-[13.5px] text-ink-6 sm:flex-row sm:flex-wrap"
-          >
-            {TRUST_NOTES.map((note, idx) => (
-              <li key={note} className="flex items-center gap-2.5">
-                {idx > 0 && (
-                  <span aria-hidden="true" className="hidden text-ink-9 sm:inline">
-                    ·
-                  </span>
-                )}
-                {note}
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <div className="mx-auto mt-10 max-w-[980px] sm:mt-14">
-          <PdfCheckerWidget id="checker" heading="Drop any PDF to check it for free" />
+          <p className="mt-5 text-[13.5px] text-ink-6">Your first full PDF/UA check is on us.</p>
         </div>
       </section>
 
@@ -177,7 +150,7 @@ export default function HomePage() {
                 </p>
                 <p className={BODY}>
                   If your file is a password-locked PDF, a large map or blueprint, or a poster whose millimeter-exact
-                  graphic layout cannot change, the free check warns you before you spend a single page.
+                  graphic layout cannot change, you see that the moment you add it, before you pay.
                 </p>
               </div>
               <p className="mt-auto flex items-start gap-2.5 pt-6 text-[13.5px] leading-[1.5] text-ink-6">
@@ -199,7 +172,7 @@ export default function HomePage() {
         <SectionHead
           id="home-pricing"
           title={["Pay for the pages you fix.", "They never expire."]}
-          lead="Free checks, as many as you like. Pay $0.50 a page for one document, or buy a pack that fits on a department card."
+          lead="Pay $0.50 a page for one document, or buy a pack that fits on a department card."
         />
         <div className="mt-10 sm:mt-14">
           <PricingGrid />
@@ -220,12 +193,13 @@ export default function HomePage() {
 
               <Reveal delay={120} className={`${PLATE} mt-8 p-1.5`}>
                 <div className={`${RAISED} p-5 sm:p-6`}>
-                  <p className="text-[15px] font-medium text-ink">
-                    {daysLeft} days until the April 26, 2027 ADA Title II deadline.
-                  </p>
+                  <p className="text-[15px] font-medium text-ink">Buying for a department?</p>
                   <p className="mt-2 text-[14px] leading-[1.6] text-ink-5">
-                    Applies to public universities, cities, counties and school districts serving 50,000+ residents.
-                    European Accessibility Act rules are already active.
+                    Pay by card, or ask for an invoice or a purchase order. The{" "}
+                    <Link href="/procurement" className={INLINE_LINK}>
+                      procurement page
+                    </Link>{" "}
+                    covers what we keep, for how long, and vendor forms.
                   </p>
                   <p className="mt-4 text-[13.5px] text-ink-6">
                     Questions before you start? Email{" "}
@@ -282,16 +256,16 @@ export default function HomePage() {
           <div className={`${RAISED} plate-dots flex flex-col items-center px-6 py-16 text-center sm:py-24`}>
             <BrandMark size={48} />
             <h2 id="closing-title" className={`mt-7 max-w-[34rem] ${H2_DISPLAY}`}>
-              Drop a PDF. <span className="text-ink-6">See what needs fixing in seconds.</span>
+              Start with one PDF. <span className="text-ink-6">Keep the proof.</span>
             </h2>
             <p className={`mt-4 max-w-[30rem] ${LEAD}`}>
-              Free, on your computer. Nothing is uploaded until you choose to fix it.
+              Add a file and see what it needs before you pay. Fixing it is $0.50 a page.
             </p>
             <div className="mt-8 flex w-full flex-col justify-center gap-2.5 sm:w-auto sm:flex-row">
-              <a href="#checker" className={PRIMARY}>
-                Check a PDF free
+              <Link href={GET_STARTED_HREF} className={PRIMARY}>
+                Get started
                 <ArrowChip />
-              </a>
+              </Link>
               <Link href="/pricing" className={ON_PLATE}>
                 View pricing
               </Link>

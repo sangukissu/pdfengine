@@ -19,7 +19,7 @@ export default async function SignInPage(context: { searchParams: Promise<{ next
       <div className={`${PLATE} p-1.5`}>
         <div className={`${RAISED} p-6 sm:p-7`}>
           <h1 className="text-[26px] font-medium leading-[1.15] tracking-[-0.035em] text-ink">
-            Sign in.
+            Sign in or sign up.
             <span className="text-ink-6"> We&apos;ll email you a code.</span>
           </h1>
           <div className="mt-6">

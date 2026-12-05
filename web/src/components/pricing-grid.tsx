@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Check } from "lucide-react";
+import { GET_STARTED_HREF } from "@/data/site";
 import {
   INSTITUTION_PACKS,
   MIN_PAGES_PER_PURCHASE,
@@ -39,7 +40,7 @@ function PackLink({ pack }: { pack: PagePack }) {
  * `full` adds the institution packs and the invoice route (the pricing page); elsewhere a link
  * leads there. Nothing is bought on a public page: every button leads into the account.
  */
-export function PricingGrid({ full = false, checkHref = "/free-pdf-accessibility-checker" }: { full?: boolean; checkHref?: string }) {
+export function PricingGrid({ full = false }: { full?: boolean }) {
   return (
     <div className="flex flex-col gap-4">
       <div className={`${PLATE} grid gap-1.5 p-1.5 sm:gap-2 sm:p-2 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,2fr)]`}>
@@ -52,7 +53,7 @@ export function PricingGrid({ full = false, checkHref = "/free-pdf-accessibility
             <span className="text-[13.5px] text-ink-6">a page</span>
           </p>
           <p className="mt-2 text-[14px] leading-[1.55] text-ink-5">
-            Check a PDF free, then pay for exactly its pages: a 12-page PDF is $6. The smallest purchase is{" "}
+            Pay for exactly a document&apos;s pages: a 12-page PDF is $6. The smallest purchase is{" "}
             {MIN_PAGES_PER_PURCHASE} pages ({formatUsd(MIN_PAGES_PER_PURCHASE * PAGE_PRICE_USD)}).
           </p>
           <ul className="mt-5 flex flex-1 flex-col gap-2 text-[14px] leading-[1.5] text-ink-3">
@@ -63,8 +64,8 @@ export function PricingGrid({ full = false, checkHref = "/free-pdf-accessibility
               </li>
             ))}
           </ul>
-          <Link href={checkHref} className={`${PRIMARY} mt-6 w-full justify-between!`}>
-            Check a PDF free
+          <Link href={GET_STARTED_HREF} className={`${PRIMARY} mt-6 w-full justify-between!`}>
+            Get started
             <ArrowChip />
           </Link>
         </div>
