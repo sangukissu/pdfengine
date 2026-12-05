@@ -30,11 +30,11 @@ export const FOCUS = "outline-none focus-visible:ring-[3px] focus-visible:ring-p
 const PRESS =
   "transition-[background-color,translate,scale,opacity] duration-150 active:translate-y-px active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 disabled:pointer-events-none disabled:opacity-50";
 
-/** The one accent: a pressed blue pill, for the action a screen exists for (inset bevel only, no outer drop shadow). */
-export const PRIMARY = `group inline-flex h-11 select-none items-center justify-center gap-3 whitespace-nowrap rounded-full border border-[color-mix(in_srgb,var(--primary)_76%,#0b1a4a)] bg-[color-mix(in_srgb,var(--primary)_92%,#0b1a4a)] pl-5 pr-[5px] text-[15px] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),inset_0_-1px_0_rgba(11,26,74,0.32)] hover:bg-primary ${PRESS} ${FOCUS}`;
-export const PRIMARY_SM = `touch-target group relative inline-flex h-9 select-none items-center justify-center gap-2.5 whitespace-nowrap rounded-full border border-[color-mix(in_srgb,var(--primary)_76%,#0b1a4a)] bg-[color-mix(in_srgb,var(--primary)_92%,#0b1a4a)] pl-4 pr-1 text-[14px] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),inset_0_-1px_0_rgba(11,26,74,0.32)] hover:bg-primary ${PRESS} ${FOCUS}`;
-/** The blue pill without an arrow chip, for actions that don't go anywhere (Save, Upload). */
-export const PRIMARY_PLAIN_SM = `touch-target group relative inline-flex h-9 select-none items-center justify-center gap-2 whitespace-nowrap rounded-full border border-[color-mix(in_srgb,var(--primary)_76%,#0b1a4a)] bg-[color-mix(in_srgb,var(--primary)_92%,#0b1a4a)] px-4 text-[14px] font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),inset_0_-1px_0_rgba(11,26,74,0.32)] hover:bg-primary ${PRESS} ${FOCUS}`;
+/** The one accent: a pressed pill in the site colour, for the action a screen exists for (inset bevel only, no outer drop shadow). */
+export const PRIMARY = `group inline-flex h-11 select-none items-center justify-center gap-3 whitespace-nowrap rounded-full border border-[color-mix(in_srgb,var(--primary)_76%,var(--primary-shade))] bg-[color-mix(in_srgb,var(--primary)_92%,var(--primary-shade))] pl-5 pr-[5px] text-[15px] font-medium text-primary-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.22),inset_0_-1px_0_rgba(0,0,0,0.2)] hover:bg-primary ${PRESS} ${FOCUS}`;
+export const PRIMARY_SM = `touch-target group relative inline-flex h-9 select-none items-center justify-center gap-2.5 whitespace-nowrap rounded-full border border-[color-mix(in_srgb,var(--primary)_76%,var(--primary-shade))] bg-[color-mix(in_srgb,var(--primary)_92%,var(--primary-shade))] pl-4 pr-1 text-[14px] font-medium text-primary-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.22),inset_0_-1px_0_rgba(0,0,0,0.2)] hover:bg-primary ${PRESS} ${FOCUS}`;
+/** The accent pill without an arrow chip, for actions that don't go anywhere (Save, Upload). */
+export const PRIMARY_PLAIN_SM = `touch-target group relative inline-flex h-9 select-none items-center justify-center gap-2 whitespace-nowrap rounded-full border border-[color-mix(in_srgb,var(--primary)_76%,var(--primary-shade))] bg-[color-mix(in_srgb,var(--primary)_92%,var(--primary-shade))] px-4 text-[14px] font-medium text-primary-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.22),inset_0_-1px_0_rgba(0,0,0,0.2)] hover:bg-primary ${PRESS} ${FOCUS}`;
 
 export function ArrowChip({
   small = false,
@@ -46,7 +46,7 @@ export function ArrowChip({
   return (
     <span
       aria-hidden="true"
-      className={`grid shrink-0 place-items-center rounded-full bg-white text-primary ${small ? "size-7" : "size-[33px]"}`}
+      className={`grid shrink-0 place-items-center rounded-full bg-primary-foreground text-primary ${small ? "size-7" : "size-[33px]"}`}
     >
       <Icon
         aria-hidden

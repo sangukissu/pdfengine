@@ -48,7 +48,10 @@ export function SiteHeaderClient({ signedIn, credits }: { signedIn: boolean; cre
 
   return (
     <header
-      className="sticky top-0 z-50 w-full bg-surface transition-shadow duration-300"
+      // See-through at the top so the room's light runs under it; solid once the page scrolls beneath.
+      className={`sticky top-0 z-50 w-full transition-[background-color,box-shadow] duration-300 ${
+        scrolled || menu ? "bg-surface" : "bg-transparent"
+      }`}
       style={{
         boxShadow: scrolled || menu ? "0 1px 0 rgb(var(--edge-rgb) / 0.08)" : "0 1px 0 rgb(var(--edge-rgb) / 0)",
       }}

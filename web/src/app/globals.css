@@ -3,15 +3,21 @@
 /* Dark mode follows a `.dark` class set before first paint (see lib/ui/theme.ts). */
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* The site's palette: one ink with every grey drawn from it, white page, grey plates, one blue.
+/* The site's palette: one ink with every grey drawn from it, white page, grey plates, one cyan.
    Greys are tuned so ink-6 still passes WCAG AA (4.5:1) on both the page and a plate.
+   The colour lives only in the action, its links and the room's light; surfaces stay neutral.
    Elevation uses tonal plates and crisp 1px hairlines — never heavy outer drop shadows. */
 :root {
   color-scheme: light;
 
-  --primary: #305dde;
-  --primary-text: #305dde;
+  /* Deep teal in light: white label on the button passes AA (4.97:1 on its fill). */
+  --primary: #0a7f92;
+  --primary-text: #076f80;
   --primary-foreground: #ffffff;
+  /* A deeper step of the same colour, for the button's edge and fill (never navy or grey). */
+  --primary-shade: #034955;
+  /* The light that falls into the top of marketing pages. */
+  --room-light: #19b6cf;
 
   --ink: #232323;
   --ink-2: #333333;
@@ -40,9 +46,12 @@
 .dark {
   color-scheme: dark;
 
-  --primary: #4a76ec;
-  --primary-text: #7aa2ff;
-  --primary-foreground: #ffffff;
+  /* Bright cyan in dark: it takes a near-black label (8.9:1 on its fill), not white. */
+  --primary: #22cfe6;
+  --primary-text: #62e0f1;
+  --primary-foreground: #021a1f;
+  --primary-shade: #107a89;
+  --room-light: #16bcd6;
 
   --ink: #ededed;
   --ink-2: #dedede;
@@ -71,6 +80,7 @@
   --color-primary: var(--primary);
   --color-primary-text: var(--primary-text);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-shade: var(--primary-shade);
   --color-ink: var(--ink);
   --color-ink-2: var(--ink-2);
   --color-ink-3: var(--ink-3);
@@ -90,6 +100,20 @@
   --color-warn: var(--warn);
   --color-bad: var(--bad);
   --font-app: var(--font-inrond), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+/* The room's light: a soft pool of the accent falling from above into the top of the page.
+   It lights the page itself, never a control (no halos on buttons or cards). */
+.room-light {
+  background-image:
+    radial-gradient(ellipse 62% 440px at 50% -80px, color-mix(in srgb, var(--room-light) 13%, transparent), transparent 78%),
+    radial-gradient(ellipse 95% 720px at 50% -160px, color-mix(in srgb, var(--room-light) 6%, transparent), transparent 80%);
+  background-repeat: no-repeat;
+}
+.dark .room-light {
+  background-image:
+    radial-gradient(ellipse 62% 460px at 50% -80px, color-mix(in srgb, var(--room-light) 30%, transparent), transparent 78%),
+    radial-gradient(ellipse 95% 760px at 50% -160px, color-mix(in srgb, var(--room-light) 12%, transparent), transparent 80%);
 }
 
 /* Continuous-curvature corners where the browser draws them; the same visual size from a plain radius elsewhere. */
