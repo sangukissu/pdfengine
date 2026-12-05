@@ -492,3 +492,330 @@
   left: 0.75rem;
   top: 0.75rem;
 }
+
+/* ── Home hero: the seal (components/marketing/hero-seal.tsx) ───────────────────────────────────────
+   One engraved plate. Guilloche rings spread from a certificate seal that rises over the hero's floor;
+   the seal's rings carry a real result and its centre counts the failed checks down to zero.
+   Everything is placed from one origin, the seal's centre on the floor line, in units of --R. */
+@property --seal-n {
+  syntax: "<integer>";
+  inherits: false;
+  initial-value: 0;
+}
+.hero-seal {
+  --R: 190px;
+  --floor: 22px;
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+}
+@media (min-width: 640px) {
+  .hero-seal {
+    --R: 290px;
+    --floor: 24px;
+  }
+}
+@media (min-width: 1024px) {
+  .hero-seal {
+    --R: 380px;
+    --floor: 28px;
+  }
+}
+@media (min-width: 1280px) {
+  .hero-seal {
+    --R: 430px;
+  }
+}
+/* Short laptop screens: a step smaller, so the floor stays on the first screen. */
+@media (min-width: 1024px) and (max-height: 859px) {
+  .hero-seal {
+    --R: 340px;
+  }
+}
+.seal-room {
+  position: relative;
+  height: calc(var(--R) + 36px + var(--floor) / 2);
+}
+.seal-origin {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--floor) / 2);
+  width: 0;
+  height: 0;
+}
+
+/* The plate's engraving, out to almost four seal radii; it fades with distance from the seal. */
+.seal-field {
+  position: absolute;
+  left: calc(var(--R) * -3.92);
+  top: calc(var(--R) * -3.92);
+  width: calc(var(--R) * 7.84);
+  height: calc(var(--R) * 3.92);
+  pointer-events: none;
+  mask-image: radial-gradient(circle at 50% 100%, #000 calc(var(--R) * 1.05), transparent calc(var(--R) * 3.3));
+  animation: seal-fade 1400ms ease-out backwards;
+}
+.seal-field-lines {
+  fill: none;
+  stroke: rgb(var(--edge-rgb));
+  stroke-opacity: 0.075;
+  stroke-width: 0.75px;
+}
+.dark .seal-field-lines {
+  stroke-opacity: 0.09;
+}
+
+.seal {
+  position: absolute;
+  left: calc(var(--R) * -1);
+  top: calc(var(--R) * -1);
+  width: calc(var(--R) * 2);
+  height: calc(var(--R) * 2);
+}
+.seal-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.seal-in,
+.seal-spin {
+  position: absolute;
+  inset: 0;
+}
+.seal-line {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 0.7px;
+  opacity: 0.72;
+}
+.seal-rule {
+  fill: none;
+  stroke: rgb(var(--edge-rgb) / 0.26);
+  stroke-width: 0.75px;
+}
+.seal-beads {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  stroke-dasharray: 0 10;
+  opacity: 0.8;
+}
+
+/* The engraved line, sized per width so it fills the upper half of the seal. */
+.seal-text {
+  display: none;
+  fill: var(--ink-5);
+  font-weight: 500;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+.seal-hl {
+  fill: var(--primary-text);
+}
+.seal-text-short {
+  display: inline;
+  font-size: 29px;
+}
+@media (min-width: 640px) {
+  .seal-text-short {
+    display: none;
+  }
+  .seal-text-mid {
+    display: inline;
+    font-size: 19.5px;
+  }
+}
+@media (min-width: 1024px) {
+  .seal-text-mid {
+    display: none;
+  }
+  .seal-text-long {
+    display: inline;
+    font-size: 15.5px;
+  }
+}
+@media (min-width: 1280px) {
+  .seal-text-long {
+    font-size: 14.5px;
+  }
+}
+@media (min-width: 1024px) and (max-height: 859px) {
+  .seal-text-long {
+    display: none;
+  }
+  .seal-text-mid {
+    display: inline;
+    font-size: 17px;
+  }
+}
+
+/* The centre: the failed checks count down to zero from first paint, in CSS. */
+.seal-core {
+  position: absolute;
+  left: 50%;
+  bottom: calc(50% + var(--floor) / 2 + var(--R) * 0.04);
+  width: calc(var(--R) * 0.86);
+  translate: -50% 0;
+  text-align: center;
+  animation: seal-fade 900ms ease-out 300ms backwards;
+}
+.seal-count {
+  --seal-n: 0;
+  counter-reset: seal var(--seal-n);
+  font-size: 44px;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
+  font-variation-settings: "ROND" 80;
+  color: var(--ink);
+  animation: seal-count 1700ms cubic-bezier(0.3, 0.7, 0.25, 1) 450ms backwards;
+}
+.seal-count::after {
+  content: counter(seal);
+}
+.seal-label {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--ink-5);
+}
+@media (min-width: 640px) {
+  .seal-count {
+    font-size: 64px;
+  }
+  .seal-label {
+    font-size: 13.5px;
+  }
+}
+@media (min-width: 1024px) {
+  .seal-count {
+    font-size: 86px;
+  }
+  .seal-label {
+    margin-top: 6px;
+    font-size: 15px;
+  }
+}
+@media (min-width: 1280px) {
+  .seal-count {
+    font-size: 96px;
+  }
+}
+@media (min-width: 1024px) and (max-height: 859px) {
+  .seal-count {
+    font-size: 76px;
+  }
+}
+
+/* The floor the seal rises over. Opaque, so the seal's lower half is simply below it. */
+.seal-floor {
+  position: absolute;
+  left: -100vw;
+  width: 200vw;
+  top: calc(var(--floor) / -2);
+  height: var(--floor);
+  background: var(--surface);
+  border-block: 1px solid rgb(var(--edge-rgb) / 0.12);
+  animation: seal-floor-in 1100ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+.seal-rope {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 3000px;
+  height: 100%;
+  translate: -50% 0;
+  /* Strongest under the seal, gone by the page's edges. */
+  mask-image: linear-gradient(
+    90deg,
+    transparent calc(50% - var(--R) * 1.6),
+    #000 calc(50% - var(--R) * 0.8),
+    #000 calc(50% + var(--R) * 0.8),
+    transparent calc(50% + var(--R) * 1.6)
+  );
+}
+.seal-rope-lines {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 0.7px;
+  opacity: 0.5;
+}
+
+/* Arrival: the bands turn into place from opposite sides, the engraved ring after them. */
+.seal-fixed {
+  animation: seal-turn-in 1500ms cubic-bezier(0.16, 1, 0.3, 1) 220ms backwards;
+}
+.seal-in-a {
+  animation: seal-in-a 1700ms cubic-bezier(0.16, 1, 0.3, 1) 60ms backwards;
+}
+.seal-in-b {
+  animation: seal-in-b 1700ms cubic-bezier(0.16, 1, 0.3, 1) 140ms backwards;
+}
+/* Then they keep turning, a revolution every few minutes, against each other. */
+.seal-spin {
+  will-change: transform;
+}
+.seal-spin-a {
+  animation: seal-spin 260s linear infinite;
+}
+.seal-spin-b {
+  animation: seal-spin 340s linear infinite reverse;
+}
+.hero-seal[data-paused] .seal-spin {
+  animation-play-state: paused;
+}
+@keyframes seal-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes seal-count {
+  from {
+    --seal-n: var(--seal-from);
+  }
+  to {
+    --seal-n: 0;
+  }
+}
+@keyframes seal-turn-in {
+  from {
+    opacity: 0;
+    transform: rotate(-14deg);
+  }
+}
+@keyframes seal-in-a {
+  from {
+    opacity: 0;
+    transform: rotate(-32deg) scale(0.97);
+  }
+}
+@keyframes seal-in-b {
+  from {
+    opacity: 0;
+    transform: rotate(32deg) scale(0.97);
+  }
+}
+@keyframes seal-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes seal-floor-in {
+  from {
+    opacity: 0;
+    transform: scaleX(0.3);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .seal-field,
+  .seal-fixed,
+  .seal-in,
+  .seal-spin,
+  .seal-core,
+  .seal-count,
+  .seal-floor {
+    animation: none !important;
+  }
+}

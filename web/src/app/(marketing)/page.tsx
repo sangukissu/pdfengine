@@ -3,6 +3,7 @@ import { ArrowRight, Check, Info } from "lucide-react";
 import { GET_STARTED_HREF, SITE_NAME, SUPPORT_EMAIL } from "@/data/site";
 import { PricingGrid } from "@/components/pricing-grid";
 import { HowItWorks } from "@/components/marketing/how-it-works";
+import { HeroSeal } from "@/components/marketing/hero-seal";
 import { CostScale } from "@/components/marketing/cost-scale";
 import { FaqAccordion, type FaqItem } from "@/components/marketing/faq-accordion";
 import { Reveal, SectionHead } from "@/components/marketing/reveal";
@@ -78,31 +79,35 @@ const HOME_FAQS: FaqItem[] = [
 
 export default function HomePage() {
   return (
-    <div className="flex flex-col gap-24 pb-10 pt-10 sm:gap-36 sm:pt-16">
-      {/* Hero */}
-      <section className={SITE_COLUMN}>
-        <div className="mx-auto flex max-w-[52rem] flex-col items-center text-center">
-          <h1 className="text-balance text-[clamp(38px,8vw,68px)] font-medium leading-[1.02] tracking-[-0.05em] text-ink">
-            PDF remediation you can prove.
-          </h1>
+    <div className="flex flex-col gap-24 pb-10 sm:gap-36">
+      {/* Hero: the claim over an engraved plate, and the seal of a real certificate rising over its floor */}
+      <section className="hero-seal">
+        <div className={`${SITE_COLUMN} relative z-[1] pt-10 sm:pt-14`}>
+          <div className="mx-auto flex max-w-[52rem] flex-col items-center text-center">
+            <h1 className="text-balance text-[clamp(40px,5.4vw,66px)] font-medium leading-[1.02] tracking-[-0.05em] text-ink">
+              PDF remediation you can prove.
+            </h1>
 
-          <p className="mt-5 max-w-[36rem] text-pretty text-[16px] leading-[1.6] text-ink-5 sm:mt-6 sm:text-[17px]">
-            <span className="text-ink">Every file rebuilt to pass PDF/UA.</span> Every word and number counted against
-            your original, and a certificate for your records. $0.50 a page.
-          </p>
+            <p className="mt-5 max-w-[36rem] text-pretty text-[16px] leading-[1.6] text-ink-5 sm:mt-6 sm:text-[17px]">
+              <span className="text-ink">Every file rebuilt to pass PDF/UA.</span> Every word and number counted
+              against your original, and a certificate for your records. $0.50 a page.
+            </p>
 
-          <div className="mt-8 flex w-full flex-col justify-center gap-2.5 sm:w-auto sm:flex-row">
-            <Link href={GET_STARTED_HREF} className={PRIMARY}>
-              Get started
-              <ArrowChip />
-            </Link>
-            <Link href="#pricing" className={SECONDARY}>
-              See pricing
-            </Link>
+            <div className="mt-8 flex w-full flex-col justify-center gap-2.5 sm:w-auto sm:flex-row">
+              <Link href={GET_STARTED_HREF} className={PRIMARY}>
+                Get started
+                <ArrowChip />
+              </Link>
+              <Link href="#pricing" className={SECONDARY}>
+                See pricing
+              </Link>
+            </div>
+
+            <p className="mt-5 text-[13.5px] text-ink-6">Your first full PDF/UA check is on us.</p>
           </div>
 
-          <p className="mt-5 text-[13.5px] text-ink-6">Your first full PDF/UA check is on us.</p>
         </div>
+        <HeroSeal />
       </section>
 
       {/* How it works — 3 animated plates */}
