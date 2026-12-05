@@ -31,6 +31,7 @@ import {
   PRIMARY,
   ProgressBar,
   RAISED,
+  SECONDARY,
   StatusPill,
 } from "@/components/app/ui";
 
@@ -81,9 +82,10 @@ async function fetchBalance(): Promise<number | null> {
 /**
  * Check → pay → start, for the one file waiting in this browser.
  * Paying returns here with `?paid=1`; the page waits for the pages to land and starts by itself.
- * Only once the pages are paid for does the file leave the browser.
+ * The file leaves the browser only once its pages are paid for, or for the account's one free
+ * server check (veraPDF), which opens the document with every error listed.
  */
-export function FixFlow({ initialBalance }: { initialBalance: number }) {
+export function FixFlow({ initialBalance, freeCheck }: { initialBalance: number; freeCheck: boolean }) {
   const router = useRouter();
   const [stage, setStage] = useState<Stage>({ kind: "loading" });
   const [file, setFile] = useState<File | null>(null);
@@ -91,6 +93,8 @@ export function FixFlow({ initialBalance }: { initialBalance: number }) {
   const [choice, setChoice] = useState<PendingChoice | null>(null);
   const [balance, setBalance] = useState(initialBalance);
   const [error, setError] = useState<string | null>(null);
+  const [freeCheckLeft, setFreeCheckLeft] = useState(freeCheck);
+  const [purpose, setPurpose] = useState<"fix" | "check">("fix");
   const paidReturn = useRef(false);
   const autoStarted = useRef(false);
 
@@ -147,6 +151,7 @@ export function FixFlow({ initialBalance }: { initialBalance: number }) {
   const start = useCallback(async () => {
     if (!file || !result || !choice || pages === 0) return;
     setError(null);
+    setPurpose("fix");
     setStage({ kind: "uploading", pct: 0 });
     try {
       const initRes = await fetch("/api/documents/init", {
@@ -206,6 +211,49 @@ export function FixFlow({ initialBalance }: { initialBalance: number }) {
       setStage({ kind: "ready" });
     }
   }, [file, result, choice, pages, router]);
+
+  // The account's one free server check: upload, run veraPDF, open the document with its errors.
+  const fullCheck = useCallback(async () => {
+    if (!file || !result || !choice) return;
+    setError(null);
+    setPurpose("check");
+    setStage({ kind: "uploading", pct: 0 });
+    try {
+      const initRes = await fetch("/api/documents/init", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          filename: file.name,
+          sizeBytes: file.size,
+          pageCount: result.pageCount,
+          pageRangeStart: choice.start,
+          pageRangeEnd: choice.end,
+          acknowledgeOwnerRestricted: choice.ownerAck,
+          purpose: "check",
+        }),
+      });
+      const init = (await initRes.json().catch(() => ({}))) as { id?: string; uploadUrl?: string; error?: string };
+      if (initRes.status === 403) setFreeCheckLeft(false);
+      if (!initRes.ok || !init.id || !init.uploadUrl) throw new Error(init.error || "The check didn't start. Try again.");
+
+      await putWithProgress(init.uploadUrl, file, (pct) => setStage({ kind: "uploading", pct }));
+      setStage({ kind: "starting" });
+
+      const res = await fetch(`/api/documents/${encodeURIComponent(init.id)}/check`, { method: "POST" });
+      const data = (await res.json().catch(() => ({}))) as { error?: string; documentId?: string };
+      if (res.ok) {
+        await clearPendingFile();
+        router.push(`/documents/${init.id}`);
+        router.refresh();
+        return;
+      }
+      if (res.status === 403) setFreeCheckLeft(false);
+      throw new Error(data.error || "The check didn't run. Try again.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong. Try again.");
+      setStage({ kind: "ready" });
+    }
+  }, [file, result, choice, router]);
 
   // Back from checkout: wait for the pages to land, then start without another click.
   useEffect(() => {
@@ -394,7 +442,7 @@ export function FixFlow({ initialBalance }: { initialBalance: number }) {
               {stage.kind === "uploading" || stage.kind === "starting" ? (
                 <div aria-live="polite">
                   <p className="text-[15px] font-medium text-ink">
-                    {stage.kind === "uploading" ? `Uploading ${stage.pct}%` : "Checking it on our server…"}
+                    {stage.kind === "uploading" ? `Uploading ${stage.pct}%` : "veraPDF is checking it…"}
                   </p>
                   <div className="mt-3">
                     <ProgressBar
@@ -403,9 +451,11 @@ export function FixFlow({ initialBalance }: { initialBalance: number }) {
                     />
                   </div>
                   <p className="mt-3 text-[13px] leading-[1.5] text-ink-6">
-                    {stage.kind === "starting"
-                      ? "veraPDF reads every page. Then the document opens and its reading starts."
-                      : "Keep this page open."}
+                    {stage.kind !== "starting"
+                      ? "Keep this page open."
+                      : purpose === "check"
+                        ? "It tests every page against the PDF/UA rules. The results open when it's done."
+                        : "It tests every page against the PDF/UA rules. Then the document opens and its reading starts."}
                   </p>
                 </div>
               ) : stage.kind === "awaiting_payment" ? (
@@ -459,6 +509,17 @@ export function FixFlow({ initialBalance }: { initialBalance: number }) {
                     <ArrowChip />
                   )}
                 </button>
+              )}
+
+              {freeCheckLeft && stage.kind === "ready" && (
+                <div className="mt-3">
+                  <button type="button" onClick={() => void fullCheck()} className={`${SECONDARY} w-full`}>
+                    Run the full PDF/UA check, free
+                  </button>
+                  <p className="mt-2 text-[13px] leading-[1.5] text-ink-6">
+                    veraPDF on our server, every rule on every page. One free check per account.
+                  </p>
+                </div>
               )}
 
               {!covered && (

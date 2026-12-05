@@ -6,6 +6,7 @@ import { ensureWallet } from "@/lib/accounts/credits";
 import { MAX_PDF_UPLOAD_BYTES, mintSignedR2Token } from "@/lib/a11y/r2-signed";
 import { warmAuditContainer } from "@/lib/a11y/engine-client";
 import { MAX_PAGES_PER_JOB, MAX_TOTAL_PAGES } from "@/lib/a11y/remediate-guard";
+import { freeCheckAvailable } from "@/lib/a11y/free-check";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +17,9 @@ export const dynamic = "force-dynamic";
  * Needs a session and enough pages in the wallet for the range (1 to 50 pages). Inserts an
  * `uploading` row and returns a short-lived PUT URL for the file. Nothing is charged here: the
  * charge happens when the job starts (`/remediate`), which counts the pages again.
+ *
+ * `purpose: "check"` is the account's one free server check (`/check`): it needs no pages,
+ * only that the account hasn't used its free check.
  */
 export async function POST(request: NextRequest) {
   const session = await getSession();
@@ -40,6 +44,7 @@ export async function POST(request: NextRequest) {
     pageRangeStart?: unknown;
     pageRangeEnd?: unknown;
     acknowledgeOwnerRestricted?: unknown;
+    purpose?: unknown;
   } | null;
   if (!body || typeof body !== "object") {
     return Response.json({ error: "Expected JSON with filename, sizeBytes and pageCount." }, { status: 400 });
@@ -72,9 +77,17 @@ export async function POST(request: NextRequest) {
     return Response.json({ error: `Choose up to ${MAX_PAGES_PER_JOB} pages at a time.` }, { status: 400 });
   }
 
-  // Uploads only for pages already paid for: an account with no pages can't make the server work.
+  // Uploads only for pages already paid for, or for the account's one free check:
+  // an account with no pages and no free check left can't make the server work.
+  const forFreeCheck = body.purpose === "check";
+  if (forFreeCheck && !(await freeCheckAvailable(bindings.db, session.user.id))) {
+    return Response.json(
+      { error: "You've used your free check. Fixing a PDF runs the same check.", freeCheckUsed: true },
+      { status: 403 }
+    );
+  }
   const wallet = await ensureWallet(bindings.db, session.user.id);
-  if (wallet.pageCredits < pages) {
+  if (!forFreeCheck && wallet.pageCredits < pages) {
     return Response.json(
       {
         error: `Fixing ${pages} ${pages === 1 ? "page" : "pages"} needs ${pages} pages. You have ${wallet.pageCredits}.`,
