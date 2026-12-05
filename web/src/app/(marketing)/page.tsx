@@ -88,7 +88,7 @@ export default function HomePage() {
       {/* Hero: live 8×8 Bayer gradient dither field with the verification seal rising over its floor */}
       <section className="hero-seal">
         <HeroDitherCanvas />
-        <div className={`${SITE_COLUMN} relative z-[1] pt-6 sm:pt-9`}>
+        <div className={`${SITE_COLUMN} relative z-[1] pt-12 pb-4 sm:pt-9 sm:pb-0`}>
           <div className="mx-auto flex max-w-[52rem] flex-col items-center text-center">
             <p className="hero-badge inline-flex items-center gap-2.5 rounded-full p-1 pr-3.5 text-[12.5px] font-medium tracking-[-0.01em] text-ink-3">
               <span className="hero-badge-tag rounded-full px-2.5 py-0.5 text-[11px] font-semibold tracking-[0.02em]">

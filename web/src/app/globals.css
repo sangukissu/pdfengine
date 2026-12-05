@@ -498,18 +498,19 @@
    the seal's outer ring carries the standards and compliance scope and its centre states the zero-error gate.
    Everything is placed from one origin, the seal's centre on the floor line, in units of --R. */
 .hero-seal {
-  --R: 190px;
+  --R: min(198px, 48vw);
   --floor: 22px;
   position: relative;
   isolation: isolate;
   overflow: clip;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  justify-content: flex-end;
   min-height: calc(100svh - 56px);
 }
 @media (min-width: 640px) {
   .hero-seal {
+    justify-content: space-between;
     --R: clamp(240px, calc(100svh - 410px), 310px);
     --floor: 24px;
   }
