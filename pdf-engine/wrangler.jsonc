@@ -16,7 +16,13 @@
       "class_name": "PDFEngineContainer",
       "image": "./Dockerfile",
       "instance_type": "standard-2",
-      "max_instances": 5
+      "max_instances": 5,
+      // The Gemini API refuses some locations ("User location is not supported", e.g. Hong Kong).
+      // Containers start wherever Cloudflare places them, so keep them in North America,
+      // where the API is served and where most buyers are.
+      "constraints": {
+        "regions": ["ENAM", "WNAM"]
+      }
     }
   ],
   "durable_objects": {
