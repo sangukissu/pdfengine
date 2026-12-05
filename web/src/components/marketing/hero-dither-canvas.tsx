@@ -65,6 +65,7 @@ export function HeroDitherCanvas() {
 
     let gw = 0;
     let gh = 0;
+    let compact = false;
     let imgData: ImageData | null = null;
     let buf32: Uint32Array | null = null;
     let contours = new Float32Array(0);
@@ -76,6 +77,7 @@ export function HeroDitherCanvas() {
       const rect = wrap.getBoundingClientRect();
       const w = Math.max(1, Math.floor(rect.width));
       const h = Math.max(1, Math.floor(rect.height));
+      compact = w < 640;
       const nextW = Math.min(520, Math.max(96, Math.ceil(w / 3)));
       const nextH = Math.min(280, Math.max(60, Math.ceil(h / 3)));
       if (nextW === gw && nextH === gh && imgData) return;
@@ -113,6 +115,12 @@ export function HeroDitherCanvas() {
 
       // Smooth undulating horizon rising cleanly from the floor around the seal,
       // with a graceful concave lift (dxC^4) curving softly up toward both outer edges.
+      // On compact mobile viewports the text stack occupies a larger share of the hero height,
+      // so seat the horizon lower to keep the buttons and caption spotless above the seal.
+      const baseY = compact ? 0.68 : 0.56;
+      const crownLift = compact ? 0.05 : 0.08;
+      const midCurve = compact ? 0.04 : 0.06;
+      const sideLift = compact ? 0.16 : 0.22;
       let minC = 1;
       for (let x = 0; x < gw; x++) {
         const nx = x * invW;
@@ -120,10 +128,10 @@ export function HeroDitherCanvas() {
         const dxC2 = dxC * dxC;
         const dxC4 = dxC2 * dxC2;
         const c =
-          0.56 -
-          0.08 * Math.exp(-dxC2 * 3.2) -
-          0.06 * dxC2 -
-          0.22 * dxC4 +
+          baseY -
+          crownLift * Math.exp(-dxC2 * 3.2) -
+          midCurve * dxC2 -
+          sideLift * dxC4 +
           0.045 * Math.sin(nx * 5.2 + t) +
           0.025 * Math.cos(nx * 9.0 - t2);
         contours[x] = c;

@@ -498,18 +498,18 @@
    the seal's outer ring carries the standards and compliance scope and its centre states the zero-error gate.
    Everything is placed from one origin, the seal's centre on the floor line, in units of --R. */
 .hero-seal {
-  --R: min(198px, 48vw);
+  --R: min(204px, 49vw);
   --floor: 22px;
   position: relative;
   isolation: isolate;
   overflow: clip;
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
-  min-height: calc(100svh - 56px);
+  justify-content: flex-start;
 }
 @media (min-width: 640px) {
   .hero-seal {
+    min-height: calc(100svh - 56px);
     justify-content: space-between;
     --R: clamp(240px, calc(100svh - 410px), 310px);
     --floor: 24px;
@@ -677,7 +677,7 @@
 .seal-core {
   position: absolute;
   left: 50%;
-  bottom: calc(50% + var(--floor) / 2 + var(--R) * 0.042);
+  bottom: calc(50% + var(--floor) / 2 + var(--R) * 0.025);
   width: calc(var(--R) * 0.86);
   translate: -50% 0;
   display: flex;
@@ -687,8 +687,8 @@
 }
 .seal-check {
   display: block;
-  width: calc(var(--R) * 0.255);
-  height: calc(var(--R) * 0.255);
+  width: calc(var(--R) * 0.21);
+  height: calc(var(--R) * 0.21);
   overflow: visible;
 }
 .seal-coin-top {
@@ -731,12 +731,17 @@
   animation: seal-check-strike 520ms cubic-bezier(0.22, 1, 0.36, 1) 560ms backwards;
 }
 .seal-label {
-  margin-top: 6px;
-  font-size: 12px;
+  margin-top: 4px;
+  font-size: 11px;
+  line-height: 1.25;
   color: var(--ink-5);
   animation: seal-fade 600ms ease-out 680ms backwards;
 }
 @media (min-width: 640px) {
+  .seal-check {
+    width: calc(var(--R) * 0.235);
+    height: calc(var(--R) * 0.235);
+  }
   .seal-label {
     margin-top: 8px;
     font-size: 13.5px;
