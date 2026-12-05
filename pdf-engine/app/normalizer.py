@@ -657,6 +657,11 @@ _PRINT_STAMP_RE = re.compile(
     rf"\s*[~|•·,–—-]?\s*(?P<page>{_PAGE_OF})?\s*$",
     re.IGNORECASE,
 )
+_BARE_PAGE_NUM_RE = re.compile(
+    r"^\s*(?:(?:page|pg\.?|p\.?)\s*\d{1,5}(?:\s*(?:of|/)\s*\d{1,5})?|[-–—]\s*\d{1,5}\s*[-–—])\s*$",
+    re.IGNORECASE,
+)
+_PURE_INT_RE = re.compile(r"^\s*(\d{1,5})\s*$")
 
 
 def _is_print_stamp(text: str, *, page_edge: bool) -> bool:
@@ -670,18 +675,71 @@ def _is_print_stamp(text: str, *, page_edge: bool) -> bool:
     return bool(m.group("weekday")) and page_edge
 
 
+def _plain_text_for_stamp(blk: Block) -> str | None:
+    if isinstance(blk, ParagraphBlock):
+        if any(r.math_latex or r.footnote_text for r in blk.runs):
+            return None
+        return _runs_text(blk.runs)
+    if isinstance(blk, HeadingBlock):
+        return blk.text or ""
+    return None
+
+
+def _is_edge_page_number(text: str, page: int, prev_text: str | None) -> bool:
+    """A standalone page number ("2", "- 2 -", "Page 2") leaked at the top or bottom of a page."""
+    s = (text or "").strip()
+    if not s:
+        return False
+    if _BARE_PAGE_NUM_RE.match(s):
+        return True
+    m = _PURE_INT_RE.match(s)
+    if m and int(m.group(1)) == page:
+        # Never drop a numeric value that answers a preceding label ("Score:\n2") or sits in a number run.
+        if prev_text and (prev_text.rstrip().endswith(":") or _PURE_INT_RE.match(prev_text)):
+            return False
+        return True
+    return False
+
+
 def _drop_print_stamps(blocks: list[Block]) -> list[Block]:
-    keep: list[Block] = []
-    for i, blk in enumerate(blocks):
-        if isinstance(blk, ParagraphBlock):
-            nxt = blocks[i + 1] if i + 1 < len(blocks) else None
-            prv = blocks[i - 1] if i > 0 else None
+    cur = list(blocks)
+    for _ in range(2):
+        page_counts = Counter(b.page for b in cur)
+        keep: list[Block] = []
+        dropped = False
+        for i, blk in enumerate(cur):
+            nxt = cur[i + 1] if i + 1 < len(cur) else None
+            prv = cur[i - 1] if i > 0 else None
             last_on_page = nxt is None or nxt.page != blk.page
             first_on_later_page = blk.page > 1 and (prv is None or prv.page != blk.page)
-            if _is_print_stamp(_runs_text(blk.runs), page_edge=last_on_page or first_on_later_page):
-                continue
-        keep.append(blk)
-    return keep
+            page_edge = last_on_page or first_on_later_page
+
+            prev_same_page_text: str | None = None
+            if keep and keep[-1].page == blk.page:
+                prev_same_page_text = _plain_text_for_stamp(keep[-1])
+
+            if isinstance(blk, ParagraphBlock):
+                if _is_print_stamp(_runs_text(blk.runs), page_edge=page_edge):
+                    dropped = True
+                    continue
+                if page_edge and page_counts[blk.page] >= 2:
+                    txt = _plain_text_for_stamp(blk)
+                    if txt is not None and _is_edge_page_number(txt, blk.page, prev_same_page_text):
+                        dropped = True
+                        continue
+            elif isinstance(blk, HeadingBlock) and page_edge and page_counts[blk.page] >= 2:
+                txt = blk.text or ""
+                m_stamp = _PRINT_STAMP_RE.match(txt)
+                if (m_stamp and m_stamp.group("page")) or _is_edge_page_number(
+                    txt, blk.page, prev_same_page_text
+                ):
+                    dropped = True
+                    continue
+            keep.append(blk)
+        cur = keep
+        if not dropped:
+            break
+    return cur
 
 
 def _cut_text_spans(runs: list[TextRun], spans: list[tuple[int, int]]) -> list[TextRun]:

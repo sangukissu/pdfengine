@@ -56,8 +56,15 @@ from app.schemas import (
 )
 from app.metering import record_gemini_failure, record_gemini_usage
 from app.fidelity import recount_fidelity
-from app.source_layer import add_source_fields, native_form_fields, restore_form_number, restore_list_labels
-from app.style_transfer import apply_native_colors, detect_document_style, native_word_colors
+from app.source_layer import (
+    add_source_fields,
+    drop_stripped_page_artifacts,
+    native_form_fields,
+    reconcile_page_links,
+    restore_form_number,
+    restore_list_labels,
+)
+from app.style_transfer import apply_native_styles, detect_document_style, native_word_styles
 from app.text_quality import (
     analyze_page_text_quality,
     strip_repeated_headers_footers_and_watermarks,
@@ -163,7 +170,7 @@ CRITICAL RULES:
 8. Footnotes: attach `footnote_text` to the exact `TextRun` where the footnote reference appears.
 9. Lists: use `type: "list"` with `ordered: true/false` and `items` of `{ indent: 0..4, ordered: true/false/null, runs: [...] }`.
 10. Forms: for printable/fillable form inputs, checkboxes, or signature fields, emit `type: "form_field"` with `field_name`, `label`, `field_type` ("text"|"textarea"|"checkbox"|"radio"|"select"|"date"|"signature"|"email"|"tel"|"number"), `required`, `options`, `section`.
-11. Links: preserve `http://`, `https://`, `mailto:`, `tel:`, and `#anchor` links as `href` on the exact TextRun.
+11. Links: preserve `http://`, `https://`, `mailto:`, `tel:`, and `#anchor` links as `href` ONLY on the exact link/email/URL `TextRun` (split into its own run; never wrap a surrounding paragraph or address block in `href`). Only emit an `href` when it appears in `NATIVE HYPERLINKS ON PAGE` or the exact URL/email/phone is visibly written in the text; never guess or invent URLs for underlined or colored phrases that have no listed hyperlink.
 12. Set `detected_rotation` to `0` if upright, or `90`/`180`/`270` if the page image itself is rotated and needs clockwise rotation to be upright.
 13. Populate `detected_title` and BCP-47 `detected_lang` (e.g., "en", "es", "fr", "zh", "ar", "he", "ja", "hi").
 14. Line breaks: inside a paragraph, list item, quote or table cell, put `\\n` in the text only where the source starts a new line on purpose: postal addresses, signature and contact blocks, poem or song lines, a letter's date and recipient lines. Where a line simply wrapped at the edge of its column, join it to the next with a space.
@@ -357,9 +364,17 @@ def _extract_native_form_fields(page: fitz.Page, page_num: int, start_idx: int) 
         return []
 
 
-def _restore_from_text_layer(blocks: list[Block], native_text: str, pnum: int, first_page: bool) -> None:
-    """Typed list labels and the form number, copied back from a trusted text layer."""
+def _restore_from_text_layer(
+    blocks: list[Block],
+    native_text: str,
+    pnum: int,
+    first_page: bool,
+    stripped_artifacts: list[str] | None = None,
+) -> None:
+    """Margin artifacts stripped, typed list labels and the form number copied back from a trusted text layer."""
     try:
+        if stripped_artifacts:
+            blocks[:] = drop_stripped_page_artifacts(blocks, stripped_artifacts, is_first_page=first_page)
         restore_list_labels(blocks, native_text)
         if first_page:
             restore_form_number(blocks, native_text, pnum)
@@ -1017,7 +1032,7 @@ async def extract_pdf_to_ast(
             pass
 
         # Pre-strip repeated headers, footers, Bates stamps & diagonal watermarks across selected pages
-        cleaned_text_by_page, _ = strip_repeated_headers_footers_and_watermarks(doc, selected_indices)
+        cleaned_text_by_page, stripped_by_page = strip_repeated_headers_footers_and_watermarks(doc, selected_indices)
 
         use_gemini = bool(settings.GEMINI_API_KEY)
         gemini_client = genai.Client(api_key=settings.GEMINI_API_KEY) if use_gemini else None
@@ -1097,6 +1112,7 @@ async def extract_pdf_to_ast(
                         "is_blank": False,
                         "raw_page_words": raw_page_words,
                         "native_text": native_text,
+                        "stripped_artifacts": stripped_by_page.get(pnum, []) if is_high_trust else [],
                         "native_links": native_links,
                         "native_form_fields": native_form_fields,
                         "est_cols": est_cols,
@@ -1294,7 +1310,13 @@ async def extract_pdf_to_ast(
                                 )
 
                             if native_text and not was_two_up:
-                                _restore_from_text_layer(page_blocks, native_text, pnum, pnum == selected_pages[0])
+                                _restore_from_text_layer(
+                                    page_blocks,
+                                    native_text,
+                                    pnum,
+                                    pnum == selected_pages[0],
+                                    stripped_artifacts=item["stripped_artifacts"],
+                                )
 
                             recall: float | None = None
                             num_recall: float | None = None
@@ -1326,7 +1348,13 @@ async def extract_pdf_to_ast(
                                             expected_table_cols=item["est_cols"],
                                         )
                                         retry_blocks = _convert_raw_blocks(pnum, raw_retry.blocks)
-                                        _restore_from_text_layer(retry_blocks, native_text, pnum, pnum == selected_pages[0])
+                                        _restore_from_text_layer(
+                                            retry_blocks,
+                                            native_text,
+                                            pnum,
+                                            pnum == selected_pages[0],
+                                            stripped_artifacts=item["stripped_artifacts"],
+                                        )
                                         r_rec, r_nw, r_ew, _ = compute_word_recall(native_text, retry_blocks)
                                         r_num, r_nn, _, _ = compute_numeric_recall(native_text, retry_blocks)
                                         r_hal = compute_numeric_hallucinations(native_text, retry_blocks)
@@ -1383,8 +1411,10 @@ async def extract_pdf_to_ast(
             await asyncio.gather(*[_process_item(it) for it in batch_items])
 
             # Collect ordered results for this batch & upload cropped figures immediately
+            batch_item_by_page = {it["page_num"]: it for it in batch_items}
             for pnum in batch_pages:
                 p_blocks, p_meta, p_title, p_lang, p_cropped = batch_results[pnum]
+                b_item = batch_item_by_page.get(pnum, {})
                 figures_cropped += p_cropped
                 if p_meta.low_recall_warning or p_meta.is_scanned:
                     flagged_pages.append(pnum)
@@ -1404,11 +1434,18 @@ async def extract_pdf_to_ast(
                                     blk.image_r2_key = subkey
                                     blk.image_data_uri = None
 
+                # Ground & narrow links BEFORE style transfer so unlinked spans recover source bold/colour/quotes
+                try:
+                    page_native_links = [] if b_item.get("was_two_up") else (b_item.get("native_links") or [])
+                    reconcile_page_links(p_blocks, page_native_links)
+                except Exception as exc:
+                    print(f"[extractor] link reconciliation skipped on page {pnum}: {exc}")
+
                 if pnum in native_style_pages and not p_meta.is_scanned:
                     try:
-                        apply_native_colors(p_blocks, native_word_colors(doc[pnum - 1]))
+                        apply_native_styles(p_blocks, native_word_styles(doc[pnum - 1]))
                     except Exception as exc:  # the look is a bonus, never a reason to fail
-                        print(f"[extractor] colour transfer skipped on page {pnum}: {exc}")
+                        print(f"[extractor] style transfer skipped on page {pnum}: {exc}")
 
                 try:
                     p_blocks = add_source_fields(doc[pnum - 1], pnum, p_blocks, source_field_names)

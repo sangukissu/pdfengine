@@ -7,7 +7,9 @@ without another model call:
 
 * the fillable fields (AcroForm), so the web form has every field the original has;
 * the typed labels of legal lists ("(1)", "(A)", "(ii)") that the model dropped;
-* a form's identifier ("AO 88 (Rev. 02/14)") when the model left the page header out.
+* a form's identifier ("AO 88 (Rev. 02/14)") when the model left the page header out;
+* page-edge artifact cleanup for margin headers/footers/page numbers already stripped by text quality;
+* hyperlink grounding and narrowing against the page's real link annotations and printed URLs/emails.
 """
 
 from __future__ import annotations
@@ -16,7 +18,18 @@ import re
 
 import fitz
 
-from app.schemas import Block, FormFieldBlock, HeadingBlock, ListBlock, ListItem, ParagraphBlock, TextRun
+from app.schemas import (
+    Block,
+    FormFieldBlock,
+    HeadingBlock,
+    ListBlock,
+    ListItem,
+    ParagraphBlock,
+    QuoteBlock,
+    TableBlock,
+    TextRun,
+)
+from app.text_quality import is_bates_or_page_number
 
 # --------------------------------------------------------------------------------------------
 # Fillable fields
@@ -406,3 +419,362 @@ def _block_text(blk: Block) -> str:
     if isinstance(blk, ListBlock):
         return " ".join(_item_text(it) for it in blk.items)
     return ""
+
+
+# --------------------------------------------------------------------------------------------
+# Page-edge artifact cleanup (leaked page numbers, running headers/footers, Bates stamps)
+# --------------------------------------------------------------------------------------------
+
+
+def _edge_artifact_text(blk: Block) -> str | None:
+    if isinstance(blk, ParagraphBlock):
+        if any(r.math_latex or r.footnote_text for r in blk.runs):
+            return None
+        return _clean("".join(r.text or "" for r in blk.runs))
+    if isinstance(blk, HeadingBlock):
+        return _clean(blk.text)
+    return None
+
+
+def drop_stripped_page_artifacts(
+    page_blocks: list[Block],
+    stripped_artifacts: list[str] | None,
+    *,
+    is_first_page: bool = False,
+) -> list[Block]:
+    """
+    Removes blocks at a page's top or bottom edge that Gemini copied from the rendered image
+    even though `strip_repeated_headers_footers_and_watermarks` already stripped them as margin
+    page numbers, Bates stamps, diagonal watermarks, or repeated running headers/footers.
+    """
+    if len(page_blocks) <= 1 or not stripped_artifacts:
+        return page_blocks
+    artifact_keys = {_clean(a).lower() for a in stripped_artifacts if _clean(a)}
+    if not artifact_keys:
+        return page_blocks
+
+    def _matches(blk: Block, *, at_top: bool) -> bool:
+        txt = _edge_artifact_text(blk)
+        if not txt or txt.lower() not in artifact_keys:
+            return False
+        # Never strip the document's opening heading on page 1 just because later pages repeat it
+        # as a running header; bare page numbers and Bates stamps are still safe to drop.
+        if is_first_page and at_top and isinstance(blk, HeadingBlock) and not is_bates_or_page_number(txt):
+            return False
+        return True
+
+    out = list(page_blocks)
+    while len(out) > 1 and _matches(out[0], at_top=True):
+        out.pop(0)
+    while len(out) > 1 and _matches(out[-1], at_top=False):
+        out.pop()
+    return out
+
+
+# --------------------------------------------------------------------------------------------
+# Hyperlink grounding & narrowing
+# --------------------------------------------------------------------------------------------
+
+_URL_TRAILING_PUNCT = frozenset(".,;:!?")
+_PHONE_SPAN_RE = re.compile(r"\+?\d[\d\s().\-]{5,24}\d")
+
+
+def _strip_trailing_url_punct(url: str) -> tuple[str, str]:
+    core = url
+    trail = ""
+    while core:
+        last = core[-1]
+        if last in _URL_TRAILING_PUNCT:
+            trail = last + trail
+            core = core[:-1]
+        elif last == ")" and core.count(")") > core.count("("):
+            trail = last + trail
+            core = core[:-1]
+        elif last == "]" and core.count("]") > core.count("["):
+            trail = last + trail
+            core = core[:-1]
+        else:
+            break
+    return core, trail
+
+
+def _norm_uri_key(uri: str) -> str:
+    s = (uri or "").strip()
+    low = s.lower()
+    if low.startswith("mailto:"):
+        return "mailto:" + s[7:].split("?", 1)[0].strip().lower()
+    if low.startswith("tel:"):
+        digits = re.sub(r"\D", "", s[4:])
+        return f"tel:{digits}" if digits else low
+    if low.startswith(("http://", "https://")):
+        scheme, rest = s.split("://", 1)
+        if "/" in rest:
+            host, path = rest.split("/", 1)
+            return f"{scheme.lower()}://{host.lower()}/{path.rstrip('/')}"
+        return f"{scheme.lower()}://{rest.lower().rstrip('/')}"
+    return low
+
+
+def _scheme_agnostic_http_key(uri: str) -> str | None:
+    low = (uri or "").strip().lower()
+    if not low.startswith(("http://", "https://")):
+        return None
+    rest = uri.strip().split("://", 1)[1]
+    if "/" in rest:
+        host, path = rest.split("/", 1)
+        return f"{host.lower()}/{path.rstrip('/')}"
+    return rest.lower().rstrip("/")
+
+
+def _find_literal_target_span(text: str, href: str) -> tuple[int, int] | None:
+    """
+    Returns `(start, end)` where the URL, email, or phone number named by `href` literally appears
+    in `text` (excluding trailing sentence punctuation), or None if `href` is not written there.
+    """
+    if not text or not href:
+        return None
+    h = href.strip()
+    low = h.lower()
+
+    if low.startswith("mailto:"):
+        raw_addr = h[7:].split("?", 1)[0].strip()
+        addr, _ = _strip_trailing_url_punct(raw_addr)
+        if "@" not in addr or len(addr) < 5:
+            return None
+        m = re.search(rf"(?<![A-Za-z0-9._%+-]){re.escape(addr)}(?![A-Za-z0-9_-]|\.[A-Za-z0-9])", text, re.I)
+        return m.span() if m else None
+
+    if low.startswith("tel:"):
+        digits = re.sub(r"\D", "", h[4:])
+        if len(digits) < 7:
+            return None
+        for m in _PHONE_SPAN_RE.finditer(text):
+            span_digits = re.sub(r"\D", "", m.group(0))
+            if span_digits == digits or (len(digits) >= 10 and span_digits == digits[-10:]):
+                return m.span()
+        return None
+
+    if low.startswith(("http://", "https://")):
+        core_href, _ = _strip_trailing_url_punct(h)
+        after_scheme = re.sub(r"^https?://", "", core_href, flags=re.I).rstrip("/")
+        without_www = re.sub(r"^www\.", "", after_scheme, flags=re.I)
+        if len(without_www) < 4 or "." not in without_www:
+            return None
+        pat = re.compile(
+            rf"(?<![A-Za-z0-9@._-])(?:https?://)?(?:www\.)?{re.escape(without_www)}/?(?![A-Za-z0-9_%-])",
+            re.I,
+        )
+        m = pat.search(text)
+        if m:
+            s, e = m.span()
+            matched_core, _ = _strip_trailing_url_punct(text[s:e])
+            if matched_core:
+                return s, s + len(matched_core)
+        return None
+
+    return None
+
+
+def _split_run_at_span(run: TextRun, s: int, e: int, href: str) -> list[TextRun]:
+    txt = run.text or ""
+    before, mid, after = txt[:s], txt[s:e], txt[e:]
+    out: list[TextRun] = []
+    if before:
+        out.append(run.model_copy(update={"text": before, "href": None, "footnote_text": None}))
+    if mid:
+        out.append(
+            run.model_copy(
+                update={"text": mid, "href": href, "footnote_text": None if after else run.footnote_text}
+            )
+        )
+    if after:
+        out.append(run.model_copy(update={"text": after, "href": None, "footnote_text": run.footnote_text}))
+    return out
+
+
+def _find_native_label_span(text: str, labels: list[str]) -> tuple[int, int] | None:
+    """Finds the best native link anchor label inside an over-broad `TextRun`."""
+    candidates: list[str] = []
+    for raw in labels:
+        cleaned = _clean(raw).strip("()[]<>\"'“”‘’")
+        if len(cleaned) >= 3:
+            candidates.append(cleaned)
+    candidates.sort(key=len, reverse=True)
+
+    clean_text = _clean(text)
+    for lbl in candidates:
+        if "\n" not in text.strip() and len(clean_text) <= len(lbl) + 10:
+            continue
+        words = [re.escape(w) for w in lbl.split()]
+        if not words:
+            continue
+        pat = re.compile(r"\s+".join(words), re.I)
+        m = pat.search(text)
+        if m and (m.start() > 0 or m.end() < len(text)):
+            return m.span()
+    return None
+
+
+def reconcile_page_links(page_blocks: list[Block], native_links: list[tuple[str, str]] | None) -> int:
+    """
+    Grounds and narrows hyperlinks emitted by the vision model:
+    - Strips hallucinated `href`s that are neither in the page's real PDF link annotations
+      (`native_links`) nor visibly written in the text (e.g. purple underlined text with no link).
+    - Narrows over-broad `href` runs (e.g. a whole multi-line address block wrapped in `mailto:`)
+      so only the actual email/URL/anchor text carries the link.
+    - Splits trailing sentence punctuation (`.` `,` `;` unmatched `)`) off literal URL links.
+    Returns the number of link runs repaired or stripped.
+    """
+    links = native_links or []
+    exact_map: dict[str, tuple[str, list[str]]] = {}
+    norm_map: dict[str, tuple[str, list[str]]] = {}
+    http_map: dict[str, tuple[str, list[str]]] = {}
+
+    for label, uri in links:
+        u = (uri or "").strip()
+        if not u:
+            continue
+        lbl = (label or "").strip()
+        for table, key in (
+            (exact_map, u),
+            (norm_map, _norm_uri_key(u)),
+            (http_map, _scheme_agnostic_http_key(u) or ""),
+        ):
+            if not key:
+                continue
+            entry = table.get(key)
+            if entry is None:
+                table[key] = (u, [lbl] if lbl else [])
+            elif lbl and lbl not in entry[1]:
+                entry[1].append(lbl)
+
+    def _match_native(href: str) -> tuple[str, list[str]] | None:
+        h = href.strip()
+        if h in exact_map:
+            return exact_map[h]
+        nk = _norm_uri_key(h)
+        if nk in norm_map:
+            return norm_map[nk]
+        hk = _scheme_agnostic_http_key(h)
+        if hk and hk in http_map:
+            return http_map[hk]
+        return None
+
+    def _reconcile_runs(runs: list[TextRun]) -> tuple[list[TextRun], int]:
+        if not any(r.href for r in runs):
+            return runs, 0
+
+        out: list[TextRun] = []
+        changes = 0
+        i = 0
+        n = len(runs)
+        while i < n:
+            run = runs[i]
+            if not run.href or run.href.strip().startswith("#"):
+                out.append(run)
+                i += 1
+                continue
+
+            # Group contiguous runs carrying the exact same href (handles line-wrapped literal URLs).
+            j = i + 1
+            while j < n and runs[j].href == run.href:
+                j += 1
+            group = runs[i:j]
+            i = j
+
+            raw_href = run.href.strip()
+            low_href = raw_href.lower()
+            if not low_href.startswith(("http://", "https://", "mailto:", "tel:")):
+                out.extend(group)
+                continue
+
+            joined = "".join(r.text or "" for r in group)
+            native_hit = _match_native(raw_href)
+            if native_hit is not None:
+                canon_href, native_labels = native_hit
+            else:
+                literal_span = _find_literal_target_span(joined, raw_href)
+                if literal_span is None:
+                    # Fallback for a literal URL split across a space/newline in joined text
+                    compact = re.sub(r"\s+", "", joined)
+                    literal_span = _find_literal_target_span(compact, raw_href)
+                if literal_span is None:
+                    # Ungrounded / hallucinated URL: strip href from the entire group.
+                    for r in group:
+                        out.append(r.model_copy(update={"href": None}))
+                    changes += len(group)
+                    continue
+                core_href, _ = _strip_trailing_url_punct(raw_href)
+                canon_href = core_href or raw_href
+                native_labels = []
+
+            if len(group) > 1:
+                # Multi-run group: keep grounded href, trim trailing sentence punctuation on last run if literal.
+                for idx_g, r in enumerate(group):
+                    updated = r.model_copy(update={"href": canon_href}) if r.href != canon_href else r
+                    if idx_g == len(group) - 1 and native_hit is None and updated.text:
+                        core_txt, trail = _strip_trailing_url_punct(updated.text)
+                        if trail and core_txt:
+                            out.append(updated.model_copy(update={"text": core_txt, "footnote_text": None}))
+                            out.append(
+                                updated.model_copy(update={"text": trail, "href": None})
+                            )
+                            changes += 1
+                            continue
+                    if updated is not r:
+                        changes += 1
+                    out.append(updated)
+                continue
+
+            # Single run with grounded href: narrow if it swallowed surrounding text or trailing punctuation.
+            single = group[0]
+            txt = single.text or ""
+            clean_txt = _clean(txt)
+            native_covers_run = bool(native_labels) and any(
+                len(_clean(lbl)) >= 0.70 * len(clean_txt) and ("\n" not in txt.strip() or "\n" in lbl)
+                for lbl in native_labels
+            )
+
+            if not native_covers_run:
+                lit_span = _find_literal_target_span(txt, canon_href)
+                if lit_span is not None and (lit_span[0] > 0 or lit_span[1] < len(txt)):
+                    out.extend(_split_run_at_span(single, lit_span[0], lit_span[1], canon_href))
+                    changes += 1
+                    continue
+                if native_labels:
+                    lbl_span = _find_native_label_span(txt, native_labels)
+                    if lbl_span is not None:
+                        out.extend(_split_run_at_span(single, lbl_span[0], lbl_span[1], canon_href))
+                        changes += 1
+                        continue
+
+            if single.href != canon_href:
+                out.append(single.model_copy(update={"href": canon_href}))
+                changes += 1
+            else:
+                out.append(single)
+
+        return out, changes
+
+    total_changes = 0
+    for blk in page_blocks:
+        if isinstance(blk, (ParagraphBlock, QuoteBlock)):
+            new_runs, c = _reconcile_runs(blk.runs)
+            if c:
+                blk.runs = new_runs
+                total_changes += c
+        elif isinstance(blk, ListBlock):
+            for item in blk.items:
+                new_runs, c = _reconcile_runs(item.runs)
+                if c:
+                    item.runs = new_runs
+                    total_changes += c
+        elif isinstance(blk, TableBlock):
+            for row in blk.rows:
+                for cell in row:
+                    if cell.runs:
+                        new_runs, c = _reconcile_runs(cell.runs)
+                        if c:
+                            cell.runs = new_runs
+                            total_changes += c
+    return total_changes

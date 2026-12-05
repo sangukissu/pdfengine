@@ -627,3 +627,343 @@ def test_form_caption_noise_goes_and_the_form_number_comes_back() -> None:
     norm = normalize_ast(DocumentAST(title="Subpoena", lang="en", blocks=blocks))
     texts = ["".join(r.text for r in b.runs) for b in norm.blocks if isinstance(b, ParagraphBlock)]
     assert texts == ["AO 88 (Rev. 02/14)", "__________ District of __________", "I have also"]
+
+
+# --- Page numbers, grounded links, native bold/italic (incl. tables), and dash-for-quote repair ---
+
+
+def test_leaked_page_numbers_and_stripped_artifacts_are_removed() -> None:
+    from app.source_layer import drop_stripped_page_artifacts
+
+    # 1. Source-layer artifact cleanup (uses stripped_by_page from text_quality)
+    p1 = [
+        HeadingBlock(id="h1", page=1, level=1, text="Botany Course Schedule"),
+        ParagraphBlock(id="p1", page=1, runs=[TextRun(text="Course introduction.")]),
+        ParagraphBlock(id="p1-num", page=1, runs=[TextRun(text="1")]),
+    ]
+    # Page-1 title must NOT be dropped even if later pages repeat it as a running header,
+    # while the trailing page number "1" MUST go.
+    kept_p1 = drop_stripped_page_artifacts(p1, ["Botany Course Schedule", "1"], is_first_page=True)
+    assert [b.id for b in kept_p1] == ["h1", "p1"]
+
+    # Page 2: a leaked page number emitted as a HeadingBlock ("2") or ParagraphBlock is stripped.
+    p2 = [
+        ParagraphBlock(id="p2-body", page=2, runs=[TextRun(text="Students lose the benefit.")]),
+        HeadingBlock(id="p2-num", page=2, level=4, text="2"),
+    ]
+    kept_p2 = drop_stripped_page_artifacts(p2, ["2"], is_first_page=False)
+    assert [b.id for b in kept_p2] == ["p2-body"]
+
+    # Never empty a single-block page.
+    solo = [ParagraphBlock(id="solo", page=2, runs=[TextRun(text="2")])]
+    assert [b.id for b in drop_stripped_page_artifacts(solo, ["2"], is_first_page=False)] == ["solo"]
+
+    # 2. Normalizer fallback (also covers scanned pages with no text layer)
+    ast = DocumentAST(
+        title="Syllabus",
+        lang="en",
+        blocks=[
+            ParagraphBlock(id="a", page=1, runs=[TextRun(text="Page one body.")]),
+            ParagraphBlock(id="a-num", page=1, runs=[TextRun(text="1")]),
+            ParagraphBlock(id="b", page=2, runs=[TextRun(text="Page two body.")]),
+            HeadingBlock(id="b-num", page=2, level=4, text="2"),
+            ParagraphBlock(id="c", page=3, runs=[TextRun(text="Page three body.")]),
+            ParagraphBlock(id="c-num", page=3, runs=[TextRun(text="- 3 -")]),
+            ParagraphBlock(id="d-lbl", page=4, runs=[TextRun(text="Total credits:")]),
+            # Preceded by a colon label: genuine numeric value, must NOT be dropped!
+            ParagraphBlock(id="d-val", page=4, runs=[TextRun(text="4")]),
+        ],
+    )
+    norm = normalize_ast(ast)
+    assert [b.id for b in norm.blocks] == ["a", "b", "c", "d-lbl", "d-val"]
+    assert normalize_ast(norm).model_dump() == norm.model_dump()
+
+
+def test_link_reconciliation_strips_hallucinated_narrows_overbroad_and_trims_trailing_punct() -> None:
+    from app.schemas import ListBlock, ListItem
+    from app.source_layer import reconcile_page_links
+
+    native_links = [
+        ("dos@sfasu.edu", "mailto:dos@sfasu.edu"),
+        ("counseling@sfasu.edu", "mailto:counseling@sfasu.edu"),
+        ("Alcohol and other drug education", "https://www.sfasu.edu/studentwellness/alcohol"),
+    ]
+    blocks = [
+        # Hallucinated links on purple underlined text (not in native_links, no URL in text)
+        ParagraphBlock(
+            id="halluc",
+            page=4,
+            runs=[
+                TextRun(text="The "),
+                TextRun(
+                    text="Code of Student Conduct and Academic Integrity",
+                    href="https://www.sfasu.edu/policies/student-code-of-conduct",
+                ),
+                TextRun(text=" applies. Reference: ", italic=True),
+                TextRun(text="HOP policy 04-106", bold=True, italic=True, href="https://www.sfasu.edu/policies/04-106"),
+            ],
+        ),
+        # Over-broad mailto wrapping an entire multi-line contact block
+        ParagraphBlock(
+            id="broad",
+            page=5,
+            runs=[
+                TextRun(
+                    text="Counseling Services (The HUB)\nCorner of East College\n936.468.4HUB (4482)\ncounseling@sfasu.edu",
+                    href="mailto:counseling@sfasu.edu",
+                )
+            ],
+        ),
+        # Legitimate anchor-phrase link present in native_links -> must stay intact
+        ListBlock(
+            id="bullets",
+            page=5,
+            ordered=False,
+            items=[
+                ListItem(
+                    runs=[
+                        TextRun(
+                            text="Alcohol and other drug education",
+                            href="https://www.sfasu.edu/studentwellness/alcohol",
+                        )
+                    ]
+                )
+            ],
+        ),
+        # Literal URLs with trailing sentence punctuation + balanced Wikipedia parentheses
+        ParagraphBlock(
+            id="urls",
+            page=4,
+            runs=[
+                TextRun(text="Go to "),
+                TextRun(
+                    text="http://www.sfasu.edu/disabilityservices/.",
+                    href="http://www.sfasu.edu/disabilityservices/.",
+                ),
+                TextRun(text=" Or see "),
+                TextRun(
+                    text="https://en.wikipedia.org/wiki/Botany_(science).",
+                    href="https://en.wikipedia.org/wiki/Botany_(science).",
+                ),
+            ],
+        ),
+        # Literal URL wrapped across two consecutive runs
+        ParagraphBlock(
+            id="wrapped",
+            page=4,
+            runs=[
+                TextRun(text="https://www.sfasu.edu/", href="https://www.sfasu.edu/policies/course-grades-5.5.pdf"),
+                TextRun(
+                    text="policies/course-grades-5.5.pdf.",
+                    href="https://www.sfasu.edu/policies/course-grades-5.5.pdf",
+                ),
+            ],
+        ),
+    ]
+
+    changed = reconcile_page_links(blocks, native_links)
+    assert changed >= 4
+
+    # Hallucinated links stripped, formatting kept
+    halluc = blocks[0]
+    assert isinstance(halluc, ParagraphBlock)
+    assert all(r.href is None for r in halluc.runs)
+    assert halluc.runs[-1].bold is True and halluc.runs[-1].italic is True
+
+    # Over-broad mailto narrowed strictly to the email address, preserving line breaks
+    broad = blocks[1]
+    assert isinstance(broad, ParagraphBlock)
+    assert [(r.text, r.href) for r in broad.runs] == [
+        ("Counseling Services (The HUB)\nCorner of East College\n936.468.4HUB (4482)\n", None),
+        ("counseling@sfasu.edu", "mailto:counseling@sfasu.edu"),
+    ]
+
+    # Genuine native anchor link untouched
+    bullets = blocks[2]
+    assert isinstance(bullets, ListBlock)
+    assert bullets.items[0].runs[0].href == "https://www.sfasu.edu/studentwellness/alcohol"
+
+    # Trailing periods split off literal URLs while keeping balanced ")"
+    urls = blocks[3]
+    assert isinstance(urls, ParagraphBlock)
+    linked = [(r.text, r.href) for r in urls.runs if r.href]
+    assert linked == [
+        ("http://www.sfasu.edu/disabilityservices/", "http://www.sfasu.edu/disabilityservices/"),
+        ("https://en.wikipedia.org/wiki/Botany_(science)", "https://en.wikipedia.org/wiki/Botany_(science)"),
+    ]
+    assert "".join(r.text for r in urls.runs) == (
+        "Go to http://www.sfasu.edu/disabilityservices/. Or see https://en.wikipedia.org/wiki/Botany_(science)."
+    )
+
+    # Line-wrapped literal URL kept grounded and trailing period split off
+    wrapped = blocks[4]
+    assert isinstance(wrapped, ParagraphBlock)
+    assert wrapped.runs[0].href == "https://www.sfasu.edu/policies/course-grades-5.5.pdf"
+    assert wrapped.runs[1].href == "https://www.sfasu.edu/policies/course-grades-5.5.pdf"
+    assert wrapped.runs[-1].text == "." and wrapped.runs[-1].href is None
+
+    # Guardrail: normalize_ast alone NEVER strips manually authored Review Studio links
+    manual = DocumentAST(
+        title="Manual Link",
+        lang="en",
+        blocks=[ParagraphBlock(id="m", page=1, runs=[TextRun(text="Read more", href="https://example.org/guide")])],
+    )
+    assert normalize_ast(manual).blocks[0].runs[0].href == "https://example.org/guide"
+
+
+def test_native_style_transfer_restores_body_and_table_emphasis_and_repairs_dash_quotes(tmp_path: Path) -> None:
+    import fitz
+    from app.style_transfer import apply_native_styles, native_word_styles
+
+    # Build a clean born-digital PDF with bold table milestones, bold/italic body text,
+    # a single-letter bold typo ("P"+"ollination"), curly quotes, and genuine hyphens.
+    doc = fitz.open()
+    page = doc.new_page(width=612, height=792)
+
+    def write_spans(x: float, y: float, spans: list[tuple[str, str, tuple[float, float, float]]]) -> None:
+        cx = x
+        for text, font, col in spans:
+            page.insert_text((cx, y), text, fontname=font, fontsize=10, color=col)
+            cx += fitz.get_text_length(text, fontname=font, fontsize=10)
+
+    black = (0.0, 0.0, 0.0)
+    write_spans(60, 70, [("Week ", "tibo", black), ("Lecture Topic", "tibo", black)])
+    write_spans(60, 90, [("Jan 12 ", "tiro", black), ("Course introduction", "tiro", black)])
+    write_spans(60, 110, [("Jan 19 ", "tiro", black), ("MLK Day", "tibo", black), (" (does not affect schedule)", "tiro", black)])
+    write_spans(60, 130, [("Mar 30 ", "tiro", black), ("P", "tibo", black), ("ollination biology; ", "tiro", black), ("Easter holidays", "tibo", black)])
+    write_spans(60, 150, [("May 04 ", "tiro", black), ("Final Examination:", "tibo", black), (" Thursday, ", "tiro", black), ("May 7, 7:30 a.m.", "tibo", black)])
+    write_spans(60, 190, [("Textbook: ", "tibo", black), ("The Biology of Plants", "tiit", black), (", 8th edition.", "tiro", black)])
+    write_spans(60, 215, [("The Health and Wellness Hub", "tibo", black), (' "The Hub" Location: CO1- and -Unit.', "tiro", black)])
+    write_spans(60, 240, [("Crisis Resources:", "tibo", black), (' Call 9-8-8 and select option "1" or text 838255.', "tiro", black)])
+    write_spans(60, 265, [("Timelycare: ", "tibo", black), ("https://www.sfasu.edu/thehub/lwn", "tibo", black)])
+
+    pdf_bytes = doc.tobytes()
+    doc.close()
+
+    blocks = [
+        TableBlock(
+            id="t1",
+            page=1,
+            header_rows=1,
+            has_row_headers=True,
+            rows=[
+                [TableCell(text="Week", is_header=True, header_scope="col"), TableCell(text="Lecture Topic", is_header=True, header_scope="col")],
+                [TableCell(text="Jan 12"), TableCell(text="Course introduction")],
+                [TableCell(text="Jan 19"), TableCell(text="MLK Day (does not affect schedule)")],
+                [TableCell(text="Mar 30"), TableCell(text="Pollination biology; Easter holidays")],
+                [TableCell(text="May 04"), TableCell(text="Final Examination: Thursday, May 7, 7:30 a.m.")],
+            ],
+        ),
+        ParagraphBlock(id="p1", page=1, runs=[TextRun(text="Textbook: The Biology of Plants, 8th edition.")]),
+        # Degraded vision output: dash-for-quote glitches and dropped bold
+        ParagraphBlock(id="p2", page=1, runs=[TextRun(text="The Health and Wellness Hub –The Hub– Location: CO1- and -Unit.")]),
+        ParagraphBlock(id="p3", page=1, runs=[TextRun(text="Crisis Resources: Call 9-8-8 and select option \u20111\u2011 or text 838255.")]),
+        ParagraphBlock(id="p4", page=1, runs=[TextRun(text="Timelycare: "), TextRun(text="https://www.sfasu.edu/thehub/lwn", href="https://www.sfasu.edu/thehub/lwn")]),
+    ]
+
+    with fitz.open(stream=pdf_bytes, filetype="pdf") as reloaded:
+        n_styles = apply_native_styles(blocks, native_word_styles(reloaded[0]))
+    assert n_styles >= 10
+
+    tbl = blocks[0]
+    assert isinstance(tbl, TableBlock)
+    # Header row and plain body cell stay slim (`runs is None`)
+    assert tbl.rows[0][0].runs is None and tbl.rows[0][1].runs is None
+    assert tbl.rows[1][0].runs is None and tbl.rows[1][1].runs is None
+    # Bold milestones restored in body cells; single-letter bold "P" in "Pollination" ignored
+    assert any(r.text == "MLK Day" and r.bold for r in (tbl.rows[2][1].runs or []))
+    assert not any("Pollination" in r.text and r.bold for r in (tbl.rows[3][1].runs or []))
+    assert any(r.text == "Easter holidays" and r.bold for r in (tbl.rows[3][1].runs or []))
+    assert any(r.text == "Final Examination:" and r.bold for r in (tbl.rows[4][1].runs or []))
+    assert any(r.text == "May 7, 7:30 a.m." and r.bold for r in (tbl.rows[4][1].runs or []))
+
+    # Italic book title & bold lead-ins + bold link restored
+    p1 = blocks[1]
+    assert isinstance(p1, ParagraphBlock)
+    assert any("The Biology of Plants" in r.text and r.italic for r in p1.runs)
+
+    # Dash-for-quote glitches repaired while genuine edge/interior hyphens stay untouched
+    p2_text = "".join(r.text for r in blocks[2].runs)
+    assert '"The Hub"' in p2_text and "CO1-" in p2_text and "-Unit" in p2_text
+    assert any(r.text == "The Health and Wellness Hub" and r.bold for r in blocks[2].runs)
+
+    p3_text = "".join(r.text for r in blocks[3].runs)
+    assert 'option "1"' in p3_text and "9-8-8" in p3_text
+    assert any(r.text == "Crisis Resources:" and r.bold for r in blocks[3].runs)
+
+    p4 = blocks[4]
+    assert any(r.href == "https://www.sfasu.edu/thehub/lwn" and r.bold for r in p4.runs)
+
+    # Also verify Unicode curly quotes (“...”) are restored verbatim
+    from app.style_transfer import NativeWordStyle
+
+    curly_para = [ParagraphBlock(id="q", page=1, runs=[TextRun(text="Hub –The Hub– and option \u20111\u2011")])]
+    curly_native = [
+        NativeWordStyle(key="hub", raw="Hub"),
+        NativeWordStyle(key="the", raw="“The"),
+        NativeWordStyle(key="hub", raw="Hub”"),
+        NativeWordStyle(key="and", raw="and"),
+        NativeWordStyle(key="option", raw="option"),
+        NativeWordStyle(key="1", raw="“1”"),
+    ]
+    apply_native_styles(curly_para, curly_native)
+    assert "".join(r.text for r in curly_para[0].runs) == "Hub “The Hub” and option “1”"
+
+    # Full PDF/UA-1 + WCAG HTML compile with 0 veraPDF errors
+    ast = DocumentAST(title="Botany Schedule", lang="en", blocks=blocks)
+    norm = normalize_ast(ast)
+    html_out, _ = compile_wcag_html(norm)
+    assert "<strong>MLK Day</strong>" in html_out
+    assert "<em>The Biology of Plants" in html_out
+    out_pdf, vp, repair_used, _ = asyncio.run(build_and_verify_zero_error_pdf(norm, tmp_path))
+    assert out_pdf.exists()
+    assert vp.is_compliant is True and vp.failed_checks == 0, f"veraPDF errors: {vp}"
+    assert repair_used is False
+
+
+def test_style_transfer_guards_all_bold_brochures_zero_flag_pdfs_and_scrambled_tables() -> None:
+    from app.style_transfer import NativeWordStyle, apply_native_styles
+
+    # 1. Display brochure (>=60% bold): must NOT bold normal prose
+    all_bold_native = [NativeWordStyle(key=w, raw=w, bold=True) for w in ("welcome", "to", "campus", "life", "today")]
+    p_brochure = [ParagraphBlock(id="b", page=1, runs=[TextRun(text="Welcome to campus life today")])]
+    apply_native_styles(p_brochure, all_bold_native)
+    assert all(not r.bold for r in p_brochure[0].runs)
+
+    # 2. Zero-flag PDF (e.g. LaTeX / Type3 with bold=False everywhere): additive rule must NOT erase Gemini bold/italic
+    zero_flag_native = [NativeWordStyle(key=w, raw=w, bold=False, italic=False) for w in ("abstract", "we", "observe", "waves")]
+    p_ligo = [ParagraphBlock(id="l", page=1, runs=[TextRun(text="Abstract", bold=True), TextRun(text=" we observe "), TextRun(text="waves", italic=True)])]
+    apply_native_styles(p_ligo, zero_flag_native)
+    assert p_ligo[0].runs[0].bold is True and p_ligo[0].runs[2].italic is True
+
+    # 3. Scrambled table reading order: falls back to non-table alignment so paragraph styling still lands
+    native_mixed = [
+        NativeWordStyle(key="col1a", raw="col1a"),
+        NativeWordStyle(key="col1b", raw="col1b"),
+        NativeWordStyle(key="col1c", raw="col1c"),
+        NativeWordStyle(key="col2a", raw="col2a"),
+        NativeWordStyle(key="col2b", raw="col2b"),
+        NativeWordStyle(key="col2c", raw="col2c"),
+        NativeWordStyle(key="note", raw="Note:", bold=True),
+        NativeWordStyle(key="bring", raw="bring"),
+        NativeWordStyle(key="your", raw="your"),
+        NativeWordStyle(key="laptop", raw="laptop", color="#0066cc"),
+    ]
+    blocks_mixed = [
+        TableBlock(
+            id="t",
+            page=1,
+            header_rows=0,
+            rows=[
+                [TableCell(text="col1a"), TableCell(text="col2a")],
+                [TableCell(text="col1b"), TableCell(text="col2b")],
+                [TableCell(text="col1c"), TableCell(text="col2c")],
+            ],
+        ),
+        ParagraphBlock(id="p", page=1, runs=[TextRun(text="Note: bring your laptop")]),
+    ]
+    apply_native_styles(blocks_mixed, native_mixed)
+    para = blocks_mixed[1]
+    assert isinstance(para, ParagraphBlock)
+    assert any(r.text == "Note:" and r.bold for r in para.runs)
+    assert any(r.text == "laptop" and r.color == "#0066cc" for r in para.runs)
