@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { SITE_NAME } from "@/data/site";
-import { PLATE, RAISED, SEGMENT, SEGMENT_OFF, SEGMENT_ON, SEGMENTS, SITE_COLUMN } from "@/components/app/ui";
-import { Reveal, SectionHead } from "./reveal";
+import { FOCUS, SITE_COLUMN } from "@/components/app/ui";
+import { SectionHead } from "./reveal";
 
 type Mode = "cost" | "time";
 
@@ -78,72 +78,80 @@ export function CostScale() {
         lead="Most teams choose between $5-a-page vendors, enterprise sales contracts, or hours inside Acrobat. Here is how they compare side by side."
       />
 
-      <Reveal delay={80} className="mt-10 sm:mt-12">
-        <div className={`${PLATE} p-1.5 sm:p-2`}>
-          <div className={`${RAISED} p-5 sm:p-8`}>
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <p className="text-[14px] text-ink-5">{current.caption}</p>
-              <div role="tablist" aria-label="Compare by" className={SEGMENTS}>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={mode === "cost"}
-                  onClick={() => setMode("cost")}
-                  className={`${SEGMENT} ${mode === "cost" ? SEGMENT_ON : SEGMENT_OFF}`}
-                >
-                  Cost (20 pages)
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={mode === "time"}
-                  onClick={() => setMode("time")}
-                  className={`${SEGMENT} ${mode === "time" ? SEGMENT_ON : SEGMENT_OFF}`}
-                >
-                  Turnaround
-                </button>
-              </div>
-            </div>
-
-            <ul className="mt-7 flex flex-col gap-6">
-              {current.rows.map((row) => (
-                <li key={row.name} className="flex flex-col gap-2">
-                  <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                    <div className="min-w-0">
-                      <span className={`text-[16px] font-medium tracking-[-0.015em] ${row.ours ? "text-primary-text" : "text-ink"}`}>
-                        {row.name}
-                      </span>
-                      <span className="ml-2.5 text-[13.5px] text-ink-6">{row.note}</span>
-                    </div>
-                    <span
-                      className={`shrink-0 text-[15px] font-medium tabular-nums ${row.ours ? "text-primary-text" : "text-ink"}`}
-                    >
-                      {row.figure}
-                    </span>
-                  </div>
-
-                  <div className="h-3 w-full overflow-clip rounded-full bg-surface-2">
-                    <div
-                      className={`h-full origin-left rounded-full transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none ${
-                        row.ours ? "min-w-[6px] bg-primary" : "bg-ink"
-                      }`}
-                      style={{
-                        width: row.ours ? `max(8px, ${row.ratio * 100}%)` : "100%",
-                        transform: row.ours ? "scaleX(1)" : `scaleX(${row.ratio})`,
-                      }}
-                    />
-                  </div>
-                </li>
-              ))}
-            </ul>
-
-            <p className="mt-7 border-t border-edge/[0.07] pt-5 text-[13.5px] leading-[1.55] text-ink-6">
-              Enterprise suites like Equidox, CommonLook and DocAccess typically start at $2,000 to $15,000 a year and
-              require sales demos and annual procurement. {SITE_NAME} is $0.50 a page with no contract.
-            </p>
+      <div className="mt-12 rounded-2xl border border-edge/[0.07] bg-surface-2 p-6 sm:mt-14 sm:rounded-3xl sm:p-8">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <p className="text-[14px] text-ink-5">{current.caption}</p>
+          <div
+            role="tablist"
+            aria-label="Compare by"
+            className="inline-flex items-center gap-0.5 rounded-full border border-edge/[0.07] bg-surface-3 p-0.5"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === "cost"}
+              onClick={() => setMode("cost")}
+              className={`rounded-full px-3 py-1 text-[12px] font-medium transition-colors ${FOCUS} ${
+                mode === "cost"
+                  ? "border border-edge/[0.08] bg-surface text-ink"
+                  : "border border-transparent text-ink-5 hover:text-ink"
+              }`}
+            >
+              Cost (20 pages)
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === "time"}
+              onClick={() => setMode("time")}
+              className={`rounded-full px-3 py-1 text-[12px] font-medium transition-colors ${FOCUS} ${
+                mode === "time"
+                  ? "border border-edge/[0.08] bg-surface text-ink"
+                  : "border border-transparent text-ink-5 hover:text-ink"
+              }`}
+            >
+              Turnaround
+            </button>
           </div>
         </div>
-      </Reveal>
+
+        <ul className="mt-7 flex flex-col gap-6">
+          {current.rows.map((row) => (
+            <li key={row.name} className="flex flex-col gap-2">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                <div className="min-w-0">
+                  <span className={`text-[16px] font-medium tracking-[-0.015em] ${row.ours ? "text-primary-text" : "text-ink"}`}>
+                    {row.name}
+                  </span>
+                  <span className="ml-2.5 text-[13.5px] text-ink-6">{row.note}</span>
+                </div>
+                <span
+                  className={`shrink-0 text-[15px] font-medium tabular-nums ${row.ours ? "text-primary-text" : "text-ink"}`}
+                >
+                  {row.figure}
+                </span>
+              </div>
+
+              <div className="h-2.5 w-full overflow-clip rounded-full bg-surface">
+                <div
+                  className={`h-full origin-left rounded-full transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none ${
+                    row.ours ? "min-w-[6px] bg-primary" : "bg-ink"
+                  }`}
+                  style={{
+                    width: row.ours ? `max(8px, ${row.ratio * 100}%)` : "100%",
+                    transform: row.ours ? "scaleX(1)" : `scaleX(${row.ratio})`,
+                  }}
+                />
+              </div>
+            </li>
+          ))}
+        </ul>
+
+        <p className="mt-7 border-t border-edge/[0.06] pt-5 text-[13.5px] leading-[1.55] text-ink-6">
+          Enterprise suites like Equidox, CommonLook and DocAccess typically start at $2,000 to $15,000 a year and
+          require sales demos and annual procurement. {SITE_NAME} is $0.50 a page with no contract.
+        </p>
+      </div>
     </section>
   );
 }

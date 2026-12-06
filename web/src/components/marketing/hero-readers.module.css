@@ -1,0 +1,116 @@
+/*
+ * The readers in the sun's light. The stage's width follows the viewport's height on desktop so the people's feet land
+ * on the first screen. Below them the ground: the same dot screen as the sun, the dots shrinking and flattening as it
+ * comes toward the viewer, so the hero runs out into the page instead of stopping at a line.
+ */
+.scene {
+  position: relative;
+  width: 100%;
+  margin-top: 36px;
+}
+
+.stage {
+  width: min(1360px, calc(100% - 48px), max(640px, calc((100svh - 520px) * 2.8235)));
+  margin-inline: auto;
+}
+
+.art {
+  position: relative;
+  aspect-ratio: 3840 / 1360;
+}
+
+.sky {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+/* A printed sun: dots on a 45-degree screen, fine at the top, closing up toward the horizon. */
+.sun {
+  --sun-mask: url("/hero/sun.png");
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 65.1%;
+  aspect-ratio: 2 / 1;
+  translate: -50% 0;
+  background: linear-gradient(to top, var(--primary), color-mix(in srgb, var(--primary) 70%, #3fd8ec));
+  -webkit-mask: var(--sun-mask) center / 100% 100% no-repeat;
+  mask: var(--sun-mask) center / 100% 100% no-repeat;
+}
+
+/* The light on the ground, cut from the sun's own screen so the dots run on across the horizon. */
+.ground {
+  --ground-mask: url("/hero/floor.png");
+  aspect-ratio: 3687 / 313;
+  background: var(--primary);
+  -webkit-mask: var(--ground-mask) center / 100% 100% no-repeat;
+  mask: var(--ground-mask) center / 100% 100% no-repeat;
+}
+
+.people {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* Night: the same drawing inverted so the figures are the page's own dark and the outlines light. */
+:global(.dark) .people {
+  filter: invert(0.914);
+}
+
+@media (max-width: 639px) {
+  .scene {
+    margin-top: 28px;
+  }
+
+  .stage {
+    width: 100%;
+  }
+
+  .art {
+    aspect-ratio: 1200 / 667;
+  }
+
+  .sun {
+    --sun-mask: url("/hero/sun-phone.png");
+    width: 94%;
+  }
+
+  .ground {
+    --ground-mask: url("/hero/floor-phone.png");
+    aspect-ratio: 1489 / 209;
+  }
+}
+
+/* Once, on load: the sun comes up from behind the horizon, then its light spreads out along the ground. */
+@media (prefers-reduced-motion: no-preference) {
+  .sun {
+    animation: rise 2.6s cubic-bezier(0.16, 1, 0.3, 1) 0.15s both;
+  }
+
+  .ground {
+    animation: spread 1.8s cubic-bezier(0.2, 0.7, 0.2, 1) 0.55s both;
+  }
+}
+
+@keyframes rise {
+  from {
+    translate: -50% 46%;
+  }
+}
+
+@keyframes spread {
+  from {
+    opacity: 0;
+    clip-path: inset(0 50%);
+  }
+  to {
+    clip-path: inset(0 0);
+  }
+}

@@ -52,7 +52,7 @@ export function SiteFooter() {
         <div className="col-span-2 lg:col-span-1">
           <BrandLogo href="/" />
           <p className="mt-4 max-w-[19rem] text-[14px] leading-[1.6] text-ink-5">
-            PDF remediation you can prove. Every file rebuilt to pass PDF/UA, with every word and number counted
+            Make any PDF accessible in minutes. Every file rebuilt to pass PDF/UA, with every word and number counted
             against your original.
           </p>
           <p className="mt-4 text-[13.5px] text-ink-6">

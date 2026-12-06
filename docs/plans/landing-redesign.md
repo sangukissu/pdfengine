@@ -86,7 +86,7 @@ Landing copy, not a blog title: one short claim, with the explaining left to the
 
 **Recommended:**
 
-> # PDF remediation you can prove.
+> # Make any PDF accessible in minutes.
 > Every file rebuilt to pass PDF/UA, every word and number counted against your original, and a certificate for your records. $0.50 a page.
 > **[Get started]**  See pricing
 > *Your first full check is on us.*
