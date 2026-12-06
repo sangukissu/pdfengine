@@ -4,7 +4,7 @@ import { GET_STARTED_HREF, SITE_NAME, SUPPORT_EMAIL } from "@/data/site";
 import { PricingGrid } from "@/components/pricing-grid";
 import { LiveShowcase } from "@/components/marketing/live-showcase";
 import { HowItWorks } from "@/components/marketing/how-it-works";
-import { HeroReaders } from "@/components/marketing/hero-readers";
+import { HeroWaveShowcase } from "@/components/marketing/hero-wave-showcase";
 import { CostScale } from "@/components/marketing/cost-scale";
 import { DitherPattern } from "@/components/marketing/dither-pattern";
 import { FaqAccordion, type FaqItem } from "@/components/marketing/faq-accordion";
@@ -81,9 +81,9 @@ const HOME_FAQS: FaqItem[] = [
 export default function HomePage() {
   return (
     <div className="flex flex-col gap-24 pb-10 sm:gap-36">
-      {/* Hero: the people a fixed PDF reaches, on the horizon under a rising halftone sun */}
-      <section className="relative isolate flex flex-col justify-between overflow-clip sm:min-h-[calc(100svh-56px)]">
-        <div className={`${SITE_COLUMN} relative z-[2] pt-14 sm:pt-[clamp(56px,10vh,104px)]`}>
+      {/* Hero: crisp headline stack seated above full-bleed sculpted scan-to-accessible showcase */}
+      <section className="relative isolate flex min-h-[calc(100svh-56px)] flex-col justify-between overflow-clip">
+        <div className={`${SITE_COLUMN} relative z-[2] pt-14 sm:pt-[clamp(34px,5.4vh,64px)]`}>
           <div className="mx-auto flex max-w-[52rem] flex-col items-center text-center">
             <h1 className="text-balance text-[clamp(38px,5.1vw,62px)] font-medium leading-[1.02] tracking-[-0.05em] text-ink">
               Make any PDF accessible in minutes.
@@ -98,23 +98,17 @@ export default function HomePage() {
                 Get started
                 <ArrowChip />
               </Link>
-              <Link href="#pricing" className={`${SECONDARY} max-sm:hidden`}>
+              <Link href="#pricing" className={SECONDARY}>
                 See pricing
               </Link>
             </div>
 
             <p className="mt-3 text-[13px] text-ink-6">
               Your first full PDF/UA check is on us.
-              <span className="sm:hidden">
-                {" "}
-                <Link href="#pricing" className={INLINE_LINK}>
-                  See pricing
-                </Link>
-              </span>
             </p>
           </div>
         </div>
-        <HeroReaders />
+        <HeroWaveShowcase />
       </section>
 
       {/* Real before & after interactive showcase */}
