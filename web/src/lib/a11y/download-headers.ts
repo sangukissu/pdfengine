@@ -2,7 +2,7 @@ export const INLINE_HTML_SANDBOX_CSP =
   "sandbox; default-src 'none'; img-src data:; style-src 'unsafe-inline'";
 
 export interface DownloadFormatSpec {
-  format: "pdf" | "html" | "canvas" | "certificate" | "webform" | "zip";
+  format: "pdf" | "html" | "canvas" | "webform" | "zip";
   r2Key: string | null;
   filename: string;
   contentType: string;
@@ -13,7 +13,7 @@ export interface DownloadableDocKeys {
   outputPdfR2Key: string | null;
   outputHtmlR2Key: string | null;
   outputCanvasHtmlR2Key: string | null;
-  outputCertR2Key: string | null;
+  outputCertR2Key?: string | null;
   outputWebFormR2Key: string | null;
   outputZipR2Key: string | null;
 }
@@ -54,13 +54,6 @@ export function resolveDownloadFormat(
         r2Key: doc.outputCanvasHtmlR2Key,
         filename: `${stem}-canvas-paste.html`,
         contentType: "text/html; charset=utf-8",
-      };
-    case "certificate":
-      return {
-        format: "certificate",
-        r2Key: doc.outputCertR2Key,
-        filename: `${stem}-compliance-certificate.pdf`,
-        contentType: "application/pdf",
       };
     case "zip":
       return {

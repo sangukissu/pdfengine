@@ -823,6 +823,9 @@ test("Download headers enforce CSP: sandbox on inline HTML/WebForm, text/plain o
   assert.match(zipHeaders["content-disposition"], /^attachment;/);
   assert.equal(zipHeaders["content-type"], "application/zip");
 
+  // Retired certificate format returns null
+  assert.equal(resolveDownloadFormat(keys, "certificate"), null);
+
   // Package & config integrity: jszip removed, ignoreBuildErrors removed
   const pkg = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), "package.json"), "utf8"));
   assert.equal(pkg.dependencies?.jszip, undefined, "jszip must be removed from web/package.json");

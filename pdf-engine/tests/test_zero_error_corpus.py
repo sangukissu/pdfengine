@@ -11,13 +11,14 @@ from PIL import Image, ImageDraw
 
 from app.auditor import audit_pdf_file
 from app.compiler_html import compile_wcag_html
-from app.compiler_typst import compile_compliance_certificate
 from app.extractor import extract_pdf_to_ast
+from app.pac_checks import audit_and_heal_pac_wcag_pdf
 from app.postprocess import apply_pdf_ua1_postprocess, build_and_verify_zero_error_pdf
 from app.schemas import (
     CodeBlock,
     DocumentAST,
     FigureBlock,
+    FormFieldBlock,
     HeadingBlock,
     ListBlock,
     MathBlock,
@@ -441,34 +442,31 @@ def test_09_dirty_heading_hierarchy_and_empty_blocks_normalized(tmp_path: Path) 
     _assert_wcag_html_valid(html_doc)
 
 
-def test_10_acroform_detection_and_compliance_certificate_zero_errors(tmp_path: Path) -> None:
+def test_10_acroform_detection_and_interactive_form_pdf_zero_errors(tmp_path: Path) -> None:
     form_pdf = _make_acroform_pdf(tmp_path / "permit-form.pdf")
     audit = _run(audit_pdf_file(form_pdf))
     assert audit.is_form_pdf is True
     assert any(w.code == "INTERACTIVE_FORM" for w in audit.warnings)
 
-    # Also verify our generated Compliance Certificate PDF stays 1 page and passes veraPDF ua1 with 0 errors!
-    dummy_after = _run(validate_pdf_ua1(form_pdf))
-    cert_pdf = _run(
-        compile_compliance_certificate(
-            work_dir=tmp_path,
-            document_title="Municipal Permit Application (Accessible Edition)",
-            source_sha256="a" * 64,
-            remediated_sha256="b" * 64,
-            before_failed_checks=42,
-            after_verapdf=dummy_after.model_copy(
-                update={"is_compliant": True, "failed_checks": 0, "passed_checks": 35918, "passed_rules": 106}
-            ),
-            source_filename="permit-form.pdf",
-            page_count=4,
-            document_lang="en-US",
-            output_version=1,
-            structure_summary="6 headings · 2 tables · 1 figure · 8 form fields",
-        )
+    # Compile a full interactive AcroForm PDF/UA-1 form and verify 0 veraPDF + 0 PAC/WCAG errors.
+    ast = DocumentAST(
+        title="Municipal Permit Application (Accessible Edition)",
+        lang="en",
+        document_mode="web_form",
+        blocks=[
+            HeadingBlock(id="h1", level=2, text="Applicant Information"),
+            FormFieldBlock(id="f1", field_name="applicant_name", label="Full Legal Name", field_type="text", required=True),
+            FormFieldBlock(id="f2", field_name="agree", label="I certify that this information is accurate", field_type="checkbox", required=True),
+            FormFieldBlock(id="f3", field_name="permit_type", label="Permit Type", field_type="radio", options=["Residential", "Commercial"]),
+            FormFieldBlock(id="f4", field_name="district", label="District", field_type="select", options=["North", "South", "East"]),
+            FormFieldBlock(id="f5", field_name="notes", label="Project Description", field_type="textarea"),
+        ],
     )
-    apply_pdf_ua1_postprocess(cert_pdf, "en")
-    with fitz.open(cert_pdf) as cert_doc:
-        assert len(cert_doc) == 1, f"Expected single-page certificate, got {len(cert_doc)} pages"
-    cert_vp = _run(validate_pdf_ua1(cert_pdf))
-    assert cert_vp.is_compliant is True, f"Certificate PDF/UA failed: {cert_vp.failed_rules}"
-    assert cert_vp.failed_checks == 0
+    out_dir = tmp_path / "out"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out_pdf, vp, _repair, _sha = _run(build_and_verify_zero_error_pdf(ast, out_dir))
+    assert vp.is_compliant is True, f"Interactive AcroForm PDF/UA failed: {vp.failed_rules}"
+    assert vp.failed_checks == 0
+    pac = audit_and_heal_pac_wcag_pdf(out_pdf, heal=False)
+    assert pac.is_clean, f"Interactive AcroForm PAC issues: {pac.issues}"
+    assert pac.stats["widgets"] >= 6

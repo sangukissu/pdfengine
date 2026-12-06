@@ -35,7 +35,7 @@ const FACTS = [
   {
     title: "Standards & verification",
     body: [
-      `${SITE_NAME} rebuilds every document into a tagged ISO 14289-1 (PDF/UA-1) file and semantic WCAG 2.1 AA HTML—the technical standards behind ADA Title II, Section 508, AODA, and the European Accessibility Act (EAA). Every PDF passes automated structural validation with zero failed checks before download, and includes a conformance certificate with original-to-rebuilt word and number counts.`,
+      `${SITE_NAME} rebuilds every document into a tagged ISO 14289-1 (PDF/UA-1) file and semantic WCAG 2.1 AA HTML—the technical standards behind ADA Title II, Section 508, AODA, and the European Accessibility Act (EAA). Every PDF passes automated structural validation with zero failed checks before download, and text PDFs show exact original-to-rebuilt word and number counts in the Studio.`,
       "Automated validation checks technical structure, not legal compliance. Review image descriptions and reading order in the Studio before you publish.",
     ],
   },

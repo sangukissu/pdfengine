@@ -1,12 +1,20 @@
 "use client";
 
 import { useState } from "react";
-import { Award, Check, ClipboardCopy, Download, Eye, FileCode2, FileText, Loader2, SquarePen } from "lucide-react";
+import { Check, ClipboardCopy, Download, FileCode2, FileText, Loader2, SquarePen } from "lucide-react";
 import type { ComponentType } from "react";
-import { GHOST_SM, H2, Notice, ON_PLATE_SM, PLATE, PRIMARY_PLAIN_SM, RAISED } from "@/components/app/ui";
+import { H2, Notice, ON_PLATE_SM, PLATE, PRIMARY_PLAIN_SM, RAISED } from "@/components/app/ui";
 import { plural } from "@/components/app/doc-status";
-import { CertificateDialog, type CertificateData } from "./certificate-dialog";
-import { fidelityCounts } from "@/lib/a11y/fidelity";
+import { fidelityCounts, fidelitySkipped, type Fidelity } from "@/lib/a11y/fidelity";
+
+export interface VerificationSummary {
+  passedChecks: number;
+  passedRules: number;
+  failedChecks: number;
+  fidelity: Fidelity | null;
+  unreviewedFigures: number;
+  isScanned: boolean;
+}
 
 function FileRow({
   icon: Icon,
@@ -42,7 +50,7 @@ export function DownloadsPanel({
   stale,
   rebuilding,
   onRebuild,
-  certificate,
+  verification,
 }: {
   documentId: string;
   errorsFixed: number | null;
@@ -52,11 +60,10 @@ export function DownloadsPanel({
   stale: boolean;
   rebuilding: boolean;
   onRebuild: () => void;
-  certificate?: CertificateData;
+  verification?: VerificationSummary;
 }) {
   const [copied, setCopied] = useState(false);
   const [copyFailed, setCopyFailed] = useState(false);
-  const [certOpen, setCertOpen] = useState(false);
   const base = `/api/documents/${encodeURIComponent(documentId)}/download`;
 
   async function copyForCanvas() {
@@ -71,6 +78,8 @@ export function DownloadsPanel({
       setCopyFailed(true);
     }
   }
+
+  const skippedNote = verification?.fidelity ? fidelitySkipped(verification.fidelity) : "";
 
   return (
     <section aria-labelledby="downloads-heading" className="flex flex-col gap-3">
@@ -104,7 +113,11 @@ export function DownloadsPanel({
           <FileRow
             icon={FileText}
             name="Accessible PDF"
-            use="Works with screen readers. Use it anywhere you'd use the original."
+            use={
+              hasWebForm
+                ? "Works with screen readers, with interactive keyboard-accessible form fields."
+                : "Works with screen readers. Use it anywhere you'd use the original."
+            }
             action={
               <a href={`${base}?format=pdf`} className={ON_PLATE_SM}>
                 Download
@@ -159,41 +172,37 @@ export function DownloadsPanel({
               </button>
             }
           />
-          <FileRow
-            icon={Award}
-            name="Certificate"
-            use="Proof the PDF passed, for your records."
-            action={
-              <div className="flex items-center gap-1.5">
-                {certificate && (
-                  <button type="button" onClick={() => setCertOpen(true)} className={GHOST_SM}>
-                    <Eye className="size-3.5" aria-hidden="true" />
-                    View
-                  </button>
-                )}
-                <a href={`${base}?format=certificate`} className={ON_PLATE_SM}>
-                  Download
-                </a>
-              </div>
-            }
-          />
         </ul>
-        <p className="px-4 pb-3 pt-3.5 text-[13px] leading-[1.5] text-ink-6 sm:px-5">
-          Passes PDF/UA (ISO 14289-1) with 0 errors.
-          {certificate?.fidelity && (
-            <>
-              {" "}
-              <span className="text-ink-3">{fidelityCounts(certificate.fidelity)}</span> match your original.
-            </>
-          )}
-        </p>
+        <div className="flex flex-col gap-1 px-4 pb-3 pt-3.5 text-[13px] leading-[1.5] text-ink-6 sm:px-5">
+          <p>
+            Passes PDF/UA-1 (ISO 14289-1) with{" "}
+            <span className="tabular-nums text-ink-3">{verification?.failedChecks ?? 0} failed checks</span>
+            {verification && verification.passedChecks > 0 ? (
+              <> ({verification.passedChecks.toLocaleString("en-US")} automated checks passed)</>
+            ) : null}
+            .
+            {verification?.fidelity ? (
+              <>
+                {" "}
+                <span className="text-ink-3">{fidelityCounts(verification.fidelity)}</span> match your original
+                {skippedNote ? ` (${skippedNote})` : ""}.
+              </>
+            ) : verification?.isScanned ? (
+              <> Scanned pages have no reliable text layer to count against; verify them side by side below.</>
+            ) : null}
+          </p>
+          <p>
+            {verification && verification.unreviewedFigures > 0
+              ? `${plural(verification.unreviewedFigures, "image")} still ${verification.unreviewedFigures === 1 ? "needs" : "need"} human review — check image descriptions and reading order below before publishing.`
+              : "Automated checks verify technical structure; review image descriptions, tables, and reading order below before publishing."}
+          </p>
+        </div>
       </div>
       {copyFailed && (
         <Notice tone="bad" role="alert">
           Couldn&apos;t copy it. Try again.
         </Notice>
       )}
-      {certificate && <CertificateDialog open={certOpen} onClose={() => setCertOpen(false)} data={certificate} />}
     </section>
   );
 }

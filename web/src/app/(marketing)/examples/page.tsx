@@ -9,7 +9,7 @@ import { ArrowChip, FOCUS, H1_DISPLAY, H2, LEAD, ON_PLATE_SM, PLATE, PRIMARY, RA
 export const metadata: Metadata = {
   title: "Before and after: real PDFs, fixed",
   description:
-    "Public documents run through the same steps as a paid job: the original, the accessible PDF, the web page and the certificate, with full PDF/UA verification results and word and number counts.",
+    "Public documents run through the same steps as a paid job: the original, the accessible PDF, and the web page, with full PDF/UA-1 verification results and word and number counts.",
 };
 
 type Example = (typeof examples)[number];
@@ -48,7 +48,6 @@ function ExampleCard({ ex }: { ex: Example }) {
     { href: `${base}/accessible.pdf`, label: "Accessible PDF" },
     { href: `${base}/page.html`, label: "Web page" },
     ...(ex.files.webForm ? [{ href: `${base}/web-form.html`, label: "Web form" }] : []),
-    { href: `${base}/certificate.pdf`, label: "Certificate" },
   ];
 
   return (
@@ -122,7 +121,7 @@ export default function ExamplesPage() {
           </h1>
           <p className={`mt-5 max-w-[38rem] ${LEAD}`}>
             <span className="text-ink">Public documents, fixed by the same steps as a paid job.</span> Open the original,
-            the accessible PDF, the web page and the certificate. Nothing was touched up by hand.
+            the accessible PDF, and the web page—and inspect them directly in your validator or screen reader. Nothing was touched up by hand.
           </p>
         </div>
       </section>
@@ -139,7 +138,7 @@ export default function ExamplesPage() {
             <div>
               <p className={H2}>
                 Now fix yours.
-                <span className="text-ink-6"> With the same proof.</span>
+                <span className="text-ink-6"> Review before you publish.</span>
               </p>
               <p className="mt-2 text-[14.5px] leading-[1.6] text-ink-5">$0.50 a page. Your first full PDF/UA check is on us.</p>
             </div>

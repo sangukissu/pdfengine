@@ -9,9 +9,11 @@ from pathlib import Path
 import pikepdf
 from PIL import Image
 
-from app.compiler_typst import compile_typst_to_pdf_ua1, generate_typst_source
+from app.acroform_ua1 import inject_pdf_ua1_acroform_widgets
+from app.compiler_typst import compile_typst_to_pdf_ua1, generate_typst_source_with_widgets
 from app.normalizer import sanitize_lang
-from app.schemas import DocumentAST, VeraPdfSummary
+from app.pac_checks import audit_and_heal_pac_wcag_pdf
+from app.schemas import DocumentAST, ListBlock, TableBlock, VeraPdfSummary
 from app.verapdf_client import validate_pdf_ua1
 
 _TYPST_LINE_RE = re.compile(r"\.typ:(\d+):\d+")
@@ -99,10 +101,11 @@ async def _compile_and_validate(
     strip_urls: set[str] | None,
     strip_all_links: bool,
 ) -> tuple[Path, VeraPdfSummary, str]:
+    work_dir.mkdir(parents=True, exist_ok=True)
     typ_path = work_dir / "accessible.typ"
     pdf_path = work_dir / "accessible.pdf"
 
-    typ_src = generate_typst_source(
+    typ_src, widget_specs = generate_typst_source_with_widgets(
         ast,
         work_dir=work_dir,
         figure_local_paths=figure_local_paths,
@@ -121,9 +124,38 @@ async def _compile_and_validate(
         exc.add_note(f"TYPST_SRC_LEN={len(typ_src)}")
         raise
 
+    if widget_specs:
+        inject_pdf_ua1_acroform_widgets(pdf_path, widget_specs)
+
     apply_pdf_ua1_postprocess(pdf_path, ast.lang)
+    audit_and_heal_pac_wcag_pdf(pdf_path, heal=True)
     vp = await validate_pdf_ua1(pdf_path)
     return pdf_path, vp, typ_src
+
+
+def _collect_ast_urls(ast: DocumentAST) -> list[str]:
+    """Collects all unique non-empty `href` strings across paragraphs, quotes, lists, and tables."""
+    seen: set[str] = set()
+    ordered: list[str] = []
+
+    def _add(runs: list | None) -> None:
+        for r in runs or []:
+            h = (getattr(r, "href", None) or "").strip()
+            if h and h not in seen:
+                seen.add(h)
+                ordered.append(h)
+
+    for blk in ast.blocks:
+        if isinstance(blk, ListBlock):
+            for it in blk.items:
+                _add(it.runs)
+        elif isinstance(blk, TableBlock):
+            for row in blk.rows:
+                for cell in row:
+                    _add(cell.runs)
+        else:
+            _add(getattr(blk, "runs", None))
+    return ordered
 
 
 async def build_and_verify_zero_error_pdf(
@@ -242,16 +274,12 @@ async def build_and_verify_zero_error_pdf(
         if vp.is_compliant and vp.failed_checks == 0:
             return (pdf_path, vp, True, _stream_sha256(pdf_path))
 
-    # Tier 3 Surgical Repair: veraPDF Clause 7.18 (links/annotations) -> strip offending links only
+    # Tier 3 Surgical Repair: veraPDF Clause 7.18 (links/annotations) -> isolate offending links only
     if _has_clause(vp, "7.18") and not strip_all_links:
         repair_used = True
-        # First try stripping non-http/https links (e.g. unusual tel:/mailto: edge cases)
-        non_http_urls: set[str] = set()
-        for blk in ast.blocks:
-            runs = getattr(blk, "runs", None) or []
-            for r in runs:
-                if r.href and not r.href.lower().startswith(("http://", "https://")):
-                    non_http_urls.add(r.href)
+        all_urls = _collect_ast_urls(ast)
+        # First try stripping non-http/https links (e.g. unusual tel:/mailto:/#page edge cases)
+        non_http_urls = {u for u in all_urls if not u.lower().startswith(("http://", "https://"))}
         if non_http_urls:
             strip_urls.update(non_http_urls)
             pdf_path, vp, _ = await _compile_and_validate(
@@ -267,7 +295,74 @@ async def build_and_verify_zero_error_pdf(
             if vp.is_compliant and vp.failed_checks == 0:
                 return (pdf_path, vp, True, _stream_sha256(pdf_path))
 
-        # Only if 7.18 still fails after stripping non-HTTP links, strip all links as last resort
+        # Binary-search HTTP(S) URLs to strip ONLY the failing half/URL without wiping healthy links
+        suspects = [u for u in all_urls if u not in strip_urls]
+        if len(suspects) >= 2:
+            confirmed_bad: set[str] = set()
+            candidates = list(suspects)
+            for _ in range(6):
+                if len(candidates) <= 1:
+                    confirmed_bad.update(candidates)
+                    break
+                mid = len(candidates) // 2
+                left, right = candidates[:mid], candidates[mid:]
+                # Test stripping ONLY left half: if 7.18 clears, bad link(s) live in left half
+                test_strip = strip_urls | confirmed_bad | set(left)
+                pdf_path, vp_test, _ = await _compile_and_validate(
+                    ast,
+                    work_dir,
+                    figure_local_paths,
+                    use_a11y_extras=use_a11y_extras,
+                    downgraded_math_ids=downgraded_math_ids,
+                    flatten_table_spans=flatten_table_spans,
+                    strip_urls=test_strip,
+                    strip_all_links=False,
+                )
+                if not _has_clause(vp_test, "7.18"):
+                    vp = vp_test
+                    if len(left) == 1:
+                        confirmed_bad.update(left)
+                        break
+                    candidates = left
+                    continue
+                # Otherwise test stripping ONLY right half
+                test_strip_r = strip_urls | confirmed_bad | set(right)
+                pdf_path, vp_test_r, _ = await _compile_and_validate(
+                    ast,
+                    work_dir,
+                    figure_local_paths,
+                    use_a11y_extras=use_a11y_extras,
+                    downgraded_math_ids=downgraded_math_ids,
+                    flatten_table_spans=flatten_table_spans,
+                    strip_urls=test_strip_r,
+                    strip_all_links=False,
+                )
+                if not _has_clause(vp_test_r, "7.18"):
+                    vp = vp_test_r
+                    if len(right) == 1:
+                        confirmed_bad.update(right)
+                        break
+                    candidates = right
+                    continue
+                # Both halves contain failing URLs -> fall through to full strip
+                break
+
+            if confirmed_bad:
+                strip_urls.update(confirmed_bad)
+                pdf_path, vp, _ = await _compile_and_validate(
+                    ast,
+                    work_dir,
+                    figure_local_paths,
+                    use_a11y_extras=use_a11y_extras,
+                    downgraded_math_ids=downgraded_math_ids,
+                    flatten_table_spans=flatten_table_spans,
+                    strip_urls=strip_urls,
+                    strip_all_links=False,
+                )
+                if vp.is_compliant and vp.failed_checks == 0:
+                    return (pdf_path, vp, True, _stream_sha256(pdf_path))
+
+        # Only if 7.18 still fails after surgical isolation, strip all links as last resort
         strip_all_links = True
         pdf_path, vp, _ = await _compile_and_validate(
             ast,
@@ -315,7 +410,6 @@ def build_bundle_zip(
     pdf_bytes: bytes,
     html_bytes: bytes,
     canvas_html_bytes: bytes,
-    cert_bytes: bytes | None = None,
     webform_html_bytes: bytes | None = None,
     figure_local_paths: dict[str, Path] | None = None,
 ) -> bytes:
@@ -331,8 +425,6 @@ def build_bundle_zip(
         zf.writestr("canvas-snippet.html", canvas_html_bytes)
         if webform_html_bytes:
             zf.writestr("web-form.html", webform_html_bytes)
-        if cert_bytes:
-            zf.writestr("compliance-certificate.pdf", cert_bytes)
         for fig_id, fig_path in (figure_local_paths or {}).items():
             if fig_path.exists():
                 try:

@@ -13,6 +13,13 @@ from google.genai import types
 from pydantic import BaseModel, Field
 
 from app.auditor import _with_subkey
+from app.column_layout import (
+    COLUMN_INVERSION_THRESHOLD,
+    ColumnLayout,
+    compute_column_inversion_rate,
+    detect_native_column_zones,
+    sort_page_dict_blocks_by_columns,
+)
 from app.config import settings
 from app.normalizer import (
     UNICODE_WORD_RE,
@@ -174,6 +181,7 @@ CRITICAL RULES:
 12. Set `detected_rotation` to `0` if upright, or `90`/`180`/`270` if the page image itself is rotated and needs clockwise rotation to be upright.
 13. Populate `detected_title` and BCP-47 `detected_lang` (e.g., "en", "es", "fr", "zh", "ar", "he", "ja", "hi").
 14. Line breaks: inside a paragraph, list item, quote or table cell, put `\\n` in the text only where the source starts a new line on purpose: postal addresses, signature and contact blocks, poem or song lines, a letter's date and recipient lines. Where a line simply wrapped at the edge of its column, join it to the next with a space.
+15. Language of Parts (WCAG 3.1.2): whenever a phrase, quote, or passage is written in a different language than the document's primary `detected_lang` (e.g., Spanish, French, German, Latin, Arabic, Chinese inside an English document), put it in its own `TextRun` with its BCP-47 `lang` code set (e.g. `"es"`, `"fr"`, `"la"`, `"ar"`, `"zh"`).
 """
 
 
@@ -475,8 +483,13 @@ def _extract_page_heuristic_offline(
             link_rects.append((fitz.Rect(rect), href))
 
     page_dict = (page.get_text("dict", clip=clip_rect) if clip_rect is not None else page.get_text("dict")) or {}
+    dict_blocks = list(page_dict.get("blocks", []))
+    if clip_rect is None:
+        col_layout = detect_native_column_zones(page)
+        if col_layout is not None:
+            dict_blocks = sort_page_dict_blocks_by_columns(dict_blocks, page.rect, col_layout)
     font_sizes: list[float] = []
-    for b in page_dict.get("blocks", []):
+    for b in dict_blocks:
         if b.get("type") == 0:
             for line in b.get("lines", []):
                 for span in line.get("spans", []):
@@ -484,7 +497,7 @@ def _extract_page_heuristic_offline(
                         font_sizes.append(float(span.get("size", 11.0)))
     median_size = sorted(font_sizes)[len(font_sizes) // 2] if font_sizes else 11.0
 
-    for b in page_dict.get("blocks", []):
+    for b in dict_blocks:
         b_rect = fitz.Rect(b["bbox"])
 
         if b.get("type") == 1:
@@ -579,6 +592,7 @@ async def _extract_page_with_gemini(
     missing_numbers_hint: list[str] | None = None,
     hallucinated_numbers_hint: list[str] | None = None,
     expected_table_cols: int = 0,
+    num_text_columns: int = 1,
     completeness_retry: bool = False,
 ) -> RawPageExtraction:
     prompt_parts: list[Any] = [
@@ -600,6 +614,12 @@ async def _extract_page_with_gemini(
         user_text += (
             f"\n\nNOTE: This page contains a wide table with approximately {expected_table_cols} columns. "
             "Preserve ALL columns and numeric values accurately without dropping or merging distinct columns."
+        )
+    if num_text_columns >= 2:
+        user_text += (
+            f"\n\nCRITICAL READING ORDER: This page uses a {num_text_columns}-column prose layout. "
+            "Read each full-width top/bottom header band separately, and read Column 1 completely from top to bottom "
+            "before starting Column 2 from top to bottom. NEVER interleave left and right column lines row-by-row."
         )
     if missing_words_hint:
         user_text += (
@@ -801,8 +821,11 @@ async def _extract_subimage_resilient(
     *,
     is_scanned_like: bool,
     est_cols: int,
+    num_text_columns: int = 1,
     id_prefix: str,
     fallback_page: fitz.Page | None = None,
+    x_offset: float = 0.0,
+    x_scale: float = 1.0,
     y_offset: float = 0.0,
     y_scale: float = 1.0,
     depth: int = 0,
@@ -827,6 +850,7 @@ async def _extract_subimage_resilient(
             native_text if depth == 0 else None,
             native_links if depth == 0 else [],
             expected_table_cols=est_cols if depth == 0 else 0,
+            num_text_columns=num_text_columns if depth == 0 else 1,
         )
         gem_rot = raw.detected_rotation if (depth == 0 and raw.detected_rotation in (90, 180, 270)) else 0
         active_img = sub_img
@@ -843,16 +867,16 @@ async def _extract_subimage_resilient(
             )
         sub_blocks = _convert_raw_blocks(pnum, raw.blocks, id_prefix=id_prefix)
         cropped = crop_figures_from_image(active_img, sub_blocks, figures_dir)
-        # Remap strip-relative figure bbox y-coords back to full-page [0..1000]
-        if depth > 0:
+        # Remap strip/column-relative figure bbox coords back to full-page [0..1000]
+        if depth > 0 or x_offset != 0.0 or x_scale != 1.0 or y_offset != 0.0 or y_scale != 1.0:
             for blk in sub_blocks:
                 if isinstance(blk, FigureBlock) and blk.bbox and len(blk.bbox) == 4:
                     ymin, xmin, ymax, xmax = blk.bbox
                     blk.bbox = [
                         round(y_offset * 1000.0 + ymin * y_scale, 1),
-                        xmin,
+                        round(x_offset * 1000.0 + xmin * x_scale, 1),
                         round(y_offset * 1000.0 + ymax * y_scale, 1),
-                        xmax,
+                        round(x_offset * 1000.0 + xmax * x_scale, 1),
                     ]
         return sub_blocks, raw.detected_title, raw.detected_lang, cropped, gem_rot, False
     except GeminiRecitationError:
@@ -873,6 +897,8 @@ async def _extract_subimage_resilient(
                         est_cols=0,
                         id_prefix=f"{id_prefix}m-",
                         fallback_page=fallback_page,
+                        x_offset=x_offset,
+                        x_scale=x_scale,
                         y_offset=y_offset,
                         y_scale=y_scale,
                         depth=depth,
@@ -882,7 +908,12 @@ async def _extract_subimage_resilient(
             if fallback_page is not None:
                 pw = float(fallback_page.rect.width)
                 ph = float(fallback_page.rect.height)
-                clip = fitz.Rect(0.0, y_offset * ph, pw, min(ph, (y_offset + y_scale) * ph))
+                clip = fitz.Rect(
+                    x_offset * pw,
+                    y_offset * ph,
+                    min(pw, (x_offset + x_scale) * pw),
+                    min(ph, (y_offset + y_scale) * ph),
+                )
                 fb_blocks, fb_title = _extract_page_heuristic_offline(
                     fallback_page,
                     pnum,
@@ -922,6 +953,8 @@ async def _extract_subimage_resilient(
                     est_cols=0,
                     id_prefix=f"{id_prefix}t{depth}-",
                     fallback_page=fallback_page,
+                    x_offset=x_offset,
+                    x_scale=x_scale,
                     y_offset=y_offset,
                     y_scale=y_scale * split_frac,
                     depth=depth + 1,
@@ -939,6 +972,8 @@ async def _extract_subimage_resilient(
                     est_cols=0,
                     id_prefix=f"{id_prefix}b{depth}-",
                     fallback_page=fallback_page,
+                    x_offset=x_offset,
+                    x_scale=x_scale,
                     y_offset=y_offset + y_scale * split_frac,
                     y_scale=y_scale * (1.0 - split_frac),
                     depth=depth + 1,
@@ -1087,6 +1122,17 @@ async def extract_pdf_to_ast(
 
                 native_links = _extract_page_links(page) if is_high_trust else []
                 native_form_fields = _extract_native_form_fields(page, pnum, 0)
+                col_layout = (
+                    detect_native_column_zones(page)
+                    if (is_high_trust and not pq.is_scanned_like)
+                    else None
+                )
+                col_zone_texts: list[str | None] = []
+                if col_layout is not None:
+                    for z in col_layout.zones:
+                        z_rect = fitz.Rect(z.xmin * pw, z.ymin * ph, z.xmax * pw, z.ymax * ph)
+                        zt = (page.get_text("text", clip=z_rect) or "").strip()
+                        col_zone_texts.append(zt or None)
 
                 dpi = 200 if pq.is_scanned_like else 150
                 vision_img = render_page_image(page, target_dpi=dpi, max_edge=VISION_MAX_EDGE_PX)
@@ -1116,6 +1162,8 @@ async def extract_pdf_to_ast(
                         "native_links": native_links,
                         "native_form_fields": native_form_fields,
                         "est_cols": est_cols,
+                        "col_layout": col_layout,
+                        "col_zone_texts": col_zone_texts,
                         "rotation_applied": rotation_applied,
                         "was_two_up": was_two_up,
                         "vision_img": vision_img,
@@ -1206,6 +1254,11 @@ async def extract_pdf_to_ast(
                                         figures_dir,
                                         is_scanned_like=pq.is_scanned_like,
                                         est_cols=item["est_cols"],
+                                        num_text_columns=(
+                                            item["col_layout"].num_columns
+                                            if (item.get("col_layout") is not None and not was_two_up)
+                                            else 1
+                                        ),
                                         id_prefix=id_pfx,
                                         fallback_page=(doc[pnum - 1] if not was_two_up else None),
                                     )
@@ -1317,6 +1370,91 @@ async def extract_pdf_to_ast(
                                     pnum == selected_pages[0],
                                     stripped_artifacts=item["stripped_artifacts"],
                                 )
+
+                            # MULTI-COLUMN READING-ORDER GATE:
+                            # If Gemini scrambled a multi-column page across the gutter (cross-column
+                            # inversion rate > 8%), crop each column zone cleanly and re-extract in
+                            # guaranteed left-to-right, top-to-bottom human reading order.
+                            col_layout: ColumnLayout | None = item.get("col_layout")
+                            if (
+                                col_layout is not None
+                                and not was_two_up
+                                and page_blocks
+                                and not hit_recitation
+                            ):
+                                inv_rate = compute_column_inversion_rate(col_layout, page_blocks)
+                                if inv_rate > COLUMN_INVERSION_THRESHOLD:
+                                    print(
+                                        f"[extractor] page {pnum} column reading-order inversion={inv_rate:.2f} "
+                                        f"(>{COLUMN_INVERSION_THRESHOLD}); re-extracting {len(col_layout.zones)} cropped zones..."
+                                    )
+                                    try:
+                                        v_img = item["vision_img"]
+                                        vw, vh = v_img.size
+                                        zone_texts: list[str | None] = item.get("col_zone_texts") or []
+                                        zone_tasks = []
+                                        for z_idx, zone in enumerate(col_layout.zones):
+                                            cx0 = max(0, int(round(zone.xmin * vw)))
+                                            cy0 = max(0, int(round(zone.ymin * vh)))
+                                            cx1 = min(vw, int(round(zone.xmax * vw)))
+                                            cy1 = min(vh, int(round(zone.ymax * vh)))
+                                            if (cx1 - cx0) < 20 or (cy1 - cy0) < 20:
+                                                continue
+                                            z_img = v_img.crop((cx0, cy0, cx1, cy1))
+                                            z_png = encode_vision_png(z_img, max_edge=VISION_MAX_EDGE_PX)
+                                            z_txt = zone_texts[z_idx] if z_idx < len(zone_texts) else None
+                                            zone_tasks.append(
+                                                _extract_subimage_resilient(
+                                                    gemini_client,
+                                                    settings.GEMINI_PRIMARY_MODEL,
+                                                    pnum,
+                                                    z_img,
+                                                    z_png,
+                                                    z_txt,
+                                                    item["native_links"],
+                                                    figures_dir,
+                                                    is_scanned_like=False,
+                                                    est_cols=0,
+                                                    num_text_columns=1,
+                                                    id_prefix=f"c{z_idx + 1}-",
+                                                    fallback_page=doc[pnum - 1],
+                                                    x_offset=cx0 / max(1.0, float(vw)),
+                                                    x_scale=(cx1 - cx0) / max(1.0, float(vw)),
+                                                    y_offset=cy0 / max(1.0, float(vh)),
+                                                    y_scale=(cy1 - cy0) / max(1.0, float(vh)),
+                                                )
+                                            )
+                                        if zone_tasks:
+                                            zone_results = await asyncio.gather(*zone_tasks)
+                                            reordered_blocks: list[Block] = []
+                                            reordered_crops = 0
+                                            for zb, zt, zl, zc, _, _ in zone_results:
+                                                reordered_blocks.extend(zb)
+                                                reordered_crops += zc
+                                                if not d_title and zt:
+                                                    d_title = zt
+                                                if not d_lang and zl:
+                                                    d_lang = zl
+                                            if native_text:
+                                                _restore_from_text_layer(
+                                                    reordered_blocks,
+                                                    native_text,
+                                                    pnum,
+                                                    pnum == selected_pages[0],
+                                                    stripped_artifacts=item["stripped_artifacts"],
+                                                )
+                                            new_inv = compute_column_inversion_rate(col_layout, reordered_blocks)
+                                            old_rec = compute_word_recall(native_text, page_blocks)[0] if native_text else 1.0
+                                            new_rec = compute_word_recall(native_text, reordered_blocks)[0] if native_text else 1.0
+                                            if reordered_blocks and new_inv < inv_rate and new_rec >= old_rec - 0.03:
+                                                print(
+                                                    f"[extractor] page {pnum} column-zone recovery accepted "
+                                                    f"(inversion {inv_rate:.2f} -> {new_inv:.2f}, recall {old_rec:.3f} -> {new_rec:.3f})."
+                                                )
+                                                page_blocks = reordered_blocks
+                                                cropped_here = reordered_crops
+                                    except Exception as col_exc:
+                                        print(f"[extractor] page {pnum} column-zone recovery failed: {col_exc}")
 
                             recall: float | None = None
                             num_recall: float | None = None

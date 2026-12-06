@@ -680,12 +680,12 @@ def test_08_twenty_figures_slim_ast_zero_base64_canvas_and_bundle_zip(tmp_path: 
         pdf_bytes=b"%PDF-1.7\n%%EOF",
         html_bytes=standalone_html.encode("utf-8"),
         canvas_html_bytes=canvas_html.encode("utf-8"),
-        cert_bytes=b"%PDF-1.7\nCERT\n%%EOF",
         figure_local_paths=fig_paths,
     )
     with zipfile.ZipFile(io.BytesIO(zip_bytes), "r") as zf:
         names = set(zf.namelist())
-        assert {"accessible.pdf", "accessible.html", "canvas-snippet.html", "compliance-certificate.pdf"} <= names
+        assert {"accessible.pdf", "accessible.html", "canvas-snippet.html"} <= names
+        assert "compliance-certificate.pdf" not in names
         for i in range(1, 21):
             assert f"figures/fig-{i}.jpg" in names
 
@@ -823,10 +823,10 @@ def test_10_async_compile_endpoint_ast_read_url_prefix_uploads_and_callback(
         "outputs/v2/accessible.html",
         "outputs/v2/canvas-snippet.html",
         "outputs/v2/web-form.html",
-        "outputs/v2/compliance-certificate.pdf",
         "outputs/v2/bundle.zip",
     }
     assert expected_subkeys <= set(uploaded.keys()), f"Missing uploaded subkeys: {expected_subkeys - set(uploaded.keys())}"
+    assert "outputs/v2/compliance-certificate.pdf" not in uploaded
 
     assert len(callbacks) == 1
     cb = callbacks[0]
@@ -836,52 +836,4 @@ def test_10_async_compile_endpoint_ast_read_url_prefix_uploads_and_callback(
     assert cb["output_keys"]["pdf"] == "outputs/v2/accessible.pdf"
     assert cb["output_keys"]["zip"] == "outputs/v2/bundle.zip"
     assert (cb["output_keys"].get("webform") or cb["output_keys"].get("web_form")) == "outputs/v2/web-form.html"
-
-
-def test_p1_compliance_certificate_typst_rendering_and_escaping(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    from app import compiler_typst
-    from app.schemas import VeraPdfSummary
-
-    captured: dict[str, str] = {}
-
-    async def _fake_compile(typ_path: Path, out_pdf_path: Path, *, use_a11y_extras: bool = True) -> None:
-        captured["typ"] = typ_path.read_text(encoding="utf-8")
-        out_pdf_path.write_bytes(b"%PDF-1.7\n%%EOF")
-
-    monkeypatch.setattr(compiler_typst, "compile_typst_to_pdf_ua1", _fake_compile)
-
-    cert_pdf = _run(
-        compiler_typst.compile_compliance_certificate(
-            work_dir=tmp_path,
-            document_title="Budget #42 ($1.8M) [FY_2026] — Annual Report",
-            source_sha256="a" * 64,
-            remediated_sha256="223058f9" + "0" * 56,
-            before_failed_checks=1280,
-            after_verapdf=VeraPdfSummary(
-                is_compliant=True,
-                passed_rules=106,
-                failed_rules_count=0,
-                passed_checks=35918,
-                failed_checks=0,
-                profile="PDF/UA-1 validation profile",
-            ),
-            source_filename="04_scanned_eric_ed359965.pdf",
-            page_count=13,
-            document_lang="en-US",
-            output_version=2,
-            structure_summary="15 headings · 3 tables · 3 figures",
-        )
-    )
-    assert cert_pdf.exists()
-    typ = captured["typ"]
-    assert r"CERT\-223058F9\-V2" in typ
-    assert "Certificate of Conformance" in typ
-    assert "35,918" in typ
-    assert "106 rules" in typ
-    assert "1,280" in typ
-    assert r"PDF\/UA\-1 (ISO 14289\-1)" in typ
-    assert r"English (en\-US)" in typ
-    assert "15 headings · 3 tables · 3 figures" in typ
-    assert r"\#42" in typ and r"\$1.8M" in typ and r"\[FY\_2026\]" in typ
+    assert "certificate" not in cb["output_keys"]

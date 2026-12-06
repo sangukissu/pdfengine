@@ -2,9 +2,8 @@ import type { PageMeta } from "./ast-schema";
 
 /**
  * How much of the original's own text made it into the fixed document, summed from the per-page
- * comparison the engine makes when it reads each page (the same sums as the engine's
- * `app/fidelity.py`, which prints them on the certificate PDF). Scanned pages have no reliable text
- * layer to compare, so they're left out and counted separately.
+ * comparison the engine makes when it reads each page (matching the engine's `app/fidelity.py`).
+ * Scanned pages have no reliable text layer to compare, so they're left out and counted separately.
  */
 export interface Fidelity {
   wordsMatched: number;

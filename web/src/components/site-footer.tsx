@@ -52,8 +52,8 @@ export function SiteFooter() {
         <div className="col-span-2 lg:col-span-1">
           <BrandLogo href="/" />
           <p className="mt-4 max-w-[19rem] text-[14px] leading-[1.6] text-ink-5">
-            Make any PDF accessible in minutes. Every file rebuilt to pass PDF/UA, with every word and number counted
-            against your original.
+            Make any PDF accessible in minutes. Rebuilt to pass PDF/UA-1 and WCAG 2.1 AA, with side-by-side Studio
+            review before you publish.
           </p>
           <p className="mt-4 text-[13.5px] text-ink-6">
             Questions?{" "}

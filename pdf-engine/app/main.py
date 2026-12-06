@@ -14,13 +14,10 @@ from fastapi import Depends, FastAPI, Header, HTTPException
 
 from app.auditor import _with_subkey, audit_pdf_file
 from app.compiler_html import compile_accessible_web_form, compile_wcag_html
-from app.compiler_typst import compile_compliance_certificate
 from app.config import settings
 from app.extractor import extract_pdf_to_ast
-from app.fidelity import fidelity_sentence, fidelity_summary
 from app.metering import start_job_meter
 from app.postprocess import (
-    apply_pdf_ua1_postprocess,
     build_and_verify_zero_error_pdf,
     build_bundle_zip,
 )
@@ -454,58 +451,15 @@ async def compile_endpoint(req: CompileRequest) -> CompileResponse:
             )
             webform_bytes = compile_accessible_web_form(ast).encode("utf-8") if has_form else b""
 
-            before_failed = (
-                req.audit_before_failed_checks
-                if req.audit_before_failed_checks is not None
-                else req.before_failed_checks
-            )
-
-            cert_bytes = b""
             zip_bytes = b""
             output_keys: dict[str, str] = {}
             out_ver = max(1, int(req.output_version or 1))
 
             if verified_zero:
-                n_headings = sum(1 for b in ast.blocks if b.type == "heading")
-                n_tables = sum(1 for b in ast.blocks if b.type == "table")
-                n_figures = sum(1 for b in ast.blocks if b.type == "figure")
-                n_lists = sum(1 for b in ast.blocks if b.type == "list")
-                n_forms = sum(1 for b in ast.blocks if b.type == "form_field")
-                struct_parts: list[str] = []
-                if n_headings:
-                    struct_parts.append(f"{n_headings} {'heading' if n_headings == 1 else 'headings'}")
-                if n_tables:
-                    struct_parts.append(f"{n_tables} {'table' if n_tables == 1 else 'tables'}")
-                if n_figures:
-                    struct_parts.append(f"{n_figures} {'figure' if n_figures == 1 else 'figures'}")
-                if n_lists:
-                    struct_parts.append(f"{n_lists} {'list' if n_lists == 1 else 'lists'}")
-                if n_forms:
-                    struct_parts.append(f"{n_forms} {'form field' if n_forms == 1 else 'form fields'}")
-                cert_page_count = len(ast.pages_meta) or max((b.page for b in ast.blocks), default=1)
-
-                cert_path = await compile_compliance_certificate(
-                    work_dir=tmp_dir,
-                    document_title=ast.title,
-                    source_sha256=req.source_sha256 or "N/A",
-                    remediated_sha256=pdf_sha,
-                    before_failed_checks=before_failed,
-                    after_verapdf=vp_after,
-                    source_filename=req.filename or ast.source_filename,
-                    page_count=cert_page_count,
-                    document_lang=ast.lang,
-                    output_version=out_ver,
-                    structure_summary=" · ".join(struct_parts) if struct_parts else None,
-                    fidelity_text=fidelity_sentence(fidelity_summary(ast.pages_meta)),
-                )
-                apply_pdf_ua1_postprocess(cert_path, "en")
-                cert_bytes = cert_path.read_bytes()
-
                 zip_bytes = build_bundle_zip(
                     pdf_bytes=pdf_bytes,
                     html_bytes=html_bytes,
                     canvas_html_bytes=canvas_bytes,
-                    cert_bytes=cert_bytes,
                     webform_html_bytes=webform_bytes or None,
                     figure_local_paths=fig_local_paths,
                 )
@@ -516,20 +470,17 @@ async def compile_endpoint(req: CompileRequest) -> CompileResponse:
                     k_pdf = f"outputs/v{out_ver}/accessible.pdf"
                     k_html = f"outputs/v{out_ver}/accessible.html"
                     k_canvas = f"outputs/v{out_ver}/canvas-snippet.html"
-                    k_cert = f"outputs/v{out_ver}/compliance-certificate.pdf"
                     k_zip = f"outputs/v{out_ver}/bundle.zip"
 
                     await _upload_bytes(_with_subkey(pfx, k_pdf), pdf_bytes, "application/pdf")
                     await _upload_bytes(_with_subkey(pfx, k_html), html_bytes, "text/html; charset=utf-8")
                     await _upload_bytes(_with_subkey(pfx, k_canvas), canvas_bytes, "text/html; charset=utf-8")
-                    await _upload_bytes(_with_subkey(pfx, k_cert), cert_bytes, "application/pdf")
                     await _upload_bytes(_with_subkey(pfx, k_zip), zip_bytes, "application/zip")
 
                     output_keys = {
                         "pdf": k_pdf,
                         "html": k_html,
                         "canvas": k_canvas,
-                        "cert": k_cert,
                         "zip": k_zip,
                     }
                     if webform_bytes:
@@ -549,8 +500,6 @@ async def compile_endpoint(req: CompileRequest) -> CompileResponse:
                         await _upload_bytes(
                             req.output_upload_urls["webform"], webform_bytes, "text/html; charset=utf-8"
                         )
-                    if "certificate" in req.output_upload_urls and cert_bytes:
-                        await _upload_bytes(req.output_upload_urls["certificate"], cert_bytes, "application/pdf")
                     if "zip" in req.output_upload_urls and zip_bytes:
                         await _upload_bytes(req.output_upload_urls["zip"], zip_bytes, "application/zip")
 
@@ -568,7 +517,7 @@ async def compile_endpoint(req: CompileRequest) -> CompileResponse:
                 html_size_bytes=len(html_bytes),
                 canvas_html_size_bytes=len(canvas_bytes),
                 webform_size_bytes=len(webform_bytes),
-                certificate_size_bytes=len(cert_bytes),
+                certificate_size_bytes=0,
                 zip_size_bytes=len(zip_bytes),
                 error=(
                     None
@@ -598,7 +547,7 @@ async def compile_endpoint(req: CompileRequest) -> CompileResponse:
                             "html_size_bytes": len(html_bytes),
                             "canvas_html_size_bytes": len(canvas_bytes),
                             "webform_size_bytes": len(webform_bytes),
-                            "certificate_size_bytes": len(cert_bytes),
+                            "certificate_size_bytes": 0,
                             "zip_size_bytes": len(zip_bytes),
                             "meter": result.meter,
                         },

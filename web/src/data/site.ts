@@ -9,10 +9,10 @@ export const SUPPORT_EMAIL =
   process.env.NEXT_PUBLIC_SUPPORT_EMAIL?.trim() || "support@a11ypdf.app";
 
 export const SITE_TAGLINE =
-  "PDF remediation you can prove";
+  "Accessible PDFs and web pages, ready to review";
 
 export const SITE_DESCRIPTION =
-  "Every PDF rebuilt to pass PDF/UA, every word and number counted against your original, and a certificate for your records. $0.50 a page.";
+  "Rebuild scanned and untagged PDFs into PDF/UA-1 documents and WCAG 2.1 AA web pages, with side-by-side Studio review before you publish. $0.50 a page.";
 
 /**
  * Where every "Get started" goes. /fix asks a signed-out visitor to sign in and brings them back,

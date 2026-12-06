@@ -89,14 +89,7 @@ def test_layer3_heavy_job_semaphore_caps_concurrency_at_two(
         vp = VeraPdfSummary(is_compliant=True, passed_rules=10, failed_rules_count=0, passed_checks=20, failed_checks=0)
         return pdf, vp, False, "a" * 64
 
-    async def _fake_cert(**kwargs: Any) -> Path:
-        p = Path(kwargs["work_dir"]) / "cert.pdf"
-        p.write_bytes(b"%PDF-1.7\nCERT\n%%EOF")
-        return p
-
     monkeypatch.setattr(main, "build_and_verify_zero_error_pdf", _fake_build)
-    monkeypatch.setattr(main, "compile_compliance_certificate", _fake_cert)
-    monkeypatch.setattr(main, "apply_pdf_ua1_postprocess", lambda p, l: None)
 
     async def _burst() -> list[CompileResponse]:
         # Re-bind a fresh Semaphore(2) inside this event loop

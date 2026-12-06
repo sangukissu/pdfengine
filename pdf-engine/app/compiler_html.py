@@ -30,6 +30,35 @@ from app.schemas import (
 
 _RTL_LANG_PREFIXES = frozenset({"ar", "he", "iw", "fa", "ur", "yi", "ps", "sd"})
 _PNG_PASSTHROUGH_MAX_BYTES = 35 * 1024
+_FILL_BLANK_RE = re.compile(r"_{3,}")
+_PAGE_ANCHOR_RE = re.compile(r"^#page-(\d+)$")
+_FILL_BLANK_INLINE = (
+    "display:inline-block;min-width:4.5em;height:0.9em;border-bottom:1.5px solid #374151;vertical-align:baseline;"
+)
+
+
+def _escape_html_with_blanks(text: str, *, canvas_safe: bool = False) -> str:
+    """
+    Escapes HTML text and turns printed fill-in underscore runs (`____`) into an accessible
+    visual blank line with `role="img" aria-label="blank"` so NVDA/JAWS never chants underscores.
+    """
+    if not text:
+        return ""
+    if "_" not in text or not _FILL_BLANK_RE.search(text):
+        return html.escape(text, quote=True).replace("\n", "<br>")
+    parts: list[str] = []
+    pos = 0
+    for m in _FILL_BLANK_RE.finditer(text):
+        if m.start() > pos:
+            parts.append(html.escape(text[pos : m.start()], quote=True).replace("\n", "<br>"))
+        if canvas_safe:
+            parts.append(f'<span role="img" aria-label="blank" style="{_FILL_BLANK_INLINE}">&#160;</span>')
+        else:
+            parts.append('<span class="fill-blank" role="img" aria-label="blank"></span>')
+        pos = m.end()
+    if pos < len(text):
+        parts.append(html.escape(text[pos:], quote=True).replace("\n", "<br>"))
+    return "".join(parts)
 
 
 def _is_rtl_lang(lang: str) -> bool:
@@ -69,6 +98,9 @@ def _render_math_html(latex: str, spoken_alt: str, *, display: bool) -> str:
 def _render_runs_html(
     runs: list[TextRun],
     footnotes_out: list[str] | None = None,
+    *,
+    valid_page_anchors: set[str] | None = None,
+    canvas_safe: bool = False,
 ) -> str:
     parts: list[str] = []
     for run in runs:
@@ -80,10 +112,11 @@ def _render_runs_html(
                 display=False,
             )
         elif run.text:
-            escaped = html.escape(run.text, quote=True).replace("\n", "<br>")
-            frag = escaped
             if run.code:
-                frag = f"<code>{frag}</code>"
+                escaped = html.escape(run.text, quote=True).replace("\n", "<br>")
+                frag = f"<code>{escaped}</code>"
+            else:
+                frag = _escape_html_with_blanks(run.text, canvas_safe=canvas_safe)
             if run.italic:
                 frag = f"<em>{frag}</em>"
             color = None if run.href else accessible_text_color(run.color)
@@ -98,10 +131,16 @@ def _render_runs_html(
             if run.lang:
                 frag = f'<span lang="{html.escape(run.lang, quote=True)}">{frag}</span>'
             if run.href and run.text.strip():
-                safe_href = html.escape(run.href, quote=True)
-                if run.href.startswith("#"):
-                    frag = f'<a href="{safe_href}">{frag}</a>'
+                href_val = run.href.strip()
+                if href_val.startswith("#"):
+                    # Only emit internal #page-N links when the target anchor exists in this document
+                    if _PAGE_ANCHOR_RE.match(href_val):
+                        if valid_page_anchors and href_val in valid_page_anchors:
+                            frag = f'<a href="{html.escape(href_val, quote=True)}">{frag}</a>'
+                    else:
+                        frag = f'<a href="{html.escape(href_val, quote=True)}">{frag}</a>'
                 else:
+                    safe_href = html.escape(href_val, quote=True)
                     frag = f'<a href="{safe_href}" rel="noopener noreferrer">{frag}</a>'
 
         if run.footnote_text and footnotes_out is not None:
@@ -159,6 +198,9 @@ def _typed_label(numbering: str | None, n: int) -> str | None:
 def _render_nested_list_html(
     blk: ListBlock,
     footnotes_out: list[str],
+    *,
+    valid_page_anchors: set[str] | None = None,
+    canvas_safe: bool = False,
 ) -> str:
     """Renders a flat indent-based `ListBlock` as valid nested HTML5 `<ul>`/`<ol>`."""
     if not blk.items:
@@ -197,7 +239,12 @@ def _render_nested_list_html(
     stack: list[tuple[int, str]] = []  # (indent_level, tag_name)
 
     for item in blk.items:
-        content = _render_runs_html(item.runs, footnotes_out)
+        content = _render_runs_html(
+            item.runs,
+            footnotes_out,
+            valid_page_anchors=valid_page_anchors,
+            canvas_safe=canvas_safe,
+        )
         if not content.strip():
             continue
         lvl = max(0, min(4, item.indent))
@@ -286,10 +333,39 @@ def _img_src_for_figure(
     return None
 
 
-def _render_cell_html(cell: TableCell, footnotes_out: list[str]) -> str:
+def _render_cell_html(
+    cell: TableCell,
+    footnotes_out: list[str],
+    *,
+    valid_page_anchors: set[str] | None = None,
+    canvas_safe: bool = False,
+) -> str:
     if cell.runs:
-        return _render_runs_html(cell.runs, footnotes_out)
-    return html.escape(cell.text).replace("\n", "<br>")
+        return _render_runs_html(
+            cell.runs,
+            footnotes_out,
+            valid_page_anchors=valid_page_anchors,
+            canvas_safe=canvas_safe,
+        )
+    return _escape_html_with_blanks(cell.text, canvas_safe=canvas_safe)
+
+
+def _table_needs_headers_ids(blk: TableBlock, header_rows: int) -> bool:
+    """
+    W3C WAI H43: simple 1-level tables use `scope`; multi-level headers, spanning headers,
+    or 2-axis tables (column + row headers) emit explicit `id` + `headers` associations.
+    """
+    if header_rows >= 2:
+        return True
+    if header_rows >= 1 and blk.has_row_headers:
+        return True
+    for row in blk.rows[:header_rows]:
+        if any(c.colspan > 1 or c.rowspan > 1 for c in row):
+            return True
+    for row in blk.rows[header_rows:]:
+        if any((c.is_header or c.header_scope in ("row", "both")) and (c.colspan > 1 or c.rowspan > 1) for c in row):
+            return True
+    return False
 
 
 def _render_body_blocks_html(
@@ -300,41 +376,63 @@ def _render_body_blocks_html(
 ) -> str:
     parts: list[str] = []
     footnotes: list[str] = []
-    parts.append(f"<h1>{html.escape(norm.title)}</h1>")
+    present_pages = {blk.page for blk in norm.blocks if blk.page >= 1}
+    first_page = norm.page_range_start or (min(present_pages) if present_pages else 1)
+    present_pages.add(first_page)
+    valid_page_anchors = {f"#page-{p}" for p in present_pages}
+
+    h1_id = f' id="page-{first_page}"' if not canvas_safe else ""
+    parts.append(f"<h1{h1_id}>{_escape_html_with_blanks(norm.title, canvas_safe=canvas_safe)}</h1>")
+    emitted_pages: set[int] = {first_page}
+    table_counter = 0
 
     for blk in norm.blocks:
+        if not canvas_safe and blk.page >= 1 and blk.page not in emitted_pages:
+            emitted_pages.add(blk.page)
+            parts.append(f'<span id="page-{blk.page}" class="page-anchor"></span>')
+
         if isinstance(blk, HeadingBlock):
             lvl = max(2, min(6, blk.level))
-            parts.append(f"<h{lvl}>{html.escape(blk.text)}</h{lvl}>")
+            parts.append(f"<h{lvl}>{_escape_html_with_blanks(blk.text, canvas_safe=canvas_safe)}</h{lvl}>")
 
         elif isinstance(blk, ParagraphBlock):
-            inner = _render_runs_html(blk.runs, footnotes)
+            inner = _render_runs_html(
+                blk.runs,
+                footnotes,
+                valid_page_anchors=valid_page_anchors,
+                canvas_safe=canvas_safe,
+            )
             if inner.strip():
                 parts.append(f"<p>{inner}</p>")
 
         elif isinstance(blk, ListBlock):
-            list_html = _render_nested_list_html(blk, footnotes)
+            list_html = _render_nested_list_html(
+                blk,
+                footnotes,
+                valid_page_anchors=valid_page_anchors,
+                canvas_safe=canvas_safe,
+            )
             if list_html:
                 parts.append(list_html)
 
         elif isinstance(blk, TableBlock):
             if not blk.rows:
                 continue
-            is_row_header_only = blk.header_rows == 0 and blk.has_row_headers and len(blk.rows) >= 2
-            # 0 when the source has no row of column titles: a data row is never promoted to headers.
+            table_counter += 1
             header_rows = max(0, min(blk.header_rows, len(blk.rows)))
+            use_ids = _table_needs_headers_ids(blk, header_rows)
             tbl_style = (
                 ' style="border-collapse:collapse;width:100%;margin:1rem 0;"'
                 if canvas_safe
                 else ""
             )
             th_style = (
-                ' style="border:1px solid #cbd5e1;background:#f1f5f9;color:#0f172a;padding:8px;text-align:left;"'
+                ' style="border:1px solid #64748b;background:#f1f5f9;color:#0f172a;padding:8px;text-align:left;"'
                 if canvas_safe
                 else ""
             )
             td_style = (
-                ' style="border:1px solid #cbd5e1;color:#111827;padding:8px;text-align:left;"'
+                ' style="border:1px solid #64748b;color:#111827;padding:8px;text-align:left;"'
                 if canvas_safe
                 else ""
             )
@@ -343,47 +441,108 @@ def _render_body_blocks_html(
             t_parts.append(f"<table{tbl_style}>")
             if blk.caption:
                 t_parts.append(f"<caption>{html.escape(blk.caption)}</caption>")
+
+            occupied: set[tuple[int, int]] = set()
+            col_header_ids: dict[int, list[str]] = {}
+            row_header_ids: dict[int, list[str]] = {}
+            total_cols = max(1, sum(c.colspan for c in blk.rows[0]))
+
+            def _place(r_idx: int, cspan: int, rspan: int) -> int:
+                col = 0
+                while (r_idx, col) in occupied:
+                    col += 1
+                for rr in range(r_idx, r_idx + rspan):
+                    for cc in range(col, col + cspan):
+                        occupied.add((rr, cc))
+                return col
+
             if header_rows > 0:
                 t_parts.append("<thead>")
-                for row in blk.rows[:header_rows]:
+                for r_idx, row in enumerate(blk.rows[:header_rows]):
                     t_parts.append("<tr>")
                     for cell in row:
+                        col = _place(r_idx, cell.colspan, cell.rowspan)
                         scope_val = "colgroup" if cell.colspan > 1 else "col"
-                        attrs = [f'scope="{scope_val}"']
+                        attrs: list[str] = []
+                        if use_ids:
+                            hid = f"t{table_counter}-h-{r_idx}-{col}"
+                            attrs.append(f'id="{hid}"')
+                            parent_hids: list[str] = []
+                            for cc in range(col, col + cell.colspan):
+                                for ph in col_header_ids.get(cc, []):
+                                    if ph not in parent_hids:
+                                        parent_hids.append(ph)
+                            if parent_hids:
+                                attrs.append(f'headers="{" ".join(parent_hids)}"')
+                            for cc in range(col, col + cell.colspan):
+                                col_header_ids.setdefault(cc, []).append(hid)
+                        attrs.append(f'scope="{scope_val}"')
                         if cell.colspan > 1:
                             attrs.append(f'colspan="{cell.colspan}"')
                         if cell.rowspan > 1:
                             attrs.append(f'rowspan="{cell.rowspan}"')
                         t_parts.append(
-                            f"<th {' '.join(attrs)}{th_style}>{_render_cell_html(cell, footnotes)}</th>"
+                            f"<th {' '.join(attrs)}{th_style}>"
+                            f"{_render_cell_html(cell, footnotes, valid_page_anchors=valid_page_anchors, canvas_safe=canvas_safe)}</th>"
                         )
                     t_parts.append("</tr>")
                 t_parts.append("</thead>")
+
             t_parts.append("<tbody>")
-            for row in blk.rows[header_rows:]:
+            for b_offset, row in enumerate(blk.rows[header_rows:]):
+                r_idx = header_rows + b_offset
                 t_parts.append("<tr>")
                 for idx, cell in enumerate(row):
+                    col = _place(r_idx, cell.colspan, cell.rowspan)
                     is_hdr = (
                         cell.is_header
                         or cell.header_scope in ("row", "both")
                         or (blk.has_row_headers and idx == 0)
                     )
                     tag = "th" if is_hdr else "td"
-                    attrs: list[str] = []
+                    attrs = []
                     if tag == "th":
+                        is_section_subhdr = cell.colspan >= total_cols and total_cols >= 2
+                        if use_ids:
+                            hid = f"t{table_counter}-h-{r_idx}-{col}"
+                            attrs.append(f'id="{hid}"')
+                            if not is_section_subhdr:
+                                for rr in range(r_idx, r_idx + cell.rowspan):
+                                    row_header_ids.setdefault(rr, []).append(hid)
+                            parent_hids = []
+                            for cc in range(col, col + cell.colspan):
+                                for ph in col_header_ids.get(cc, []):
+                                    if ph not in parent_hids:
+                                        parent_hids.append(ph)
+                            if parent_hids:
+                                attrs.append(f'headers="{" ".join(parent_hids)}"')
                         if cell.colspan > 1 and cell.header_scope in ("col", "both"):
                             attrs.append('scope="colgroup"')
                         elif cell.rowspan > 1:
                             attrs.append('scope="rowgroup"')
                         else:
                             attrs.append('scope="row"')
+                    elif use_ids:
+                        cell_hids: list[str] = []
+                        for cc in range(col, col + cell.colspan):
+                            for ph in col_header_ids.get(cc, []):
+                                if ph not in cell_hids:
+                                    cell_hids.append(ph)
+                        for rh in row_header_ids.get(r_idx, []):
+                            if rh not in cell_hids:
+                                cell_hids.append(rh)
+                        if cell_hids:
+                            attrs.append(f'headers="{" ".join(cell_hids)}"')
                     if cell.colspan > 1:
                         attrs.append(f'colspan="{cell.colspan}"')
                     if cell.rowspan > 1:
                         attrs.append(f'rowspan="{cell.rowspan}"')
                     attr_s = (" " + " ".join(attrs)) if attrs else ""
                     style_s = th_style if tag == "th" else td_style
-                    t_parts.append(f"<{tag}{attr_s}{style_s}>{_render_cell_html(cell, footnotes)}</{tag}>")
+                    t_parts.append(
+                        f"<{tag}{attr_s}{style_s}>"
+                        f"{_render_cell_html(cell, footnotes, valid_page_anchors=valid_page_anchors, canvas_safe=canvas_safe)}</{tag}>"
+                    )
                 t_parts.append("</tr>")
             t_parts.append("</tbody></table></div>")
             parts.append("".join(t_parts))
@@ -413,7 +572,12 @@ def _render_body_blocks_html(
             parts.append(_render_math_html(blk.latex, blk.spoken_alt, display=blk.display))
 
         elif isinstance(blk, QuoteBlock):
-            inner = _render_runs_html(blk.runs, footnotes)
+            inner = _render_runs_html(
+                blk.runs,
+                footnotes,
+                valid_page_anchors=valid_page_anchors,
+                canvas_safe=canvas_safe,
+            )
             if inner.strip():
                 parts.append(f"<blockquote><p>{inner}</p></blockquote>")
 
@@ -480,7 +644,12 @@ def _render_form_field_html(blk: FormFieldBlock) -> str:
     if kind == "textarea":
         return f'<div style="{wrap}">{label}<span style="{_FF_AREA}" aria-hidden="true">{value}</span>{help_html}</div>'
     if kind == "select" and blk.options and not value:
-        help_html = f'<span style="{_FF_HELP}">One of: {html.escape(", ".join(blk.options))}</span>' + help_html
+        if len(blk.options) <= 10:
+            opts_summary = f"One of: {html.escape(', '.join(blk.options))}"
+        else:
+            sample = ", ".join(blk.options[:4])
+            opts_summary = f"Choose from {len(blk.options)} options (e.g., {html.escape(sample)}, …)"
+        help_html = f'<span style="{_FF_HELP}">{opts_summary}</span>' + help_html
     return f'<p style="{wrap}">{label} <span style="{_FF_LINE}" aria-hidden="true">{value}</span>{help_html}</p>'
 
 
@@ -555,10 +724,12 @@ def compile_wcag_html(
     .table-wrap {{ overflow-x: auto; margin: 1.25rem 0; border-radius: 4px; }}
     table {{ border-collapse: collapse; width: 100%; }}
     caption {{ font-weight: 700; text-align: left; margin-bottom: 0.5rem; color: #0f172a; }}
-    th, td {{ border: 1px solid #cbd5e1; padding: 0.55rem 0.75rem; text-align: left; vertical-align: top; }}
+    th, td {{ border: 1px solid #64748b; padding: 0.55rem 0.75rem; text-align: left; vertical-align: top; }}
     thead th, tbody th {{ background: #f1f5f9; color: #0f172a; font-weight: 700; }}
+    .fill-blank {{ display: inline-block; min-width: 4.5em; height: 0.9em; border-bottom: 1.5px solid #374151; vertical-align: baseline; }}
+    .page-anchor {{ display: block; height: 0; overflow: hidden; }}
     figure {{ margin: 1.5rem 0; }}
-    figure img {{ max-width: 100%; height: auto; display: block; border: 1px solid #e2e8f0; border-radius: 4px; }}
+    figure img {{ max-width: 100%; height: auto; display: block; border: 1px solid #64748b; border-radius: 4px; }}
     figcaption {{ font-size: 0.92rem; color: #374151; margin-top: 0.45rem; }}
     blockquote {{ border-left: 4px solid #334155; margin: 1.25rem 0; padding: 0.25rem 0 0.25rem 1rem; color: #1f2937; }}
     pre {{ background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; padding: 0.85rem; overflow-x: auto; }}
@@ -609,7 +780,7 @@ def compile_accessible_web_form(ast: DocumentAST) -> str:
         elif isinstance(blk, ParagraphBlock) and not sections and not current_fields:
             txt = "".join(r.text for r in blk.runs).strip()
             if txt:
-                intro_notes.append(f"<p>{html.escape(txt)}</p>")
+                intro_notes.append(f"<p>{_escape_html_with_blanks(txt)}</p>")
         elif isinstance(blk, FormFieldBlock):
             sec_name = blk.section or current_sec
             if sec_name != current_sec and current_fields:
@@ -732,9 +903,10 @@ def compile_accessible_web_form(ast: DocumentAST) -> str:
     .skip-link {{ position: absolute; left: -9999px; top: 0; background: #0f172a; color: #fff; padding: 0.6rem 1rem; }}
     .skip-link:focus {{ left: 1rem; top: 1rem; }}
     h1 {{ font-size: 1.85rem; color: #0f172a; margin-top: 0; }}
-    fieldset {{ border: 1px solid #cbd5e1; border-radius: 6px; padding: 1.15rem 1.25rem; margin: 1.25rem 0; }}
+    fieldset {{ border: 1px solid #64748b; border-radius: 6px; padding: 1.15rem 1.25rem; margin: 1.25rem 0; }}
     legend {{ font-weight: 700; color: #0f172a; padding: 0 0.4rem; font-size: 1.1rem; }}
-    .sub-fieldset {{ border: 1px solid #e2e8f0; padding: 0.85rem 1rem; margin: 0.85rem 0; }}
+    .sub-fieldset {{ border: 1px solid #64748b; padding: 0.85rem 1rem; margin: 0.85rem 0; }}
+    .fill-blank {{ display: inline-block; min-width: 4.5em; height: 0.9em; border-bottom: 1.5px solid #374151; vertical-align: baseline; }}
     .sub-fieldset legend {{ font-size: 0.98rem; }}
     .field {{ margin-bottom: 1rem; }}
     .field label {{ display: block; font-weight: 600; margin-bottom: 0.3rem; color: #0f172a; }}

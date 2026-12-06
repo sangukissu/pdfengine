@@ -11,12 +11,12 @@
     },
     "after": {
       "failedChecks": 0,
-      "passedChecks": 8092
+      "passedChecks": 8291
     },
     "fidelity": {
-      "wordsMatched": 49,
+      "wordsMatched": 45,
       "wordsTotal": 49,
-      "numbersMatched": 8,
+      "numbersMatched": 6,
       "numbersTotal": 8,
       "pagesCompared": 1,
       "pagesTotal": 4
@@ -28,7 +28,7 @@
   },
   {
     "slug": "subpoena-form",
-    "title": "Subpoena to Appear and Testify at a Hearing or Trial in a Civil Action",
+    "title": "SUBPOENA TO APPEAR AND TESTIFY AT A HEARING OR TRIAL IN A CIVIL ACTION",
     "kind": "Court form",
     "origin": "U.S. Courts, form AO 88",
     "pages": 3,
@@ -38,10 +38,10 @@
     },
     "after": {
       "failedChecks": 0,
-      "passedChecks": 17222
+      "passedChecks": 19264
     },
     "fidelity": {
-      "wordsMatched": 1425,
+      "wordsMatched": 1434,
       "wordsTotal": 1435,
       "numbersMatched": 29,
       "numbersTotal": 29,

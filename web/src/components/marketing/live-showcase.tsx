@@ -46,11 +46,11 @@ const SAMPLES = [
     afterTag: "Accessible PDF",
     heading: "Tables and forms stay clear aloud.",
     detail:
-      "Complex tables keep every column header linked to its cells, and fillable PDF forms keep keyboard labels alongside a ready-to-fill online web form.",
+      "Complex tables keep every column header linked to its cells, and forms come out with real keyboard-tabbable PDF fields alongside a standalone online web form.",
     points: [
       "Table column headers spoken before every data cell",
       "Every word, date, and number matched against your original",
-      "Includes a standalone accessible web form and certificate",
+      "Interactive fillable PDF fields plus a standalone accessible web form",
     ],
   },
 ] as const;

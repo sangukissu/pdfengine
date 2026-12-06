@@ -21,6 +21,7 @@ from app.schemas import (
     TextRun,
 )
 from app.style_transfer import sanitize_color
+from app.text_quality import _classify_char_script
 
 BCP47_RE = re.compile(r"^[a-zA-Z]{2,3}(?:-[a-zA-Z0-9]{2,8})*$")
 ALLOWED_URL_SCHEMES = ("http://", "https://", "mailto:", "tel:")
@@ -32,7 +33,36 @@ UNICODE_WORD_RE = re.compile(
     re.UNICODE,
 )
 NUMERIC_TOKEN_RE = re.compile(r"(?:[$€£¥]\s*)?\d[\d,]*(?:\.\d+)?%?")
-_FALLBACK_ALT_RE = re.compile(r"^(?:embedded figure|figure from page|image|graphic)\b", re.IGNORECASE)
+_FALLBACK_ALT_RE = re.compile(
+    r"^(?:embedded figure|figure from page|image|graphic|photo|photograph|picture|diagram|chart|logo|icon|figure|scan|illustration)\b",
+    re.IGNORECASE,
+)
+_REDUNDANT_ALT_PREFIX_RE = re.compile(
+    r"^(?:(?:an?\s+)?(?:image|picture|photo|photograph|graphic|illustration)\s+of\s+)",
+    re.IGNORECASE,
+)
+_FILENAME_ALT_RE = re.compile(r"^[\w.\-/\\]+\.(?:png|jpe?g|gif|webp|svg|bmp|tiff?)$", re.IGNORECASE)
+_GENERIC_SINGLE_ALT = frozenset(
+    {"image", "photo", "photograph", "picture", "diagram", "chart", "logo", "graphic", "figure", "scan", "icon", "table", "box"}
+)
+_SCRIPT_TO_BCP47: dict[str, str] = {
+    "Arabic": "ar",
+    "Hebrew": "he",
+    "CJK": "zh",
+    "Devanagari": "hi",
+    "Thai": "th",
+    "Cyrillic": "ru",
+    "Greek": "el",
+}
+_LANG_PRIMARY_SCRIPT: dict[str, str] = {
+    "ar": "Arabic", "fa": "Arabic", "ur": "Arabic",
+    "he": "Hebrew", "iw": "Hebrew", "yi": "Hebrew",
+    "zh": "CJK", "ja": "CJK", "ko": "CJK",
+    "hi": "Devanagari", "mr": "Devanagari", "ne": "Devanagari",
+    "th": "Thai",
+    "ru": "Cyrillic", "uk": "Cyrillic", "bg": "Cyrillic", "sr": "Cyrillic",
+    "el": "Greek",
+}
 _DECORATIVE_ASCII_RUN_RE = re.compile(r"(?:\*{4,}|={5,}|~{5,}|-{6,}|#{5,})")
 _ASCII_BOX_ASTERISK_RE = re.compile(r"(?:^\s*\*+\s+|\s+\*+\s+(?=\*)|\s+\*+\s*$|\s+\*\s+\*\s+)")
 _ONLY_DECORATIVE_BORDER_RE = re.compile(r"^[\s*=_~#-]{4,}$")
@@ -187,11 +217,38 @@ def sanitize_href(href: str | None, *, blocked_urls: set[str] | None = None) -> 
     return None
 
 
+def _infer_foreign_run_lang(text: str, doc_lang: str) -> str | None:
+    """
+    Deterministic WCAG 3.1.2 (Language of Parts) fallback: tags a pure foreign-script phrase
+    (e.g. Arabic/Hebrew/CJK/Devanagari/Thai/Cyrillic) inside a document whose primary language
+    uses a different script. Requires >= 4 letters (>= 6 for Greek to avoid STEM variables).
+    """
+    if not text or len(text.strip()) < 4:
+        return None
+    doc_prefix = (doc_lang or "en").split("-")[0].lower()
+    doc_script = _LANG_PRIMARY_SCRIPT.get(doc_prefix, "Latin")
+    counts: Counter[str] = Counter()
+    for ch in text:
+        sc = _classify_char_script(ch)
+        if sc:
+            counts[sc] += 1
+    if len(counts) != 1:
+        return None
+    script, cnt = next(iter(counts.items()))
+    if script == doc_script or script not in _SCRIPT_TO_BCP47:
+        return None
+    min_needed = 6 if script == "Greek" else 4
+    if cnt < min_needed:
+        return None
+    return _SCRIPT_TO_BCP47[script]
+
+
 def _clean_runs(
     runs: list[TextRun],
     *,
     strip_all_links: bool = False,
     blocked_urls: set[str] | None = None,
+    doc_lang: str = "en",
 ) -> list[TextRun]:
     cleaned: list[TextRun] = []
     for run in runs:
@@ -209,6 +266,12 @@ def _clean_runs(
             if (strip_all_links or not clean_text.strip())
             else sanitize_href(run.href, blocked_urls=blocked_urls)
         )
+        run_lang = sanitize_lang(run.lang) if run.lang else (
+            None if run.code else _infer_foreign_run_lang(clean_text, doc_lang)
+        )
+        # Drop redundant run_lang when identical to document's base language
+        if run_lang and run_lang.lower() == (doc_lang or "en").lower():
+            run_lang = None
         cleaned.append(
             TextRun(
                 text=clean_text,
@@ -221,7 +284,7 @@ def _clean_runs(
                 math_latex=(run.math_latex or "").strip() or None,
                 math_spoken=sanitize_pua_and_control((run.math_spoken or "").strip()) or None,
                 footnote_text=clean_fn,
-                lang=sanitize_lang(run.lang) if run.lang else None,
+                lang=run_lang,
                 color=None if href else sanitize_color(run.color),
             )
         )
@@ -872,8 +935,58 @@ def _nest_labelled_lists(blocks: list[Block]) -> list[Block]:
     return out
 
 
+def _infer_prompt_field_type(label: str) -> str:
+    low = label.lower().strip()
+    if "signature" in low:
+        return "signature"
+    if "email" in low:
+        return "email"
+    if "phone" in low or "tel" in low:
+        return "tel"
+    if low == "date" or (low.startswith("date") and "time" not in low):
+        return "date"
+    return "text"
+
+
+def _convert_form_prompt_tables(blocks: list[Block]) -> list[Block]:
+    """
+    Converts degenerate form-layout grid boxes (e.g. AO 88's `Place: | Courtroom No.: / Date and Time:`)
+    where every non-empty cell is a short colon-terminated prompt with zero data cells into
+    proper `FormFieldBlock`s so compilers never emit illegal header-only 0-<TD> tables.
+    """
+    out: list[Block] = []
+    for blk in blocks:
+        if not isinstance(blk, TableBlock) or not blk.rows or len(blk.rows) > 4:
+            out.append(blk)
+            continue
+        texts = [_cell_display_text(c) for r in blk.rows for c in r if _cell_display_text(c)]
+        if (
+            1 <= len(texts) <= 12
+            and all(len(t) <= 55 and t.endswith(":") for t in texts)
+        ):
+            for idx, txt in enumerate(texts, start=1):
+                clean_lbl = txt.rstrip(":").strip()
+                if not clean_lbl:
+                    continue
+                fname = re.sub(r"[^a-z0-9]+", "_", clean_lbl.lower()).strip("_") or f"field_{idx}"
+                out.append(
+                    FormFieldBlock(
+                        id=f"{blk.id}-ff{idx}",
+                        page=blk.page,
+                        field_name=fname,
+                        label=clean_lbl,
+                        field_type=_infer_prompt_field_type(clean_lbl),  # type: ignore[arg-type]
+                        source_field=False,
+                    )
+                )
+            continue
+        out.append(blk)
+    return out
+
+
 def repair_document_structure(blocks: list[Block]) -> list[Block]:
-    """Labels, page-break joins and heading levels. Safe to run any number of times."""
+    """Labels, page-break joins, form-prompt tables, and heading levels. Safe to run any number of times."""
+    blocks = _convert_form_prompt_tables(blocks)
     for blk in blocks:
         if isinstance(blk, ListBlock):
             _strip_bullet_glyphs(blk)
@@ -944,12 +1057,61 @@ def _compute_true_max_cols(non_empty_rows: list[list[TableCell]], header_rows: i
     return max(1, max_col_seen)
 
 
+def _ensure_table_has_data_cells(
+    rows: list[list[TableCell]],
+    header_rows: int,
+    has_row_headers: bool,
+) -> tuple[list[list[TableCell]], int, bool]:
+    """
+    Guarantees a compiled data table never renders as all-<TH> with zero <TD> cells.
+    """
+    if not rows:
+        return rows, header_rows, has_row_headers
+    if len(rows) > 1 and header_rows >= len(rows):
+        header_rows = len(rows) - 1
+    body_rows = rows[header_rows:]
+    if not body_rows:
+        return rows, header_rows, has_row_headers
+
+    def _renders_as_th(c_idx: int, cell: TableCell) -> bool:
+        return bool(
+            cell.is_header
+            or cell.header_scope in ("row", "both")
+            or (has_row_headers and c_idx == 0 and bool(_cell_display_text(cell)))
+        )
+
+    has_any_td = any(
+        not _renders_as_th(ci, cell)
+        for r in body_rows
+        for ci, cell in enumerate(r)
+    )
+    if has_any_td:
+        return rows, header_rows, has_row_headers
+
+    # Every body cell was flagged as a header: clear header flags on data columns so <TD> exists.
+    max_body_cols = max((len(r) for r in body_rows), default=1)
+    if max_body_cols == 1:
+        has_row_headers = False
+        for r in body_rows:
+            for cell in r:
+                cell.is_header = False
+                cell.header_scope = "none"
+    else:
+        for r in body_rows:
+            for ci, cell in enumerate(r):
+                if ci > 0 or not has_row_headers:
+                    cell.is_header = False
+                    cell.header_scope = "none"
+    return rows, header_rows, has_row_headers
+
+
 def _regularize_table(
     block: TableBlock,
     flatten_spans: bool = False,
     *,
     strip_all_links: bool = False,
     blocked_urls: set[str] | None = None,
+    doc_lang: str = "en",
 ) -> TableBlock | None:
     """
     Guarantees every PDF/UA table has:
@@ -1010,12 +1172,18 @@ def _regularize_table(
                     max_cols = needed
 
                 clean_runs = (
-                    _clean_runs(cell.runs, strip_all_links=strip_all_links, blocked_urls=blocked_urls)
+                    _clean_runs(
+                        cell.runs,
+                        strip_all_links=strip_all_links,
+                        blocked_urls=blocked_urls,
+                        doc_lang=doc_lang,
+                    )
                     if cell.runs
                     else None
                 )
+                primary_text = _keep_meaningful_breaks_text(_cell_display_text(cell))
                 primary = TableCell(
-                    text=_keep_meaningful_breaks_text(_cell_display_text(cell)),
+                    text=primary_text,
                     runs=clean_runs,
                     colspan=1,
                     rowspan=1,
@@ -1024,14 +1192,19 @@ def _regularize_table(
                 )
                 grid[r_idx][col_cursor] = primary
 
-                # Fill horizontal & vertical span footprint with placeholder cells so later rows align!
+                # Fill horizontal & vertical span footprint so later rows stay aligned.
+                # Propagate header text across horizontally spanned column headers so flattened
+                # tables never leave screen-reader columns with blank <TH> titles!
                 for rr in range(r_idx, min(total_rows, r_idx + rspan)):
                     for cc in range(col_cursor, col_cursor + cspan):
                         if rr == r_idx and cc == col_cursor:
                             continue
                         if grid[rr][cc] is None:
+                            propagated_text = (
+                                primary_text if (rr < header_rows and cspan > 1 and primary_text) else ""
+                            )
                             grid[rr][cc] = TableCell(
-                                text="",
+                                text=propagated_text,
                                 colspan=1,
                                 rowspan=1,
                                 is_header=(rr < header_rows) or cell.is_header,
@@ -1043,12 +1216,15 @@ def _regularize_table(
             [c if c is not None else TableCell(text="", colspan=1, rowspan=1) for c in gr]
             for gr in grid
         ]
+        flat_rows, header_rows, has_row_headers = _ensure_table_has_data_cells(
+            flat_rows, min(header_rows, len(flat_rows)), has_row_headers
+        )
         return TableBlock(
             id=block.id,
             page=block.page,
             caption=block.caption.strip() if block.caption else None,
             summary=block.summary.strip() if block.summary else None,
-            header_rows=min(header_rows, len(flat_rows)),
+            header_rows=header_rows,
             has_row_headers=has_row_headers,
             force_landscape=block.force_landscape,
             rows=flat_rows,
@@ -1096,7 +1272,12 @@ def _regularize_table(
                     occupied[(rr, cc)] = True
 
             clean_runs = (
-                _clean_runs(cell.runs, strip_all_links=strip_all_links, blocked_urls=blocked_urls)
+                _clean_runs(
+                    cell.runs,
+                    strip_all_links=strip_all_links,
+                    blocked_urls=blocked_urls,
+                    doc_lang=doc_lang,
+                )
                 if cell.runs
                 else None
             )
@@ -1138,12 +1319,15 @@ def _regularize_table(
     if not normalized_rows:
         return None
 
+    normalized_rows, header_rows, has_row_headers = _ensure_table_has_data_cells(
+        normalized_rows, min(header_rows, len(normalized_rows)), has_row_headers
+    )
     return TableBlock(
         id=block.id,
         page=block.page,
         caption=block.caption.strip() if block.caption else None,
         summary=block.summary.strip() if block.summary else None,
-        header_rows=min(header_rows, len(normalized_rows)),
+        header_rows=header_rows,
         has_row_headers=has_row_headers,
         force_landscape=block.force_landscape,
         rows=normalized_rows,
@@ -1235,6 +1419,7 @@ def normalize_ast(
                 blk.runs,
                 strip_all_links=effective_strip_all_links,
                 blocked_urls=strip_urls,
+                doc_lang=lang,
             )
             if not runs or not any(
                 (r.text or "").strip() or r.math_latex or r.footnote_text for r in runs
@@ -1250,6 +1435,7 @@ def normalize_ast(
                     item.runs,
                     strip_all_links=effective_strip_all_links,
                     blocked_urls=strip_urls,
+                    doc_lang=lang,
                 )
                 if not runs or not any(
                     (r.text or "").strip() or r.math_latex or r.footnote_text for r in runs
@@ -1286,6 +1472,7 @@ def normalize_ast(
                 flatten_spans=effective_flatten,
                 strip_all_links=effective_strip_all_links,
                 blocked_urls=strip_urls,
+                doc_lang=lang,
             )
             if reg is not None:
                 normalized_blocks.append(reg)
@@ -1297,11 +1484,21 @@ def normalize_ast(
                     normalized_blocks.append(blk.model_copy(update={"needs_human_alt_review": False}))
                 continue
             alt = re.sub(r"\s+", " ", (blk.alt_text or "")).strip()
+            # Strip redundant "Image of " / "Picture of " prefixes so screen readers don't double-announce
+            stripped_alt = _REDUNDANT_ALT_PREFIX_RE.sub("", alt).strip()
+            if stripped_alt:
+                alt = stripped_alt[0].upper() + stripped_alt[1:] if len(stripped_alt) > 1 else stripped_alt
+            clean_caption = (blk.caption or "").strip() or None
             needs_review = bool(blk.needs_human_alt_review)
             if not alt:
-                alt = (blk.caption or "").strip() or f"Figure from page {blk.page}"
+                alt = clean_caption or f"Figure from page {blk.page}"
                 needs_review = True
-            elif _FALLBACK_ALT_RE.match(alt) and len(alt) < 40:
+            elif (
+                _FILENAME_ALT_RE.match(alt)
+                or alt.lower().rstrip(".!") in _GENERIC_SINGLE_ALT
+                or (_FALLBACK_ALT_RE.match(alt) and len(alt) < 40)
+                or (clean_caption is not None and alt.lower().rstrip(".") == clean_caption.lower().rstrip("."))
+            ):
                 needs_review = True
             normalized_blocks.append(
                 FigureBlock(
@@ -1313,7 +1510,7 @@ def normalize_ast(
                     image_data_uri=blk.image_data_uri,
                     bbox=blk.bbox,
                     alt_text=alt,
-                    caption=(blk.caption or "").strip() or None,
+                    caption=clean_caption,
                     is_decorative=False,
                     needs_human_alt_review=needs_review,
                 )
@@ -1341,6 +1538,7 @@ def normalize_ast(
                 blk.runs,
                 strip_all_links=effective_strip_all_links,
                 blocked_urls=strip_urls,
+                doc_lang=lang,
             )
             if not runs or not any(
                 (r.text or "").strip() or r.math_latex or r.footnote_text for r in runs
@@ -1433,6 +1631,11 @@ def extract_plain_text_from_blocks(blocks: list[Block]) -> str:
                     parts.append(r.footnote_text)
         elif isinstance(blk, ListBlock):
             for item in blk.items:
+                if item.number is not None:
+                    first_txt = item.runs[0].text.lstrip() if item.runs else ""
+                    num_s = str(item.number)
+                    if not first_txt.startswith((num_s, f"({num_s})")):
+                        parts.append(num_s)
                 for r in item.runs:
                     if r.text:
                         parts.append(r.text)

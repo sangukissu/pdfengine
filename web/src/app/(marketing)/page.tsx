@@ -27,7 +27,7 @@ const HANDLES_WELL = [
   "Course syllabi, scanned book chapters, readings and STEM handouts",
   "City council agendas, school board minutes, public notices and policies",
   "Annual reports, handbooks, research papers and exported slide decks",
-  "Includes an accessible PDF, clean web page, Canvas copy and a certificate",
+  "Includes an accessible PDF (with fillable fields for forms), clean web page, and Canvas copy",
 ];
 
 const WORKFLOW_LINKS = [
@@ -42,15 +42,15 @@ const WORKFLOW_LINKS = [
 const HOME_FAQS: FaqItem[] = [
   {
     q: "What do I get when I fix a PDF?",
-    a: "Four ready files: an accessible PDF that passes the PDF/UA check, a standalone accessible web page, a copy to paste straight into Canvas, and a certificate with the check's report and how many words and numbers match your original. If your PDF is a form, you also get a fillable web form.",
+    a: "Three ready files: an accessible PDF that passes the PDF/UA-1 check (with interactive keyboard-accessible fields when your PDF is a form), a standalone WCAG 2.1 AA web page, and a copy to paste straight into Canvas. If your PDF is a form, you also get a standalone accessible web form.",
   },
   {
     q: "Does this cover ADA Title II, Section 508, AODA, and the EAA?",
-    a: "Those laws all point to the same two technical standards: PDF/UA-1 (ISO 14289-1) and WCAG 2.1 AA. We rebuild your file to pass ISO 14289-1 with zero failed checks and export matching WCAG 2.1 AA HTML, along with a conformance certificate for your records. Because contextual image descriptions and reading order always need human sign-off, review your document in the Studio before publishing.",
+    a: "Those laws all point to the same two technical standards: PDF/UA-1 (ISO 14289-1) and WCAG 2.1 AA. We rebuild your file to pass ISO 14289-1 with zero failed checks and export semantic WCAG 2.1 AA HTML. Automated validation verifies technical structure, not legal judgment—review image descriptions, tables, and reading order in the Studio before publishing.",
   },
   {
     q: "Why not just paste the PDF into ChatGPT?",
-    a: "A chat model retypes your document, and it can drop or change words and numbers without telling you. It also can't hand you a tagged PDF that passes the PDF/UA standard. We rebuild the file, verify every PDF/UA rule automatically, and count every word and number in the new file against your original, so you see how many match before you download.",
+    a: "A chat model retypes your document, and it can drop or change words and numbers without telling you. It also can't hand you a tagged PDF that passes PDF/UA-1 or fillable accessible form fields. We rebuild the file, verify every PDF/UA-1 structural rule automatically, and on text PDFs count every word and number in the new file against your original before you download.",
   },
   {
     q: "Does it work on scanned PDFs where I can't highlight text?",
@@ -90,7 +90,7 @@ export default function HomePage() {
             </h1>
 
             <p className="mt-3.5 max-w-[40rem] text-pretty text-[15.5px] leading-[1.58] text-ink-5 sm:mt-4 sm:text-[16.5px]">
-              Upload a scanned or untagged PDF and get a screen-reader-ready PDF and clean web page—checked for zero PDF/UA errors, with every word and number matched against your original.
+              Upload a scanned or untagged PDF and get a screen-reader-ready PDF and WCAG 2.1 AA web page—verified for zero PDF/UA-1 errors, with side-by-side Studio review before you publish.
             </p>
 
             <div className="mt-5 flex w-full flex-col justify-center gap-2.5 sm:mt-6 sm:w-auto sm:flex-row">
@@ -287,7 +287,7 @@ export default function HomePage() {
             className={`relative z-10 mt-6 max-w-xl ${H2_DISPLAY}`}
             style={{ color: "#ffffff" }}
           >
-            Start with one PDF. <span style={{ color: "rgba(255,255,255,0.58)" }}>Keep the proof.</span>
+            Start with one PDF. <span style={{ color: "rgba(255,255,255,0.58)" }}>Review and publish with confidence.</span>
           </h2>
 
           <p className="relative z-10 mt-4 max-w-md text-pretty text-[15.5px] leading-[1.6] text-white/75 sm:text-[16.5px]">

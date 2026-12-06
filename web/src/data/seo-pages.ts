@@ -34,7 +34,7 @@ export const CORE_TOOL_PAGES: Record<string, SeoPageSpec> = {
       },
       {
         heading: "See real before and after files",
-        body: "Real public documents, fixed and left as they came out: the original, the accessible PDF, the web page and the certificate. Then fix yours for $0.50 a page.",
+        body: "Real public documents, fixed and left as they came out: the original, the accessible PDF, and the web page—ready to test in your validator or screen reader. Then fix yours for $0.50 a page.",
       },
     ],
     faqs: [
@@ -141,7 +141,7 @@ export const ALTERNATIVE_PAGES: Record<string, SeoPageSpec> = {
       },
       {
         heading: "Accessible PDF and web page together",
-        body: "Every fix includes a rebuilt accessible PDF, a clean web page, a Canvas or WordPress copy, and a certificate with the PDF/UA check's report.",
+        body: "Every fix includes a rebuilt accessible PDF (with fillable fields for forms), a clean WCAG 2.1 AA web page, and a Canvas or WordPress copy.",
       },
       {
         heading: "Honest about what fits best",
@@ -178,8 +178,8 @@ export const ALTERNATIVE_PAGES: Record<string, SeoPageSpec> = {
     ],
     faqs: [
       {
-        q: "Do you provide proof for our records like CommonLook?",
-        a: "Yes. Every fixed document includes a certificate with the PDF/UA check's before and after counts, and how many words and numbers match your original.",
+        q: "How do I verify the fixed PDF before publishing?",
+        a: "Every fixed PDF passes automated PDF/UA-1 validation with zero failed checks before download, and text PDFs show exact original-to-rebuilt word and number counts in the Studio alongside side-by-side review for images, headings, and tables.",
       },
     ],
   },
@@ -282,7 +282,7 @@ const GUIDE_DEFINITIONS: Array<[string, string, string, string, string]> = [
     "CivicPlus municipal PDF accessibility.",
     "Without enterprise add-on quotes.",
     "Fix town notices, ordinances and packets for CivicPlus portals using transparent P-card pricing.",
-    "Local governments running CivicPlus portals often face steep add-on quotes. Fix public notices, agendas and policies on demand for $0.50 a page, or less with a pack, with a certificate included.",
+    "Local governments running CivicPlus portals often face steep add-on quotes. Fix public notices, agendas and policies on demand for $0.50 a page, or less with a pack, ready to verify in any PDF/UA checker.",
   ],
   [
     "powerpoint-to-pdf",
@@ -303,7 +303,7 @@ const GUIDE_DEFINITIONS: Array<[string, string, string, string, string]> = [
     "City council and school board agendas.",
     "Fast turnaround for weekly packets.",
     "Simple workflow for city clerks and school boards publishing accessible meeting agendas and minutes every week.",
-    "Weekly council packets, school board agendas and approved minutes make up the bulk of local government PDFs. Convert recurring packets in minutes and keep the proof certificate for public records.",
+    "Weekly council packets, school board agendas and approved minutes make up the bulk of local government PDFs. Convert recurring packets into verified PDF/UA-1 documents and WCAG 2.1 AA web pages in minutes.",
   ],
   [
     "public-library-pdfs",
@@ -350,14 +350,14 @@ export const GUIDE_PAGES: Record<string, SeoPageSpec> = Object.fromEntries(
           body: "Check cropped figures, edit descriptions, mark decorations and read the linear screen-reader script before building.",
         },
         {
-          heading: "Download ready files and proof",
-          body: "Export an accessible PDF, clean web page, Canvas copy and a certificate.",
+          heading: "Download ready files",
+          body: "Export an accessible PDF, clean WCAG 2.1 AA web page, Canvas copy, and fillable web form for form PDFs.",
         },
       ],
       faqs: [
         {
           q: "What files do I get after fixing a document?",
-          a: "Every fixed document includes a verified accessible PDF, a standalone accessible web page, a Canvas paste copy, a web form if your PDF is a form, and a proof certificate.",
+          a: "Every fixed document includes a verified accessible PDF (with interactive fields for forms), a standalone WCAG 2.1 AA web page, a Canvas paste copy, and a standalone web form if your PDF is a form.",
         },
         {
           q: "Can we buy pages without an enterprise procurement process?",

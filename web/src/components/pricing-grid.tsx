@@ -12,10 +12,10 @@ import {
 import { ArrowChip, INLINE_LINK, MoreLink, PLATE, PRIMARY, RAISED, SECONDARY_SM } from "@/components/app/ui";
 
 const YOU_GET = [
-  "A PDF that passes the PDF/UA check",
-  "An accessible web page and Canvas HTML",
-  "Every word and number compared with the original",
-  "A certificate with the check's report",
+  "A PDF that passes PDF/UA-1 with zero failed checks",
+  "An accessible WCAG 2.1 AA web page and Canvas HTML",
+  "Fillable PDF fields and a web form for form PDFs",
+  "Side-by-side Studio editor for alt text, headings, and tables",
 ];
 
 /** A pack on a public page. Buying happens in the account, behind sign-in. */

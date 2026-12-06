@@ -615,7 +615,6 @@ test("Async compile lock, processEngineCallback (extract/compile/fail refund vs 
       html: "outputs/v1/accessible.html",
       canvas_html: "outputs/v1/canvas-snippet.html",
       web_form: "outputs/v1/web-form.html",
-      certificate: "outputs/v1/compliance-certificate.pdf",
       zip: "outputs/v1/bundle.zip",
     },
   });

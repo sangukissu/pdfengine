@@ -1,6 +1,6 @@
 "use client";
 
-import { Award, Check, Download, FileCode2, FileText, FileUp, GraduationCap } from "lucide-react";
+import { Check, Download, FileCode2, FileText, FileUp, GraduationCap, SquarePen } from "lucide-react";
 import { SITE_COLUMN } from "@/components/app/ui";
 import { DitherPattern } from "./dither-pattern";
 import { SectionHead } from "./reveal";
@@ -91,12 +91,12 @@ function StudioReviewGraphic() {
 const EXPORT_FILES = [
   { name: "Accessible PDF", detail: "PDF/UA-1", Icon: FileText },
   { name: "Web page", detail: "WCAG 2.1 AA", Icon: FileCode2 },
+  { name: "Web form", detail: "For forms", Icon: SquarePen },
   { name: "Canvas copy", detail: "Copy & paste", Icon: GraduationCap },
-  { name: "Certificate", detail: "Audit record", Icon: Award },
 ] as const;
 
 /**
- * Step 03 decorative UI preview (aria-hidden): actual 4 downloadable formats from DownloadsPanel.
+ * Step 03 decorative UI preview (aria-hidden): downloadable formats from DownloadsPanel.
  */
 function DownloadsReadyGraphic() {
   return (
@@ -142,8 +142,8 @@ const STEPS = [
   },
   {
     num: "03",
-    title: "Download files and proof",
-    body: "Export an accessible PDF, clean web page, Canvas copy, and compliance certificate in one click.",
+    title: "Download ready files",
+    body: "Export an accessible PDF (with interactive fields for forms), clean web page, and Canvas copy in one click.",
     Graphic: DownloadsReadyGraphic,
   },
 ] as const;
@@ -155,7 +155,7 @@ export function HowItWorks() {
     <section id="how-it-works" aria-labelledby="how-title" className={`${SITE_COLUMN} scroll-mt-24`}>
       <SectionHead
         id="how"
-        title={["Three steps,", "from broken PDF to proof."]}
+        title={["Three steps,", "from broken PDF to accessible files."]}
         lead="No desktop software to learn and no manual tag-tree editing. Review only what needs human eyes."
       />
 

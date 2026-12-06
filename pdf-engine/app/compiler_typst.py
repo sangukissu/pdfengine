@@ -1,11 +1,11 @@
 from __future__ import annotations
 
 import asyncio
-import datetime
 import re
 import subprocess
 from pathlib import Path
 
+from app.acroform_ua1 import FormWidgetSpec
 from app.config import settings
 from app.latex_to_typst import latex_to_clean_unicode, latex_to_typst_math
 from app.normalizer import (
@@ -28,7 +28,6 @@ from app.schemas import (
     TableBlock,
     TableCell,
     TextRun,
-    VeraPdfSummary,
 )
 from app.style_transfer import accessible_text_color
 from app.text_quality import detect_scripts
@@ -38,6 +37,9 @@ TYPST_ESCAPE_RE = re.compile(r"([\\#$*_<>@\[\]`~/=+-])")
 _PARAGRAPH_ORDERED_LIST_RE = re.compile(r"(^|\n)([ \t]*)(\d+)\.(?=\s)")
 _RTL_LANG_PREFIXES = frozenset({"ar", "he", "iw", "fa", "ur", "yi", "ps", "sd"})
 _TYPST_LINK_SCHEMES = ("http://", "https://", "mailto:", "tel:")
+_FILL_BLANK_RE = re.compile(r"_{3,}")
+_PAGE_ANCHOR_RE = re.compile(r"^#page-(\d+)$")
+_TYPST_BLANK_BOX = '#box(width: 4.2em, height: 0.85em, baseline: 0.15em, stroke: (bottom: 0.6pt + rgb("#374151")))[]'
 
 
 _PUA_REPLACEMENTS: dict[str, str] = {
@@ -106,8 +108,23 @@ def markup_with_line_breaks(text: str) -> str:
     Escaped markup where each newline is a real line break (a backslash and a space), as in
     the HTML version's `<br>`. Written inline, never as a raw newline: one of those would end
     a list item or start a new paragraph in Typst markup.
+    Printed fill-in underscore runs (`____`) render as clean visual horizontal rules instead of
+    literal underscores so screen readers never chant "underscore underscore underscore...".
     """
-    return escape_typst_markup(text).replace("\n", " \\ ")
+    if not text:
+        return ""
+    if "_" not in text or not _FILL_BLANK_RE.search(text):
+        return escape_typst_markup(text).replace("\n", " \\ ")
+    parts: list[str] = []
+    pos = 0
+    for m in _FILL_BLANK_RE.finditer(text):
+        if m.start() > pos:
+            parts.append(escape_typst_markup(text[pos : m.start()]).replace("\n", " \\ "))
+        parts.append(_TYPST_BLANK_BOX)
+        pos = m.end()
+    if pos < len(text):
+        parts.append(escape_typst_markup(text[pos:]).replace("\n", " \\ "))
+    return "".join(parts)
 
 
 def escape_typst_string(text: str) -> str:
@@ -215,6 +232,7 @@ def _render_runs_typst(
     *,
     safe_math_unicode: bool = False,
     escape_leading_ordered_num: bool = False,
+    valid_page_anchors: set[str] | None = None,
 ) -> str:
     parts: list[str] = []
     for run in runs:
@@ -256,10 +274,16 @@ def _render_runs_typst(
             if run.lang:
                 frag = f'#text(lang: "{escape_typst_string(run.lang)}")[{frag}]'
                 is_code_call = True
-            if run.href and run.text.strip() and run.href.lower().startswith(_TYPST_LINK_SCHEMES):
-                safe_url = escape_typst_string(run.href)
-                frag = f'#link("{safe_url}")[{frag}]'
-                is_code_call = True
+            if run.href and run.text.strip():
+                href_val = run.href.strip()
+                m_pg = _PAGE_ANCHOR_RE.match(href_val)
+                if m_pg and valid_page_anchors and href_val in valid_page_anchors:
+                    frag = f"#link(<page-{m_pg.group(1)}>)[{frag}]"
+                    is_code_call = True
+                elif href_val.lower().startswith(_TYPST_LINK_SCHEMES):
+                    safe_url = escape_typst_string(href_val)
+                    frag = f'#link("{safe_url}")[{frag}]'
+                    is_code_call = True
             if is_code_call:
                 # Terminate Typst code expression so an immediately following `(`, `[`, or `.`
                 # in the next TextRun is parsed as literal markup text, never as function arguments.
@@ -291,9 +315,19 @@ def _render_math_block_typst(block: MathBlock, safe_unicode_only: bool = False) 
     return f'#math.equation(block: {is_block}, alt: "{alt_str}", $ "{uni}" $)\n'
 
 
-def _render_cell_content(cell: TableCell, *, is_header_cell: bool, safe_math_unicode: bool = False) -> str:
+def _render_cell_content(
+    cell: TableCell,
+    *,
+    is_header_cell: bool,
+    safe_math_unicode: bool = False,
+    valid_page_anchors: set[str] | None = None,
+) -> str:
     if cell.runs:
-        inner = _render_runs_typst(cell.runs, safe_math_unicode=safe_math_unicode)
+        inner = _render_runs_typst(
+            cell.runs,
+            safe_math_unicode=safe_math_unicode,
+            valid_page_anchors=valid_page_anchors,
+        )
     else:
         inner = markup_with_line_breaks(cell.text)
     if not inner.strip():
@@ -376,6 +410,7 @@ def _render_table_typst(
     *,
     use_a11y_extras: bool = True,
     safe_math_unicode: bool = False,
+    valid_page_anchors: set[str] | None = None,
 ) -> str:
     if not block.rows:
         return ""
@@ -402,7 +437,7 @@ def _render_table_typst(
     tbl_lines: list[str] = []
     tbl_lines.append("table(")
     tbl_lines.append(f"  columns: {cols_spec},")
-    tbl_lines.append('  stroke: 0.6pt + rgb("#CBD5E1"),')
+    tbl_lines.append('  stroke: 0.55pt + rgb("#64748B"),')
     tbl_lines.append(f"  inset: {inset_pt},")
     tbl_lines.append("  align: left + horizon,")
     if is_row_header_only:
@@ -418,7 +453,12 @@ def _render_table_typst(
         for row in block.rows[:header_rows]:
             cell_strs: list[str] = []
             for cell in row:
-                content = _render_cell_content(cell, is_header_cell=True, safe_math_unicode=safe_math_unicode)
+                content = _render_cell_content(
+                    cell,
+                    is_header_cell=True,
+                    safe_math_unicode=safe_math_unicode,
+                    valid_page_anchors=valid_page_anchors,
+                )
                 if cell.colspan > 1 or cell.rowspan > 1:
                     cell_strs.append(
                         f"table.cell(colspan: {cell.colspan}, rowspan: {cell.rowspan}){content}"
@@ -442,7 +482,12 @@ def _render_table_typst(
                 or (block.has_row_headers and c_idx == 0 and bool(cell.text.strip()))
             )
             is_hdr = is_spanning_subhdr or is_row_hdr
-            content = _render_cell_content(cell, is_header_cell=is_hdr, safe_math_unicode=safe_math_unicode)
+            content = _render_cell_content(
+                cell,
+                is_header_cell=is_hdr,
+                safe_math_unicode=safe_math_unicode,
+                valid_page_anchors=valid_page_anchors,
+            )
 
             if cell.colspan > 1 or cell.rowspan > 1:
                 cell_expr = f"table.cell(colspan: {cell.colspan}, rowspan: {cell.rowspan}){content}"
@@ -483,7 +528,7 @@ def _render_table_typst(
     return rendered
 
 
-def generate_typst_source(
+def generate_typst_source_with_widgets(
     ast: DocumentAST,
     work_dir: Path,
     figure_local_paths: dict[str, Path] | None = None,
@@ -494,7 +539,7 @@ def generate_typst_source(
     flatten_table_spans: bool = False,
     strip_urls: set[str] | None = None,
     strip_all_links: bool = False,
-) -> str:
+) -> tuple[str, list[FormWidgetSpec]]:
     norm = normalize_ast(
         ast,
         repair_mode=repair_mode,
@@ -504,6 +549,12 @@ def generate_typst_source(
     )
     fig_map = figure_local_paths or {}
     downgraded_math = downgraded_math_ids or set()
+    widget_specs: list[FormWidgetSpec] = []
+
+    present_pages = {blk.page for blk in norm.blocks if blk.page >= 1}
+    first_page = norm.page_range_start or (min(present_pages) if present_pages else 1)
+    present_pages.add(first_page)
+    valid_page_anchors = {f"#page-{p}" for p in present_pages}
 
     lang_str = escape_typst_string(norm.lang)
     author_line = (
@@ -576,6 +627,8 @@ def generate_typst_source(
 #set par(leading: 0.8em, spacing: {sp(1.3)}, justify: {justify})
 #show link: it => underline(text(fill: rgb("#1D4ED8"), it))
 #show figure.where(kind: table): set block(breakable: true)
+#show quote.where(block: true): set pad(x: 0pt)
+#show quote.where(block: true): set block(inset: (left: 12pt, y: 4pt), stroke: (left: 2.5pt + rgb("#334155")))
 // Rhythm, smallest to largest: lines inside an item < gap between items < gap around a list
 // or paragraph < gap above a heading. Lists are indented so they read as one unit.
 #set list(indent: 1.1em, body-indent: 0.65em, spacing: {sp(0.95)})
@@ -593,7 +646,7 @@ def generate_typst_source(
 #show heading.where(level: 3): set text(size: {h3}pt)
 #show heading.where(level: 3): set block(above: {sp(2.0)}, below: {sp(1.15)})
 
-= {escape_typst_markup(norm.title)}
+= {escape_typst_markup(norm.title)} <page-{first_page}>
 
 """
 
@@ -602,12 +655,19 @@ def generate_typst_source(
     # Emit #outline() TOC only when explicitly requested / bookmarks exist AND no inline Contents heading
     heading_count = sum(1 for b in norm.blocks if isinstance(b, HeadingBlock))
     if norm.has_toc and heading_count >= 2 and not _has_contents_heading(norm.blocks):
-        body_parts.append("#outline(title: [Table of Contents], indent: auto)\n\n")
+        body_parts.append(
+            "#heading(level: 2, outlined: false)[Table of Contents]\n"
+            "#outline(title: none, indent: auto)\n\n"
+        )
 
+    emitted_pages: set[int] = {first_page}
     prev_blk: Any = None
     for blk in norm.blocks:
         follows_heading = isinstance(prev_blk, HeadingBlock)
         prev_blk = blk
+        if blk.page >= 1 and blk.page not in emitted_pages:
+            emitted_pages.add(blk.page)
+            body_parts.append(f'#metadata("page-{blk.page}") <page-{blk.page}>\n')
         body_parts.append(f"// @block:{blk.id}\n")
         block_safe_math = repair_mode or (blk.id in downgraded_math)
 
@@ -627,6 +687,7 @@ def generate_typst_source(
                 blk.runs,
                 safe_math_unicode=block_safe_math,
                 escape_leading_ordered_num=True,
+                valid_page_anchors=valid_page_anchors,
             )
             if rendered.strip():
                 body_parts.append(f"{rendered}\n\n")
@@ -674,7 +735,10 @@ def generate_typst_source(
             for item, marker in zip(blk.items, item_markers):
                 indent_spaces = "  " * max(0, min(4, item.indent))
                 rendered = _render_runs_typst(
-                    item.runs, safe_math_unicode=block_safe_math, escape_leading_ordered_num=True
+                    item.runs,
+                    safe_math_unicode=block_safe_math,
+                    escape_leading_ordered_num=True,
+                    valid_page_anchors=valid_page_anchors,
                 ).replace("\n", " ")
                 if rendered.strip():
                     body_parts.append(f"{indent_spaces}{marker} {rendered}\n")
@@ -688,6 +752,7 @@ def generate_typst_source(
                     blk,
                     use_a11y_extras=use_a11y_extras,
                     safe_math_unicode=block_safe_math,
+                    valid_page_anchors=valid_page_anchors,
                 )
             )
             body_parts.append("\n")
@@ -734,39 +799,88 @@ def generate_typst_source(
             body_parts.append("\n")
 
         elif isinstance(blk, QuoteBlock):
-            rendered = _render_runs_typst(blk.runs, safe_math_unicode=block_safe_math)
+            rendered = _render_runs_typst(
+                blk.runs,
+                safe_math_unicode=block_safe_math,
+                valid_page_anchors=valid_page_anchors,
+            )
             if rendered.strip():
-                body_parts.append(
-                    f'#block(inset: (left: 12pt, y: 4pt), stroke: (left: 2.5pt + rgb("#334155")))[{rendered}]\n\n'
-                )
+                body_parts.append(f"#quote(block: true)[{rendered}]\n\n")
 
         elif isinstance(blk, CodeBlock):
             safe_code = escape_typst_raw_string(blk.code)
             body_parts.append(
-                f'#block(width: 100%, fill: rgb("#F8FAFC"), stroke: 0.5pt + rgb("#CBD5E1"), inset: 8pt, radius: 4pt)[#raw("{safe_code}", block: true)]\n\n'
+                f'#block(width: 100%, fill: rgb("#F8FAFC"), stroke: 0.5pt + rgb("#64748B"), inset: 8pt, radius: 4pt)[#raw("{safe_code}", block: true)]\n\n'
             )
 
         elif isinstance(blk, FormFieldBlock):
             if blk.source_field:
                 continue  # copied from the source's AcroForm for the web form only
-            body_parts.append(_render_form_field_typst(blk))
+            body_parts.append(
+                _render_form_field_typst(
+                    blk,
+                    widget_specs=widget_specs if use_a11y_extras else None,
+                    body_pt=body_pt,
+                )
+            )
 
-    return "".join(body_parts)
+    return "".join(body_parts), widget_specs
 
 
-_FIELD_LINE = 'stroke: (bottom: 0.5pt + rgb("#6B7280"))'
+def generate_typst_source(
+    ast: DocumentAST,
+    work_dir: Path,
+    figure_local_paths: dict[str, Path] | None = None,
+    repair_mode: bool = False,
+    *,
+    use_a11y_extras: bool = True,
+    downgraded_math_ids: set[str] | None = None,
+    flatten_table_spans: bool = False,
+    strip_urls: set[str] | None = None,
+    strip_all_links: bool = False,
+) -> str:
+    typ_src, _ = generate_typst_source_with_widgets(
+        ast,
+        work_dir=work_dir,
+        figure_local_paths=figure_local_paths,
+        repair_mode=repair_mode,
+        use_a11y_extras=use_a11y_extras,
+        downgraded_math_ids=downgraded_math_ids,
+        flatten_table_spans=flatten_table_spans,
+        strip_urls=strip_urls,
+        strip_all_links=strip_all_links,
+    )
+    return typ_src
+
+
+_FIELD_LINE = 'stroke: (bottom: 0.6pt + rgb("#475569"))'
 _FIELD_INK = 'rgb("#374151")'
 
 
-def _render_form_field_typst(blk: FormFieldBlock) -> str:
+def _artifact_anchor(marker_id: str) -> str:
+    return f'#pdf.artifact[#text(size: 1pt, fill: white)[{marker_id}]]'
+
+
+def _render_form_field_typst(
+    blk: FormFieldBlock,
+    *,
+    widget_specs: list[FormWidgetSpec] | None = None,
+    body_pt: float = 11.0,
+) -> str:
     """Draw a field the way a printed form does: its label, then a blank to fill in.
 
-    No type word ("text", "checkbox") and no box around the label: a reader of the PDF
-    sees a form, and a screen reader hears the label once.
+    When `widget_specs` is supplied (standard PDF/UA-1 build with `a11y-extras`), places an
+    invisible `#pdf.artifact` coordinate token inside each input box so `acroform_ua1.py`
+    overlays a real interactive, keyboard-tabbable PDF/UA-1 `/Widget` + `<Form>` element.
     """
-    label = escape_typst_markup(blk.label.strip().rstrip(":"))
+    raw_label = blk.label.strip().rstrip(":")
+    label = escape_typst_markup(raw_label)
     if blk.required:
         label += " (required)"
+    tooltip_base = f"{raw_label} (required)" if blk.required else raw_label
+    if blk.help_text and blk.help_text.strip() != raw_label:
+        tooltip_base = f"{tooltip_base} — {blk.help_text.strip()}"
+
     value = escape_typst_markup(blk.value) if blk.value else ""
     help_line = (
         f' \\ #text(size: 0.85em, fill: rgb("#4B5563"))[{escape_typst_markup(blk.help_text)}]'
@@ -774,37 +888,100 @@ def _render_form_field_typst(blk: FormFieldBlock) -> str:
         else ""
     )
 
-    def square(round_: bool, checked: bool) -> str:
-        radius = ", radius: 50%" if round_ else ""
-        mark = "✓" if checked else ""
-        return (
-            f"#box(width: 0.8em, height: 0.8em, baseline: 0.1em, stroke: 0.6pt + {_FIELD_INK}{radius})"
-            f"[#align(center + horizon)[#text(size: 0.7em)[{mark}]]]"
+    def _next_marker(
+        *,
+        ftype: str,
+        fname: str,
+        tooltip: str,
+        group_name: str | None = None,
+        option_value: str | None = None,
+        checked: bool = False,
+        options: tuple[str, ...] = (),
+        val: str = "",
+    ) -> str:
+        if widget_specs is None:
+            return ""
+        mid = f"A11YFLD{len(widget_specs)}X"
+        widget_specs.append(
+            FormWidgetSpec(
+                marker_id=mid,
+                field_name=fname,
+                tooltip=tooltip,
+                field_type=ftype,
+                required=blk.required,
+                options=options,
+                value=val,
+                group_name=group_name,
+                option_value=option_value,
+                checked=checked,
+                body_pt=body_pt,
+                label_hint=raw_label,
+            )
         )
+        return _artifact_anchor(mid)
+
+    def square(round_: bool, checked: bool, anchor: str = "") -> str:
+        radius = ", radius: 50%" if round_ else ""
+        # When interactive widgets are injected, the widget /AP draws the check/dot state.
+        mark = "" if anchor else ("✓" if checked else "")
+        inner_sq = f"{anchor}#align(center + horizon)[#text(size: 0.7em)[{mark}]]" if mark else anchor
+        return f"#box(width: 0.8em, height: 0.8em, baseline: 0.1em, stroke: 0.6pt + {_FIELD_INK}{radius})[{inner_sq}]"
 
     kind = blk.field_type
     if kind in ("checkbox", "radio") and blk.options:
         chosen = {v.strip().lower() for v in (blk.value or "").split(",") if v.strip()}
-        opts = " #h(1.4em) ".join(
-            f"{square(kind == 'radio', o.strip().lower() in chosen)} {escape_typst_markup(o)}" for o in blk.options
-        )
-        inner = f"{label} \\ {opts}"
+        opt_frags: list[str] = []
+        for o_idx, o in enumerate(blk.options, start=1):
+            is_chk = o.strip().lower() in chosen
+            anc = _next_marker(
+                ftype=kind,
+                fname=f"{blk.field_name}_{o_idx}",
+                tooltip=f"{tooltip_base}: {o}",
+                group_name=(blk.field_name if kind == "radio" else None),
+                option_value=o,
+                checked=is_chk,
+            )
+            opt_frags.append(f"{square(kind == 'radio', is_chk, anc)} {escape_typst_markup(o)}")
+        inner = f"{label} \\ " + " #h(1.4em) ".join(opt_frags)
     elif kind in ("checkbox", "radio"):
         checked = (blk.value or "").strip().lower() in {"true", "yes", "on", "checked", "x", "1"}
-        inner = f"{square(kind == 'radio', checked)} {label}"
+        anc = _next_marker(
+            ftype=kind,
+            fname=blk.field_name,
+            tooltip=tooltip_base,
+            checked=checked,
+        )
+        inner = f"{square(kind == 'radio', checked, anc)} {label}"
     elif kind == "textarea":
+        anc = _next_marker(
+            ftype="textarea",
+            fname=blk.field_name,
+            tooltip=tooltip_base,
+            val=blk.value or "",
+        )
         inner = (
             f"{label}\n#block(width: 100%, height: 4.2em, above: 0.5em, inset: 4pt, "
-            f'stroke: 0.5pt + rgb("#6B7280"), radius: 2pt)[{value}]'
+            f'stroke: 0.6pt + rgb("#475569"), radius: 2pt)[{anc}{value}]'
         )
     else:
         if kind == "select" and blk.options and not value:
+            if len(blk.options) <= 10:
+                opts_text = f"One of: {', '.join(blk.options)}"
+            else:
+                opts_text = f"Choose from {len(blk.options)} options (e.g., {', '.join(blk.options[:4])}, …)"
             help_line = (
-                f' \\ #text(size: 0.85em, fill: rgb("#4B5563"))[One of: {escape_typst_markup(", ".join(blk.options))}]'
+                f' \\ #text(size: 0.85em, fill: rgb("#4B5563"))[{escape_typst_markup(opts_text)}]'
                 + help_line
             )
+        anc = _next_marker(
+            ftype=kind,
+            fname=blk.field_name,
+            tooltip=tooltip_base,
+            options=tuple(blk.options),
+            val=blk.value or "",
+        )
         sep = " \\ " if len(blk.label) > 40 else " "
-        blank = f"#box(width: 1fr, height: 0.95em, baseline: 0.2em, {_FIELD_LINE})[{value}]"
+        blank = f"#box(width: 1fr, height: 0.95em, baseline: 0.2em, {_FIELD_LINE})[{anc}{value}]"
         inner = f"{label}{sep}{blank}"
     return f"#block(above: 0.9em, below: 0.9em, breakable: false)[{inner}{help_line}]\n\n"
 
@@ -841,446 +1018,3 @@ async def compile_typst_to_pdf_ua1(
         raise RuntimeError(
             f"Typst PDF/UA-1 compilation failed (exit={proc.returncode}): {proc.stderr or proc.stdout}"
         )
-
-
-_LANG_DISPLAY_NAMES: dict[str, str] = {
-    "en": "English",
-    "es": "Spanish",
-    "fr": "French",
-    "de": "German",
-    "it": "Italian",
-    "pt": "Portuguese",
-    "nl": "Dutch",
-    "sv": "Swedish",
-    "da": "Danish",
-    "no": "Norwegian",
-    "fi": "Finnish",
-    "pl": "Polish",
-    "cs": "Czech",
-    "ro": "Romanian",
-    "hu": "Hungarian",
-    "el": "Greek",
-    "tr": "Turkish",
-    "ru": "Russian",
-    "uk": "Ukrainian",
-    "ar": "Arabic",
-    "he": "Hebrew",
-    "fa": "Persian",
-    "ur": "Urdu",
-    "hi": "Hindi",
-    "bn": "Bengali",
-    "th": "Thai",
-    "vi": "Vietnamese",
-    "id": "Indonesian",
-    "zh": "Chinese",
-    "ja": "Japanese",
-    "ko": "Korean",
-}
-
-def _build_engraved_seal_svg() -> str:
-    """Generates a precision 36-tick monochrome engraved medallion SVG (pure vector paths, zero SVG text)."""
-    import math
-
-    ticks: list[str] = []
-    for deg in range(0, 360, 10):
-        rad = math.radians(deg)
-        r1 = 46.0 if deg % 30 == 0 else 47.2
-        r2 = 50.2
-        x1 = 60.0 + r1 * math.cos(rad)
-        y1 = 60.0 + r1 * math.sin(rad)
-        x2 = 60.0 + r2 * math.cos(rad)
-        y2 = 60.0 + r2 * math.sin(rad)
-        sw = "0.85" if deg % 30 == 0 else "0.5"
-        col = "#3A3834" if deg % 30 == 0 else "#9A948A"
-        ticks.append(
-            f'    <line x1="{x1:.2f}" y1="{y1:.2f}" x2="{x2:.2f}" y2="{y2:.2f}" stroke="{col}" stroke-width="{sw}"/>'
-        )
-    ticks_xml = "\n".join(ticks)
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
-  <circle cx="60" cy="60" r="56" fill="none" stroke="#1A1A1A" stroke-width="1.4"/>
-  <circle cx="60" cy="60" r="52.6" fill="none" stroke="#1A1A1A" stroke-width="0.5"/>
-  <g stroke-linecap="round">
-{ticks_xml}
-  </g>
-  <circle cx="60" cy="60" r="42.5" fill="none" stroke="#1A1A1A" stroke-width="0.9"/>
-  <circle cx="60" cy="60" r="39" fill="none" stroke="#B5AFA5" stroke-width="0.55"/>
-  <polygon points="60,29 62.3,31.3 60,33.6 57.7,31.3" fill="#1A1A1A"/>
-  <line x1="42" y1="38.5" x2="78" y2="38.5" stroke="#B5AFA5" stroke-width="0.55"/>
-  <path d="M47 60.5l8.4 8.4 18.2-18.8" fill="none" stroke="#141414" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
-  <line x1="42" y1="81.5" x2="78" y2="81.5" stroke="#B5AFA5" stroke-width="0.55"/>
-  <polygon points="60,86.4 62.3,88.7 60,91 57.7,88.7" fill="#1A1A1A"/>
-</svg>"""
-
-
-_CERT_SEAL_SVG = _build_engraved_seal_svg()
-
-
-def _format_lang_label(lang: str | None) -> str:
-    if not lang or not lang.strip():
-        return "English (en)"
-    code = lang.strip()
-    base = code.lower().split("-")[0]
-    name = _LANG_DISPLAY_NAMES.get(base)
-    return f"{name} ({code})" if name else code
-
-
-def _clean_cert_profile(profile: str | None) -> str:
-    raw = (profile or "").strip()
-    if not raw or raw.lower() == "pdf/ua-1 validation profile":
-        return "PDF/UA-1 (ISO 14289-1)"
-    return raw
-
-
-def _trim_text(text: str, max_len: int) -> str:
-    cleaned = " ".join((text or "").split())
-    if len(cleaned) <= max_len:
-        return cleaned
-    return cleaned[: max_len - 1].rstrip() + "…"
-
-
-async def compile_compliance_certificate(
-    work_dir: Path,
-    document_title: str,
-    source_sha256: str,
-    remediated_sha256: str,
-    before_failed_checks: int | None,
-    after_verapdf: VeraPdfSummary,
-    *,
-    source_filename: str | None = None,
-    page_count: int | None = None,
-    document_lang: str | None = None,
-    output_version: int = 1,
-    structure_summary: str | None = None,
-    fidelity_text: str | None = None,
-) -> Path:
-    now_dt = datetime.datetime.now(datetime.timezone.utc)
-    now_date_long = f"{now_dt.strftime('%B')} {now_dt.day}, {now_dt.year}"
-    now_full_utc = f"{now_date_long} · {now_dt.strftime('%H:%M')} UTC"
-
-    is_pass = bool(after_verapdf.is_compliant and after_verapdf.failed_checks == 0)
-    safe_ver = max(1, int(output_version or 1))
-    clean_rem_sha = (remediated_sha256 or "").strip()
-    clean_src_sha = (source_sha256 or "").strip()
-    sha_token = (
-        clean_rem_sha[:8].upper()
-        if len(clean_rem_sha) >= 8 and clean_rem_sha.upper() != "N/A"
-        else "A11YPDF0"
-    )
-    cert_id = f"CERT-{sha_token}-V{safe_ver}"
-
-    display_title = _trim_text(document_title or "Untitled Document", 145)
-    pdf_doc_title = _trim_text(f"Certificate of Conformance — {display_title}", 180)
-    profile_name = _clean_cert_profile(after_verapdf.profile)
-
-    passed_checks = int(after_verapdf.passed_checks)
-    passed_checks_str = f"{passed_checks:,}"
-    passed_rules = int(after_verapdf.passed_rules or 0)
-    failed_checks = int(after_verapdf.failed_checks)
-
-    # Subtitle line directly under the certified document title
-    sub_parts: list[str] = []
-    if source_filename and source_filename.strip():
-        sub_parts.append(escape_typst_markup(_trim_text(source_filename.strip(), 56)))
-    if page_count and page_count > 0:
-        sub_parts.append(f"{int(page_count):,} {'Page' if int(page_count) == 1 else 'Pages'}")
-    sub_parts.append(escape_typst_markup(_format_lang_label(document_lang)))
-    subject_meta_line = "  ·  ".join(sub_parts)
-
-    # Ceremonial attestation sentence
-    clause_extras: list[str] = []
-    if passed_rules > 0:
-        clause_extras.append(f"{passed_rules:,} rules passed")
-    if before_failed_checks is not None:
-        clause_extras.append(f"{int(before_failed_checks):,} prior errors resolved")
-    extras_paren = f" ({'; '.join(clause_extras)})" if clause_extras else ""
-
-    if is_pass:
-        attestation_markup = (
-            f"was checked automatically against the machine-verifiable structural requirements of "
-            f"#strong[ISO 14289-1 (PDF/UA-1)] and achieved full automated "
-            f"conformance with #strong[zero failed checks] across {passed_checks_str} verified checks"
-            f"{escape_typst_markup(extras_paren)}."
-        )
-    else:
-        attestation_markup = (
-            f"was evaluated against ISO 14289-1 (PDF/UA-1) "
-            f"and recorded {failed_checks:,} failed checks across {passed_checks_str} verified checks."
-        )
-
-    # Conformance ledger detail
-    status_parts = [f"{passed_checks_str} passed checks"]
-    if passed_rules > 0:
-        status_parts.append(f"{passed_rules:,} rules")
-    if before_failed_checks is not None:
-        status_parts.append(f"{int(before_failed_checks):,} → {failed_checks:,} errors")
-    status_detail = " · ".join(status_parts)
-    status_lead = "Conformant — 0 failed checks" if is_pass else f"Non-conformant — {failed_checks:,} failed checks"
-
-    base_structure = (
-        "Tagged logical reading order, heading hierarchy, semantic table headers, document language "
-        "and title metadata, embedded Unicode fonts, figure alt/artifact tags, and link tab order"
-    )
-    if structure_summary and structure_summary.strip():
-        structure_cell = f"{base_structure} ({structure_summary.strip()})"
-    else:
-        structure_cell = base_structure
-
-    src_sha_cell = (
-        f'#text(font: mono-font, size: 7.1pt, fill: ink-body)[{escape_typst_markup(clean_src_sha)}]'
-        if clean_src_sha and clean_src_sha.upper() != "N/A"
-        else '#text(font: serif-font, size: 8.8pt, style: "italic", fill: ink-muted)[Not recorded]'
-    )
-    rem_sha_cell = (
-        f'#text(font: mono-font, size: 7.1pt, fill: ink)[{escape_typst_markup(clean_rem_sha)}]'
-        if clean_rem_sha and clean_rem_sha.upper() != "N/A"
-        else '#text(font: serif-font, size: 8.8pt, style: "italic", fill: ink-muted)[Not recorded]'
-    )
-
-    seal_caption = "ISO 14289-1 · 0 ERRORS" if is_pass else "VERIFICATION RECORD"
-
-    fidelity_rows = (
-        f'  [#text(font: sans-font, size: 8pt, weight: "medium", fill: ink-muted)[Words and Numbers]],\n'
-        f'  [#text(font: serif-font, size: 8.6pt, fill: ink-body)[{escape_typst_markup(fidelity_text.strip())}]],\n'
-        if fidelity_text and fidelity_text.strip()
-        else ""
-    )
-
-    typ_content = f"""#set document(
-  title: "{escape_typst_string(pdf_doc_title)}",
-  author: "A11yPDF",
-)
-
-#let ink = rgb("#141414")
-#let ink-body = rgb("#2E2E2E")
-#let ink-muted = rgb("#595959")
-#let rule-dark = rgb("#1A1A1A")
-#let rule-mid = rgb("#B5AFA5")
-#let rule-light = rgb("#E2DED6")
-
-#let serif-font = ("Noto Serif", "Liberation Serif", "Georgia", "DejaVu Serif", "Times New Roman")
-#let sans-font = ("Inter", "Noto Sans", "Segoe UI", "Liberation Sans", "DejaVu Sans", "Arial")
-#let mono-font = ("DejaVu Sans Mono", "Liberation Mono", "Noto Sans Mono", "Consolas")
-
-#let seal-svg = ```svg
-{_CERT_SEAL_SVG}
-```.text
-
-#set page(
-  paper: "us-letter",
-  margin: (top: 0.88in, bottom: 0.84in, left: 0.96in, right: 0.96in),
-  fill: white,
-  background: {{
-    let outer = 0.46in
-    let inner = 0.54in
-    let sq = 0.08in
-    place(
-      top + left,
-      dx: outer,
-      dy: outer,
-      rect(
-        width: 8.5in - 2 * outer,
-        height: 11in - 2 * outer,
-        stroke: 1.4pt + rule-dark,
-        fill: none,
-      ),
-    )
-    place(
-      top + left,
-      dx: inner,
-      dy: inner,
-      rect(
-        width: 8.5in - 2 * inner,
-        height: 11in - 2 * inner,
-        stroke: 0.55pt + rule-mid,
-        fill: none,
-      ),
-    )
-    for (cx, cy) in (
-      (outer, outer),
-      (8.5in - inner, outer),
-      (outer, 11in - inner),
-      (8.5in - inner, 11in - inner),
-    ) {{
-      place(
-        top + left,
-        dx: cx,
-        dy: cy,
-        rect(width: sq, height: sq, stroke: 0.7pt + rule-dark, fill: white),
-      )
-    }}
-  }},
-)
-
-#set text(
-  font: serif-font,
-  size: 10pt,
-  fill: ink-body,
-  lang: "en",
-)
-#set par(leading: 0.78em, spacing: 0.85em)
-
-#show heading.where(level: 1): it => {{
-  set text(font: serif-font, size: 28pt, weight: "regular", fill: ink, tracking: -0.015em)
-  set par(leading: 0.65em)
-  align(center, block(above: 0pt, below: 11pt, it.body))
-}}
-
-#show heading.where(level: 2): it => {{
-  set text(font: sans-font, size: 7.4pt, weight: "semibold", fill: ink-muted, tracking: 0.16em)
-  block(above: 16pt, below: 10pt, upper(it.body))
-}}
-
-#align(center)[
-  #block(above: 0pt, below: 6pt)[
-    #text(font: sans-font, size: 11.5pt, weight: "semibold", fill: ink, tracking: -0.02em)[A11yPDF]
-  ]
-  #block(above: 0pt, below: 14pt)[
-    #text(font: sans-font, size: 6.9pt, weight: "medium", fill: ink-muted, tracking: 0.2em)[DOCUMENT ACCESSIBILITY VERIFICATION]
-  ]
-  #line(length: 1.5in, stroke: 0.6pt + rule-mid)
-]
-
-#v(14pt)
-
-= Certificate of Conformance
-
-#align(center)[
-  #text(font: sans-font, size: 7.6pt, weight: "medium", fill: ink-muted, tracking: 0.17em)[
-    ISO 14289-1 (PDF/UA-1)  ·  AUTOMATED STRUCTURAL VERIFICATION
-  ]
-]
-
-#v(18pt)
-
-#align(center)[
-  #block(above: 0pt, below: 12pt)[
-    #text(font: sans-font, size: 7pt, weight: "medium", fill: ink-muted, tracking: 0.17em)[
-      THIS IS TO CERTIFY THAT THE REMEDIATED DOCUMENT
-    ]
-  ]
-
-  #block(width: 92%, above: 0pt, below: 11pt)[
-    #set par(leading: 0.76em)
-    #text(font: serif-font, size: 16.5pt, weight: "regular", fill: ink, tracking: -0.01em)[
-      {escape_typst_markup(display_title)}
-    ]
-  ]
-
-  #block(above: 0pt, below: 16pt)[
-    #set par(leading: 0.72em)
-    #text(font: serif-font, size: 9pt, style: "italic", fill: ink-muted)[
-      {subject_meta_line}
-    ]
-  ]
-
-  #line(length: 1.9in, stroke: 0.5pt + rule-mid)
-
-  #v(12pt)
-
-  #block(width: 90%, above: 0pt, below: 0pt)[
-    #set par(leading: 0.84em)
-    #text(font: serif-font, size: 9.8pt, fill: ink-body)[
-      {attestation_markup}
-    ]
-  ]
-]
-
-#v(14pt)
-
-#stack(
-  spacing: 2.5pt,
-  line(length: 100%, stroke: 0.9pt + rule-dark),
-  line(length: 100%, stroke: 0.4pt + rule-mid),
-)
-
-== Verification Record
-
-#table(
-  columns: (1.72in, 1fr),
-  stroke: (x, y) => (
-    left: none,
-    right: none,
-    top: none,
-    bottom: if y == 0 {{ 0.75pt + rule-dark }} else {{ 0.45pt + rule-light }},
-  ),
-  inset: (x, y) => (
-    left: 0pt,
-    right: if x == 0 {{ 14pt }} else {{ 0pt }},
-    top: 6pt,
-    bottom: 6pt,
-  ),
-  fill: none,
-  table.header(
-    [#text(font: sans-font, size: 6.8pt, weight: "semibold", fill: ink-muted, tracking: 0.14em)[ITEM]],
-    [#text(font: sans-font, size: 6.8pt, weight: "semibold", fill: ink-muted, tracking: 0.14em)[VERIFIED SPECIFICATION]],
-  ),
-  [#text(font: sans-font, size: 8pt, weight: "medium", fill: ink-muted)[Certificate No.]],
-  [#text(font: mono-font, size: 8.1pt, weight: "bold", fill: ink)[{escape_typst_markup(cert_id)}]],
-  [#text(font: sans-font, size: 8pt, weight: "medium", fill: ink-muted)[Standard]],
-  [#text(font: serif-font, size: 8.9pt, fill: ink)[ISO 14289-1 (PDF/UA-1)]],
-  [#text(font: sans-font, size: 8pt, weight: "medium", fill: ink-muted)[Verification]],
-  [#text(font: serif-font, size: 8.9pt, fill: ink)[A11yPDF · {escape_typst_markup(profile_name)}]],
-  [#text(font: sans-font, size: 8pt, weight: "medium", fill: ink-muted)[Conformance Status]],
-  [#text(font: serif-font, size: 8.9pt, weight: "semibold", fill: ink)[{escape_typst_markup(status_lead)}] #text(font: serif-font, size: 8.6pt, fill: ink-muted)[ ({escape_typst_markup(status_detail)})]],
-  [#text(font: sans-font, size: 8pt, weight: "medium", fill: ink-muted)[Verified Structure]],
-  [#text(font: serif-font, size: 8.6pt, fill: ink-body)[{escape_typst_markup(structure_cell)}]],
-{fidelity_rows}  [#text(font: sans-font, size: 8pt, weight: "medium", fill: ink-muted)[Date of Verification]],
-  [#text(font: serif-font, size: 8.9pt, fill: ink)[{escape_typst_markup(now_full_utc)}]],
-  [#text(font: sans-font, size: 8pt, weight: "medium", fill: ink-muted)[Source PDF SHA-256]],
-  [{src_sha_cell}],
-  [#text(font: sans-font, size: 8pt, weight: "medium", fill: ink-muted)[Verified PDF SHA-256]],
-  [{rem_sha_cell}],
-)
-#v(-0.45pt)
-#line(length: 100%, stroke: 0.75pt + rule-dark)
-
-#v(1fr)
-
-#grid(
-  columns: (1fr, auto, 1fr),
-  gutter: 18pt,
-  align: (center + bottom, center + horizon, center + bottom),
-  [
-    #block(above: 0pt, below: 6pt)[
-      #text(font: serif-font, size: 10.5pt, style: "italic", fill: ink)[A11yPDF Verification]
-    ]
-    #line(length: 100%, stroke: 0.6pt + rule-dark)
-    #block(above: 6pt, below: 0pt)[
-      #text(font: sans-font, size: 6.7pt, weight: "semibold", fill: ink-muted, tracking: 0.14em)[ISSUING AUTHORITY]
-    ]
-  ],
-  [
-    #align(center)[
-      #image(bytes(seal-svg), width: 68pt, height: 68pt, alt: "A11yPDF Conformance Seal, ISO 14289-1")
-      #block(above: 5pt, below: 0pt)[
-        #text(font: sans-font, size: 6.2pt, weight: "semibold", fill: ink, tracking: 0.15em)[{escape_typst_markup(seal_caption)}]
-      ]
-    ]
-  ],
-  [
-    #block(above: 0pt, below: 6pt)[
-      #text(font: serif-font, size: 10.5pt, fill: ink)[{escape_typst_markup(now_date_long)}]
-    ]
-    #line(length: 100%, stroke: 0.6pt + rule-dark)
-    #block(above: 6pt, below: 0pt)[
-      #text(font: sans-font, size: 6.7pt, weight: "semibold", fill: ink-muted, tracking: 0.14em)[DATE OF ISSUE · REV. V{safe_ver}]
-    ]
-  ],
-)
-
-#v(12pt)
-
-#align(center)[
-  #block(width: 94%, above: 0pt, below: 0pt)[
-    #set par(leading: 0.72em)
-    #text(font: sans-font, size: 7pt, fill: ink-muted)[
-      This certificate applies solely to the file matching the Verified PDF SHA-256 digest above; any subsequent alteration invalidates this record. Automated verification certifies all machine-testable ISO 14289-1 structural requirements. Contextual accuracy of image descriptions and complex diagrams should be confirmed by human review.
-    ]
-  ]
-]
-"""
-    cert_typ = work_dir / "compliance-certificate.typ"
-    cert_pdf = work_dir / "compliance-certificate.pdf"
-    cert_typ.write_text(typ_content, encoding="utf-8")
-    await compile_typst_to_pdf_ua1(cert_typ, cert_pdf, use_a11y_extras=False)
-    return cert_pdf

@@ -33,6 +33,7 @@ from app.auditor import audit_pdf_file
 from app.compiler_html import compile_accessible_web_form, compile_wcag_html
 from app.config import settings
 from app.extractor import extract_pdf_to_ast
+from app.pac_checks import audit_and_heal_pac_wcag_pdf
 from app.postprocess import build_and_verify_zero_error_pdf, build_bundle_zip
 from app.schemas import FigureBlock, FormFieldBlock
 
@@ -103,7 +104,10 @@ def _check_pdf_links_and_overflow(pdf_path: Path) -> tuple[int, int, float]:
         for page in doc:
             pw = float(page.rect.width)
             try:
-                link_count += len([lk for lk in (page.get_links() or []) if lk.get("uri")])
+                link_count += len([
+                    lk for lk in (page.get_links() or [])
+                    if lk.get("uri") or lk.get("page") is not None or lk.get("nameddest")
+                ])
             except Exception:
                 pass
             page_over = 0.0
@@ -343,6 +347,7 @@ async def run_corpus(*, remediate: bool = False, only_ids: set[str] | None = Non
 
                     ast_links = _count_ast_links(ast)
                     pdf_links, overflow_pages, max_over_pt = _check_pdf_links_and_overflow(out_pdf)
+                    pac_report = audit_and_heal_pac_wcag_pdf(out_pdf, heal=False)
                     num_recalls = [
                         m.numeric_recall for m in ast.pages_meta if m.numeric_recall is not None
                     ]
@@ -352,7 +357,8 @@ async def run_corpus(*, remediate: bool = False, only_ids: set[str] | None = Non
                     _, peak_rss = _get_rss_mb()
 
                     zero_err = bool(vp_after.is_compliant and vp_after.failed_checks == 0)
-                    checks_ok = zero_err and (not canvas_has_base64) and (not webform_has_script)
+                    pac_ok = pac_report.is_clean
+                    checks_ok = zero_err and pac_ok and (not canvas_has_base64) and (not webform_has_script)
                     if not checks_ok:
                         remediate_failures += 1
 
@@ -369,6 +375,10 @@ async def run_corpus(*, remediate: bool = False, only_ids: set[str] | None = Non
                             "after_clauses": [
                                 f"{r.clause}({r.failed_checks})" for r in vp_after.failed_rules[:5]
                             ],
+                            "pac_clean": pac_ok,
+                            "pac_issues": [f"{i.code}({i.severity}): {i.message}" for i in pac_report.issues[:5]],
+                            "pac_stats": pac_report.stats,
+                            "widgets": pac_report.widgets_count,
                             "repair_used": repair_used,
                             "ast_links": ast_links,
                             "pdf_links": pdf_links,
@@ -385,12 +395,16 @@ async def run_corpus(*, remediate: bool = False, only_ids: set[str] | None = Non
                     )
                     print(
                         f"    -> [REMEDIATE] {rrec['status']:4s} ({page_start}-{page_end}p, {rem_elapsed:5.2f}s) | "
-                        f"vPDF {rrec['before_failed']}->{vp_after.failed_checks} | repair={repair_used} | "
+                        f"vPDF {rrec['before_failed']}->{vp_after.failed_checks} | PAC={'OK' if pac_ok else f'ERR({len(pac_report.issues)})'} | "
+                        f"wgt={rrec['widgets']} | repair={repair_used} | "
                         f"links={ast_links}->{pdf_links} | over={overflow_pages}p({max_over_pt}pt) | "
                         f"wRec={rrec['min_word_recall']} nRec={rrec['min_num_recall']} | "
                         f"canvasB64={canvas_has_base64} webForm={rrec['webform_built']} zip={rrec['zip_kb']}KB",
                         flush=True,
                     )
+                    if not pac_ok:
+                        for iss in pac_report.issues[:5]:
+                            print(f"       [PAC] {iss.code} ({iss.severity}): {iss.message}", flush=True)
             except Exception as exc:
                 rem_elapsed = time.perf_counter() - t_rem
                 _, peak_rss = _get_rss_mb()
