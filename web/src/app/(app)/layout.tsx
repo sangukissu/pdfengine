@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { AppShell, type AppUser } from "@/components/app/app-shell";
-import { getSession } from "@/lib/accounts/session";
-import { getBindings } from "@/lib/cf/bindings";
-import { ensureWallet } from "@/lib/accounts/credits";
+import { getCachedWallet, getSession } from "@/lib/accounts/session";
 import { isOwner } from "@/lib/accounts/owner";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
@@ -13,8 +13,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const session = await getSession();
   let user: AppUser | null = null;
   if (session) {
-    const bindings = await getBindings();
-    const wallet = bindings ? await ensureWallet(bindings.db, session.user.id) : null;
+    const wallet = await getCachedWallet(session.user.id);
     user = {
       email: session.user.email,
       name: session.user.name || "",

@@ -193,26 +193,36 @@ export function buildLiveHtmlPreview(ast: DocumentAST, pageFilter?: number): str
     })
     .join("\n");
 
+  const firstPage = Math.min(...ast.blocks.map((b) => b.page || 1), 1);
+  const showTitle = !pageFilter || pageFilter === firstPage;
+  const fontStack =
+    ast.style?.font_family === "serif"
+      ? '"Liberation Serif", Georgia, "Times New Roman", serif'
+      : 'Inter, system-ui, -apple-system, sans-serif';
+
   return `<!doctype html>
 <html lang="${escapeHtml(ast.lang)}" dir="${dir}">
 <head>
 <meta charset="utf-8" />
 <title>${escapeHtml(ast.title)}</title>
 <style>
-  body { font-family: system-ui, -apple-system, sans-serif; color: #0f172a; line-height: 1.6; padding: 1.25rem; margin: 0; font-size: 14px; }
-  h1, h2, h3, h4 { color: #020617; margin-top: 1.25rem; margin-bottom: 0.5rem; }
-  table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: 13px; }
-  th, td { border: 1px solid #cbd5e1; padding: 0.4rem 0.6rem; text-align: start; }
-  th { background: #f1f5f9; font-weight: 700; }
+  body { font-family: ${fontStack}; color: #111827; line-height: 1.55; padding: 1.5rem 1.75rem; margin: 0 auto; max-width: 70ch; font-size: 13.5px; }
+  h1 { font-size: 1.45rem; line-height: 1.22; color: #0f172a; margin: 0 0 0.85rem; }
+  h2 { font-size: 1.15rem; line-height: 1.25; color: #0f172a; margin: 1.25rem 0 0.45rem; }
+  h3, h4 { font-size: 1rem; line-height: 1.3; color: #0f172a; margin: 1rem 0 0.35rem; }
+  a { color: #0f4c81; text-decoration: underline; text-underline-offset: 2px; }
+  table { border-collapse: collapse; width: 100%; margin: 0.9rem 0; font-size: 12.5px; }
+  th, td { border: 1px solid #64748b; padding: 0.4rem 0.55rem; text-align: start; vertical-align: top; }
+  th { background: #f1f5f9; font-weight: 700; color: #0f172a; }
   caption { text-align: start; font-weight: 700; margin-bottom: 0.35rem; }
-  blockquote { border-inline-start: 3px solid #2563eb; margin: 0.75rem 0; padding-inline-start: 0.75rem; color: #334155; }
-  pre { background: #f8fafc; border: 1px solid #e2e8f0; padding: 0.75rem; border-radius: 6px; overflow-x: auto; }
-  .fig-box { background: #eff6ff; border: 1px dashed #93c5fd; padding: 0.6rem; border-radius: 6px; font-size: 12px; color: #1e3a8a; }
+  blockquote { border-inline-start: 3px solid #334155; margin: 0.75rem 0; padding-inline-start: 0.85rem; color: #1f2937; }
+  pre { background: #f8fafc; border: 1px solid #cbd5e1; padding: 0.7rem; border-radius: 5px; overflow-x: auto; font-size: 12px; }
+  .fig-box { background: #f8fafc; border: 1px dashed #64748b; padding: 0.6rem; border-radius: 5px; font-size: 12px; color: #334155; }
 </style>
 </head>
 <body>
   <main>
-    <h1>${escapeHtml(ast.title)}</h1>
+    ${showTitle ? `<h1>${escapeHtml(ast.title)}</h1>` : ""}
     ${bodyHtml || "<p><em>No content blocks on this page.</em></p>"}
   </main>
 </body>

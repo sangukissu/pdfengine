@@ -2,16 +2,14 @@
 
 import { useEffect, useState, type ComponentType } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
   ChevronLeft,
+  FilePlus2,
   FileText,
   Gauge,
   Layers,
   LogOut,
-  RotateCcw,
-  Upload,
-  X,
 } from "lucide-react";
 import { authClient } from "@/lib/accounts/client";
 import { BrandLogo, ThemeSwitch } from "./brand";
@@ -26,11 +24,10 @@ import {
   useDockFaces,
   useDockTooltip,
 } from "./dock";
-import { UploadProvider, useUpload } from "./upload";
 
 /* The app's frame. A slim bar on top (the name, and the theme), the screen, and the dock at the bottom
- * carrying everything you do: your documents, uploading a new one, your pages, and your account. The
- * screen you're on wears a pill with its name, so nothing needs a hover to say where you are. */
+ * carrying your screens: Documents, Fix PDF (/fix — the single upload & check flow), Pages, and Account.
+ * The screen you're on wears a pill with its name, so nothing needs a hover to say where you are. */
 
 export interface AppUser {
   email: string;
@@ -52,6 +49,12 @@ const DOCUMENTS: NavItem = {
   label: "Documents",
   icon: FileText,
   match: (p) => p === "/dashboard" || p.startsWith("/documents"),
+};
+const FIX: NavItem = {
+  href: "/fix",
+  label: "Fix PDF",
+  icon: FilePlus2,
+  match: (p) => p.startsWith("/fix"),
 };
 const PAGES: NavItem = { href: "/credits", label: "Pages", icon: Layers, match: (p) => p.startsWith("/credits") };
 const COSTS: NavItem = { href: "/admin/costs", label: "Costs", icon: Gauge, match: (p) => p.startsWith("/admin") };
@@ -112,23 +115,14 @@ function DockLink({
   );
 }
 
-type Face = "nav" | "account" | "upload";
+type Face = "nav" | "account";
 
 function AppDock({ user }: { user: AppUser }) {
   const path = usePathname() ?? "/dashboard";
-  const router = useRouter();
-  const upload = useUpload();
   const { rootRef, labelled, leave, tooltip } = useDockTooltip();
   const { face, show, faceRef, faceClass, barStyle } = useDockFaces<Face>("nav");
   const [leaving, setLeaving] = useState(false);
 
-  const uploading = upload.state.phase !== "idle";
-
-  // The upload face shows while a PDF is on its way; a new screen, Escape or a press elsewhere closes the account face.
-  useEffect(() => {
-    if (uploading) show("upload");
-    else if (face === "upload") show("nav");
-  }, [uploading]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (face === "account") show("nav");
   }, [path]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -152,17 +146,15 @@ function AppDock({ user }: { user: AppUser }) {
   const signOut = async () => {
     setLeaving(true);
     await authClient.signOut();
-    router.replace("/");
-    router.refresh();
+    window.location.assign("/");
   };
 
   const pagesHint = `${user.credits} left`;
-  const s = upload.state;
 
   return (
     <nav
       aria-label="App"
-      className="pointer-events-none fixed inset-x-0 bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-40 flex justify-center px-3"
+      className="pointer-events-none fixed inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 flex justify-center px-3"
     >
       <div ref={rootRef} className="pointer-events-auto relative" onPointerLeave={leave}>
         {tooltip}
@@ -171,13 +163,11 @@ function AppDock({ user }: { user: AppUser }) {
           <div ref={faceRef("nav")} inert={face !== "nav"} className={faceClass("nav", "left")}>
             <div className="flex items-center gap-0.5">
               <DockLink item={DOCUMENTS} active={DOCUMENTS.match(path)} labelled={labelled} />
+              <DockLink item={FIX} active={FIX.match(path)} labelled={labelled} />
               <DockLink item={PAGES} active={PAGES.match(path)} hint={pagesHint} labelled={labelled} />
               {user.owner && <DockLink item={COSTS} active={COSTS.match(path)} labelled={labelled} />}
             </div>
             <DockSep />
-            <button type="button" onClick={upload.pick} className={DOCK_ITEM} {...labelled("Upload a PDF")}>
-              <Upload className={DOCK_ICON} strokeWidth={1.8} aria-hidden="true" />
-            </button>
             <button
               type="button"
               onClick={() => go("account")}
@@ -209,50 +199,6 @@ function AppDock({ user }: { user: AppUser }) {
               {leaving ? "Signing out…" : "Sign out"}
             </button>
           </div>
-
-          {/* An upload on its way */}
-          <div ref={faceRef("upload")} inert={face !== "upload"} className={faceClass("upload", "right")}>
-            <div role="status" aria-live="polite" className="flex min-w-0 items-center gap-3 pl-2 pr-1">
-              <span className="grid size-[38px] shrink-0 place-items-center">
-                {s.phase === "error" ? (
-                  <X className="size-[18px] text-[#ff8a7f]" aria-hidden="true" />
-                ) : (
-                  <Upload className="size-[18px] text-white/70" aria-hidden="true" />
-                )}
-              </span>
-              <span className="flex min-w-0 max-w-[58vw] flex-col gap-1 sm:max-w-[340px]">
-                <span className="truncate text-[13px] font-medium text-white">
-                  {s.phase === "uploading" && `Uploading ${s.filename}`}
-                  {s.phase === "checking" && `Checking ${s.filename}`}
-                  {s.phase === "error" && s.message}
-                </span>
-                {s.phase !== "error" && (
-                  <span className="relative block h-1 w-[min(58vw,240px)] overflow-hidden rounded-full bg-white/[0.12]">
-                    {s.phase === "uploading" ? (
-                      <span
-                        className="absolute inset-y-0 left-0 rounded-full bg-white transition-[width] duration-300"
-                        style={{ width: `${Math.max(4, s.pct)}%` }}
-                      />
-                    ) : (
-                      <span className="absolute inset-y-0 left-0 w-2/5 rounded-full bg-white [animation:app-indeterminate_1.4s_ease-in-out_infinite] motion-reduce:w-full motion-reduce:opacity-50" />
-                    )}
-                  </span>
-                )}
-              </span>
-            </div>
-            {s.phase === "error" && (
-              <>
-                <DockSep />
-                <button type="button" onClick={upload.pick} className={DOCK_TEXT}>
-                  <RotateCcw className="size-4 text-white/60" strokeWidth={1.8} aria-hidden="true" />
-                  Try another
-                </button>
-                <button type="button" onClick={upload.dismiss} className={DOCK_ITEM} aria-label="Close">
-                  <X className={DOCK_ICON} strokeWidth={1.8} aria-hidden="true" />
-                </button>
-              </>
-            )}
-          </div>
         </div>
       </div>
     </nav>
@@ -260,24 +206,19 @@ function AppDock({ user }: { user: AppUser }) {
 }
 
 export function AppShell({ user, children }: { user: AppUser | null; children: React.ReactNode }) {
-  const content = (
-    <>
-      <header className="mx-auto flex h-16 w-full max-w-[1400px] items-center justify-between gap-4 px-4 sm:px-6">
-        <BrandLogo href={user ? "/dashboard" : "/"} />
-        <ThemeSwitch />
-      </header>
-      <main id="main-content" tabIndex={-1} className={`flex-1 outline-none ${user ? "pb-36" : "pb-16"}`}>
-        {children}
-      </main>
-      {user && <AppDock user={user} />}
-    </>
-  );
   return (
     <div className="app-root flex min-h-dvh flex-col">
       <a href="#main-content" className="skip-link">
         Skip to content
       </a>
-      {user ? <UploadProvider>{content}</UploadProvider> : content}
+      <header className="mx-auto flex h-16 w-full max-w-[1400px] items-center justify-between gap-4 px-4 sm:px-6">
+        <BrandLogo href={user ? "/dashboard" : "/"} />
+        <ThemeSwitch />
+      </header>
+      <main id="main-content" tabIndex={-1} className={`flex-1 outline-none ${user ? "pb-28 sm:pb-32" : "pb-16"}`}>
+        {children}
+      </main>
+      {user && <AppDock user={user} />}
     </div>
   );
 }

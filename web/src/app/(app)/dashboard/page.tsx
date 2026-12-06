@@ -1,23 +1,24 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Download, FileText } from "lucide-react";
+import { Download, FilePlus2, FileText } from "lucide-react";
 import { getBindings } from "@/lib/cf/bindings";
-import { requireSession } from "@/lib/accounts/session";
-import { ensureWallet } from "@/lib/accounts/credits";
+import { getCachedWallet, requireSession } from "@/lib/accounts/session";
 import { listUserDocuments, serializeDocumentSummaryForClient } from "@/lib/a11y/documents";
 import {
+  ArrowChip,
   COLUMN,
   FOCUS,
   INLINE_LINK,
   Notice,
   PageHeader,
   PLATE,
+  PRIMARY,
+  PRIMARY_PLAIN_SM,
   RAISED,
   SECONDARY_SM,
   StatusPill,
 } from "@/components/app/ui";
 import { describeStatus, plural, shortDate } from "@/components/app/doc-status";
-import { DropZone, UploadButton } from "@/components/app/upload-button";
 import { DeleteDocument } from "@/components/app/delete-document";
 import { PaidNotice } from "@/components/app/paid-notice";
 
@@ -62,9 +63,9 @@ function DocumentRow({ d }: { d: Doc }) {
       <div className="relative z-10 flex shrink-0 items-center gap-2">
         <StatusPill tone={status.tone}>{status.label}</StatusPill>
         {canDownload && (
-          <a href={`/api/documents/${d.id}/download?format=${d.hasZip ? "zip" : "pdf"}`} className={SECONDARY_SM}>
+          <a href={`/api/documents/${d.id}/download?format=pdf`} className={SECONDARY_SM}>
             <Download className="size-4" aria-hidden="true" />
-            Download
+            PDF
           </a>
         )}
         <DeleteDocument documentId={d.id} filename={d.filename} />
@@ -76,24 +77,38 @@ function DocumentRow({ d }: { d: Doc }) {
 export default async function DocumentsPage() {
   const session = await requireSession("/dashboard");
   const bindings = await getBindings();
-  const wallet = bindings ? await ensureWallet(bindings.db, session.user.id) : { pageCredits: 0 };
-  const rows = bindings ? await listUserDocuments(bindings.db, session.user.id, 50) : [];
+  const [wallet, rows] = await Promise.all([
+    getCachedWallet(session.user.id),
+    bindings ? listUserDocuments(bindings.db, session.user.id, 50) : Promise.resolve([]),
+  ]);
+  const pageCredits = wallet?.pageCredits ?? 0;
   const docs = rows.map(serializeDocumentSummaryForClient);
   const waiting = docs.filter((d) => NEEDS_YOU.has(d.status) && d.triageTier !== "red").length;
 
   const aside =
     docs.length === 0
-      ? "Upload a PDF to start."
+      ? "No documents yet."
       : waiting > 0
         ? `${waiting} ${waiting === 1 ? "needs" : "need"} you.`
         : "All caught up.";
 
   return (
     <div className={`${COLUMN} flex flex-col gap-6 pt-4 sm:gap-8 sm:pt-8`}>
-      <PageHeader heading="Documents." aside={aside} action={docs.length > 0 ? <UploadButton /> : undefined} />
-      <PaidNotice startBalance={wallet.pageCredits} />
+      <PageHeader
+        heading="Documents."
+        aside={aside}
+        action={
+          docs.length > 0 ? (
+            <Link href="/fix" className={PRIMARY_PLAIN_SM}>
+              <FilePlus2 className="size-4" aria-hidden="true" />
+              Fix a PDF
+            </Link>
+          ) : undefined
+        }
+      />
+      <PaidNotice startBalance={pageCredits} />
 
-      {wallet.pageCredits < 1 && docs.length > 0 && (
+      {pageCredits < 1 && docs.length > 0 && (
         <Notice tone="neutral" role="status">
           You have no pages left. Fixing a document uses one page for each page in it.{" "}
           <Link href="/credits" className={INLINE_LINK}>
@@ -103,7 +118,23 @@ export default async function DocumentsPage() {
       )}
 
       {docs.length === 0 ? (
-        <DropZone />
+        <div className={`${PLATE} p-1.5`}>
+          <div className={`${RAISED} flex flex-col items-center justify-center gap-4 px-6 py-14 text-center sm:py-20`}>
+            <span className="plate-corners-sm grid size-14 place-items-center bg-surface-2 text-ink-3 shadow-[var(--plate-ring)]">
+              <FilePlus2 className="size-6" aria-hidden="true" />
+            </span>
+            <div className="flex max-w-md flex-col gap-1.5">
+              <p className="text-[18px] font-medium tracking-[-0.02em] text-ink">Fix your first PDF</p>
+              <p className="text-[14.5px] leading-[1.55] text-ink-5">
+                Add a PDF on the Fix page to inspect every accessibility issue free in your browser before spending a page.
+              </p>
+            </div>
+            <Link href="/fix" className={`${PRIMARY} mt-1`}>
+              Fix a PDF
+              <ArrowChip />
+            </Link>
+          </div>
+        </div>
       ) : (
         <section aria-label="Your documents" className={`${PLATE} p-1.5`}>
           <ul className="flex flex-col gap-1.5">
@@ -112,10 +143,6 @@ export default async function DocumentsPage() {
             ))}
           </ul>
         </section>
-      )}
-
-      {docs.length > 0 && (
-        <p className="text-center text-[13.5px] text-ink-6">Drop a PDF anywhere on this page to upload it.</p>
       )}
     </div>
   );

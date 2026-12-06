@@ -31,6 +31,16 @@ export interface DebitPageCreditsResult {
 }
 
 export async function ensureWallet(db: D1Like, userId: string): Promise<UserWallet> {
+  // Read-first: avoids running concurrent D1 INSERT OR IGNORE writes on every page navigation.
+  const existing = await db
+    .prepare(
+      `SELECT "userId", "pageCredits", "planTier", "dodoCustomerId", "dodoSubscriptionId", "updatedAt"
+       FROM "user_wallet" WHERE "userId" = ?`
+    )
+    .bind(userId)
+    .first<UserWallet>();
+  if (existing) return existing;
+
   const now = new Date().toISOString();
   await db
     .prepare(

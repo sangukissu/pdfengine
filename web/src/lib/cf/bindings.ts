@@ -65,6 +65,7 @@ export interface AppBindings {
   /** Public forms such as the invoice request, per IP (5 a minute). */
   formLimiter: RateLimiterLike | null;
   pdfEngine: ServiceFetcherLike | null;
+  authSecret?: string;
   waitUntil?: (promise: Promise<unknown>) => void;
 }
 
@@ -88,6 +89,7 @@ export async function getBindings(): Promise<AppBindings | null> {
       UPLOAD_RATE_LIMITER?: RateLimiterLike;
       FORM_RATE_LIMITER?: RateLimiterLike;
       PDF_ENGINE?: ServiceFetcherLike;
+      BETTER_AUTH_SECRET?: string;
     };
     if (!bound.DB || !bound.DOCS_BUCKET) return null;
     return {
@@ -96,6 +98,7 @@ export async function getBindings(): Promise<AppBindings | null> {
       uploadLimiter: bound.UPLOAD_RATE_LIMITER ?? null,
       formLimiter: bound.FORM_RATE_LIMITER ?? null,
       pdfEngine: bound.PDF_ENGINE ?? null,
+      authSecret: typeof bound.BETTER_AUTH_SECRET === "string" ? bound.BETTER_AUTH_SECRET : undefined,
       waitUntil: ctx && typeof ctx.waitUntil === "function" ? (p) => ctx.waitUntil(p) : undefined,
     };
   } catch {

@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getBindings } from "@/lib/cf/bindings";
-import { requireSession } from "@/lib/accounts/session";
-import { ensureWallet } from "@/lib/accounts/credits";
+import { getCachedWallet, requireSession } from "@/lib/accounts/session";
 import { listCreditHistory, type CreditHistoryRow } from "@/lib/accounts/credit-history";
 import { getPack, purchaseLabel } from "@/data/plans";
 import { COLUMN, FOCUS, PageHeader, PLATE, RAISED } from "@/components/app/ui";
@@ -35,18 +34,19 @@ export default async function CreditsPage(context: { searchParams: Promise<{ pac
   const chosen = getPack(sp.pack);
   const session = await requireSession(chosen ? `/credits?pack=${chosen.code}` : "/credits");
   const bindings = await getBindings();
-  const wallet = bindings
-    ? await ensureWallet(bindings.db, session.user.id)
-    : { pageCredits: 0 };
-  const history = bindings ? await listCreditHistory(bindings.db, session.user.id, 50) : [];
+  const [wallet, history] = await Promise.all([
+    getCachedWallet(session.user.id),
+    bindings ? listCreditHistory(bindings.db, session.user.id, 50) : Promise.resolve([]),
+  ]);
+  const pageCredits = wallet?.pageCredits ?? 0;
 
   return (
     <div className={`${COLUMN} flex flex-col gap-6 pt-4 sm:gap-8 sm:pt-8`}>
       <PageHeader
         heading="Pages."
-        aside={`You have ${wallet.pageCredits}.`}
+        aside={`You have ${pageCredits}.`}
       />
-      <PaidNotice startBalance={wallet.pageCredits} />
+      <PaidNotice startBalance={pageCredits} />
 
       <p className="-mt-2 max-w-[60ch] text-[15.5px] leading-[1.6] text-ink-5 sm:-mt-4">
         <span className="text-ink">Each page of a PDF you fix uses one page.</span> Pages never expire.

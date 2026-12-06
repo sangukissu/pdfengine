@@ -32,8 +32,11 @@ export function DeleteDocument({
         throw new Error(data.error || "Couldn't delete it. Try again.");
       }
       setOpen(false);
-      if (afterDelete === "documents") router.push("/dashboard");
-      router.refresh();
+      if (afterDelete === "documents") {
+        router.push("/dashboard");
+      } else {
+        router.refresh();
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't delete it. Try again.");
     } finally {

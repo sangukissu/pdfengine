@@ -20,7 +20,9 @@ import { DetailsTab } from "@/components/studio/details-tab";
 import { FormTab } from "@/components/studio/form-tab";
 import { FixPanel, type FixOptions } from "@/components/studio/fix-panel";
 import { DownloadsPanel } from "@/components/studio/downloads-panel";
-import { buildLiveHtmlPreview, buildScriptFreeWebFormHtml } from "@/components/studio/studio-helpers";
+import { PaperPreview } from "@/components/studio/paper-preview";
+import { PdfPageCanvas } from "@/components/studio/pdf-page-canvas";
+import { buildScriptFreeWebFormHtml } from "@/components/studio/studio-helpers";
 import {
   ArrowChip,
   FIELD_SM,
@@ -188,6 +190,11 @@ export function ReviewStudio({
 
   const [currentPage, setCurrentPage] = useState(1);
   const [view, setView] = useState<"original" | "accessible">("original");
+  const [accessiblePdfPage, setAccessiblePdfPage] = useState(1);
+  const [accessiblePdfPages, setAccessiblePdfPages] = useState<number>(Math.max(1, initialDoc.pageCount));
+  const [editingDone, setEditingDone] = useState(false);
+  const [mobileShowcaseTab, setMobileShowcaseTab] = useState<"accessible" | "original">("accessible");
+  const [forceDraftPreview, setForceDraftPreview] = useState(false);
   const [imgFailedPage, setImgFailedPage] = useState<number | null>(null);
   const [activeBlockId, setActiveBlockId] = useState<string | null>(null);
   const [zoom, setZoom] = useState<{ src: string; caption: string } | null>(null);
@@ -206,7 +213,9 @@ export function ReviewStudio({
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   const stage = stageOf(doc, Boolean(ast));
-  const editable = Boolean(ast) && (stage === "review" || stage === "done");
+  const editable = Boolean(ast) && (stage === "review" || (stage === "done" && editingDone));
+  const hasRealPdf = stage === "done" && Boolean(doc.hasOutputs) && !editedSinceVerify && !forceDraftPreview;
+  const accessiblePdfUrl = `/api/documents/${encodeURIComponent(doc.id)}/download?format=pdf&inline=1&v=${doc.outputVersion ?? 1}`;
 
   const figures = useMemo(() => ast?.blocks.filter((b): b is FigureBlock => b.type === "figure") ?? [], [ast]);
   const needCount = useMemo(() => figures.filter(needsDescription).length, [figures]);
@@ -295,6 +304,9 @@ export function ReviewStudio({
         if (prevStatus === "compiling") {
           if (next.status === "verified" && !next.errorMessage) {
             setEditedSinceVerify(false);
+            setEditingDone(false);
+            setForceDraftPreview(false);
+            setAccessiblePdfPage(1);
             setMessage({ tone: "good", text: "Your files are ready." });
             window.scrollTo({ top: 0, behavior: "smooth" });
           } else if (next.errorMessage) {
@@ -371,10 +383,6 @@ export function ReviewStudio({
   }, [ast, currentPage, flaggedOnly, flaggedPages, searchQuery]);
 
   const readAloud = useMemo(() => (ast && tab === "read" ? buildScreenReaderScript(ast) : []), [ast, tab]);
-  const accessibleSrcDoc = useMemo(
-    () => (ast && view === "accessible" ? buildLiveHtmlPreview(ast, currentPage) : ""),
-    [ast, currentPage, view]
-  );
   const formSrcDoc = useMemo(
     () => (ast && tab === "form" ? buildScriptFreeWebFormHtml(ast.title, ast.lang, formFields) : ""),
     [ast, formFields, tab]
@@ -620,10 +628,21 @@ export function ReviewStudio({
           setMessage({ tone: "bad", text: "This document has too many edits to build at once." });
           return;
         }
+        if (res.status === 429 || data.code === "REBUILD_LIMIT_REACHED") {
+          setBuilding(false);
+          setMessage({
+            tone: "bad",
+            text: data.error || "This document has reached its rebuild limit. Start a new job on Fix PDF if needed.",
+          });
+          return;
+        }
         throw new Error();
       }
       setIsDirty(false);
       setEditedSinceVerify(false);
+      setEditingDone(false);
+      setForceDraftPreview(false);
+      setAccessiblePdfPage(1);
       await refresh();
       setMessage({ tone: "good", text: "Your files are ready." });
       setBuilding(false);
@@ -656,6 +675,179 @@ export function ReviewStudio({
         ? `${plural(flaggedPages.length, "page")} to check.`
         : "Looks good. Change anything you like, then make your files.";
 
+  const activeDisplayPage = view === "accessible" && hasRealPdf ? accessiblePdfPage : currentPage;
+  const activeDisplayTotal = view === "accessible" && hasRealPdf ? accessiblePdfPages : totalPages;
+
+  function stepDisplayPage(next: number) {
+    if (view === "accessible" && hasRealPdf) {
+      setAccessiblePdfPage(Math.max(1, Math.min(next, accessiblePdfPages)));
+    } else {
+      goToPage(next);
+    }
+  }
+
+  const originalSheetContent = (
+    <div className="plate-corners-sm grid place-items-center overflow-hidden bg-surface-3 p-2 sm:p-3">
+      {imgFailedPage === currentPage ? (
+        <div className="flex min-h-[380px] flex-col items-center justify-center gap-2 p-6 text-center">
+          <ImageIcon className="size-7 text-ink-7" aria-hidden="true" />
+          <p className="text-[14px] text-ink-3">This page&apos;s picture isn&apos;t available.</p>
+          <button type="button" onClick={() => setView("accessible")} className={GHOST_SM}>
+            See the accessible version
+          </button>
+        </div>
+      ) : (
+        <div className="relative inline-block">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={pageImage}
+            alt={`Page ${currentPage} of the original`}
+            onError={() => setImgFailedPage(currentPage)}
+            className="block h-auto max-h-[calc(100dvh-15rem)] w-auto max-w-full rounded-[6px] bg-white shadow-[0_0_0_1px_rgb(var(--edge-rgb)/0.1)]"
+          />
+          {activeBox && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute rounded-[4px] shadow-[0_0_0_2px_var(--ink),0_0_0_9999px_rgb(0_0_0/0.22)]"
+              style={{
+                top: `${activeBox[0] / 10}%`,
+                left: `${activeBox[1] / 10}%`,
+                height: `${Math.max(2, (activeBox[2] - activeBox[0]) / 10)}%`,
+                width: `${Math.max(2, (activeBox[3] - activeBox[1]) / 10)}%`,
+              }}
+            />
+          )}
+          <button
+            type="button"
+            onClick={() => setZoom({ src: pageImage, caption: `Original · Page ${currentPage} of ${totalPages}` })}
+            aria-label={`Enlarge original page ${currentPage}`}
+            className="touch-target absolute bottom-2 right-2 grid size-9 place-items-center rounded-full bg-black/65 text-white transition-colors hover:bg-black/80"
+          >
+            <ZoomIn className="size-4" aria-hidden="true" />
+          </button>
+        </div>
+      )}
+    </div>
+  );
+
+  const doneShowcase = stage === "done" && doc.hasOutputs && !editingDone && (
+    <section aria-label="Before and after comparison" className="flex flex-col gap-3">
+      {/* Mobile switcher: show the real compiled Accessible PDF first */}
+      <div className="flex items-center justify-between lg:hidden">
+        <div className={SEGMENTS} role="group" aria-label="Compare pages">
+          {(
+            [
+              ["accessible", "Accessible PDF"],
+              ["original", "Original"],
+            ] as const
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={mobileShowcaseTab === key}
+              onClick={() => setMobileShowcaseTab(key)}
+              className={`${SEGMENT} ${mobileShowcaseTab === key ? SEGMENT_ON : SEGMENT_OFF}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2 lg:gap-5">
+        {/* Left: Original PDF page */}
+        <div
+          className={`${PLATE} flex flex-col gap-1.5 p-1.5 ${
+            mobileShowcaseTab === "original" ? "flex" : "hidden lg:flex"
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2 px-2 pt-1">
+            <span className="text-[13.5px] font-medium text-ink-4">Original</span>
+            <div className="flex items-center gap-0.5">
+              <button
+                type="button"
+                disabled={currentPage <= 1}
+                onClick={() => goToPage(currentPage - 1)}
+                aria-label="Previous original page"
+                className={ICON_BTN_SM}
+              >
+                <ChevronLeft className="size-4" aria-hidden="true" />
+              </button>
+              <span className="min-w-[5.5rem] text-center text-[13px] tabular-nums text-ink-3">
+                Page {currentPage} of {totalPages}
+              </span>
+              <button
+                type="button"
+                disabled={currentPage >= totalPages}
+                onClick={() => goToPage(currentPage + 1)}
+                aria-label="Next original page"
+                className={ICON_BTN_SM}
+              >
+                <ChevronRight className="size-4" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+          {originalSheetContent}
+        </div>
+
+        {/* Right: REAL compiled PDF/UA-1 file rendered via pdf.js */}
+        <div
+          className={`${PLATE} flex flex-col gap-1.5 p-1.5 ${
+            mobileShowcaseTab === "accessible" ? "flex" : "hidden lg:flex"
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2 px-2 pt-1">
+            <div className="flex items-center gap-2">
+              <span className="text-[13.5px] font-medium text-ink">Accessible PDF</span>
+              <span className="rounded-full bg-good/15 px-2 py-0.5 text-[11px] font-medium text-good">
+                PDF/UA-1
+              </span>
+            </div>
+            <div className="flex items-center gap-0.5">
+              <button
+                type="button"
+                disabled={accessiblePdfPage <= 1}
+                onClick={() => setAccessiblePdfPage((p) => Math.max(1, p - 1))}
+                aria-label="Previous accessible PDF page"
+                className={ICON_BTN_SM}
+              >
+                <ChevronLeft className="size-4" aria-hidden="true" />
+              </button>
+              <span className="min-w-[5.5rem] text-center text-[13px] tabular-nums text-ink-3" aria-live="polite">
+                Page {Math.min(accessiblePdfPage, accessiblePdfPages)} of {accessiblePdfPages}
+              </span>
+              <button
+                type="button"
+                disabled={accessiblePdfPage >= accessiblePdfPages}
+                onClick={() => setAccessiblePdfPage((p) => Math.min(accessiblePdfPages, p + 1))}
+                aria-label="Next accessible PDF page"
+                className={ICON_BTN_SM}
+              >
+                <ChevronRight className="size-4" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+          <div className="plate-corners-sm grid place-items-center overflow-hidden bg-surface-3 p-2 sm:p-3">
+            {hasRealPdf ? (
+              <PdfPageCanvas
+                pdfUrl={accessiblePdfUrl}
+                pageNumber={accessiblePdfPage}
+                onPageCount={(n) => {
+                  setAccessiblePdfPages(n);
+                  setAccessiblePdfPage((p) => Math.min(p, Math.max(1, n)));
+                }}
+                onZoom={(src, caption) => setZoom({ src, caption })}
+                onFallback={() => setForceDraftPreview(true)}
+              />
+            ) : ast ? (
+              <PaperPreview ast={ast} documentId={doc.id} pageNumber={currentPage} totalPages={totalPages} />
+            ) : null}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+
   const workspace = ast && (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-5">
       {/* The page as it was, or as it now reads. */}
@@ -665,7 +857,7 @@ export function ReviewStudio({
             {(
               [
                 ["original", "Original"],
-                ["accessible", "Accessible version"],
+                ["accessible", hasRealPdf ? "Accessible PDF" : "Live preview"],
               ] as const
             ).map(([key, label]) => (
               <button
@@ -682,20 +874,20 @@ export function ReviewStudio({
           <div className="flex items-center gap-0.5">
             <button
               type="button"
-              disabled={currentPage <= 1}
-              onClick={() => goToPage(currentPage - 1)}
+              disabled={activeDisplayPage <= 1}
+              onClick={() => stepDisplayPage(activeDisplayPage - 1)}
               aria-label="Previous page"
               className={ICON_BTN_SM}
             >
               <ChevronLeft className="size-4" aria-hidden="true" />
             </button>
             <span className="min-w-[5.5rem] text-center text-[13.5px] tabular-nums text-ink-3" aria-live="polite">
-              Page {currentPage} of {totalPages}
+              Page {activeDisplayPage} of {activeDisplayTotal}
             </span>
             <button
               type="button"
-              disabled={currentPage >= totalPages}
-              onClick={() => goToPage(currentPage + 1)}
+              disabled={activeDisplayPage >= activeDisplayTotal}
+              onClick={() => stepDisplayPage(activeDisplayPage + 1)}
               aria-label="Next page"
               className={ICON_BTN_SM}
             >
@@ -725,55 +917,23 @@ export function ReviewStudio({
         )}
 
         {view === "original" ? (
-          <div className="plate-corners-sm grid place-items-center overflow-hidden bg-surface-3 p-2 sm:p-3">
-            {imgFailedPage === currentPage ? (
-              <div className="flex min-h-[420px] flex-col items-center justify-center gap-2 p-6 text-center">
-                <ImageIcon className="size-7 text-ink-7" aria-hidden="true" />
-                <p className="text-[14px] text-ink-3">This page&apos;s picture isn&apos;t available.</p>
-                <button type="button" onClick={() => setView("accessible")} className={GHOST_SM}>
-                  See the accessible version
-                </button>
-              </div>
-            ) : (
-              <div className="relative inline-block">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={pageImage}
-                  alt={`Page ${currentPage} of the original`}
-                  onError={() => setImgFailedPage(currentPage)}
-                  className="block h-auto max-h-[calc(100dvh-14rem)] w-auto max-w-full rounded-[6px] bg-white shadow-[0_0_0_1px_rgb(var(--edge-rgb)/0.1)]"
-                />
-                {activeBox && (
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute rounded-[4px] shadow-[0_0_0_2px_var(--ink),0_0_0_9999px_rgb(0_0_0/0.22)]"
-                    style={{
-                      top: `${activeBox[0] / 10}%`,
-                      left: `${activeBox[1] / 10}%`,
-                      height: `${Math.max(2, (activeBox[2] - activeBox[0]) / 10)}%`,
-                      width: `${Math.max(2, (activeBox[3] - activeBox[1]) / 10)}%`,
-                    }}
-                  />
-                )}
-                <button
-                  type="button"
-                  onClick={() => setZoom({ src: pageImage, caption: `Page ${currentPage} of ${totalPages}` })}
-                  aria-label={`Enlarge page ${currentPage}`}
-                  className="touch-target absolute bottom-2 right-2 grid size-9 place-items-center rounded-full bg-black/65 text-white transition-colors hover:bg-black/80"
-                >
-                  <ZoomIn className="size-4" aria-hidden="true" />
-                </button>
-              </div>
-            )}
-          </div>
+          originalSheetContent
         ) : (
-          <div className="plate-corners-sm overflow-hidden bg-white shadow-[0_0_0_1px_rgb(var(--edge-rgb)/0.08)]">
-            <iframe
-              title={`Accessible version of page ${currentPage}`}
-              sandbox=""
-              srcDoc={accessibleSrcDoc}
-              className="h-[calc(100dvh-14rem)] min-h-[420px] w-full bg-white"
-            />
+          <div className="plate-corners-sm grid place-items-center overflow-hidden bg-surface-3 p-2 sm:p-3">
+            {hasRealPdf ? (
+              <PdfPageCanvas
+                pdfUrl={accessiblePdfUrl}
+                pageNumber={accessiblePdfPage}
+                onPageCount={(n) => {
+                  setAccessiblePdfPages(n);
+                  setAccessiblePdfPage((p) => Math.min(p, Math.max(1, n)));
+                }}
+                onZoom={(src, caption) => setZoom({ src, caption })}
+                onFallback={() => setForceDraftPreview(true)}
+              />
+            ) : (
+              <PaperPreview ast={ast} documentId={doc.id} pageNumber={currentPage} totalPages={totalPages} />
+            )}
           </div>
         )}
       </section>
@@ -1152,6 +1312,8 @@ export function ReviewStudio({
           stale={editedSinceVerify}
           rebuilding={building}
           onRebuild={() => void buildFiles()}
+          editing={editingDone}
+          onToggleEdit={ast ? () => setEditingDone((v) => !v) : undefined}
           verification={{
             passedChecks: doc.auditAfter?.passed_checks ?? 0,
             passedRules: doc.auditAfter?.passed_rules ?? 0,
@@ -1163,8 +1325,10 @@ export function ReviewStudio({
         />
       )}
 
-      {stage === "done" && ast && (
-        <h2 className={`${H2} mt-4 px-1`}>
+      {doneShowcase}
+
+      {stage === "done" && editingDone && ast && (
+        <h2 className={`${H2} mt-2 px-1`}>
           Edit.
           <span className="text-ink-6"> Change anything, then rebuild your files.</span>
         </h2>

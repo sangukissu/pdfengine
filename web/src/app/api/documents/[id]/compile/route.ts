@@ -15,6 +15,9 @@ import { callPdfEngine } from "@/lib/a11y/engine-client";
 
 export const dynamic = "force-dynamic";
 
+/** Initial build (v1) plus up to 10 free post-edit rebuilds per document. */
+const MAX_REBUILDS_PER_DOC = 10;
+
 /**
  * POST /api/documents/[id]/compile (Async 202 Accepted)
  * 1. Validates slim DocumentAST (<500 KB, zero base64 data URIs) and saves to R2 `docs/${id}/ast.json`.
@@ -49,6 +52,16 @@ export async function POST(
     return Response.json(
       { error: "Compilation is already in progress for this document.", status: "compiling" },
       { status: 409 }
+    );
+  }
+
+  if ((doc.outputVersion || 0) >= MAX_REBUILDS_PER_DOC + 1) {
+    return Response.json(
+      {
+        error: `This document has reached the ${MAX_REBUILDS_PER_DOC}-rebuild limit.`,
+        code: "REBUILD_LIMIT_REACHED",
+      },
+      { status: 429 }
     );
   }
 

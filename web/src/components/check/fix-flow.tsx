@@ -197,7 +197,6 @@ export function FixFlow({ initialBalance, freeCheck }: { initialBalance: number;
         // The job ran, or stopped with the pages back: the document page shows which, and why.
         await clearPendingFile();
         router.push(`/documents/${init.id}`);
-        router.refresh();
         return;
       }
       if (res.status === 402) {
@@ -244,7 +243,6 @@ export function FixFlow({ initialBalance, freeCheck }: { initialBalance: number;
       if (res.ok) {
         await clearPendingFile();
         router.push(`/documents/${init.id}`);
-        router.refresh();
         return;
       }
       if (res.status === 403) setFreeCheckLeft(false);

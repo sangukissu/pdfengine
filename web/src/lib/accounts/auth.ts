@@ -33,7 +33,11 @@ function allowedAuthHosts(): string[] {
   return Array.from(hosts);
 }
 
-function createAuth(db: D1Like, secret: string) {
+function createAuth(
+  db: D1Like,
+  secret: string,
+  waitUntil?: (promise: Promise<unknown>) => void
+) {
   return betterAuth({
     appName: SITE_NAME,
     secret,
@@ -99,7 +103,20 @@ function createAuth(db: D1Like, secret: string) {
         "/sign-in/email-otp": { window: 60, max: 10 },
       },
     },
-    advanced: { ipAddress: { ipAddressHeaders: ["cf-connecting-ip", "x-forwarded-for"] } },
+    advanced: {
+      ipAddress: { ipAddressHeaders: ["cf-connecting-ip", "x-forwarded-for"] },
+      ...(waitUntil
+        ? {
+            backgroundTasks: {
+              handler: (promise: Promise<unknown>) => {
+                try {
+                  waitUntil(promise.catch(() => {}));
+                } catch {}
+              },
+            },
+          }
+        : {}),
+    },
     telemetry: { enabled: false },
     plugins: [
       emailOTP({
@@ -115,20 +132,19 @@ function createAuth(db: D1Like, secret: string) {
 
 export type Auth = ReturnType<typeof createAuth>;
 
-const instances = new WeakMap<D1Like, Auth>();
-
 export interface Accounts extends AppBindings {
   auth: Auth;
 }
 
+/**
+ * Always instantiate per request on Cloudflare Workers — caching a Better Auth / Kysely
+ * instance across requests leaks request-scoped D1 IoContext handles and triggers
+ * "Cannot perform I/O on behalf of a different request" crashes on warm isolates.
+ */
 export async function getAccounts(): Promise<Accounts | null> {
   const bindings = await getBindings();
-  const secret = authSecret();
+  const secret = bindings?.authSecret || authSecret();
   if (!bindings || !secret) return null;
-  let auth = instances.get(bindings.db);
-  if (!auth) {
-    auth = createAuth(bindings.db, secret);
-    instances.set(bindings.db, auth);
-  }
+  const auth = createAuth(bindings.db, secret, bindings.waitUntil);
   return { ...bindings, auth };
 }

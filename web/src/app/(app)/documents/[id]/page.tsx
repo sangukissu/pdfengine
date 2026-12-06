@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getBindings } from "@/lib/cf/bindings";
-import { requireSession } from "@/lib/accounts/session";
-import { ensureWallet } from "@/lib/accounts/credits";
+import { getCachedWallet, requireSession } from "@/lib/accounts/session";
 import {
   authorizeDocumentAccess,
   serializeDocumentForClient,
@@ -21,20 +20,23 @@ export default async function DocumentStudioPage(context: {
 
   const bindings = await getBindings();
   if (!bindings) notFound();
-  const doc = await authorizeDocumentAccess(bindings.db, id, session.user.id);
+  const [doc, wallet] = await Promise.all([
+    authorizeDocumentAccess(bindings.db, id, session.user.id),
+    getCachedWallet(session.user.id),
+  ]);
   if (!doc) notFound();
-
-  const wallet = await ensureWallet(bindings.db, session.user.id);
 
   let ast: DocumentAST | null = null;
   const skipAst =
     doc.status === "uploading" || doc.status === "processing" || doc.status === "compiling";
   if (!skipAst && doc.astR2Key) {
-    const obj = await bindings.bucket.get(doc.astR2Key);
-    if (obj) {
-      try {
+    try {
+      const obj = await bindings.bucket.get(doc.astR2Key);
+      if (obj) {
         ast = JSON.parse(await obj.text()) as DocumentAST;
-      } catch {}
+      }
+    } catch (err) {
+      console.error(`[documents/${id}] failed to load AST from R2:`, err);
     }
   }
 
@@ -42,7 +44,7 @@ export default async function DocumentStudioPage(context: {
     <ReviewStudio
       initialDoc={serializeDocumentForClient(doc)}
       initialAst={ast}
-      initialCredits={wallet.pageCredits}
+      initialCredits={wallet?.pageCredits ?? 0}
     />
   );
 }

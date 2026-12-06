@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { getBindings } from "@/lib/cf/bindings";
-import { requireSession } from "@/lib/accounts/session";
-import { ensureWallet } from "@/lib/accounts/credits";
+import { getCachedWallet, requireSession } from "@/lib/accounts/session";
 import { freeCheckAvailable } from "@/lib/a11y/free-check";
 import { COLUMN } from "@/components/app/ui";
 import { FixFlow } from "@/components/check/fix-flow";
@@ -13,8 +12,10 @@ export const metadata: Metadata = { title: "Fix a PDF" };
 export default async function FixPage() {
   const session = await requireSession("/fix");
   const bindings = await getBindings();
-  const wallet = bindings ? await ensureWallet(bindings.db, session.user.id) : null;
-  const freeCheck = bindings ? await freeCheckAvailable(bindings.db, session.user.id) : false;
+  const [wallet, freeCheck] = await Promise.all([
+    getCachedWallet(session.user.id),
+    bindings ? freeCheckAvailable(bindings.db, session.user.id) : Promise.resolve(false),
+  ]);
 
   return (
     <div className={`${COLUMN} flex flex-col gap-6 pt-4 sm:gap-8 sm:pt-8`}>

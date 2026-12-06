@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { authClient, authErrorMessage } from "@/lib/accounts/client";
 import type { SignInMethod } from "@/lib/accounts/auth";
@@ -18,7 +17,6 @@ function plainError(err: unknown, step: "email" | "otp"): string {
 }
 
 export function SignInForm({ methods, nextPath }: { methods: SignInMethod[]; nextPath: string }) {
-  const router = useRouter();
   const [step, setStep] = useState<"email" | "otp">("email");
   const [email, setEmail] = useState("");
   const [otp, setOtp] = useState("");
@@ -47,8 +45,7 @@ export function SignInForm({ methods, nextPath }: { methods: SignInMethod[]; nex
     try {
       const { error: err } = await authClient.signIn.emailOtp({ email: email.trim(), otp: otp.trim() });
       if (err) throw err;
-      router.push(nextPath);
-      router.refresh();
+      window.location.assign(nextPath);
     } catch (err) {
       setError(plainError(err, "otp"));
       setBusy(false);
