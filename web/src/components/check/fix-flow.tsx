@@ -350,7 +350,7 @@ export function FixFlow({ initialBalance, freeCheck }: { initialBalance: number;
         <div className={`${PLATE} p-1.5 sm:p-2`}>
           <DropStage
             heading="Drop a PDF here, or choose one"
-            sub="We check it on this computer first, free. Nothing is uploaded until you start."
+            sub="We run a quick check on your device first, free. Nothing is uploaded until you start."
             busy={stage.kind === "checking" || stage.kind === "loading"}
             progress={stage.kind === "checking" && stage.total > 0 ? stage.read / stage.total : null}
             busyLabel={
@@ -509,14 +509,34 @@ export function FixFlow({ initialBalance, freeCheck }: { initialBalance: number;
                 </button>
               )}
 
-              {freeCheckLeft && stage.kind === "ready" && (
-                <div className="mt-3">
+              {stage.kind === "ready" && (
+                <p className="mt-2.5 text-[12.5px] leading-[1.5] text-ink-6">
+                  {covered
+                    ? `Runs the full PDF/UA-1 check first. If your PDF already passes, all ${pages} ${pages === 1 ? "page is" : "pages are"} refunded automatically.`
+                    : "Runs the full PDF/UA-1 check before rebuilding. If your PDF already passes, your pages stay in your account."}
+                </p>
+              )}
+
+              {freeCheckLeft && stage.kind === "ready" && !covered && (
+                <div className="mt-4 border-t border-edge/[0.08] pt-4">
                   <button type="button" onClick={() => void fullCheck()} className={`${SECONDARY} w-full`}>
-                    Run the full PDF/UA check, free
+                    Run the full PDF/UA check first, free
                   </button>
-                  <p className="mt-2 text-[13px] leading-[1.5] text-ink-6">
-                    Every PDF/UA rule checked on every page. One free full check per account.
+                  <p className="mt-2 text-[12.5px] leading-[1.5] text-ink-6">
+                    See every PDF/UA-1 error before buying. One free audit per account.
                   </p>
+                </div>
+              )}
+
+              {freeCheckLeft && stage.kind === "ready" && covered && (
+                <div className="mt-3.5 border-t border-edge/[0.08] pt-3">
+                  <button
+                    type="button"
+                    onClick={() => void fullCheck()}
+                    className="text-left text-[13px] text-ink-5 underline decoration-edge/30 underline-offset-4 transition-colors hover:text-ink"
+                  >
+                    Just check for PDF/UA-1 errors without fixing (1 free audit left)
+                  </button>
                 </div>
               )}
 

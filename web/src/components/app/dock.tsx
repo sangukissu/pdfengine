@@ -41,6 +41,12 @@ export function useDockTooltip() {
   }, []);
 
   const point = (label: string) => (e: SyntheticEvent<HTMLElement>) => {
+    if ("pointerType" in e && (e as unknown as PointerEvent).pointerType === "touch") return;
+    if (e.type === "focus") {
+      try {
+        if (!e.currentTarget.matches(":focus-visible")) return;
+      } catch {}
+    }
     const root = rootRef.current;
     if (!root) return;
     const r = e.currentTarget.getBoundingClientRect();
@@ -52,6 +58,7 @@ export function useDockTooltip() {
   const labelled = (label: string) => ({
     "aria-label": label,
     onPointerEnter: point(label),
+    onPointerDown: leave,
     onFocus: point(label),
     onBlur: leave,
   });

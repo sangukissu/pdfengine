@@ -98,7 +98,8 @@ export function countImageObjects(bytes: Uint8Array): number {
 
 const STATUTORY_FORM_RE =
   /\b(?:AO\s+\d{2,4}[A-Z]?|Form\s+(?:W-\d+[A-Z]?|1040[A-Z-]*|1099[A-Z-]*|I-\d+[A-Z]?|941|SS-\d+|N-\d+)|OMB\s+No\.\s*\d{4}-\d{4})\b/;
-const FLAT_BLANK_RE = /_{4,}|[☐☑☒]/g;
+const FLAT_FORM_PROMPT_RE =
+  /\b(?:name|date|signature|address|phone|telephone|e-?mail|title|city|state|zip|ssn|dob|employer|applicant|student|patient|witness|server|plaintiff|defendant|courtroom|place|case\s*no\.?|civil\s+action)\s*:?\s*_{4,}|[☐☑☒❏❐❑❒]\s+[A-Za-z]/gi;
 const WORD_RE = /[\p{L}\p{N}][\p{L}\p{N}'’.,\-]*/gu;
 const NUMBER_RE = /\d/;
 
@@ -255,7 +256,7 @@ export async function checkPdfInBrowser(
         const counted = countWords(text);
         wordCount += counted.words;
         numberCount += counted.numbers;
-        for (const _ of text.matchAll(FLAT_BLANK_RE)) flatBlankCount++;
+        for (const _ of text.matchAll(FLAT_FORM_PROMPT_RE)) flatBlankCount++;
         if (
           n <= 2 &&
           !statutoryForm &&
@@ -300,8 +301,10 @@ export async function checkPdfInBrowser(
     const tagged = marked && struct.nodes > 0;
     const scanned = imageCount > 0 ? pagesWithoutText : [];
     const unlabelledFields = Array.from(fieldLabelled.values()).filter((v) => !v).length;
-    const textHeavy = pageCount > 1 || wordCount > 150;
+    const isFlatForm = fieldLabelled.size === 0 && flatBlankCount >= 3;
+    const isAnyForm = fieldLabelled.size > 0 || isFlatForm;
 
+    const textHeavy = pageCount > 1 || wordCount > 150;
     const checks: BrowserCheckItem[] = [
       {
         key: "text",
@@ -397,18 +400,26 @@ export async function checkPdfInBrowser(
       {
         key: "forms",
         name: "Form field labels",
-        state: !hasForm || fieldLabelled.size === 0 ? "na" : unlabelledFields === 0 ? "pass" : "fail",
+        state:
+          fieldLabelled.size > 0
+            ? unlabelledFields === 0
+              ? "pass"
+              : "fail"
+            : isFlatForm
+              ? "fail"
+              : "na",
         found:
-          !hasForm || fieldLabelled.size === 0
-            ? "No form fields."
-            : unlabelledFields === 0
+          fieldLabelled.size > 0
+            ? unlabelledFields === 0
               ? `All ${plural(fieldLabelled.size, "field")} have labels.`
-              : `${plural(unlabelledFields, "field")} of ${fieldLabelled.size} ${unlabelledFields === 1 ? "has" : "have"} no label.`,
+              : `${plural(unlabelledFields, "field")} of ${fieldLabelled.size} ${unlabelledFields === 1 ? "has" : "have"} no label.`
+            : isFlatForm
+              ? "Printed fill-in blanks detected, but no interactive PDF form fields."
+              : "No form fields.",
         fix: "We label every field and build both a reflowed fillable PDF/UA-1 and an accessible HTML web form.",
       },
     ];
 
-    const isAnyForm = fieldLabelled.size > 0 || flatBlankCount >= 4;
     const notes: string[] = [];
     if (statutoryForm && isAnyForm) {
       notes.push(

@@ -21,6 +21,18 @@ This file is the authoritative engineering record of major architectural, access
   - Added inline interactive PDF/UA-1 `/Widget` blanks (`inline_width_pt` in `acroform_ua1.py` + `_make_inline_blank` in `compiler_typst.py`), `12em` shared label-column alignment for short standalone labels, `#pagebreak(weak: true)` before major multi-page form sections (`PROOF OF SERVICE`, `Rule 45`), `_convert_form_caption_and_signature_blocks`, and `_convert_parenthesized_subsection_outlines`.
 - **Result:** Verified on U.S. Courts Form `AO 88` (`0` failed veraPDF checks, `18,235` passed checks, `0` PAC issues, `0` visible label hallucinations, `29` interactive PDF/UA-1 widgets, intact inline fee/date sentences, and unified 4-level Rule 45 `<L>` outlines) and locked in `test_p4_structure_fidelity.py::test_13` & `test_14`.
 
+### 2. `/fix` Check-Stage Clarity, Flat-Form False-Positive Fix & Mobile Dock Tooltip
+- **Files:** `web/src/lib/a11y/browser-check.ts`, `web/src/components/check/check-report.tsx`, `web/src/components/check/fix-flow.tsx`, `web/src/components/app/dock.tsx`
+- **Why:**
+  1. Non-form PDFs with 4+ decorative underscore rules (e.g. syllabus guidelines) showed `Form field labels: No form fields.` directly above a contradictory `Form layout note: fields are rebuilt...`.
+  2. Users with credits in their wallet saw two equal-weight buttons (`Fix N pages` vs. `Run the full PDF/UA check, free`) without realizing the instant report was only a local `pdf.js` check and that `Fix N pages` already runs the full `veraPDF` check first with automatic refund if the PDF passes.
+  3. On mobile touch devices, tapping dock icons fired `onPointerEnter` without `onPointerLeave`, pinning the `"Documents"` tooltip over page content.
+- **Changes Made:**
+  - Tightened `FLAT_FORM_PROMPT_RE` in `browser-check.ts` to require labeled form prompts or checkbox clauses (and aligned `Form field labels` card status with `isFlatForm` so card + note never contradict).
+  - Explicitly labeled the browser pre-check as `"Quick check"` on `"your device"`, added the auto-refund reassurance directly below `Fix N pages`, and demoted the standalone audit-only option to a quiet secondary link when credits already cover the job (keeping the full button only when the user hasn't bought pages yet).
+  - Ignored `pointerType === "touch"` in `useDockTooltip` (`dock.tsx`) and dismissed tooltips on click.
+- **Result:** Verified via `pnpm typecheck`, `pnpm test` (`28/28`), and `pnpm build`.
+
 ---
 
 ## [2026-12-06] — Standards-Compliant Form Controls, Title/TOC Semantics & Pre-Payment Disclosures

@@ -105,7 +105,7 @@ export function DropStage({
               </div>
               <p className="mt-3 inline-flex items-center gap-1.5 text-[13.5px] leading-[1.5] text-ink-6">
                 <Lock className="size-3.5" aria-hidden="true" />
-                On this computer. Nothing is uploaded.
+                On your device. Nothing is uploaded yet.
               </p>
             </>
           ) : (
@@ -157,7 +157,7 @@ export function CheckReport({ result }: { result: BrowserCheckResult }) {
     <div className={`${RAISED} p-5 sm:p-6`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <StatusPill tone={clean ? "good" : "warn"}>
-          {clean ? "Looks accessible" : `${plural(result.failing, "problem")} found`}
+          {clean ? "Quick check · Basic checks pass" : `Quick check · ${plural(result.failing, "problem")} found`}
         </StatusPill>
         <span className="max-w-full truncate text-[13px] text-ink-6">
           {result.filename} · {plural(result.pageCount, "page")}
@@ -167,12 +167,12 @@ export function CheckReport({ result }: { result: BrowserCheckResult }) {
       <h3 className={`mt-4 ${H2}`}>
         {clean ? (
           <>
-            It passes this check.
-            <span className="text-ink-6"> The full PDF/UA test may still find problems.</span>
+            All {applicable.length} basic checks pass.
+            <span className="text-ink-6"> The full PDF/UA-1 audit runs next and may still find deeper tag or font issues.</span>
           </>
         ) : (
           <>
-            {passed} of {applicable.length} checks pass.
+            {passed} of {applicable.length} basic checks pass.
             <span className="text-ink-6"> Here&apos;s what a screen reader runs into.</span>
           </>
         )}
@@ -218,7 +218,7 @@ export function CheckReport({ result }: { result: BrowserCheckResult }) {
         )}
         <p className="inline-flex items-center gap-1.5 text-ink-6">
           <Lock className="size-3.5 shrink-0" aria-hidden="true" />
-          Checked on this computer. Your file never left it.
+          Quick check on your device — your file hasn&apos;t been uploaded yet.
         </p>
       </div>
     </div>
