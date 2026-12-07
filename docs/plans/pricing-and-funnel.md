@@ -68,8 +68,9 @@ Every competitor that gives anything away does it after sign-up, never to anonym
 | 300 pages | $89 | $0.30 | A course or a semester | 79% |
 | 1,500 pages | $349 | $0.23 | An office, a consultant | 74% |
 | 6,000 pages | $1,200 | $0.20 | A department's year | 71% |
-| 30,000 pages | $4,800 | $0.16 | A whole college or city; fits a $5,000 card | 65% card / 68% bank transfer |
-| More | Quote | | | |
+| More | Quote (invoice/PO) | | Larger college or city backlogs | |
+
+*(Note 2026-12-07: The original 30,000-page / $4,800 pack was removed because Dodo Payments caps single products at $2,000 for this business type. Requests above 6,000 pages go through the procurement quote/invoice form.)*
 
 *After Dodo's fee (4% + $0.40 by card, 1.5% capped at $15 by bank transfer) and $0.05 a page for every page used.
 
@@ -88,7 +89,7 @@ Every competitor that gives anything away does it after sign-up, never to anonym
 3. **Sign in** (now before the check): an email code. Signing in costs nothing on our side: no upload and no engine call.
 4. **Pay:** "Fix this 12-page PDF: $6", or pages from a pack they already own. Dodo checkout, then back to the app.
 5. **Only now does the server work:** the file uploads from the browser, then the paid job runs (check, AI reading, rebuild, veraPDF) and the result opens in the studio. The "before" veraPDF count for the certificate is part of this paid job.
-6. **Institutions:** the pricing page shows the 6,000 and 30,000 packs with card checkout. "Need an invoice or a PO?" opens a short form that emails the owner, who replies with a Dodo invoice. A procurement page covers:
+6. **Institutions:** the pricing page shows the 6,000-page ($1,200) pack with card checkout plus a custom quote card above 6,000 pages. "Need an invoice or a PO?" opens a short form that emails the owner, who replies with a Dodo invoice. A procurement page covers:
    - what we keep and for how long
    - that Google does not train on files sent through the paid Gemini API
    - a W-9 on request
@@ -110,13 +111,13 @@ Every competitor that gives anything away does it after sign-up, never to anonym
    - Delete the anonymous-token paths and the free preview (`preview-lock.ts`, the preview route, the widget's preview step).
 3. **Pay per document:** a "1 page" Dodo product bought with a quantity ($0.50 each, minimum 6). The webhook credits the pages and the job starts.
 4. **Carry the file across sign-in and checkout** (IndexedDB), and start the job on return.
-5. **Plans:** pay per document plus five packs in `data/plans.ts`, the pricing page and its copy, removing the monthly plans and their webhook paths.
+5. **Plans:** pay per document plus four packs (60, 300, 1,500, 6,000) in `data/plans.ts`, the pricing page and its copy, removing the monthly plans and their webhook paths.
 6. **Before/after gallery:** 4 public documents (a syllabus, a council agenda, a scanned handout, a form), converted once and served as static files.
 7. **Invoice request and procurement page:** the form emails the owner.
 8. **Retention:** delete documents automatically after 30 days (people can delete sooner), and state it on the procurement page.
 
 **The owner's part:**
-- Create the six Dodo products (the "1 page" product and the five packs) and set `DODO_PRODUCT_*` for each.
+- Create the five Dodo products (the "1 page" product and the four packs) and set `DODO_PRODUCT_*` for each.
 - Convert the 4 gallery documents once, a few cents.
 - Have a W-9 ready.
 

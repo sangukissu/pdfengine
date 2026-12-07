@@ -181,7 +181,7 @@ export function AlternativePageTemplate({ page }: { page: AlternativePageSpec })
         <SectionHead
           id="alt-pricing"
           title={["Transparent self-serve pricing.", "Zero annual lock-in."]}
-          lead="$0.50 a page for a single document, or packs from $24 to $4,800 that never expire."
+          lead="$0.50 a page for a single document, or packs from $24 to $1,200 that never expire."
         />
         <div className="mt-10 sm:mt-12">
           <PricingGrid />

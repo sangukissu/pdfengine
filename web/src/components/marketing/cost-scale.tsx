@@ -33,8 +33,8 @@ const DATA: Record<Mode, { caption: string; rows: ScaleEntry[] }> = {
       },
       {
         name: SITE_NAME,
-        note: "$0.50 a page, or $0.16 to $0.40 with a pack",
-        figure: "$3.20 – $10",
+        note: "$0.50 a page, or $0.20 to $0.40 with a pack",
+        figure: "$4 – $10",
         ratio: 0.02,
         ours: true,
       },

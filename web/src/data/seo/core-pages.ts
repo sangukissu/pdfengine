@@ -186,7 +186,7 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
       },
       {
         q: "Does the accessibility checker cost anything to try?",
-        a: "Every new account includes unlimited local 9-point browser pre-checks plus one complete server-side ISO 14289-1 audit at no cost. No credit card is required to sign up and inspect your report. Remediating a failing PDF is $0.50 a page ($3 minimum), or $0.16 to $0.40 a page with a pack that never expires.",
+        a: "Every new account includes unlimited local 9-point browser pre-checks plus one complete server-side ISO 14289-1 audit at no cost. No credit card is required to sign up and inspect your report. Remediating a failing PDF is $0.50 a page ($3 minimum), or $0.20 to $0.40 a page with a pack that never expires.",
       },
       {
         q: "Does checking my PDF upload private documents to a server?",
@@ -506,7 +506,7 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
             ["One faculty member's full course", "300 pages", "$89 ($0.30/p pack)", "$1,500 – $4,500"],
             ["Academic department (5–10 courses)", "1,500 pages", "$349 ($0.23/p pack)", "$7,500 – $22,500"],
             ["Disability services office (academic year)", "6,000 pages", "$1,200 ($0.20/p pack)", "$30,000 – $90,000"],
-            ["Whole college ADA Title II backlog", "30,000 pages", "$4,800 ($0.16/p, under $5k P-card)", "$150,000 – $450,000"],
+            ["Whole college ADA Title II backlog", "6,000+ pages", "Custom quote (invoice or PO)", "$150,000+"],
           ],
         },
       },
@@ -558,7 +558,7 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
       },
       {
         q: "Can faculty buy a 300-page pack on a university P-card without waiting for IT procurement?",
-        a: "Yes. Every pack—from 60 pages ($24) and 300 pages ($89) up to 30,000 pages ($4,800)—pays directly by card at checkout with an instant emailed receipt and stays under standard $5,000 P-card limits. Need an invoice, PO, or W-9? Request one directly on our procurement page.",
+        a: "Yes. Every self-serve pack—from 60 pages ($24) and 300 pages ($89) up to 6,000 pages ($1,200)—pays directly by card at checkout with an instant emailed receipt and stays well under standard P-card limits. Need a larger volume, invoice, PO, or W-9? Request one directly on our procurement page.",
       },
       {
         q: "Are student or faculty course files used to train AI models?",
@@ -742,7 +742,7 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
       },
       {
         q: "Are interactive PDF forms charged more per page than regular text documents?",
-        a: "No. Every page is the exact same flat price: $0.50 a page for a single document ($3 minimum), or $0.16 to $0.40 a page with a non-expiring page pack.",
+        a: "No. Every page is the exact same flat price: $0.50 a page for a single document ($3 minimum), or $0.20 to $0.40 a page with a non-expiring page pack.",
       },
       {
         q: "How do I test whether my rebuilt PDF form is truly keyboard accessible?",

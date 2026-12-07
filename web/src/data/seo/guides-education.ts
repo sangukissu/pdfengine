@@ -106,7 +106,7 @@ export const EDUCATION_GUIDES: Record<string, GuidePageSpec> = {
       },
       {
         q: "Can our disability services or instructional design team share one page pack across courses?",
-        a: "Yes. Instructional design offices commonly purchase the 1,500-page ($349), 6,000-page ($1,200), or 30,000-page ($4,800) pack—pages never expire and can be requested by invoice or PO.",
+        a: "Yes. Instructional design offices commonly purchase the 1,500-page ($349) or 6,000-page ($1,200) pack—or request a custom volume quote by invoice or PO. Pages never expire.",
       },
       {
         q: "Will replacing a PDF via the Ally panel change the file URL in my Canvas Modules?",
@@ -331,7 +331,7 @@ export const EDUCATION_GUIDES: Record<string, GuidePageSpec> = {
     faqs: [
       {
         q: "Does PDFtoUA charge extra per page for scanned PDFs that require OCR?",
-        a: "No. Every page is the exact same flat price—$0.50 per page ($3 minimum), or $0.16 to $0.40 per page with a pack—whether it is clean digital text or a crooked 1970s photocopy.",
+        a: "No. Every page is the exact same flat price—$0.50 per page ($3 minimum), or $0.20 to $0.40 per page with a pack—whether it is clean digital text or a crooked 1970s photocopy.",
       },
       {
         q: "How does PDFtoUA handle two-page textbook scans where two book pages appear on one landscape sheet?",
@@ -455,7 +455,7 @@ export const EDUCATION_GUIDES: Record<string, GuidePageSpec> = {
       },
       {
         q: "Does PDFtoUA charge a higher rate for STEM math PDFs?",
-        a: "No. While manual remediation vendors often charge $15 to $30+ per page for math and science PDFs, PDFtoUA charges the same flat $0.50/page ($0.16–$0.40/page with packs).",
+        a: "No. While manual remediation vendors often charge $15 to $30+ per page for math and science PDFs, PDFtoUA charges the same flat $0.50/page ($0.20–$0.40/page with packs).",
       },
       {
         q: "Which format should I give blind STEM students: the PDF/UA-1 or the MathML HTML page?",

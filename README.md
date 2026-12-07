@@ -62,7 +62,7 @@ pnpm build
    - Push to `main` (or trigger `.github/workflows/deploy-pdf-engine.yml` manually).
    - Set secrets on `a11ypdf-engine` Worker in Cloudflare Dashboard: `ENGINE_SHARED_SECRET`, `GEMINI_API_KEY`, `GEMINI_PRIMARY_MODEL` (`gemini-3.5-flash-lite` or `gemini-2.5-flash`), `GEMINI_FALLBACK_MODEL` (`gemini-3.8-flash` or `gemini-2.5-pro`).
 3. **Deploy `web/` to Cloudflare Workers:**
-   - Add runtime secrets from `web/.env.example` to `a11ypdf-web` in Cloudflare Dashboard (use the SAME `ENGINE_SHARED_SECRET`, plus `BETTER_AUTH_SECRET`, `RESEND_API_KEY`, `EMAIL_FROM`, `DODO_PAYMENTS_API_KEY`, `DODO_PAYMENTS_WEBHOOK_SECRET`, and the 4 `DODO_PRODUCT_*` IDs).
+   - Add runtime secrets from `web/.env.example` to `a11ypdf-web` in Cloudflare Dashboard (use the SAME `ENGINE_SHARED_SECRET`, plus `BETTER_AUTH_SECRET`, `RESEND_API_KEY`, `EMAIL_FROM`, `DODO_PAYMENTS_MODE=live`, `DODO_PAYMENTS_API_KEY`, `DODO_PAYMENTS_WEBHOOK_SECRET`, `DODO_PRODUCT_PAGE`, and the 4 `DODO_PRODUCT_PACK_*` IDs).
    - Point Dodo Payments webhook URL to `https://your-domain.com/api/webhooks/dodo`.
    - Deploy:
      ```powershell

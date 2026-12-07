@@ -67,8 +67,8 @@ export function InvoiceForm() {
     >
       <fieldset>
         <legend className={LABEL}>Pages</legend>
-        <div className="mt-2 grid gap-1.5 sm:grid-cols-3">
-          {[...INSTITUTION_PACKS.map((p) => ({ value: String(p.pages), title: `${p.pages.toLocaleString("en-US")} pages`, note: formatUsd(p.priceUsd) })), { value: OTHER, title: "Another amount", note: "We quote above 30,000" }].map(
+        <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
+          {[...INSTITUTION_PACKS.map((p) => ({ value: String(p.pages), title: `${p.pages.toLocaleString("en-US")} pages`, note: formatUsd(p.priceUsd) })), { value: OTHER, title: "Another amount", note: "We quote above 6,000" }].map(
             (opt) => (
               <label
                 key={opt.value}

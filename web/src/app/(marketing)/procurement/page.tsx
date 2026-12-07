@@ -32,7 +32,7 @@ const FACTS = [
   {
     title: "Paying",
     body: [
-      "Checkout runs on Dodo Payments, our merchant of record, which handles sales tax and emails the receipt. Every pack, up to 30,000 pages for $4,800, stays under a $5,000 purchasing card limit.",
+      "Checkout runs on Dodo Payments, our merchant of record, which handles sales tax and emails the receipt. Every self-serve pack, up to 6,000 pages for $1,200, stays well under typical purchasing card limits.",
       "Invoices and purchase orders: use the form below. Vendor registration and tax forms on request.",
     ],
   },

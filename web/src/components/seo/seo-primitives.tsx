@@ -255,7 +255,7 @@ export function OnThisPageToc({
               <ArrowChip />
             </Link>
             <Link href="/pricing" className={`text-center text-[13px] ${INLINE_LINK}`}>
-              See page packs ($24–$4,800)
+              See page packs ($24–$1,200)
             </Link>
           </div>
         </div>

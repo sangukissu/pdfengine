@@ -89,7 +89,7 @@ export const COMPLIANCE_GUIDES: Record<string, GuidePageSpec> = {
           },
           {
             title: "Tier 3: Batch-Rebuild Core Backlogs with Self-Serve Tools",
-            detail: "Process syllabi, meeting packets, budgets, handbooks, and scanned readings through PDFtoUA ($0.16–$0.50/page), spot-checking cropped image alt text and reading order in Review Studio.",
+            detail: "Process syllabi, meeting packets, budgets, handbooks, and scanned readings through PDFtoUA ($0.20–$0.50/page), spot-checking cropped image alt text and reading order in Review Studio.",
           },
           {
             title: "Tier 4: Reserve Manual Vendors for Special Artifacts",
@@ -139,7 +139,7 @@ export const COMPLIANCE_GUIDES: Record<string, GuidePageSpec> = {
       eyebrow: "Ready for your Title II backlog",
       heading: "Fix active PDFs and publish WCAG HTML together.",
       headingAside: "No annual contract.",
-      body: "Start with one document at $0.50 a page, or pick a non-expiring pack up to 30,000 pages ($4,800)—sized under standard $5,000 public-sector P-card caps.",
+      body: "Start with one document at $0.50 a page, or pick a non-expiring pack up to 6,000 pages ($1,200)—sized well under public-sector P-card caps, with custom quotes for larger backlogs.",
       primaryLabel: "Get started",
       secondaryHref: "/pdf-remediation-cost-calculator",
       secondaryLabel: "Estimate your backlog cost",
@@ -167,7 +167,7 @@ export const COMPLIANCE_GUIDES: Record<string, GuidePageSpec> = {
       },
       {
         q: "Can a public department buy PDFtoUA without going through a formal RFP?",
-        a: "Yes. Every pack—from $24 (60 pages) up to $4,800 (30,000 pages)—stays below typical $5,000 purchasing-card micro-purchase thresholds and requires no annual contract. Invoices, POs, and W-9 forms are also available on our procurement page.",
+        a: "Yes. Every self-serve pack—from $24 (60 pages) up to $1,200 (6,000 pages)—stays well below typical purchasing-card micro-purchase thresholds and requires no annual contract. Custom quotes, invoices, POs, and W-9 forms are also available on our procurement page.",
       },
       {
         q: "Is automated PDF remediation legally sufficient on its own for ADA Title II?",
@@ -290,7 +290,7 @@ export const COMPLIANCE_GUIDES: Record<string, GuidePageSpec> = {
       },
       {
         q: "Can agencies or contractors pay by purchase order or government purchase card (GPC)?",
-        a: "Yes. Every credit pack up to 30,000 pages ($4,800) stays under standard $5,000 micro-purchase card limits, and invoices, POs, and W-9 forms are available via our procurement page.",
+        a: "Yes. Every self-serve credit pack up to 6,000 pages ($1,200) stays well under micro-purchase card limits, and custom quotes, invoices, POs, and W-9 forms are available via our procurement page.",
       },
     ],
     relatedLinks: [
@@ -370,7 +370,7 @@ export const COMPLIANCE_GUIDES: Record<string, GuidePageSpec> = {
           "Exemptions under the EAA are narrow and must be documented—businesses cannot simply assume an exemption without checking headcount, turnover, and service-vs-product classification.",
         paragraphs: [
           "Service microenterprises employing fewer than 10 people AND generating no more than €2 million in annual turnover or balance sheet total are exempt from EAA service obligations. However, companies supplying hardware products, or agencies contracting with covered enterprises, may still be required contractually to deliver accessible PDFs.",
-          "Larger companies claiming 'disproportionate burden' must complete and retain a formal written assessment weighing remediation cost against organizational resources and user benefit—and with automated remediation priced at $0.16–$0.50 per page, claiming PDF remediation is financially disproportionate is difficult to defend before national market surveillance authorities.",
+          "Larger companies claiming 'disproportionate burden' must complete and retain a formal written assessment weighing remediation cost against organizational resources and user benefit—and with automated remediation priced at $0.20–$0.50 per page, claiming PDF remediation is financially disproportionate is difficult to defend before national market surveillance authorities.",
         ],
       },
     ],
@@ -512,7 +512,7 @@ export const COMPLIANCE_GUIDES: Record<string, GuidePageSpec> = {
       },
       {
         q: "Can Ontario municipalities, school boards, or nonprofits pay by invoice or PO?",
-        a: "Yes. Pay directly by corporate card (every pack up to 30,000 pages / $4,800 USD stays under typical P-card limits) or request an invoice/PO on our procurement page.",
+        a: "Yes. Pay directly by corporate card (every self-serve pack up to 6,000 pages / $1,200 USD stays well under typical P-card limits) or request a custom quote and invoice/PO on our procurement page.",
       },
       {
         q: "How does PDFtoUA handle annual reports and municipal budgets with wide tables?",

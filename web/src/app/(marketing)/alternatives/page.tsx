@@ -48,7 +48,7 @@ export const metadata: Metadata = buildSeoMetadata({
 const HUB_FAQS = [
   {
     q: "What is the best PDF accessibility remediation software for small teams and public departments?",
-    a: "For everyday syllabi, agendas, policies, scanned chapters, and standard forms, PDFtoUA offers the fastest self-serve path: $0.50 a page (or non-expiring packs from $24 to $4,800), zero desktop plugins, automated zero-error ISO 14289-1 validation, and matching WCAG 2.1 AA HTML. For glossy print brochures or statutory locked-geometry court/tax forms, pair it with an in-place tool (Equidox or CommonLook) or a specialist manual agency.",
+    a: "For everyday syllabi, agendas, policies, scanned chapters, and standard forms, PDFtoUA offers the fastest self-serve path: $0.50 a page (or non-expiring packs from $24 to $1,200), zero desktop plugins, automated zero-error ISO 14289-1 validation, and matching WCAG 2.1 AA HTML. For glossy print brochures or statutory locked-geometry court/tax forms, pair it with an in-place tool (Equidox or CommonLook) or a specialist manual agency.",
   },
   {
     q: "Which PDF accessibility tools run on Mac and Chromebook without Windows Adobe Acrobat?",
@@ -56,7 +56,7 @@ const HUB_FAQS = [
   },
   {
     q: "Why do organizations combine automated remediation with manual vendors?",
-    a: "Roughly 85% of public websites and LMS backlogs consist of standard text documents, agendas, syllabi, and scans where paying $10–$25/page to a manual agency wastes budget. Handling that 85% at $0.16–$0.50/page in PDFtoUA reserves your specialist budget for the remaining 10–15% graphic posters, dense maps, and statutory forms.",
+    a: "Roughly 85% of public websites and LMS backlogs consist of standard text documents, agendas, syllabi, and scans where paying $10–$25/page to a manual agency wastes budget. Handling that 85% at $0.20–$0.50/page in PDFtoUA reserves your specialist budget for the remaining 10–15% graphic posters, dense maps, and statutory forms.",
   },
   {
     q: "Are website PDF overlay viewers like DocAccess the same as fixing the PDF file?",

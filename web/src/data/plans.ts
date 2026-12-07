@@ -2,8 +2,8 @@
  * What pages cost. Two ways to pay, no subscriptions:
  *  - per document: $0.50 a page, at least 6 pages ($3) a purchase, bought as a quantity of the
  *    "1 page" Dodo product. Pages left over stay in the account.
- *  - page packs that never expire, for repeat buyers and institutions. The largest fits a $5,000
- *    purchasing card.
+ *  - page packs that never expire, for repeat buyers and departments. Every pack stays under
+ *    purchasing card limits.
  * Every page costs the same, scanned or not. Pages come back if a document can't be fixed.
  */
 
@@ -17,7 +17,7 @@ export const PAGE_PRODUCT_ENV = "DODO_PRODUCT_PAGE";
 /** Ledger plan code for pages bought one by one. */
 export const PER_PAGE_CODE = "page";
 
-export type PackCode = "pages_60" | "pages_300" | "pages_1500" | "pages_6000" | "pages_30000";
+export type PackCode = "pages_60" | "pages_300" | "pages_1500" | "pages_6000";
 
 export interface PagePack {
   code: PackCode;
@@ -63,17 +63,9 @@ export const PACKS: PagePack[] = [
     audience: "A department's year",
     dodoEnvKey: "DODO_PRODUCT_PACK_6000",
   },
-  {
-    code: "pages_30000",
-    pages: 30000,
-    priceUsd: 4800,
-    perPageUsd: 0.16,
-    audience: "A whole college or city",
-    dodoEnvKey: "DODO_PRODUCT_PACK_30000",
-  },
 ];
 
-/** Packs a person buys for themselves; the two largest are for institutions. */
+/** Packs a person buys for themselves; the largest is for departments and institutions. */
 export const PERSONAL_PACKS = PACKS.slice(0, 3);
 export const INSTITUTION_PACKS = PACKS.slice(3);
 
@@ -103,7 +95,7 @@ export function pagesPriceUsd(pages: number): number {
   return Math.round(pages * PAGE_PRICE_USD * 100) / 100;
 }
 
-/** "$6", "$7.50", "$4,800". */
+/** "$6", "$7.50", "$1,200". */
 export function formatUsd(amount: number): string {
   const whole = Number.isInteger(amount);
   return `$${amount.toLocaleString("en-US", {

@@ -86,7 +86,7 @@ export function buildSoftwareApplicationSchema(options?: {
       "@type": "AggregateOffer",
       priceCurrency: "USD",
       lowPrice: String(PAGE_PRICE_USD),
-      highPrice: String(highestPack?.priceUsd ?? 4800),
+      highPrice: String(highestPack?.priceUsd ?? 1200),
       offerCount: PACKS.length + 1,
       offers: [
         {

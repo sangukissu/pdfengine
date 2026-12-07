@@ -21,7 +21,7 @@ import {
   refundPageCredits,
 } from "../src/lib/accounts/credits.ts";
 import { processDodoWebhookEvent } from "../src/lib/accounts/dodo-webhook.ts";
-import { PER_PAGE_CODE, getPack } from "../src/data/plans.ts";
+import { PACKS, PAGE_PRODUCT_ENV, PER_PAGE_CODE, getPack } from "../src/data/plans.ts";
 import { validateRemediateRequest } from "../src/lib/a11y/remediate-guard.ts";
 import {
   INLINE_HTML_SANDBOX_CSP,
@@ -644,7 +644,11 @@ test("Dodo payment.succeeded grants a pack or per-page pages exactly ONCE; subsc
   const db = await openDevDatabase(path.resolve(process.cwd()), ":memory:");
   await seedUserAndDoc(db, "u-pack", "pack@city.gov", "doc-pack");
 
-  // 1. A pack, named in the checkout metadata, grants its pages once; a replay grants nothing.
+  // 1. All configured packs stay within Dodo's $2,000 single-product cap (30,000-page pack removed).
+  assert.equal(getPack("pages_30000"), null);
+  assert.ok(PACKS.length === 4 && PACKS.every((p) => p.priceUsd <= 2000));
+
+  // 2. A pack, named in the checkout metadata, grants its pages once; a replay grants nothing.
   const packData = {
     payment_id: "pay_dodo_pack_001",
     metadata: { user_id: "u-pack", plan_code: "pages_300" },
@@ -659,7 +663,7 @@ test("Dodo payment.succeeded grants a pack or per-page pages exactly ONCE; subsc
   assert.equal(rReplay.body.granted, false);
   assert.equal((await ensureWallet(db, "u-pack")).pageCredits, packPages);
 
-  // 2. Pages for one document ($0.50 each) grant exactly the quantity bought.
+  // 3. Pages for one document ($0.50 each) grant exactly the quantity bought via product_cart or metadata.
   const perPage = await processDodoWebhookEvent(db, {
     type: "payment.succeeded",
     data: {
@@ -671,24 +675,43 @@ test("Dodo payment.succeeded grants a pack or per-page pages exactly ONCE; subsc
   assert.equal(perPage.body.granted, true);
   assert.equal((await ensureWallet(db, "u-pack")).pageCredits, packPages + 12);
 
-  // 3. Subscription events no longer grant or change anything.
+  const prevPageProduct = process.env[PAGE_PRODUCT_ENV];
+  process.env[PAGE_PRODUCT_ENV] = "pdt_test_single_page";
+  try {
+    const perPageCart = await processDodoWebhookEvent(db, {
+      type: "payment.succeeded",
+      data: {
+        payment_id: "pay_dodo_pages_cart_002b",
+        product_cart: [{ product_id: "pdt_test_single_page", quantity: 14 }],
+        metadata: { user_id: "u-pack", plan_code: PER_PAGE_CODE, pages: "99" },
+        customer: { customer_id: "cus_dodo_001", email: "pack@city.gov" },
+      },
+    });
+    assert.equal(perPageCart.body.granted, true);
+    assert.equal((await ensureWallet(db, "u-pack")).pageCredits, packPages + 12 + 14);
+  } finally {
+    if (prevPageProduct === undefined) delete process.env[PAGE_PRODUCT_ENV];
+    else process.env[PAGE_PRODUCT_ENV] = prevPageProduct;
+  }
+
+  // 4. Subscription events no longer grant or change anything.
   const rSub = await processDodoWebhookEvent(db, {
     type: "subscription.active",
     data: { ...packData, payment_id: "pay_dodo_sub_003", subscription_id: "sub_dodo_003" },
   });
   assert.equal(rSub.status, 200);
   assert.notEqual(rSub.body.granted, true);
-  assert.equal((await ensureWallet(db, "u-pack")).pageCredits, packPages + 12);
+  assert.equal((await ensureWallet(db, "u-pack")).pageCredits, packPages + 26);
 
-  // 4. An unknown product grants nothing.
+  // 5. An unknown product (including the removed pages_30000 pack) grants nothing.
   const unknown = await processDodoWebhookEvent(db, {
     type: "payment.succeeded",
     data: { payment_id: "pay_dodo_unknown_004", metadata: { user_id: "u-pack", plan_code: "pro" } },
   });
   assert.notEqual(unknown.body.granted, true);
-  assert.equal((await ensureWallet(db, "u-pack")).pageCredits, packPages + 12);
+  assert.equal((await ensureWallet(db, "u-pack")).pageCredits, packPages + 26);
 
-  // 5. payment.refunded writes an audit record in the ledger.
+  // 6. payment.refunded writes an audit record in the ledger.
   const rRefund = await processDodoWebhookEvent(db, {
     type: "payment.refunded",
     data: { payment_id: "pay_dodo_pack_001", customer: { email: "pack@city.gov" } },

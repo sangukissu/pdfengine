@@ -9,7 +9,7 @@
 
 ## Pricing & Procurement
 - Pay per document: $0.50 per page ($3 / 6-page minimum, up to 1,000 pages per checkout).
-- Non-expiring page packs (no subscriptions): 60 pages ($24 / $0.40/p), 300 pages ($89 / $0.30/p), 1,500 pages ($349 / $0.23/p), 6,000 pages ($1,200 / $0.20/p), 30,000 pages ($4,800 / $0.16/p — stays under $5,000 purchasing card limits).
+- Non-expiring page packs (no subscriptions): 60 pages ($24 / $0.40/p), 300 pages ($89 / $0.30/p), 1,500 pages ($349 / $0.23/p), 6,000 pages ($1,200 / $0.20/p — stays well under purchasing card limits), plus custom invoice/PO quotes above 6,000 pages.
 - Every new account includes one full server-side ISO 14289-1 (PDF/UA-1) audit free.
 - Honest upfront $0 blocks on-device: password-locked PDFs, Dynamic XFA forms, PDF portfolios, files over 150 pages, and oversized CAD/GIS maps.
 - Data retention: files stay local during pre-check; uploaded files auto-delete after 30 days (or on demand); pages are processed via Google's paid Gemini API under no-training terms.

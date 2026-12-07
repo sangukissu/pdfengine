@@ -89,13 +89,26 @@ export function PricingGrid({ full = false }: { full?: boolean }) {
               <Link href="/procurement#invoice" className={INLINE_LINK}>
                 Need an invoice or a PO?
               </Link>{" "}
-              More than 30,000 pages: ask for a quote.
+              More than 6,000 pages: ask for a quote.
             </p>
           </div>
           <ul className="grid gap-1.5 sm:grid-cols-2 sm:gap-2">
             {INSTITUTION_PACKS.map((pack) => (
               <PackLink key={pack.code} pack={pack} />
             ))}
+            <li className={`${RAISED} flex flex-col p-5`}>
+              <h3 className="text-[15.5px] font-medium text-ink">6,000+ pages</h3>
+              <p className="mt-3 flex items-baseline gap-1.5">
+                <span className="text-[30px] font-medium tracking-[-0.04em] text-ink">Custom</span>
+                <span className="text-[14px] text-ink-6">invoice or PO</span>
+              </p>
+              <p className="mt-2 flex-1 text-[14px] leading-[1.5] text-ink-5">
+                A whole college, district, or city backlog
+              </p>
+              <Link href="/procurement#invoice" className={`${SECONDARY_SM} mt-5 w-full`}>
+                Ask for a quote
+              </Link>
+            </li>
           </ul>
         </div>
       ) : (

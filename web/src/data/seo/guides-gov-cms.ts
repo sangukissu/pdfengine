@@ -147,12 +147,12 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
     h1: "CivicPlus municipal PDF accessibility.",
     h1Aside: "Owned files without recurring add-on quotes.",
     intro:
-      "Thousands of U.S. cities, counties, and special districts run CivicPlus (Web Central, Agenda & Meeting Management, and Document Center)—and get pitched expensive annual hosted-viewer add-ons to cover ADA Title II PDF deadlines. Instead of renting an external viewer forever, clerks can fix PDFs on demand for $0.50 a page (or $0.16–$0.30 with non-expiring packs) and upload real, verified PDF/UA-1 files or native CivicPlus pages you own outright.",
+      "Thousands of U.S. cities, counties, and special districts run CivicPlus (Web Central, Agenda & Meeting Management, and Document Center)—and get pitched expensive annual hosted-viewer add-ons to cover ADA Title II PDF deadlines. Instead of renting an external viewer forever, clerks can fix PDFs on demand for $0.50 a page (or $0.20–$0.30 with non-expiring packs) and upload real, verified PDF/UA-1 files or native CivicPlus pages you own outright.",
     updatedAt: SEO_LAST_UPDATED,
     takeaways: [
       "CivicPlus Document Center and Agenda Center host whatever PDF you upload—replacing a failing file with a verified PDF/UA-1 makes the file accessible everywhere (web, email, offline, mobile).",
       "Converting frequently updated public notices, ordinances, and FAQs into native CivicPlus HTML pages eliminates recurring PDF maintenance altogether.",
-      "Every PDFtoUA page pack up to 30,000 pages ($4,800) stays under typical $5,000 municipal P-card caps and never locks you into an annual renewal.",
+      "Every PDFtoUA self-serve page pack up to 6,000 pages ($1,200) stays well under municipal P-card caps and never locks you into an annual renewal.",
       "Zero third-party scripts or overlays need to be installed on your CivicPlus portal.",
     ],
     sections: [
@@ -186,7 +186,7 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
       eyebrow: "Built for CivicPlus towns & counties",
       heading: "Fix Document Center PDFs on your existing P-card.",
       headingAside: "No annual add-on required.",
-      body: "Up to 30,000 pages for $4,800 (under a $5,000 card cap), or pay $0.50 a page as you go. Invoices, POs, and W-9 forms available on request.",
+      body: "Up to 6,000 pages for $1,200 on a card, or pay $0.50 a page as you go. Custom volume quotes, invoices, POs, and W-9 forms available on request.",
       primaryLabel: "Get started",
       secondaryHref: "/alternatives/docaccess",
       secondaryLabel: "Compare owned files vs. hosted viewers",
@@ -206,7 +206,7 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
       },
       {
         q: "Can multiple departments in our city share one PDFtoUA pack?",
-        a: "Yes. Communications, City Clerk, Parks, and Planning staff can work from a shared account pack (1,500, 6,000, or 30,000 pages), and pages never expire across fiscal years.",
+        a: "Yes. Communications, City Clerk, Parks, and Planning staff can work from a shared account pack (1,500 or 6,000 pages, or a custom institutional quote), and pages never expire across fiscal years.",
       },
       {
         q: "Does PDFtoUA provide W-9 forms and accept municipal Purchase Orders?",
@@ -390,7 +390,7 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
         id: "agency-economics",
         heading: "Profitable PDF remediation economics for WordPress agencies",
         summary:
-          "Instead of turning away ADA Title II or EAA PDF remediation requests—or losing margin to $10/page subcontractors—WordPress agencies can fulfill client PDF cleanups in hours at $0.16–$0.30/page.",
+          "Instead of turning away ADA Title II or EAA PDF remediation requests—or losing margin to $10/page subcontractors—WordPress agencies can fulfill client PDF cleanups in hours at $0.20–$0.30/page.",
         paragraphs: [
           "Because PDFtoUA outputs owned, script-free files with zero vendor branding and zero recurring subscription per client site, agencies keep complete control over client deliverables and maintenance retainers.",
         ],
@@ -504,7 +504,7 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
     ],
     conversion: {
       eyebrow: "Built for university & state Drupal teams",
-      heading: "Clear Drupal PDF backlogs at $0.16–$0.23 a page.",
+      heading: "Clear Drupal PDF backlogs at $0.20–$0.23 a page.",
       headingAside: "Fits a department P-card or PO.",
       body: "Get zero-error PDF/UA-1 files, clean CKEditor-ready HTML, and script-free web forms from one upload—no Drupal module lock-in.",
       primaryLabel: "Get started",
@@ -522,7 +522,7 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
       },
       {
         q: "How should Drupal universities handle thousands of decentralized department PDFs?",
-        a: "Buy a central 6,000-page ($1,200) or 30,000-page ($4,800) pack for your central web/accessibility office (or let individual colleges buy $349 / 1,500-page packs on department cards) and standardize on an HTML-first policy for new pages.",
+        a: "Buy a central 6,000-page ($1,200) pack—or request a custom volume quote for larger backlogs—for your central web/accessibility office (or let individual colleges buy $349 / 1,500-page packs on department cards) and standardize on an HTML-first policy for new pages.",
       },
       {
         q: "Can Drupal Webform replace PDF intake forms using PDFtoUA?",

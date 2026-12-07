@@ -138,7 +138,7 @@ export function CreditPacks({
           {error}
         </p>
       )}
-      <ul className={`grid gap-1.5 sm:grid-cols-2 ${packs.length >= 5 ? "lg:grid-cols-5" : packs.length === 3 ? "lg:grid-cols-3" : ""}`}>
+      <ul className={`grid gap-1.5 sm:grid-cols-2 ${packs.length >= 4 ? "lg:grid-cols-4" : packs.length === 3 ? "lg:grid-cols-3" : ""}`}>
         {packs.map((pack) => (
           <PackCard
             key={pack.code}

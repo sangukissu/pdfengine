@@ -13,7 +13,7 @@ export interface MasterComparisonEntry {
 export const MASTER_COMPARISON_TABLE: readonly MasterComparisonEntry[] = [
   {
     name: "PDFtoUA",
-    pricingModel: "$0.50/page ($3 min) or packs $24–$4,800 (never expire)",
+    pricingModel: "$0.50/page ($3 min) or packs $24–$1,200 (never expire)",
     workflow: "Automated semantic rebuild + visual Review Studio",
     osRequirement: "Any browser (Mac, Windows, Chromebook)",
     outputs: "PDF/UA-1, WCAG 2.1 AA HTML, Canvas HTML, Web Form",
@@ -104,7 +104,7 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
       {
         criterion: "Pricing transparency & entry cost",
         competitor: "Custom annual enterprise quotes (typically thousands per year); sales demo required",
-        pdftoua: "Public pricing: $0.50/page ($3 min) or packs from $24 (60p) to $4,800 (30,000p)",
+        pdftoua: "Public pricing: $0.50/page ($3 min) or packs from $24 (60p) to $1,200 (6,000p)",
       },
       {
         criterion: "Contract & credit expiration",
@@ -139,7 +139,7 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
       {
         criterion: "Purchasing card (P-card) checkout",
         competitor: "Typically requires formal vendor onboarding and annual PO",
-        pdftoua: "Instant card checkout up to $4,800 (under $5,000 P-card cap); invoice/PO also available",
+        pdftoua: "Instant card checkout up to $1,200 (fits department P-cards); invoice/PO for larger volumes",
       },
     ],
     costScenarios: [
@@ -169,7 +169,7 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
     ],
     choosePdftouaWhen: [
       "You need to remediate syllabi, agendas, policies, research reports, scanned chapters, or standard forms right now without booking a sales demo.",
-      "You want pay-as-you-go pricing ($0.50/page) or non-expiring page packs that fit under a $5,000 university or city P-card limit.",
+      "You want pay-as-you-go pricing ($0.50/page) or non-expiring page packs that fit cleanly on a university or city P-card.",
       "You want automated zero-error ISO 14289-1 verification plus ready-to-publish WCAG 2.1 AA HTML and Canvas snippets from the same upload.",
     ],
     sections: [
@@ -189,14 +189,14 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
         summary:
           "Public universities, libraries, and small municipalities often spend longer waiting for vendor demos and annual contract redlines than it takes to actually remediate their priority PDFs.",
         paragraphs: [
-          "Because every PDFtoUA pack—up to 30,000 pages for $4,800—is priced transparently under the standard $5,000 public-sector purchasing card limit, departments can purchase immediately without an RFP, while central IT and finance offices still get clear data-retention terms (30-day automatic deletion), Google paid API no-training assurances, and optional PO/invoice billing on the procurement page.",
+          "Because every PDFtoUA self-serve pack—up to 6,000 pages for $1,200—is priced transparently well under public-sector purchasing card limits, departments can purchase immediately without an RFP, while central IT and finance offices still get clear data-retention terms (30-day automatic deletion), Google paid API no-training assurances, and optional PO/invoice billing on the procurement page.",
         ],
       },
     ],
     faqs: [
       {
         q: "How does PDFtoUA pricing compare to Equidox?",
-        a: "Equidox sells custom-quoted annual enterprise subscriptions that typically start in the thousands of dollars per year and require a sales call. PDFtoUA publishes transparent self-serve pricing: $0.50 a page ($3 minimum) for single documents, or non-expiring packs from $24 for 60 pages down to $4,800 for 30,000 pages ($0.16/page).",
+        a: "Equidox sells custom-quoted annual enterprise subscriptions that typically start in the thousands of dollars per year and require a sales call. PDFtoUA publishes transparent self-serve pricing: $0.50 a page ($3 minimum) for single documents, or non-expiring packs from $24 for 60 pages up to $1,200 for 6,000 pages ($0.20/page), plus custom quotes for larger backlogs.",
       },
       {
         q: "Does PDFtoUA keep the exact visual design of a graphic brochure like Equidox does?",
@@ -212,7 +212,7 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
       },
       {
         q: "Can we use both Equidox and PDFtoUA together?",
-        a: "Many teams run a hybrid workflow: use PDFtoUA to clear 85–90% of everyday syllabi, agendas, scans, reports, and HTML web conversions fast at $0.16–$0.50/page, and reserve specialist in-place tools strictly for graphic publications and locked-geometry forms.",
+        a: "Many teams run a hybrid workflow: use PDFtoUA to clear 85–90% of everyday syllabi, agendas, scans, reports, and HTML web conversions fast at $0.20–$0.50/page, and reserve specialist in-place tools strictly for graphic publications and locked-geometry forms.",
       },
       {
         q: "How does PDFtoUA handle scanned PDFs and complex tables compared to Equidox?",
@@ -265,7 +265,7 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
       {
         criterion: "Annual cost & licensing",
         competitor: "Enterprise annual license (often $5,000+/yr) plus Acrobat Pro + training",
-        pdftoua: "$0.50/page ($3 min) or non-expiring packs ($24 to $4,800); no Adobe license needed",
+        pdftoua: "$0.50/page ($3 min) or non-expiring packs ($24 to $1,200); no Adobe license needed",
       },
       {
         criterion: "Learning curve",
@@ -359,11 +359,11 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
       },
       {
         q: "Does PDFtoUA offer an alternative to CommonLook's manual remediation services?",
-        a: "Yes—for everyday text documents, scans, agendas, syllabi, and standard forms, PDFtoUA cuts per-page costs from $5–$25 down to $0.16–$0.50 with ~1-minute turnaround. See our manual remediation services comparison for hybrid triage tips.",
+        a: "Yes—for everyday text documents, scans, agendas, syllabi, and standard forms, PDFtoUA cuts per-page costs from $5–$25 down to $0.20–$0.50 with ~1-minute turnaround. See our manual remediation services comparison for hybrid triage tips.",
       },
       {
         q: "Can we buy PDFtoUA via purchase order or invoice like CommonLook?",
-        a: "Yes. You can pay instantly by card (packs up to $4,800 stay under a $5,000 P-card limit) or submit a quick invoice/PO request on our procurement page with W-9 and vendor forms available on request.",
+        a: "Yes. You can pay instantly by card (packs up to $1,200 fit easily on department P-cards) or submit a quick invoice/PO request on our procurement page with W-9 and vendor forms available on request.",
       },
       {
         q: "Does PDFtoUA handle multi-column layouts and complex tables?",
@@ -411,7 +411,7 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
       {
         criterion: "True cost for a 20-page PDF",
         competitor: "~$20/mo license + 1 to 6 hours of staff labor (~$60–$270 internal cost)",
-        pdftoua: "$10 pay-per-doc ($3.20–$8 with a pack) + 2–5 minutes of Studio review",
+        pdftoua: "$10 pay-per-doc ($4–$8 with a pack) + 2–5 minutes of Studio review",
       },
       {
         criterion: "ISO 14289-1 (PDF/UA-1) accuracy",
@@ -582,7 +582,7 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
       {
         criterion: "Pricing model",
         competitor: "Annual subscription scaled by active indexed files/pages",
-        pdftoua: "One-time $0.50/page or packs ($24 to $4,800) that never expire",
+        pdftoua: "One-time $0.50/page or packs ($24 to $1,200) that never expire",
       },
       {
         criterion: "Extra viewer conveniences",
@@ -642,7 +642,7 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
         summary:
           "You can upload PDFtoUA's remediated PDFs straight into CivicPlus Document Center or Agenda Center—or paste the clean HTML snippet into native CMS pages—without buying a recurring portal add-on.",
         paragraphs: [
-          "Every PDFtoUA pack up to 30,000 pages ($4,800) stays under the standard $5,000 municipal P-card threshold, and Review Studio lets clerks verify agendas, ordinances, and public forms before publishing.",
+          "Every PDFtoUA self-serve pack up to 6,000 pages ($1,200) stays well under municipal P-card thresholds, and Review Studio lets clerks verify agendas, ordinances, and public forms before publishing.",
         ],
       },
     ],
@@ -657,7 +657,7 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
       },
       {
         q: "Can PDFtoUA help CivicPlus cities avoid expensive annual accessibility add-ons?",
-        a: "Yes. Clerks can remediate weekly council agendas, ordinances, and permit forms on demand for $0.50 a page (or $0.16–$0.30/page with a non-expiring pack) and upload the verified PDFs or native HTML directly into CivicPlus.",
+        a: "Yes. Clerks can remediate weekly council agendas, ordinances, and permit forms on demand for $0.50 a page (or $0.20–$0.30/page with a non-expiring pack) and upload the verified PDFs or native HTML directly into CivicPlus.",
       },
       {
         q: "Does PDFtoUA require adding any JavaScript snippet to our municipal website?",
@@ -673,7 +673,7 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
       },
       {
         q: "Can a city or special district pay by purchase order or invoice?",
-        a: "Yes. Buy instantly by P-card (packs up to $4,800 stay under $5,000) or request an invoice/PO on our procurement page.",
+        a: "Yes. Buy instantly by P-card (packs up to $1,200 fit easily on municipal P-cards) or request an invoice/PO on our procurement page.",
       },
     ],
     relatedLinks: [
@@ -705,7 +705,7 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
     h1: "Cut $5–$25/page remediation bills by 90%.",
     h1Aside: "Save human agencies for complex design.",
     intro:
-      "Outsourced manual remediation firms (such as Allyant, AbleDocs, Equidox Services, and accessibility consultancies) charge $3 to $25+ per page—and $100+ per complex form—with 3 to 10 business day turnaround. For the 85% of your backlog made of syllabi, agendas, policies, reports, and scans, PDFtoUA delivers zero-error PDF/UA-1 and WCAG HTML in about a minute for $0.16 to $0.50 a page.",
+      "Outsourced manual remediation firms (such as Allyant, AbleDocs, Equidox Services, and accessibility consultancies) charge $3 to $25+ per page—and $100+ per complex form—with 3 to 10 business day turnaround. For the 85% of your backlog made of syllabi, agendas, policies, reports, and scans, PDFtoUA delivers zero-error PDF/UA-1 and WCAG HTML in about a minute for $0.20 to $0.50 a page.",
     updatedAt: SEO_LAST_UPDATED,
     verdictSummary:
       "Use outsourced human remediation agencies strictly for high-design marketing brochures, dense GIS maps/blueprints, and legally locked-geometry court or financial filings where millimeter-exact layout preservation is mandatory. Use PDFtoUA for everyday text documents, scanned readings, agendas, budgets, policies, and standard forms—saving 90–98% of your budget and getting files back in minutes instead of weeks.",
@@ -713,12 +713,12 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
       {
         criterion: "Cost per page (standard text / agendas / syllabi)",
         competitor: "$3 – $12 per page (often with $100–$500 project minimums)",
-        pdftoua: "$0.50/page ($3 min), or $0.16–$0.40/page with non-expiring packs",
+        pdftoua: "$0.50/page ($3 min), or $0.20–$0.40/page with non-expiring packs",
       },
       {
         criterion: "Cost per page (scans, STEM math & fillable forms)",
         competitor: "$12 – $25+ per page; $50–$150+ per fillable form page",
-        pdftoua: "Exact same flat price ($0.16–$0.50/page), zero complexity surcharge",
+        pdftoua: "Exact same flat price ($0.20–$0.50/page), zero complexity surcharge",
       },
       {
         criterion: "Turnaround time",
@@ -760,10 +760,10 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
         note: "Frees budget for dedicated manual remediation on the remaining 5% graphic files.",
       },
       {
-        scenario: "City-wide ADA Title II cleanup (30,000 pages)",
-        competitorCost: "$150,000 – $450,000+",
-        pdftouaCost: "$4,800 ($0.16/page pack)",
-        note: "Fits under a single $5,000 purchasing card limit.",
+        scenario: "Department-wide ADA Title II cleanup (6,000 pages)",
+        competitorCost: "$30,000 – $90,000+",
+        pdftouaCost: "$1,200 ($0.20/page pack)",
+        note: "Fits easily on a single department purchasing card; larger backlogs quoted by invoice/PO.",
       },
     ],
     chooseCompetitorWhen: [
@@ -784,7 +784,7 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
           "You do not have to choose exclusively between automated software and human vendors—triage your PDF backlog into clean buckets so you never pay $15 a page for a plain meeting agenda.",
         bullets: [
           "Bucket 1 — Retire or Archive (~30–40% of most websites): Remove outdated flyers and properly archive historical documents that are no longer in active use under ADA Title II exceptions.",
-          "Bucket 2 — Rebuild with PDFtoUA (~50–60%): Run syllabi, agendas, minutes, policies, reports, scanned readings, and standard forms through PDFtoUA at $0.16–$0.50/page and spot-check in Review Studio.",
+          "Bucket 2 — Rebuild with PDFtoUA (~50–60%): Run syllabi, agendas, minutes, policies, reports, scanned readings, and standard forms through PDFtoUA at $0.20–$0.50/page and spot-check in Review Studio.",
           "Bucket 3 — Outsource to Manual Agencies (~5–10%): Spend your human remediation budget strictly on glossy design brochures, complex maps, and locked-geometry statutory filings.",
         ],
       },
@@ -876,7 +876,7 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
       {
         criterion: "Pricing model",
         competitor: "Annual per-domain / per-seat Google Workspace subscription",
-        pdftoua: "Pay per document ($0.50/page) or non-expiring packs ($24–$4,800)",
+        pdftoua: "Pay per document ($0.50/page) or non-expiring packs ($24–$1,200)",
       },
       {
         criterion: "Output formats",

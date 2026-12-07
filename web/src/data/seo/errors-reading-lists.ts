@@ -534,7 +534,7 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
       },
       {
         q: "Does PDFtoUA charge extra for scanned PDFs compared to regular digital PDFs?",
-        a: "No. Every page is the exact same flat price ($0.50/page, or $0.16–$0.40/page with non-expiring packs), scanned or digital.",
+        a: "No. Every page is the exact same flat price ($0.50/page, or $0.20–$0.40/page with non-expiring packs), scanned or digital.",
       },
       {
         q: "What happens if my scan has two book pages side by side on every sheet?",

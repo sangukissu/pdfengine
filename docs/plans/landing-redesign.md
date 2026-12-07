@@ -71,7 +71,7 @@ The aim: a home page that reads like a funded enterprise company. The site stops
 - Pages are read through Google's paid Gemini API, which doesn't use them to improve Google's products.
 - Card, invoice or PO; vendor registration and tax forms on request.
 
-**The deal:** $0.50 a page ($3 minimum). Packs never expire: 60 pages for $24, 300 for $89, 1,500 for $349, 6,000 for $1,200 and 30,000 for $4,800.
+**The deal:** $0.50 a page ($3 minimum). Packs never expire: 60 pages for $24, 300 for $89, 1,500 for $349, and 6,000 for $1,200.
 
 **Real proof on hand:**
 - Two real examples in `public/examples`, each with the original, the fixed file, the web page and the certificate:

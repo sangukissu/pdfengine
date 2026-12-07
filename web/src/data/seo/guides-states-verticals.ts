@@ -111,7 +111,7 @@ export const STATE_VERTICAL_GUIDES: Record<string, GuidePageSpec> = {
       },
       {
         q: "How does a small Colorado district pay for PDFtoUA without an RFP?",
-        a: "Our prepaid page packs ($24 for 60 pages, $89 for 300 pages, $349 for 1,500 pages, $1,200 for 6,000 pages, $4,800 for 30,000 pages) never expire and fit easily under standard municipal P-card micro-purchase thresholds.",
+        a: "Our prepaid page packs ($24 for 60 pages, $89 for 300 pages, $349 for 1,500 pages, and $1,200 for 6,000 pages) never expire and fit easily under standard municipal P-card micro-purchase thresholds—with custom quotes available for larger backlogs.",
       },
       {
         q: "Does PDFtoUA provide both PDF/UA-1 and HTML to match Colorado OIT best practices?",
@@ -208,7 +208,7 @@ export const STATE_VERTICAL_GUIDES: Record<string, GuidePageSpec> = {
     conversion: {
       eyebrow: "Preparing for AB 434 sign-off or Brown Act deadlines?",
       heading: "Clear California PDF backlogs to zero ISO 14289-1 errors.",
-      headingAside: "$0.50 a page (packs down to $0.16).",
+      headingAside: "$0.50 a page (packs down to $0.20).",
       body: "Rebuild tagged-but-failing state forms, handbooks, and Brown Act agenda packets into verified PDF/UA-1 and WCAG 2.1 AA HTML in minutes.",
       primaryLabel: "Get started",
       secondaryHref: "/research/2026-public-pdf-accessibility-study",
@@ -237,7 +237,7 @@ export const STATE_VERTICAL_GUIDES: Record<string, GuidePageSpec> = {
       },
       {
         q: "Can California departments buy PDFtoUA on a Cal-Card / P-card without a formal RFP?",
-        a: "Yes. Prepaid non-expiring packs range from $24 (60 pages) to $4,800 (30,000 pages)—fitting under standard $5,000 state and municipal micro-purchase P-card caps with instant downloadable receipts.",
+        a: "Yes. Prepaid non-expiring packs range from $24 (60 pages) to $1,200 (6,000 pages)—fitting easily under state and municipal micro-purchase P-card caps with instant downloadable receipts, plus custom invoices/POs for larger volumes.",
       },
     ],
     relatedLinks: [
@@ -352,7 +352,7 @@ export const STATE_VERTICAL_GUIDES: Record<string, GuidePageSpec> = {
       },
       {
         q: "Can a Texas university or agency buy PDFtoUA without a lengthy DIR contract?",
-        a: "Yes. Prepaid page packs ($24 to $4,800) fit cleanly under Texas micro-purchase and departmental P-card limits, require zero software installation on agency servers, and include instant receipts.",
+        a: "Yes. Prepaid page packs ($24 to $1,200) fit cleanly under Texas micro-purchase and departmental P-card limits, require zero software installation on agency servers, and include instant receipts.",
       },
       {
         q: "Does PDFtoUA store confidential constituent or student data?",

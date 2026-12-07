@@ -282,7 +282,7 @@ export const AUTHORING_GUIDES: Record<string, GuidePageSpec> = {
             [
               "Download PDF → rebuild in PDFtoUA",
               "Syllabi, K-12 handbooks, board packets, and mixed-source docs",
-              "$0.50/page ($3 min) or packs down to $0.16/p",
+              "$0.50/page ($3 min) or packs down to $0.20/p",
               "Yes — 0 failed ISO 14289-1 checks + WCAG 2.1 AA HTML",
             ],
           ],

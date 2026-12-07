@@ -33,7 +33,7 @@ export const metadata: Metadata = buildSeoMetadata({
   path: PATH,
   title: "PDF Remediation Cost Calculator (2026 Pricing Benchmarks)",
   description:
-    "Calculate what PDF accessibility remediation costs per page across manual agencies ($5–$25/p), Adobe Acrobat Pro staff hours, enterprise software, and PDFtoUA ($0.16–$0.50/p).",
+    "Calculate what PDF accessibility remediation costs per page across manual agencies ($5–$25/p), Adobe Acrobat Pro staff hours, enterprise software, and PDFtoUA ($0.20–$0.50/p).",
   keywords: [
     "pdf remediation cost",
     "pdf remediation cost per page",
@@ -46,7 +46,7 @@ export const metadata: Metadata = buildSeoMetadata({
 const CALCULATOR_FAQS = [
   {
     q: "How much does PDF accessibility remediation cost per page in 2026?",
-    a: "Outsourced human remediation agencies typically charge $3 to $10 per page for simple digital text documents, $10 to $25+ per page for scanned PDFs, complex data tables, or STEM math, and $50 to $150+ per page for interactive fillable PDF forms. Automated semantic remediation in PDFtoUA is a flat $0.50 per page ($3 minimum), dropping to $0.16–$0.40 per page with non-expiring packs.",
+    a: "Outsourced human remediation agencies typically charge $3 to $10 per page for simple digital text documents, $10 to $25+ per page for scanned PDFs, complex data tables, or STEM math, and $50 to $150+ per page for interactive fillable PDF forms. Automated semantic remediation in PDFtoUA is a flat $0.50 per page ($3 minimum), dropping to $0.20–$0.40 per page with non-expiring packs.",
   },
   {
     q: "Why is manual remediation in Adobe Acrobat Pro so expensive when we already own the license?",
@@ -54,11 +54,11 @@ const CALCULATOR_FAQS = [
   },
   {
     q: "How much should a city or university budget for ADA Title II PDF remediation?",
-    a: "First prune obsolete files (usually 30–40% of a legacy website) and separate genuinely exempt historical archives. For the remaining active backlog of 1,500 to 30,000 pages, an 85/15 hybrid approach—using PDFtoUA ($349 to $4,800) for standard documents, scans, agendas, and syllabi while outsourcing only the 5–10% glossy brochures or statutory forms—typically cuts total Title II remediation cost by 85–95%.",
+    a: "First prune obsolete files (usually 30–40% of a legacy website) and separate genuinely exempt historical archives. For the remaining active backlog of 1,500 to 6,000+ pages, an 85/15 hybrid approach—using PDFtoUA ($349 to $1,200 per pack, or custom quotes for larger backlogs) for standard documents, scans, agendas, and syllabi while outsourcing only the 5–10% glossy brochures or statutory forms—typically cuts total Title II remediation cost by 85–95%.",
   },
   {
-    q: "Why does PDFtoUA cap its largest self-serve pack at $4,800?",
-    a: "Most U.S. universities, school districts, libraries, and cities enforce a $5,000 single-transaction purchasing card (P-card) micro-purchase threshold. Pricing 30,000 pages at $4,800 ($0.16/page) lets institutions buy an entire college or city backlog on a card without waiting months for formal RFP procurement—and invoices/POs are available if needed.",
+    q: "Why does PDFtoUA cap its largest self-serve pack at $1,200?",
+    a: "Most U.S. universities, school districts, libraries, and cities allow instant departmental purchasing card (P-card) spend under $2,000–$5,000 without formal RFP procurement. Pricing 6,000 pages at $1,200 ($0.20/page) lets departments buy a full year's volume on a card right away—and custom invoices/POs are available on our procurement page for larger backlogs.",
   },
   {
     q: "Does PDFtoUA charge extra for scanned PDFs, complex tables, math equations, or forms?",
@@ -66,11 +66,11 @@ const CALCULATOR_FAQS = [
   },
   {
     q: "Do unused pages expire at the end of our fiscal year or semester?",
-    a: "No. All purchased pages—whether bought per document or in a 60- to 30,000-page pack—stay in your account permanently until used, with zero monthly or annual subscription.",
+    a: "No. All purchased pages—whether bought per document or in a 60- to 6,000-page pack—stay in your account permanently until used, with zero monthly or annual subscription.",
   },
   {
-    q: "What if we need to remediate more than 30,000 pages?",
-    a: "You can either buy additional 30,000-page packs as needed or request a custom institutional quote and purchase order directly on our procurement page.",
+    q: "What if we need to remediate more than 6,000 pages?",
+    a: "You can either buy additional 6,000-page packs as needed or request a custom institutional quote and purchase order directly on our procurement page.",
   },
 ];
 
@@ -134,7 +134,7 @@ export default function PdfCostCalculatorPage() {
             rows: [
               [
                 "PDFtoUA (self-serve semantic rebuild)",
-                "$0.50/page ($3 min) or $0.16–$0.40/p packs",
+                "$0.50/page ($3 min) or $0.20–$0.40/p packs",
                 "~1 min rebuild + quick Studio review",
                 "Zero-error PDF/UA-1 + WCAG 2.1 AA HTML + Canvas HTML + Web Form. Reflowed layout.",
               ],
@@ -191,7 +191,7 @@ export default function PdfCostCalculatorPage() {
       <section aria-labelledby="calc-pricing-title" className={SITE_COLUMN}>
         <SectionHead
           id="calc-pricing"
-          title={["Every pack, transparent.", "Under a $5,000 P-card cap."]}
+          title={["Every pack, transparent.", "Fits a department P-card."]}
           lead="Buy for one document at $0.50 a page, or lock in non-expiring packs for your department."
         />
         <div className="mt-10 sm:mt-12">

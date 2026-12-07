@@ -220,7 +220,7 @@ export default function ExamplesPage() {
                 <span className="text-ink-6"> Review before you publish.</span>
               </p>
               <p className="mt-2 text-[14.5px] leading-[1.6] text-ink-5">
-                $0.50 a page (or packs down to $0.16/page). Your first full ISO 14289-1 audit is on us.
+                $0.50 a page (or packs down to $0.20/page). Your first full ISO 14289-1 audit is on us.
               </p>
             </div>
             <Link href={GET_STARTED_HREF} className={`${PRIMARY} shrink-0`}>

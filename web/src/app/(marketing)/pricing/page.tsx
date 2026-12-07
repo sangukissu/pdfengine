@@ -11,7 +11,7 @@ export const metadata: Metadata = buildSeoMetadata({
   path: "/pricing",
   title: "Pricing: $0.50 a page, no subscription",
   description:
-    "Fix an accessible PDF for $0.50 a page ($3 minimum), or buy pages that never expire: 60 pages for $24 up to 30,000 pages for $4,800.",
+    "Fix an accessible PDF for $0.50 a page ($3 minimum), or buy pages that never expire: 60 pages for $24 up to 6,000 pages for $1,200.",
 });
 
 const PRICING_FAQS: FaqItem[] = [
@@ -29,7 +29,7 @@ const PRICING_FAQS: FaqItem[] = [
   },
   {
     q: "Can I pay with a university or city purchasing card?",
-    a: "Yes. Every purchase is a card payment at checkout with a receipt by email, and the largest pack, 30,000 pages for $4,800, stays under a $5,000 card limit.",
+    a: "Yes. Every purchase is a card payment at checkout with a receipt by email, and every self-serve pack—up to 6,000 pages for $1,200—stays well under typical purchasing card limits.",
   },
   {
     q: "Can we pay by invoice or purchase order?",
@@ -59,7 +59,7 @@ export default function PricingPage() {
           </h1>
           <p className={`mt-5 max-w-[38rem] ${LEAD}`}>
             <span className="text-ink">Pay for exactly a document&apos;s pages,</span> or buy a pack for a course, an
-            office or a whole college. No subscription and no sales call.
+            office or a department. No subscription and no sales call.
           </p>
         </div>
 

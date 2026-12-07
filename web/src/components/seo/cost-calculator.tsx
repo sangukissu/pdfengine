@@ -60,7 +60,7 @@ const COMPLEXITY_META: Record<
   },
 };
 
-const PRESET_PAGES = [20, 60, 300, 1500, 6000, 30000] as const;
+const PRESET_PAGES = [20, 60, 300, 1500, 6000] as const;
 
 function computeBestPdftouaOption(pages: number): {
   label: string;
@@ -72,15 +72,29 @@ function computeBestPdftouaOption(pages: number): {
 } {
   const billableSingle = Math.max(MIN_PAGES_PER_PURCHASE, pages);
   const perDocCost = billableSingle * PAGE_PRICE_USD;
+  const largestPack = PACKS[PACKS.length - 1]!;
+  const multiCount = Math.ceil(pages / largestPack.pages);
+  const multiCost = multiCount * largestPack.priceUsd;
+  const multiPages = multiCount * largestPack.pages;
 
-  // Consider pay-per-doc (up to 1,000 pages) and every pack (or multiple of 30,000 pack)
+  // Consider pay-per-doc (up to 1,000 pages) and every pack (or multiples of the largest pack)
   let best = {
-    label: pages <= 1000 ? `Pay per document ($0.50/page)` : "30,000-page pack",
-    cost: pages <= 1000 ? perDocCost : Math.ceil(pages / 30000) * 4800,
-    effectivePerPage: pages <= 1000 ? perDocCost / pages : (Math.ceil(pages / 30000) * 4800) / pages,
-    leftoverPages: pages <= 1000 ? Math.max(0, billableSingle - pages) : Math.ceil(pages / 30000) * 30000 - pages,
-    underPcard: pages <= 1000 ? perDocCost < 5000 : Math.ceil(pages / 30000) * 4800 < 5000,
-    ctaHref: GET_STARTED_HREF,
+    label:
+      pages <= 1000
+        ? `Pay per document ($0.50/page)`
+        : multiCount === 1
+          ? `${largestPack.pages.toLocaleString("en-US")}-page pack (${formatUsd(largestPack.perPageUsd)}/page)`
+          : `${multiCount}× ${largestPack.pages.toLocaleString("en-US")}-page packs (${formatUsd(largestPack.perPageUsd)}/page)`,
+    cost: pages <= 1000 ? perDocCost : multiCost,
+    effectivePerPage: pages <= 1000 ? perDocCost / pages : multiCost / pages,
+    leftoverPages: pages <= 1000 ? Math.max(0, billableSingle - pages) : multiPages - pages,
+    underPcard: pages <= 1000 ? perDocCost < 5000 : multiCost < 5000,
+    ctaHref:
+      pages <= 1000
+        ? GET_STARTED_HREF
+        : multiCount === 1
+          ? `/credits?pack=${largestPack.code}`
+          : "/procurement#invoice",
   };
 
   for (const pack of PACKS) {
@@ -334,7 +348,7 @@ export function PdfCostCalculator() {
           </div>
 
           <p className="text-[12.5px] leading-[1.5] text-ink-6">
-            Need more than 30,000 pages or hybrid advice?{" "}
+            Need more than 6,000 pages or hybrid advice?{" "}
             <Link href="/alternatives/allyant-remediation-services" className={INLINE_LINK}>
               See our 85/15 hybrid remediation playbook
             </Link>{" "}
