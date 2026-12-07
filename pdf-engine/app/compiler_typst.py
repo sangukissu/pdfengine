@@ -12,6 +12,7 @@ from app.normalizer import (
     _strip_leading_chars,
     document_metadata_title,
     extract_plain_text_from_blocks,
+    infer_inline_blank_spec,
     item_has_own_label,
     labelled_list_depths,
     list_item_own_label_spec,
@@ -106,39 +107,7 @@ def escape_typst_markup(text: str) -> str:
     return TYPST_ESCAPE_RE.sub(r"\\\1", cleaned)
 
 
-def _infer_inline_blank_spec(before: str, after: str) -> tuple[float, str, str]:
-    """Returns `(width_em, field_type, tooltip)` for an inline `______` blank inside prose."""
-    b_clean = re.sub(r"\s+", " ", re.sub(r"_{2,}", " ", before)).strip()
-    a_clean = re.sub(r"\s+", " ", re.sub(r"_{2,}", " ", after)).strip()
-    m_after_sig = re.match(
-        r"^\s*\n\s*(Signature\s+of\s+[A-Za-z ]+?|[A-Z][A-Za-z'’ ]*\bsignature)(?=\s*(?:\n|OR\b|$))",
-        after,
-    )
-    if m_after_sig:
-        sig_tip = re.sub(r"\s+", " ", m_after_sig.group(1)).strip()
-        return 9.5, "signature", sig_tip
-    if b_clean.endswith(("$", "€", "£", "¥")):
-        stem = b_clean[:-1].strip(" ,;:")
-        words = stem.split()[-4:] if stem else []
-        tip = (" ".join(words).strip(" ,;:") + " ($)") if words else "Amount ($)"
-        return 5.8, "text", tip[:1].upper() + tip[1:]
-    if re.search(r"\bon\s*\(date\)\s*:?\s*$", b_clean, re.IGNORECASE):
-        if "received" in b_clean.lower():
-            return 7.2, "date", "Date received (on date)"
-        return 7.2, "date", "On (date)"
-    m_paren = re.search(r"\(([^()\n]{3,60})\)\s*:?\s*$", b_clean)
-    if m_paren:
-        tip = m_paren.group(1).strip()
-        if re.search(r"\bdate\b", tip, re.IGNORECASE):
-            return 7.2, "date", tip[:1].upper() + tip[1:]
-        return 9.5, "text", tip[:1].upper() + tip[1:]
-    if re.search(r"\bdate\b\)?\s*:?\s*$", b_clean, re.IGNORECASE):
-        return 7.2, "date", "Date"
-    if a_clean.lower().startswith("district"):
-        return 8.0, "text", "Judicial district"
-    tail_words = b_clean.rstrip(": ").split()[-4:]
-    tip = " ".join(tail_words) if tail_words else "Fill-in blank"
-    return 9.0, "text", tip[:1].upper() + tip[1:]
+_infer_inline_blank_spec = infer_inline_blank_spec
 
 
 def markup_with_line_breaks(

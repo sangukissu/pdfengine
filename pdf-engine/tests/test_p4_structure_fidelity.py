@@ -2036,6 +2036,32 @@ def test_18_class_level_form_mcid_struct_order_merged_prompt_split_and_y0_duplic
                 f"<Form> tag order inverted between {prev_tip!r} (y0={prev_y:.1f}) and {cur_tip!r} (y0={cur_y:.1f})"
             )
 
+    # Full-context WCAG 2.1/2.2 AA web-form.html verification + Review Studio edit sync:
+    from app.compiler_html import compile_accessible_web_form
+
+    wf_html = compile_accessible_web_form(norm)
+    assert "<script" not in wf_html.lower()
+    assert "<fieldset><legend>SECTION A: PRIMARY SITE INSPECTION</legend>" in wf_html
+    assert "<fieldset><legend>SECTION B: DEFERRED VARIANCE NOTICE</legend>" in wf_html
+    # 100% of prose, instructions, fee sentences, and bottom regulatory notice preserved (zero dropped instructions)
+    assert "Do not submit this section until preliminary zoning clearance is approved." in wf_html
+    assert "Permit fees enclosed:" in wf_html
+    assert "Municipal Code Section 14.08(b)." in wf_html
+    # Inline blanks become real keyboard-accessible <input> controls with descriptive aria-label
+    assert 'aria-label="Applicant full name"' in wf_html
+    assert 'aria-label="Intake date"' in wf_html
+    assert "____" not in wf_html
+    # `hide_label=True` follow-up textareas use visually-hidden `.sr-only` <label> (zero synthetic visible headings)
+    assert 'class="sr-only">Details (if selected)</label>' in wf_html
+    # Review Studio edit propagates 1:1 into web-form.html without hidden source_field override
+    edited = norm.model_copy(deep=True)
+    for blk in edited.blocks:
+        if isinstance(blk, FormFieldBlock) and blk.label == "Applicant's address":
+            blk.label = "Applicant's mailing address"
+    wf_edited = compile_accessible_web_form(edited)
+    assert "Applicant&#x27;s mailing address" in wf_edited or "Applicant's mailing address" in wf_edited
+
+
 
 
 

@@ -36,7 +36,7 @@ from app.schemas import (
     PreviewResponse,
 )
 
-app = FastAPI(title="A11yPDF Zero-Error PDF Engine", version="2.0.0")
+app = FastAPI(title="PDFtoUA Zero-Error PDF Engine", version="2.0.0")
 
 # Cap concurrent heavy extraction / compilation jobs per container to protect RAM
 _HEAVY_JOB_SEMAPHORE = asyncio.Semaphore(2)
@@ -449,7 +449,11 @@ async def compile_endpoint(req: CompileRequest) -> CompileResponse:
             has_form = ast.document_mode == "web_form" or any(
                 isinstance(b, FormFieldBlock) for b in ast.blocks
             )
-            webform_bytes = compile_accessible_web_form(ast).encode("utf-8") if has_form else b""
+            webform_bytes = (
+                compile_accessible_web_form(ast, figure_local_paths=fig_local_paths).encode("utf-8")
+                if has_form
+                else b""
+            )
 
             zip_bytes = b""
             output_keys: dict[str, str] = {}

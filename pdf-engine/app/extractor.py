@@ -1838,13 +1838,29 @@ async def extract_pdf_to_ast(
                         page_text=b_item.get("native_text") if not b_item.get("was_two_up") else None,
                         page_words=p_words,
                     )
-                    p_blocks = add_source_fields(
-                        doc[pnum - 1],
-                        pnum,
-                        p_blocks,
-                        source_field_names,
-                        precomputed_fields=p_widget_pairs,
-                    )
+                    # Do NOT inject duplicate `source_field=True` shadow blocks (they bloat ast.json and
+                    # desync web-form.html from Review Studio edits). Only fall back to native widget
+                    # blocks when an AcroForm page extracted zero FormFieldBlocks and zero `___` blanks.
+                    if p_widget_pairs:
+                        page_has_extracted_controls = any(
+                            isinstance(b, FormFieldBlock)
+                            or (
+                                isinstance(b, ParagraphBlock)
+                                and "___" in "".join(r.text or "" for r in b.runs if not r.math_latex)
+                            )
+                            for b in p_blocks
+                        )
+                        if not page_has_extracted_controls:
+                            unseen = [
+                                (y, sp)
+                                for y, sp in p_widget_pairs
+                                if not sp["name"] or sp["name"] not in source_field_names
+                            ]
+                            source_field_names.update(sp["name"] for _, sp in unseen if sp["name"])
+                            for w_i, (_, sp) in enumerate(unseen, start=1):
+                                p_blocks.append(
+                                    _to_block(sp, pnum, f"p{pnum}-ff{w_i}", source_field=False)
+                                )
                 except Exception as exc:  # the web form falls back to the fields the reading found
                     print(f"[extractor] source form fields skipped on page {pnum}: {exc}")
 
@@ -1873,7 +1889,9 @@ async def extract_pdf_to_ast(
         and (slide_aspect_count / max(1, len(selected_pages))) >= 0.70
         and max_table_cols_seen < 6
     )
-    has_form_fields = any(isinstance(b, FormFieldBlock) for b in all_blocks)
+    has_form_fields = any(isinstance(b, FormFieldBlock) for b in all_blocks) or any(
+        bool(v) for v in widget_fields_by_page.values()
+    )
     if is_slides:
         orientation = "slides_16_9"
         document_mode = "slides"

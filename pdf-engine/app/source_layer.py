@@ -118,12 +118,13 @@ def _caption_left_of(words: list[tuple], rect: fitz.Rect) -> str | None:
     picked: list[str] = []
     edge = rect.x0
     for w in line:
-        if edge - w[2] > 14 or len(picked) >= 5:
+        max_gap = 64 if not picked else 14
+        if edge - w[2] > max_gap or len(picked) >= 7:
             break
         picked.insert(0, w[4])
         edge = w[0]
     text = _clean(" ".join(picked))
-    if text.endswith(":") and 1 <= len(text.split()) <= 4 and re.search(r"[A-Za-z]{2}", text):
+    if text.endswith(":") and 1 <= len(text.split()) <= 6 and re.search(r"[A-Za-z]{2}", text):
         return text.rstrip(":").strip()
     return None
 

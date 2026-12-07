@@ -2145,6 +2145,7 @@ def _merge_continuation_and_inline_fields(blocks: list[Block]) -> list[Block]:
                 continue
 
         # Case B: Collapse consecutive continuation blank lines under one prompt into 1 textarea
+        # (never swallow a distinct named field like `request_date` + `record_description`).
         if (
             out
             and isinstance(out[-1], FormFieldBlock)
@@ -2156,9 +2157,20 @@ def _merge_continuation_and_inline_fields(blocks: list[Block]) -> list[Block]:
             and blk.field_type in ("text", "textarea")
             and (blk.hide_label or _SYNTHETIC_CONT_LABEL_RE.search(blk.label))
         ):
-            out[-1].field_type = "textarea"
-            i += 1
-            continue
+            prev_stem = re.sub(r"[\s_.\-]*\d+$", "", (out[-1].field_name or "").lower()).strip()
+            cur_stem = re.sub(r"[\s_.\-]*\d+$", "", (blk.field_name or "").lower()).strip()
+            cur_lbl_low = (blk.label or "").strip().lower()
+            is_generic_cont = bool(_SYNTHETIC_CONT_LABEL_RE.search(blk.label)) or bool(
+                re.search(
+                    r"\b(?:details?|reason|blank|field|text|input|response|answer|explanation|line)\b",
+                    cur_lbl_low,
+                )
+            )
+            same_stem = bool(prev_stem and cur_stem and prev_stem == cur_stem)
+            if is_generic_cont or same_stem:
+                out[-1].field_type = "textarea"
+                i += 1
+                continue
 
         out.append(blk)
         i += 1
@@ -2248,7 +2260,7 @@ _UNDERLINE_FIELD_CAPTION_RE = re.compile(
     re.IGNORECASE,
 )
 _DUAL_SIG_CAPTION_RE = re.compile(
-    r"^(?P<left>.*?\bsignature(?:\s+of\s+[A-Za-z ]+?))\s+(?P<right>[A-Z][A-Za-z'’ ]*\bsignature)\s*$",
+    r"^(?P<left>.*?\bsignature(?:\s+of\s+[A-Za-z ]+?))(?:\s*(?-i:OR))?\s+(?P<right>[A-Z][A-Za-z'’ ]*\bsignature)\s*$",
     re.IGNORECASE,
 )
 _PAREN_NUM_OUTLINE_RE = re.compile(r"^\s*\((\d{1,2})\)\s+(\S.*)$", re.DOTALL)
@@ -2275,7 +2287,8 @@ def _convert_form_caption_and_signature_blocks(blocks: list[Block]) -> list[Bloc
         return blocks
 
     def _make_ff(bid: str, page: int, lbl: str) -> FormFieldBlock:
-        clean_l = re.sub(r"\s+", " ", lbl).strip().rstrip(":").strip()
+        clean_l = re.sub(r"([a-z])OR$", r"\1", re.sub(r"\s+", " ", lbl).strip())
+        clean_l = clean_l.rstrip(":").strip()
         if clean_l.lower().startswith("civil action no"):
             clean_l = "Civil Action No."
         slug = re.sub(r"[^a-z0-9]+", "_", clean_l.lower()).strip("_")[:36] or bid
@@ -3523,7 +3536,7 @@ def normalize_ast(
             )
 
         elif isinstance(blk, FormFieldBlock):
-            label = re.sub(r"\s+", " ", (blk.label or "")).strip()
+            label = re.sub(r"([a-z])OR$", r"\1", re.sub(r"\s+", " ", (blk.label or "")).strip())
             if "___" in label:
                 label = re.sub(r"\s*_{3,}\s*", " ", label)
                 label = re.sub(r"\s+([,.;:])", r"\1", label)
@@ -3837,3 +3850,43 @@ def compute_numeric_hallucinations(native_text: str, blocks: list[Block]) -> lis
         if len(extras) >= 20:
             break
     return extras
+
+
+def infer_inline_blank_spec(before: str, after: str) -> tuple[float, str, str]:
+    """
+    Shared inline fill-in blank classifier for BOTH PDF/UA-1 AcroForms (`compiler_typst.py`)
+    and WCAG 2.1/2.2 AA fillable web forms (`compiler_html.py`).
+    Returns `(width_em, field_type, accessible_label)` for an inline `____` blank in prose or table cells.
+    """
+    b_clean = re.sub(r"\s+", " ", re.sub(r"_{2,}", " ", before)).strip()
+    a_clean = re.sub(r"\s+", " ", re.sub(r"_{2,}", " ", after)).strip()
+    m_after_sig = re.match(
+        r"^\s*\n\s*(Signature\s+of\s+[A-Za-z ]+?|[A-Z][A-Za-z'’ ]*\bsignature)(?=\s*(?:\n|OR\b|$))",
+        after,
+    )
+    if m_after_sig:
+        sig_tip = re.sub(r"\s+", " ", m_after_sig.group(1)).strip()
+        return 9.5, "signature", sig_tip
+    if b_clean.endswith(("$", "€", "£", "¥")):
+        stem = b_clean[:-1].strip(" ,;:")
+        words = stem.split()[-4:] if stem else []
+        tip = (" ".join(words).strip(" ,;:") + " ($)") if words else "Amount ($)"
+        return 5.8, "text", tip[:1].upper() + tip[1:]
+    if re.search(r"\bon\s*\(date\)\s*:?\s*$", b_clean, re.IGNORECASE):
+        if "received" in b_clean.lower():
+            return 7.2, "date", "Date received (on date)"
+        return 7.2, "date", "On (date)"
+    m_paren = re.search(r"\(([^()\n]{3,60})\)\s*:?\s*$", b_clean)
+    if m_paren:
+        tip = m_paren.group(1).strip()
+        if re.search(r"\bdate\b", tip, re.IGNORECASE):
+            return 7.2, "date", tip[:1].upper() + tip[1:]
+        return 9.5, "text", tip[:1].upper() + tip[1:]
+    if re.search(r"\bdate\b\)?\s*:?\s*$", b_clean, re.IGNORECASE):
+        return 7.2, "date", "Date"
+    if a_clean.lower().startswith("district"):
+        return 8.0, "text", "Judicial district"
+    tail_words = b_clean.rstrip(": ").split()[-4:]
+    tip = " ".join(tail_words) if tail_words else "Fill-in blank"
+    return 9.0, "text", tip[:1].upper() + tip[1:]
+

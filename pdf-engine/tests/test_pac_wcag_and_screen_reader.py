@@ -431,7 +431,9 @@ def test_interactive_acroform_widgets_all_types_verapdf_and_pac_clean(tmp_path: 
     wf_html = compile_accessible_web_form(ast)
     assert "<script" not in wf_html.lower()
     assert "<fieldset>" in wf_html
-    assert 'role="img" aria-label="blank"' in wf_html
+    assert 'aria-label="Judicial district"' in wf_html
+    assert 'aria-label="For the District of"' in wf_html
+    assert "Complete all required fields" in wf_html
     assert "____" not in wf_html
 
 
