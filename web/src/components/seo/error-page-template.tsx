@@ -46,7 +46,7 @@ export function ErrorPageTemplate({ page }: { page: PdfErrorPageSpec }) {
   const prevalence = getErrorPrevalence(page.slug);
   const breadcrumbs = [
     { name: "Home", path: "/" },
-    { name: "PDF Error Guide", path: "/errors" },
+    { name: "PDF Error Guide", path: "/pdf-accessibility-errors" },
     { name: page.errorLabel, path: page.path },
   ];
 
@@ -123,7 +123,7 @@ export function ErrorPageTemplate({ page }: { page: PdfErrorPageSpec }) {
               Fix this PDF automatically
               <ArrowChip />
             </Link>
-            <Link href="/errors" className={SECONDARY}>
+            <Link href="/pdf-accessibility-errors" className={SECONDARY}>
               Browse all 30 PDF errors
             </Link>
           </div>
@@ -148,7 +148,7 @@ export function ErrorPageTemplate({ page }: { page: PdfErrorPageSpec }) {
                 {page.exactMessages.map((msg) => (
                   <li
                     key={msg}
-                    className="rounded-lg border border-edge/[0.1] bg-surface-2 px-3 py-1.5 text-[13px] text-ink-2"
+                    className="max-w-full rounded-lg border border-edge/[0.1] bg-surface-2 px-3 py-1.5 text-[13px] text-ink-2 [overflow-wrap:anywhere]"
                   >
                     &ldquo;{msg}&rdquo;
                   </li>
@@ -169,7 +169,7 @@ export function ErrorPageTemplate({ page }: { page: PdfErrorPageSpec }) {
             />
           </div>
 
-          <article className="flex flex-col gap-12 lg:col-span-8">
+          <article className="min-w-0 flex flex-col gap-12 lg:col-span-8 [overflow-wrap:anywhere]">
             <section id="what-it-means" aria-labelledby="what-it-means-h" className="scroll-mt-24">
               <h2 id="what-it-means-h" className={H2}>
                 What a blind or keyboard reader actually experiences
@@ -314,7 +314,7 @@ export function ErrorPageTemplate({ page }: { page: PdfErrorPageSpec }) {
       {/* FAQs */}
       <section id="faq" aria-labelledby="err-faq-title" className={`${SITE_COLUMN} scroll-mt-24`}>
         <div className="grid gap-10 lg:grid-cols-12 lg:gap-14">
-          <div className="lg:col-span-5">
+          <div className="min-w-0 lg:col-span-5">
             <div className="lg:sticky lg:top-24">
               <SectionHead
                 id="err-faq"
@@ -324,7 +324,7 @@ export function ErrorPageTemplate({ page }: { page: PdfErrorPageSpec }) {
               />
             </div>
           </div>
-          <div className="lg:col-span-7">
+          <div className="min-w-0 lg:col-span-7">
             <FaqAccordion items={page.faqs} idPrefix={`err-${page.slug}`} />
           </div>
         </div>

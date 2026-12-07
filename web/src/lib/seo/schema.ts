@@ -27,6 +27,12 @@ export function buildOrganizationSchema() {
     "@id": `${SITE_URL}/#organization`,
     name: SITE_NAME,
     url: SITE_URL,
+    logo: {
+      "@type": "ImageObject",
+      url: absoluteUrl("/icons/icon-512.png"),
+      width: 512,
+      height: 512,
+    },
     description: SITE_DESCRIPTION,
     email: SUPPORT_EMAIL,
     contactPoint: [
@@ -47,6 +53,12 @@ export function buildWebsiteSchema() {
     "@id": `${SITE_URL}/#website`,
     name: SITE_NAME,
     url: SITE_URL,
+    logo: {
+      "@type": "ImageObject",
+      url: absoluteUrl("/icons/icon-512.png"),
+      width: 512,
+      height: 512,
+    },
     description: SITE_DESCRIPTION,
     publisher: { "@id": `${SITE_URL}/#organization` },
   };
@@ -155,6 +167,7 @@ export function buildArticleSchema(input: {
     "@type": input.kind ?? "TechArticle",
     headline: input.headline,
     description: input.description,
+    image: absoluteUrl(input.path.startsWith("/research") ? "/og/og-study-2026.png" : input.path.startsWith("/pdf-accessibility-errors") ? "/og/og-errors.png" : "/og/og-guides.png"),
     url: absoluteUrl(input.path),
     mainEntityOfPage: {
       "@type": "WebPage",

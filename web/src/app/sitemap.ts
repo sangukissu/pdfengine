@@ -20,7 +20,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: "/research/2026-public-pdf-accessibility-study", changeFrequency: "weekly", priority: 0.95 },
     { path: "/alternatives", changeFrequency: "weekly", priority: 0.9 },
     { path: "/guides", changeFrequency: "weekly", priority: 0.9 },
-    { path: "/errors", changeFrequency: "weekly", priority: 0.9 },
+    { path: "/pdf-accessibility-errors", changeFrequency: "weekly", priority: 0.9 },
   ];
 
   return [

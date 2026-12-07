@@ -3,7 +3,7 @@ import { SEO_LAST_UPDATED, type PdfErrorPageSpec } from "./types";
 export const TABLES_VISUALS_ERRORS: Record<string, PdfErrorPageSpec> = {
   "table-headers-missing-scope": {
     slug: "table-headers-missing-scope",
-    path: "/errors/table-headers-missing-scope",
+    path: "/pdf-accessibility-errors/table-headers-missing-scope",
     category: "Tables & Figures",
     errorLabel: "Table headers missing Scope or broken grid",
     exactMessages: [
@@ -110,8 +110,8 @@ export const TABLES_VISUALS_ERRORS: Record<string, PdfErrorPageSpec> = {
       },
     ],
     relatedLinks: [
-      { href: "/errors/table-summary-and-layout-tables", label: "Table summary & layout tables", note: "When invisible layout grids fail checkers" },
-      { href: "/errors/table-split-across-pages-broken", label: "Tables split across pages", note: "Fixing multi-page schedules & budgets" },
+      { href: "/pdf-accessibility-errors/table-summary-and-layout-tables", label: "Table summary & layout tables", note: "When invisible layout grids fail checkers" },
+      { href: "/pdf-accessibility-errors/table-split-across-pages-broken", label: "Tables split across pages", note: "Fixing multi-page schedules & budgets" },
       { href: "/guides/excel-to-accessible-pdf", label: "Excel to accessible PDF guide", note: "Exporting clean financial tables" },
       { href: "/research/2026-public-pdf-accessibility-study", label: "2026 Public PDF Study", note: "How often public tables fail headers" },
     ],
@@ -119,7 +119,7 @@ export const TABLES_VISUALS_ERRORS: Record<string, PdfErrorPageSpec> = {
 
   "figure-missing-alt-text-or-bbox": {
     slug: "figure-missing-alt-text-or-bbox",
-    path: "/errors/figure-missing-alt-text-or-bbox",
+    path: "/pdf-accessibility-errors/figure-missing-alt-text-or-bbox",
     category: "Tables & Figures",
     errorLabel: "Figure missing alt text or bounding box",
     exactMessages: [
@@ -217,16 +217,16 @@ export const TABLES_VISUALS_ERRORS: Record<string, PdfErrorPageSpec> = {
       },
     ],
     relatedLinks: [
-      { href: "/errors/figure-alt-text-is-filename", label: "Alt text is a filename", note: "When IMG_4821.jpg sneaks past basic checkers" },
-      { href: "/errors/nested-alternate-text-failed", label: "Nested alternate text — Failed", note: "Duplicate alt text trapped inside groups" },
-      { href: "/errors/path-or-text-object-not-tagged", label: "Untagged shapes & borders", note: "Separating real figures from decorations" },
+      { href: "/pdf-accessibility-errors/figure-alt-text-is-filename", label: "Alt text is a filename", note: "When IMG_4821.jpg sneaks past basic checkers" },
+      { href: "/pdf-accessibility-errors/nested-alternate-text-failed", label: "Nested alternate text — Failed", note: "Duplicate alt text trapped inside groups" },
+      { href: "/pdf-accessibility-errors/path-or-text-object-not-tagged", label: "Untagged shapes & borders", note: "Separating real figures from decorations" },
       { href: "/guides/canva-pdf-accessibility", label: "Canva PDF accessibility guide", note: "Fixing image-heavy Canva exports" },
     ],
   },
 
   "color-contrast-needs-manual-check": {
     slug: "color-contrast-needs-manual-check",
-    path: "/errors/color-contrast-needs-manual-check",
+    path: "/pdf-accessibility-errors/color-contrast-needs-manual-check",
     category: "Tables & Figures",
     errorLabel: "Color contrast — Needs manual check",
     exactMessages: [
@@ -331,7 +331,7 @@ export const TABLES_VISUALS_ERRORS: Record<string, PdfErrorPageSpec> = {
       },
     ],
     relatedLinks: [
-      { href: "/errors/scanned-image-only-pdf-failed", label: "Scanned image-only PDF", note: "Turning faded scans into crisp readable text" },
+      { href: "/pdf-accessibility-errors/scanned-image-only-pdf-failed", label: "Scanned image-only PDF", note: "Turning faded scans into crisp readable text" },
       { href: "/guides/canva-pdf-accessibility", label: "Canva PDF accessibility guide", note: "Fixing pastel flyers & text over photos" },
       { href: "/guides/ada-title-ii-april-2027-checklist", label: "ADA Title II 2027 checklist", note: "WCAG 2.1 AA visual & structural rules" },
       { href: "/canvas-ally-pdf-fixer", label: "Canvas Ally PDF fixer", note: "Clearing Ally contrast warnings" },
@@ -340,7 +340,7 @@ export const TABLES_VISUALS_ERRORS: Record<string, PdfErrorPageSpec> = {
 
   "nested-alternate-text-failed": {
     slug: "nested-alternate-text-failed",
-    path: "/errors/nested-alternate-text-failed",
+    path: "/pdf-accessibility-errors/nested-alternate-text-failed",
     category: "Tables & Figures",
     errorLabel: "Nested alternate text — Failed",
     exactMessages: [
@@ -440,8 +440,8 @@ export const TABLES_VISUALS_ERRORS: Record<string, PdfErrorPageSpec> = {
       },
     ],
     relatedLinks: [
-      { href: "/errors/figure-missing-alt-text-or-bbox", label: "Figure missing alt text / BBox", note: "Core rules for accessible images" },
-      { href: "/errors/figure-alt-text-is-filename", label: "Alt text is a filename", note: "Cleaning up unhelpful auto-generated alt text" },
+      { href: "/pdf-accessibility-errors/figure-missing-alt-text-or-bbox", label: "Figure missing alt text / BBox", note: "Core rules for accessible images" },
+      { href: "/pdf-accessibility-errors/figure-alt-text-is-filename", label: "Alt text is a filename", note: "Cleaning up unhelpful auto-generated alt text" },
       { href: "/guides/powerpoint-to-pdf", label: "PowerPoint to accessible PDF", note: "Fixing SmartArt & grouped slide objects" },
       { href: "/guides/indesign-to-accessible-pdf", label: "InDesign to accessible PDF", note: "Anchored frames and Object Export Options" },
     ],
@@ -449,7 +449,7 @@ export const TABLES_VISUALS_ERRORS: Record<string, PdfErrorPageSpec> = {
 
   "table-summary-and-layout-tables": {
     slug: "table-summary-and-layout-tables",
-    path: "/errors/table-summary-and-layout-tables",
+    path: "/pdf-accessibility-errors/table-summary-and-layout-tables",
     category: "Tables & Figures",
     errorLabel: "Table summary failed & layout tables misused",
     exactMessages: [
@@ -519,7 +519,7 @@ export const TABLES_VISUALS_ERRORS: Record<string, PdfErrorPageSpec> = {
       headingAside: "$0.50 a page.",
       body: "Stop manually unpacking nested TD tags in Acrobat. Rebuild clean paragraphs, properly scoped data tables, and responsive HTML in one step.",
       primaryLabel: "Get started",
-      secondaryHref: "/errors/table-headers-missing-scope",
+      secondaryHref: "/pdf-accessibility-errors/table-headers-missing-scope",
       secondaryLabel: "Fix real table header errors",
     },
     faqs: [
@@ -545,8 +545,8 @@ export const TABLES_VISUALS_ERRORS: Record<string, PdfErrorPageSpec> = {
       },
     ],
     relatedLinks: [
-      { href: "/errors/table-headers-missing-scope", label: "Table headers missing Scope", note: "Fixing real data tables cleanly" },
-      { href: "/errors/table-split-across-pages-broken", label: "Tables split across pages", note: "Multi-page budgets and schedules" },
+      { href: "/pdf-accessibility-errors/table-headers-missing-scope", label: "Table headers missing Scope", note: "Fixing real data tables cleanly" },
+      { href: "/pdf-accessibility-errors/table-split-across-pages-broken", label: "Tables split across pages", note: "Multi-page budgets and schedules" },
       { href: "/guides/microsoft-word-to-accessible-pdf", label: "Microsoft Word to accessible PDF", note: "Avoiding layout tables in Word" },
       { href: "/accessible-pdf-forms", label: "Accessible PDF Forms", note: "Converting grid forms to real fields" },
     ],
@@ -554,7 +554,7 @@ export const TABLES_VISUALS_ERRORS: Record<string, PdfErrorPageSpec> = {
 
   "table-split-across-pages-broken": {
     slug: "table-split-across-pages-broken",
-    path: "/errors/table-split-across-pages-broken",
+    path: "/pdf-accessibility-errors/table-split-across-pages-broken",
     category: "Tables & Figures",
     errorLabel: "Multi-page table split into broken grids",
     exactMessages: [
@@ -654,7 +654,7 @@ export const TABLES_VISUALS_ERRORS: Record<string, PdfErrorPageSpec> = {
       },
     ],
     relatedLinks: [
-      { href: "/errors/table-headers-missing-scope", label: "Table headers missing Scope", note: "Setting Column & Row scope properly" },
+      { href: "/pdf-accessibility-errors/table-headers-missing-scope", label: "Table headers missing Scope", note: "Setting Column & Row scope properly" },
       { href: "/guides/excel-to-accessible-pdf", label: "Excel to accessible PDF guide", note: "Preventing split columns and sheets" },
       { href: "/guides/municipal-board-agendas", label: "Municipal budgets & agendas", note: "Handling long financial PDFs" },
       { href: "/pdf-to-accessible-html", label: "PDF to Accessible HTML", note: "Scrollable web tables for wide data" },
@@ -663,7 +663,7 @@ export const TABLES_VISUALS_ERRORS: Record<string, PdfErrorPageSpec> = {
 
   "figure-alt-text-is-filename": {
     slug: "figure-alt-text-is-filename",
-    path: "/errors/figure-alt-text-is-filename",
+    path: "/pdf-accessibility-errors/figure-alt-text-is-filename",
     category: "Tables & Figures",
     errorLabel: "Image alt text is a raw filename or placeholder",
     exactMessages: [
@@ -759,8 +759,8 @@ export const TABLES_VISUALS_ERRORS: Record<string, PdfErrorPageSpec> = {
       },
     ],
     relatedLinks: [
-      { href: "/errors/figure-missing-alt-text-or-bbox", label: "Figure missing alt text / BBox", note: "When alt text is completely blank" },
-      { href: "/errors/math-formula-missing-spoken-alt", label: "Math formula missing spoken alt", note: "Describing equations & STEM visuals" },
+      { href: "/pdf-accessibility-errors/figure-missing-alt-text-or-bbox", label: "Figure missing alt text / BBox", note: "When alt text is completely blank" },
+      { href: "/pdf-accessibility-errors/math-formula-missing-spoken-alt", label: "Math formula missing spoken alt", note: "Describing equations & STEM visuals" },
       { href: "/guides/stem-math-pdfs", label: "STEM & scientific PDF guide", note: "Charts, plots, and equations" },
       { href: "/guides/nonprofit-grant-pdf-accessibility", label: "Annual report PDF accessibility", note: "Photo-heavy impact reports" },
     ],
@@ -768,7 +768,7 @@ export const TABLES_VISUALS_ERRORS: Record<string, PdfErrorPageSpec> = {
 
   "math-formula-missing-spoken-alt": {
     slug: "math-formula-missing-spoken-alt",
-    path: "/errors/math-formula-missing-spoken-alt",
+    path: "/pdf-accessibility-errors/math-formula-missing-spoken-alt",
     category: "Tables & Figures",
     errorLabel: "Math formula unreadable or missing spoken alt text",
     exactMessages: [
@@ -866,7 +866,7 @@ export const TABLES_VISUALS_ERRORS: Record<string, PdfErrorPageSpec> = {
     ],
     relatedLinks: [
       { href: "/guides/stem-math-pdfs", label: "STEM & math PDF accessibility guide", note: "Complete workflow for LaTeX, physics & calculus" },
-      { href: "/errors/character-encoding-tounicode-failed", label: "Garbled text & symbols", note: "When Greek letters & minus signs break" },
+      { href: "/pdf-accessibility-errors/character-encoding-tounicode-failed", label: "Garbled text & symbols", note: "When Greek letters & minus signs break" },
       { href: "/pdf-to-accessible-html", label: "PDF to Accessible HTML", note: "Native MathML output for STEM courses" },
       { href: "/canvas-ally-pdf-fixer", label: "Canvas Ally PDF fixer", note: "Accessible STEM files inside Canvas" },
     ],

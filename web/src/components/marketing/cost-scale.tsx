@@ -91,7 +91,7 @@ export function CostScale() {
               role="tab"
               aria-selected={mode === "cost"}
               onClick={() => setMode("cost")}
-              className={`rounded-full px-3 py-1 text-[12px] font-medium transition-colors ${FOCUS} ${
+              className={`touch-target relative rounded-full px-3 py-1 text-[12px] font-medium transition-colors ${FOCUS} ${
                 mode === "cost"
                   ? "border border-edge/[0.08] bg-surface text-ink"
                   : "border border-transparent text-ink-5 hover:text-ink"
@@ -104,7 +104,7 @@ export function CostScale() {
               role="tab"
               aria-selected={mode === "time"}
               onClick={() => setMode("time")}
-              className={`rounded-full px-3 py-1 text-[12px] font-medium transition-colors ${FOCUS} ${
+              className={`touch-target relative rounded-full px-3 py-1 text-[12px] font-medium transition-colors ${FOCUS} ${
                 mode === "time"
                   ? "border border-edge/[0.08] bg-surface text-ink"
                   : "border border-transparent text-ink-5 hover:text-ink"

@@ -1,0 +1,29 @@
+{
+  "name": "PDFtoUA",
+  "short_name": "PDFtoUA",
+  "description": "Rebuild scanned and untagged PDFs into verified ISO 14289-1 (PDF/UA-1) documents and WCAG 2.1 AA web pages.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0a7f92",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

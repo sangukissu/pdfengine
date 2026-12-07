@@ -37,14 +37,14 @@ const GUIDES = [
 ];
 
 const ERRORS = [
-  { href: "/errors", label: "All 30 PDF error fixes" },
-  { href: "/errors/tagged-pdf-failed", label: "Tagged PDF — Failed" },
-  { href: "/errors/path-or-text-object-not-tagged", label: "Untagged shapes & text" },
-  { href: "/errors/table-headers-missing-scope", label: "Table headers & Scope" },
-  { href: "/errors/heading-nesting-skipped-level", label: "Skipped heading levels" },
-  { href: "/errors/figure-missing-alt-text-or-bbox", label: "Figure alt text & BBox" },
-  { href: "/errors/scanned-image-only-pdf-failed", label: "Scanned image-only PDF" },
-  { href: "/errors/dynamic-xfa-form-not-accessible", label: "Dynamic XFA ('Please wait...')" },
+  { href: "/pdf-accessibility-errors", label: "All 30 PDF error fixes" },
+  { href: "/pdf-accessibility-errors/tagged-pdf-failed", label: "Tagged PDF — Failed" },
+  { href: "/pdf-accessibility-errors/path-or-text-object-not-tagged", label: "Untagged shapes & text" },
+  { href: "/pdf-accessibility-errors/table-headers-missing-scope", label: "Table headers & Scope" },
+  { href: "/pdf-accessibility-errors/heading-nesting-skipped-level", label: "Skipped heading levels" },
+  { href: "/pdf-accessibility-errors/figure-missing-alt-text-or-bbox", label: "Figure alt text & BBox" },
+  { href: "/pdf-accessibility-errors/scanned-image-only-pdf-failed", label: "Scanned image-only PDF" },
+  { href: "/pdf-accessibility-errors/dynamic-xfa-form-not-accessible", label: "Dynamic XFA ('Please wait...')" },
 ];
 
 function FooterColumn({ title, links }: { title: string; links: readonly { href: string; label: string }[] }) {

@@ -3,7 +3,7 @@ import { SEO_LAST_UPDATED, type PdfErrorPageSpec } from "./types";
 export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
   "heading-nesting-skipped-level": {
     slug: "heading-nesting-skipped-level",
-    path: "/errors/heading-nesting-skipped-level",
+    path: "/pdf-accessibility-errors/heading-nesting-skipped-level",
     category: "Headings & Reading Order",
     errorLabel: "Appropriate nesting — Failed (Skipped heading level)",
     exactMessages: [
@@ -104,16 +104,16 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
       },
     ],
     relatedLinks: [
-      { href: "/errors/multiple-h1-or-missing-h1-heading", label: "Missing H1 or multiple H1 tags", note: "Fixing the opening page-1 heading" },
-      { href: "/errors/bookmarks-missing-long-document", label: "Bookmarks — Failed", note: "Turning clean headings into sidebar bookmarks" },
-      { href: "/errors/empty-tags-and-blank-paragraphs", label: "Empty tags & blank paragraphs", note: "Deleting accidental blank headings" },
+      { href: "/pdf-accessibility-errors/multiple-h1-or-missing-h1-heading", label: "Missing H1 or multiple H1 tags", note: "Fixing the opening page-1 heading" },
+      { href: "/pdf-accessibility-errors/bookmarks-missing-long-document", label: "Bookmarks — Failed", note: "Turning clean headings into sidebar bookmarks" },
+      { href: "/pdf-accessibility-errors/empty-tags-and-blank-paragraphs", label: "Empty tags & blank paragraphs", note: "Deleting accidental blank headings" },
       { href: "/guides/microsoft-word-to-accessible-pdf", label: "Microsoft Word to accessible PDF", note: "Heading style setup in Word" },
     ],
   },
 
   "tab-order-not-set-to-structure": {
     slug: "tab-order-not-set-to-structure",
-    path: "/errors/tab-order-not-set-to-structure",
+    path: "/pdf-accessibility-errors/tab-order-not-set-to-structure",
     category: "Headings & Reading Order",
     errorLabel: "Tab order — Failed (Keyboard focus jumps out of order)",
     exactMessages: [
@@ -213,8 +213,8 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
       },
     ],
     relatedLinks: [
-      { href: "/errors/untagged-link-or-form-annotation", label: "Untagged links & form fields", note: "Tagging interactive elements alongside tab order" },
-      { href: "/errors/logical-reading-order-needs-manual-check", label: "Logical reading order check", note: "Verifying the underlying sequence" },
+      { href: "/pdf-accessibility-errors/untagged-link-or-form-annotation", label: "Untagged links & form fields", note: "Tagging interactive elements alongside tab order" },
+      { href: "/pdf-accessibility-errors/logical-reading-order-needs-manual-check", label: "Logical reading order check", note: "Verifying the underlying sequence" },
       { href: "/accessible-pdf-forms", label: "Accessible PDF & web forms", note: "Keyboard-friendly forms without Acrobat" },
       { href: "/free-pdf-accessibility-checker", label: "ISO 14289-1 PDF Checker", note: "Spot tab-order failures instantly" },
     ],
@@ -222,7 +222,7 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
 
   "logical-reading-order-needs-manual-check": {
     slug: "logical-reading-order-needs-manual-check",
-    path: "/errors/logical-reading-order-needs-manual-check",
+    path: "/pdf-accessibility-errors/logical-reading-order-needs-manual-check",
     category: "Headings & Reading Order",
     errorLabel: "Logical reading order — Needs manual check",
     exactMessages: [
@@ -326,16 +326,16 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
       },
     ],
     relatedLinks: [
-      { href: "/errors/running-headers-footers-not-artifacted", label: "Running headers read mid-sentence", note: "Stopping page footers from breaking flow" },
-      { href: "/errors/tab-order-not-set-to-structure", label: "Tab order — Failed", note: "Matching Tab key order to reading order" },
-      { href: "/errors/color-contrast-needs-manual-check", label: "Color contrast — Needs manual check", note: "Acrobat's other permanent manual check" },
+      { href: "/pdf-accessibility-errors/running-headers-footers-not-artifacted", label: "Running headers read mid-sentence", note: "Stopping page footers from breaking flow" },
+      { href: "/pdf-accessibility-errors/tab-order-not-set-to-structure", label: "Tab order — Failed", note: "Matching Tab key order to reading order" },
+      { href: "/pdf-accessibility-errors/color-contrast-needs-manual-check", label: "Color contrast — Needs manual check", note: "Acrobat's other permanent manual check" },
       { href: "/guides/indesign-to-accessible-pdf", label: "InDesign Articles reading order", note: "Setting reading order before exporting" },
     ],
   },
 
   "list-numbering-and-lbl-lbody-failed": {
     slug: "list-numbering-and-lbl-lbody-failed",
-    path: "/errors/list-numbering-and-lbl-lbody-failed",
+    path: "/pdf-accessibility-errors/list-numbering-and-lbl-lbody-failed",
     category: "Headings & Reading Order",
     errorLabel: "List items / Lbl and LBody — Failed (Broken lists)",
     exactMessages: [
@@ -436,16 +436,16 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
       },
     ],
     relatedLinks: [
-      { href: "/errors/character-encoding-tounicode-failed", label: "Character encoding / Wingdings bullets", note: "Fixing gibberish bullet icons" },
+      { href: "/pdf-accessibility-errors/character-encoding-tounicode-failed", label: "Character encoding / Wingdings bullets", note: "Fixing gibberish bullet icons" },
       { href: "/guides/court-legal-pdf-accessibility", label: "Legal briefs & nested outlines", note: "Handling (1)(A)(ii) outlines cleanly" },
-      { href: "/errors/empty-tags-and-blank-paragraphs", label: "Empty tags & blank paragraphs", note: "Cleaning stray blank list items" },
+      { href: "/pdf-accessibility-errors/empty-tags-and-blank-paragraphs", label: "Empty tags & blank paragraphs", note: "Cleaning stray blank list items" },
       { href: "/guides/microsoft-word-to-accessible-pdf", label: "Word to accessible PDF guide", note: "Using native Word list styles" },
     ],
   },
 
   "scanned-image-only-pdf-failed": {
     slug: "scanned-image-only-pdf-failed",
-    path: "/errors/scanned-image-only-pdf-failed",
+    path: "/pdf-accessibility-errors/scanned-image-only-pdf-failed",
     category: "Headings & Reading Order",
     errorLabel: "Image-only PDF — Failed (0% Scanned PDF)",
     exactMessages: [
@@ -549,13 +549,13 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
       { href: "/guides/scanned-course-syllabi", label: "Scanned syllabi & chapters guide", note: "Full higher-ed workflow for course reserves" },
       { href: "/canvas-ally-pdf-fixer", label: "Fix red Canvas Ally scores", note: "Clearing 0% scanned file gauges" },
       { href: "/examples", label: "Real 1976 NASA scan before/after", note: "346 failed checks → 0 failed checks" },
-      { href: "/errors/tagged-pdf-failed", label: "Tagged PDF — Failed", note: "Why tags matter after OCR" },
+      { href: "/pdf-accessibility-errors/tagged-pdf-failed", label: "Tagged PDF — Failed", note: "Why tags matter after OCR" },
     ],
   },
 
   "multiple-h1-or-missing-h1-heading": {
     slug: "multiple-h1-or-missing-h1-heading",
-    path: "/errors/multiple-h1-or-missing-h1-heading",
+    path: "/pdf-accessibility-errors/multiple-h1-or-missing-h1-heading",
     category: "Headings & Reading Order",
     errorLabel: "Missing H1 heading or multiple H1 tags",
     exactMessages: [
@@ -626,7 +626,7 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
       headingAside: "$0.50 a page.",
       body: "Automatically normalize your heading tree for both PDF/UA-1 and responsive WCAG 2.1 AA HTML.",
       primaryLabel: "Get started",
-      secondaryHref: "/errors/heading-nesting-skipped-level",
+      secondaryHref: "/pdf-accessibility-errors/heading-nesting-skipped-level",
       secondaryLabel: "Fix skipped heading levels too",
     },
     faqs: [
@@ -652,8 +652,8 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
       },
     ],
     relatedLinks: [
-      { href: "/errors/heading-nesting-skipped-level", label: "Skipped heading levels", note: "Keeping H1 → H2 → H3 sequential" },
-      { href: "/errors/display-doc-title-and-language-missing", label: "Document Title missing", note: "Matching metadata Title to your H1" },
+      { href: "/pdf-accessibility-errors/heading-nesting-skipped-level", label: "Skipped heading levels", note: "Keeping H1 → H2 → H3 sequential" },
+      { href: "/pdf-accessibility-errors/display-doc-title-and-language-missing", label: "Document Title missing", note: "Matching metadata Title to your H1" },
       { href: "/guides/microsoft-word-to-accessible-pdf", label: "Microsoft Word to accessible PDF", note: "Best Heading setup in Word" },
       { href: "/guides/google-docs-to-accessible-pdf", label: "Google Docs to accessible PDF", note: "Why Docs Title vs. Heading 1 matters" },
     ],
@@ -661,7 +661,7 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
 
   "running-headers-footers-not-artifacted": {
     slug: "running-headers-footers-not-artifacted",
-    path: "/errors/running-headers-footers-not-artifacted",
+    path: "/pdf-accessibility-errors/running-headers-footers-not-artifacted",
     category: "Headings & Reading Order",
     errorLabel: "Running headers, footers & page numbers read aloud mid-sentence",
     exactMessages: [
@@ -761,8 +761,8 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
       },
     ],
     relatedLinks: [
-      { href: "/errors/logical-reading-order-needs-manual-check", label: "Logical reading order check", note: "Fixing column & flow jumps" },
-      { href: "/errors/path-or-text-object-not-tagged", label: "Path or text object not tagged", note: "Artifacting rules cleanly" },
+      { href: "/pdf-accessibility-errors/logical-reading-order-needs-manual-check", label: "Logical reading order check", note: "Fixing column & flow jumps" },
+      { href: "/pdf-accessibility-errors/path-or-text-object-not-tagged", label: "Path or text object not tagged", note: "Artifacting rules cleanly" },
       { href: "/guides/scanned-course-syllabi", label: "Scanned course syllabi guide", note: "Cleaning JSTOR & photocopy stamps" },
       { href: "/guides/court-legal-pdf-accessibility", label: "Legal briefs & Bates stamps", note: "Handling court stamps & captions" },
     ],

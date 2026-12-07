@@ -296,7 +296,7 @@ export const COMPLIANCE_GUIDES: Record<string, GuidePageSpec> = {
     relatedLinks: [
       { href: "/guides/pdf-ua-vs-wcag", label: "PDF/UA-1 vs. WCAG 2.1 AA", note: "Exact technical mapping between both standards" },
       { href: "/accessible-pdf-forms", label: "Accessible PDF & HTML forms", note: "Section 508 Clause 7.18 form fields" },
-      { href: "/errors", label: "PDF/UA error reference", note: "Fixes for PAC 2024 & Acrobat 508 failures" },
+      { href: "/pdf-accessibility-errors", label: "PDF/UA error reference", note: "Fixes for PAC 2024 & Acrobat 508 failures" },
       { href: "/alternatives/allyant-remediation-services", label: "Alternative to $15/page agencies", note: "Hybrid workflow for contractor budgets" },
       { href: "/procurement", label: "Procurement, POs & data retention", note: "Subprocessors, retention & W-9 details" },
     ],
@@ -644,7 +644,7 @@ export const COMPLIANCE_GUIDES: Record<string, GuidePageSpec> = {
     ],
     relatedLinks: [
       { href: "/free-pdf-accessibility-checker", label: "ISO 14289-1 PDF checker", note: "See every rule audited before you pay" },
-      { href: "/errors", label: "10 PDF/UA error fix guides", note: "Exact ISO clauses & Matterhorn checkpoints" },
+      { href: "/pdf-accessibility-errors", label: "10 PDF/UA error fix guides", note: "Exact ISO clauses & Matterhorn checkpoints" },
       { href: "/guides/ada-title-ii-april-2027-checklist", label: "ADA Title II 2027 checklist", note: "How DOJ applies WCAG 2.1 AA to PDFs" },
       { href: "/guides/section-508-pdf-compliance", label: "Section 508 PDF guide", note: "Federal compliance requirements" },
       { href: "/guides/eu-eaa-pdf-compliance", label: "European Accessibility Act guide", note: "EN 301 549 Clause 10 rules" },

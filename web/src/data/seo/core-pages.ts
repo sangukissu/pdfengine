@@ -214,7 +214,7 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
       },
     ],
     relatedLinks: [
-      { href: "/errors", label: "PDF/UA & PAC 2024 error encyclopedia", note: "Plain-English fixes for the 10 most common failures" },
+      { href: "/pdf-accessibility-errors", label: "PDF/UA & PAC 2024 error encyclopedia", note: "Plain-English fixes for the 10 most common failures" },
       { href: "/guides/pdf-ua-vs-wcag", label: "PDF/UA-1 vs. WCAG 2.1 AA", note: "How the two standards overlap and differ" },
       { href: "/examples", label: "Real before and after files", note: "Inspect raw Form AO 88 and NASA CR-2674 outputs" },
       { href: "/pdf-remediation-cost-calculator", label: "PDF remediation cost calculator", note: "Compare PDFtoUA vs. agencies and Acrobat hours" },
@@ -755,8 +755,8 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
     ],
     relatedLinks: [
       { href: "/examples", label: "Inspect real Form AO 88 output", note: "859 → 0 failed checks + live web-form.html" },
-      { href: "/errors/untagged-link-or-form-annotation", label: "Fix untagged form widget errors", note: "ISO 14289-1 Clause 7.18 & /TU tooltips" },
-      { href: "/errors/tab-order-not-set-to-structure", label: "Fix Tab Order /Tabs /S errors", note: "Aligning keyboard focus with structure order" },
+      { href: "/pdf-accessibility-errors/untagged-link-or-form-annotation", label: "Fix untagged form widget errors", note: "ISO 14289-1 Clause 7.18 & /TU tooltips" },
+      { href: "/pdf-accessibility-errors/tab-order-not-set-to-structure", label: "Fix Tab Order /Tabs /S errors", note: "Aligning keyboard focus with structure order" },
       { href: "/pdf-to-accessible-html", label: "PDF to accessible HTML", note: "When web pages outperform downloadable PDFs" },
       { href: "/guides/ada-title-ii-april-2027-checklist", label: "ADA Title II 2027 checklist", note: "Why active public forms never qualify for archive exemptions" },
     ],

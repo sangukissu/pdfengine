@@ -14,7 +14,7 @@ import {
   SITE_COLUMN,
 } from "@/components/app/ui";
 
-const PATH = "/errors";
+const PATH = "/pdf-accessibility-errors";
 
 export const metadata: Metadata = buildSeoMetadata({
   path: PATH,

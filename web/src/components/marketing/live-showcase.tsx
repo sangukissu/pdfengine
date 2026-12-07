@@ -141,7 +141,7 @@ export function LiveShowcase() {
                   role="tab"
                   aria-selected={mobileSide === "before"}
                   onClick={() => setMobileSide("before")}
-                  className={`rounded-full border px-2.5 py-1 text-[12px] font-medium transition-colors ${FOCUS} ${
+                  className={`touch-target relative rounded-full border px-2.5 py-1 text-[12px] font-medium transition-colors ${FOCUS} ${
                     mobileSide === "before" ? SEGMENT_ON : SEGMENT_OFF
                   }`}
                 >
@@ -152,7 +152,7 @@ export function LiveShowcase() {
                   role="tab"
                   aria-selected={mobileSide === "after"}
                   onClick={() => setMobileSide("after")}
-                  className={`rounded-full border px-2.5 py-1 text-[12px] font-medium transition-colors ${FOCUS} ${
+                  className={`touch-target relative rounded-full border px-2.5 py-1 text-[12px] font-medium transition-colors ${FOCUS} ${
                     mobileSide === "after" ? SEGMENT_ON : SEGMENT_OFF
                   }`}
                 >
@@ -207,7 +207,7 @@ export function LiveShowcase() {
                   role="tab"
                   aria-selected={mobileSide === "before"}
                   onClick={() => setMobileSide("before")}
-                  className={`rounded-full border px-2.5 py-1 text-[12px] font-medium transition-colors ${FOCUS} ${
+                  className={`touch-target relative rounded-full border px-2.5 py-1 text-[12px] font-medium transition-colors ${FOCUS} ${
                     mobileSide === "before" ? SEGMENT_ON : SEGMENT_OFF
                   }`}
                 >
@@ -218,7 +218,7 @@ export function LiveShowcase() {
                   role="tab"
                   aria-selected={mobileSide === "after"}
                   onClick={() => setMobileSide("after")}
-                  className={`rounded-full border px-2.5 py-1 text-[12px] font-medium transition-colors ${FOCUS} ${
+                  className={`touch-target relative rounded-full border px-2.5 py-1 text-[12px] font-medium transition-colors ${FOCUS} ${
                     mobileSide === "after" ? SEGMENT_ON : SEGMENT_OFF
                   }`}
                 >

@@ -60,7 +60,7 @@ export function GuidesDirectory({ items }: { items: readonly GuideDirectoryItem[
           type="button"
           onClick={() => setSelected("All")}
           aria-pressed={selected === "All"}
-          className={`rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors ${FOCUS} ${
+          className={`touch-target relative rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors ${FOCUS} ${
             selected === "All"
               ? "bg-primary text-primary-ink"
               : "border border-edge/[0.1] bg-surface-2 text-ink-4 hover:text-ink"
@@ -77,7 +77,7 @@ export function GuidesDirectory({ items }: { items: readonly GuideDirectoryItem[
               type="button"
               onClick={() => setSelected(key)}
               aria-pressed={active}
-              className={`rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors ${FOCUS} ${
+              className={`touch-target relative rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors ${FOCUS} ${
                 active
                   ? "bg-primary text-primary-ink"
                   : "border border-edge/[0.1] bg-surface-2 text-ink-4 hover:text-ink"
@@ -100,10 +100,10 @@ export function GuidesDirectory({ items }: { items: readonly GuideDirectoryItem[
             <div className={`${PLATE} mt-5 p-1.5 sm:p-2`}>
               <ul className="grid gap-1.5 sm:grid-cols-2 sm:gap-2 lg:grid-cols-3">
                 {guides.map((guide) => (
-                  <li key={guide.slug}>
+                  <li key={guide.slug} className="min-w-0">
                     <Link
                       href={guide.path}
-                      className={`${RAISED} group flex h-full flex-col p-5 transition-colors hover:bg-surface-2 sm:p-6 ${FOCUS}`}
+                      className={`${RAISED} group flex h-full min-w-0 flex-col p-5 transition-colors hover:bg-surface-2 sm:p-6 [overflow-wrap:anywhere] ${FOCUS}`}
                     >
                       <p className="text-[12px] text-ink-6">
                         {guide.readingTime} · {guide.standards.slice(0, 2).join(" · ")}

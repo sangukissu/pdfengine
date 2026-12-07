@@ -57,7 +57,7 @@ const TOOL_GUIDE_LINKS: Record<string, { href: string; label: string }> = {
   "Microsoft PowerPoint": { href: "/guides/powerpoint-to-pdf", label: "PowerPoint guide" },
   "LaTeX / TeX & Ghostscript": { href: "/guides/stem-math-pdfs", label: "STEM & LaTeX guide" },
   "Scanner / OCR Pipeline": { href: "/guides/scanned-course-syllabi", label: "Scanned PDF guide" },
-  "Adobe LiveCycle / Designer": { href: "/errors/dynamic-xfa-form-not-accessible", label: "XFA form guide" },
+  "Adobe LiveCycle / Designer": { href: "/pdf-accessibility-errors/dynamic-xfa-form-not-accessible", label: "XFA form guide" },
 };
 
 const STUDY_FAQS = [
@@ -323,7 +323,7 @@ export default function PublicPdfStudy2026Page() {
               <p className={`mt-2 ${BODY}`}>
                 Color-coded K-12 calendars exported thousands of untagged shape borders, all 4 U.S. Courts AcroForms
                 were completely untagged (35/100 score), and 5 IRS forms used deprecated{" "}
-                <Link href="/errors/dynamic-xfa-form-not-accessible" className={INLINE_LINK}>
+                <Link href="/pdf-accessibility-errors/dynamic-xfa-form-not-accessible" className={INLINE_LINK}>
                   Adobe LiveCycle XFA
                 </Link>
                 .
@@ -398,7 +398,7 @@ export default function PublicPdfStudy2026Page() {
               InDesign, and Adobe Acrobat Pro fixes.
             </p>
           </div>
-          <Link href="/errors" className={`inline-flex items-center gap-1.5 text-[14px] font-medium text-primary-text ${FOCUS}`}>
+          <Link href="/pdf-accessibility-errors" className={`touch-target relative inline-flex items-center gap-1.5 text-[14px] font-medium text-primary-text ${FOCUS}`}>
             Browse all 30 error guides
             <ArrowRightIcon size={14} />
           </Link>
@@ -468,7 +468,7 @@ export default function PublicPdfStudy2026Page() {
                       {guideLink && (
                         <Link
                           href={guideLink.href}
-                          className={`rounded-full border border-edge/[0.1] bg-surface-2 px-2 py-0.5 text-[11.5px] font-medium text-primary-text hover:border-primary/40 ${FOCUS}`}
+                          className={`touch-target relative rounded-full border border-edge/[0.1] bg-surface-2 px-2 py-0.5 text-[11.5px] font-medium text-primary-text hover:border-primary/40 ${FOCUS}`}
                         >
                           {guideLink.label}
                         </Link>
@@ -515,7 +515,7 @@ export default function PublicPdfStudy2026Page() {
               producing broken output.
             </p>
           </div>
-          <Link href="/examples" className={`inline-flex items-center gap-1.5 text-[14px] font-medium text-primary-text ${FOCUS}`}>
+          <Link href="/examples" className={`touch-target relative inline-flex items-center gap-1.5 text-[14px] font-medium text-primary-text ${FOCUS}`}>
             Download live before/after files
             <ArrowRightIcon size={14} />
           </Link>
@@ -633,7 +633,7 @@ export default function PublicPdfStudy2026Page() {
               </ul>
             </div>
 
-            <div className={`${RAISED} p-6 sm:p-7 lg:col-span-5`}>
+            <div className={`${RAISED} min-w-0 p-6 sm:p-7 lg:col-span-5 [overflow-wrap:anywhere]`}>
               <p className="text-[12.5px] font-medium uppercase tracking-[0.09em] text-ink-6">
                 Cite this study (CC BY 4.0)
               </p>
@@ -688,7 +688,7 @@ export default function PublicPdfStudy2026Page() {
       <RelatedResourcesGrid
         title="Next steps & deep-dive guides"
         links={[
-          { href: "/errors", label: "30 Plain-English PDF Error Fixes", note: "Fix every top failing rule found in this study" },
+          { href: "/pdf-accessibility-errors", label: "30 Plain-English PDF Error Fixes", note: "Fix every top failing rule found in this study" },
           { href: "/guides/microsoft-word-to-accessible-pdf", label: "Microsoft Word to Accessible PDF", note: "How the lone passing handbook did it" },
           { href: "/guides/ada-title-ii-april-2027-checklist", label: "ADA Title II 2027/2028 Checklist", note: "Deadlines & active-use rules" },
           { href: "/pdf-remediation-cost-calculator", label: "PDF Remediation Cost Calculator", note: "Budget your backlog cleanly" },

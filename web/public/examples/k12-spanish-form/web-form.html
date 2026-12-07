@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Solicitud para una Ausencia Justificada por Motivos Educacionales (Formulario 1710) — Accessible Web Form</title>
+  <style>
+    :root { color-scheme: light; }
+    body {
+      font-family: Inter, "Noto Sans", "Noto Sans CJK SC", "Noto Sans Arabic", "Noto Sans Hebrew", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: #111827;
+      background: #ffffff;
+      line-height: 1.6;
+      max-width: 72ch;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 4rem;
+    }
+    .skip-link { position: absolute; left: -9999px; top: 0; background: #0f172a; color: #fff; padding: 0.6rem 1rem; z-index: 100; }
+    .skip-link:focus { left: 1rem; top: 1rem; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+    .page-anchor { display: block; height: 0; overflow: hidden; }
+    h1 { font-size: 1.85rem; color: #0f172a; margin-top: 0; line-height: 1.25; }
+    h2 { font-size: 1.35rem; color: #0f172a; margin: 1.5rem 0 0.5rem; line-height: 1.25; }
+    h3 { font-size: 1.15rem; color: #0f172a; margin: 1.25rem 0 0.4rem; line-height: 1.25; }
+    h4, h5, h6 { font-size: 1.02rem; color: #0f172a; margin: 1rem 0 0.35rem; }
+    fieldset { border: 1px solid #475569; border-radius: 6px; padding: 1.15rem 1.25rem; margin: 1.25rem 0; }
+    legend { font-weight: 700; color: #0f172a; padding: 0 0.45rem; font-size: 1.1rem; }
+    .sub-fieldset { border: 1px solid #64748b; padding: 0.85rem 1rem; margin: 0.85rem 0; }
+    .sub-fieldset legend { font-size: 0.98rem; }
+    .field { margin: 0.85rem 0; }
+    .field label { display: block; font-weight: 600; margin-bottom: 0.3rem; color: #0f172a; }
+    .field-check { display: flex; align-items: flex-start; gap: 0.55rem; }
+    .field-check input[type="checkbox"], .field-check input[type="radio"] { margin-top: 0.3rem; flex: 0 0 auto; width: 1.05rem; height: 1.05rem; accent-color: #0f172a; }
+    .field-check label { display: inline; font-weight: 500; margin-bottom: 0; color: #111827; }
+    input[type="text"], input[type="email"], input[type="tel"], input[type="number"], input[type="date"], select, textarea {
+      width: 100%;
+      box-sizing: border-box;
+      border: 1px solid #475569;
+      border-radius: 4px;
+      padding: 0.5rem 0.65rem;
+      font: inherit;
+      color: #111827;
+      background: #f8fafc;
+    }
+    input.inline-input {
+      display: inline-block;
+      width: auto;
+      max-width: 100%;
+      padding: 0.18rem 0.45rem;
+      margin: 0.1rem 0.2rem;
+      vertical-align: baseline;
+    }
+    input:focus, select:focus, textarea:focus, a:focus, .table-wrap:focus { outline: 3px solid #1d4ed8; outline-offset: 2px; border-color: #1d4ed8; background: #ffffff; }
+    .choice-group { display: flex; flex-direction: column; gap: 0.4rem; margin-top: 0.35rem; }
+    .choice { display: flex; align-items: center; gap: 0.45rem; font-weight: 500; }
+    .req { color: #b91c1c; font-weight: 700; }
+    .help-text { margin: 0.25rem 0 0; font-size: 0.88rem; color: #4b5563; }
+    .reference-section { margin: 1.75rem 0; }
+    .table-wrap { overflow-x: auto; margin: 1rem 0; border-radius: 4px; }
+    table { border-collapse: collapse; width: 100%; }
+    caption { font-weight: 700; text-align: left; margin-bottom: 0.5rem; color: #0f172a; }
+    th, td { border: 1px solid #64748b; padding: 0.5rem 0.65rem; text-align: left; vertical-align: top; }
+    thead th, tbody th { background: #f1f5f9; color: #0f172a; font-weight: 700; }
+    figure { margin: 1.25rem 0; }
+    figure img { max-width: 100%; height: auto; display: block; border: 1px solid #64748b; border-radius: 4px; }
+    figcaption { font-size: 0.92rem; color: #374151; margin-top: 0.4rem; }
+    blockquote { border-left: 4px solid #334155; margin: 1rem 0; padding: 0.25rem 0 0.25rem 1rem; color: #1f2937; }
+    a { color: #1d4ed8; text-decoration: underline; text-underline-offset: 2px; }
+    .footnotes { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid #cbd5e1; font-size: 0.95rem; }
+    .print-note { margin-top: 1.5rem; padding: 0.85rem 1rem; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.92rem; }
+    @media print {
+      body { max-width: none; padding: 0; }
+      .skip-link, .print-note { display: none; }
+      .table-wrap { overflow: visible; }
+      fieldset { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <main id="main-content">
+    <span id="page-1" class="page-anchor"></span>
+    <h1>Solicitud para una Ausencia Justificada por Motivos Educacionales (Formulario 1710)</h1>
+    
+    <form method="post" action="#" aria-label="Solicitud para una Ausencia Justificada por Motivos Educacionales (Formulario 1710)">
+<section class="reference-section">
+<h2>SOLICITUD PARA UNA AUSENCIA JUSTIFICADA POR MOTIVOS EDUCACIONALES</h2>
+<p>La Asamblea General de Carolina del Norte aprobó el Estatuto General 115C-378, titulado la Ley de Asistencia Obligatoria, en 1955 y lo enmendó hasta 1992. Esta ley, junto con las reglas y las normas de la Junta Estatal de Educación de Carolina del Norte, responsabiliza a los padres y a los tutores legales de garantizar que las ausencias de la escuela de sus hijos sean válidas. Existen siete (7) tipos de ausencias válidas establecidas a través de las reglas y normas determinadas por la Junta Estatal de Educación. Dos de aquellos tipos de ausencias son los que resultan de las observancias religiosas y de las oportunidades educacionales de una importancia significativa.</p>
+<p>La política 6000 de la Junta Directiva Escolar del Condado Wake requiere del permiso previo del director para las ausencias justificadas por motivos educacionales. El director de la escuela debería negar la solicitud si los efectos acumulativos de tales ausencias interfieren considerablemente con la educación del estudiante. Si el director no aprueba esta solicitud, se le notificará puntualmente.</p>
+</section>
+<section class="reference-section">
+<h2>SOLICITUD DE UNA AUSENCIA JUSTIFICADA POR MOTIVOS EDUCACIONALES</h2>
+<p>Para que una ausencia sea justificada por motivos educacionales, el propósito de la experiencia debería haber sido educacional desde un principio y comparable a lo que el estudiante hubiera experimentado en la escuela. Las ausencias por viajes y vacaciones familiares que no fueron diseñados desde un principio para ser educacionales, no serán justificadas. La firma de este formulario deja constancia que esta ausencia es por motivos educacionales válidos.</p>
+<p><strong><em>Como el padre o tutor legal de (Nombre del estudiante), yo declaro que la ausencia de la escuela durante la fecha (s) de (Fecha/Fechas) es una oportunidad educacional que es de valor comparable a la asistencia regular de mi hijo en la escuela.</em></strong></p>
+</section>
+<fieldset><legend>Solicitud del Padre o Tutor Legal</legend>
+<div class="field"><label for="fld-3-1-nombre_del_estudiante">Nombre del estudiante <span class="req" aria-hidden="true">*</span></label><input type="text" id="fld-3-1-nombre_del_estudiante" name="nombre_del_estudiante" required aria-required="true"></div>
+<div class="field"><label for="fld-3-2-fecha_fechas">Fecha/Fechas <span class="req" aria-hidden="true">*</span></label><input type="text" id="fld-3-2-fecha_fechas" name="fecha_fechas" required aria-required="true"></div>
+<div class="field"><label for="fld-3-3-escuela">Escuela <span class="req" aria-hidden="true">*</span></label><input type="text" id="fld-3-3-escuela" name="escuela" required aria-required="true"></div>
+<div class="field"><label for="fld-3-4-grado">Grado <span class="req" aria-hidden="true">*</span></label><input type="text" id="fld-3-4-grado" name="grado" required aria-required="true"></div>
+<div class="field"><label for="fld-3-5-maestro_aula_principal">Maestro/Aula Principal</label><input type="text" id="fld-3-5-maestro_aula_principal" name="maestro_aula_principal"></div>
+<div class="field"><label for="fld-3-6-firma_del_padre_o_tutor_legal">Firma del Padre o Tutor Legal <span class="req" aria-hidden="true">*</span></label><input type="text" id="fld-3-6-firma_del_padre_o_tutor_legal" name="firma_del_padre_o_tutor_legal" autocomplete="name" placeholder="Type full legal name to sign" required aria-required="true" aria-describedby="fld-3-6-firma_del_padre_o_tutor_legal-sig-help"><p id="fld-3-6-firma_del_padre_o_tutor_legal-sig-help" class="help-text">Type your full name as an electronic signature, or print this page to sign by hand.</p></div>
+<div class="field"><label for="fld-3-7-fecha">Fecha <span class="req" aria-hidden="true">*</span></label><input type="date" id="fld-3-7-fecha" name="fecha" required aria-required="true"></div>
+<div class="field"><label for="fld-3-8-descripcion_oportunidad_educacional">Por favor describa brevemente la oportunidad educacional. <span class="req" aria-hidden="true">*</span></label><input type="text" id="fld-3-8-descripcion_oportunidad_educacional" name="descripcion_oportunidad_educacional" required aria-required="true"></div>
+</fieldset>
+<fieldset><legend>Approved / Not Approved</legend>
+<div class="field field-check"><input type="checkbox" id="fld-4-1-approved" name="approved" value="yes"><label for="fld-4-1-approved">Approved</label></div>
+<div class="field field-check"><input type="checkbox" id="fld-4-2-not_approved" name="not_approved" value="yes"><label for="fld-4-2-not_approved">Not Approved</label></div>
+<div class="field"><label for="fld-4-3-principal_signature">Principal (or Designee’s) Signature</label><input type="text" id="fld-4-3-principal_signature" name="principal_signature" autocomplete="name" placeholder="Type full legal name to sign" aria-describedby="fld-4-3-principal_signature-sig-help"><p id="fld-4-3-principal_signature-sig-help" class="help-text">Type your full name as an electronic signature, or print this page to sign by hand.</p></div>
+<div class="field"><label for="fld-4-4-principal_date">Date</label><input type="date" id="fld-4-4-principal_date" name="principal_date"></div>
+<p>Formulario 1710 · Revisado 3/01</p>
+</fieldset>
+      <p class="print-note">This accessible HTML5 web form is 100% script-free. Fill it out in your browser and use Print (Ctrl+P / Cmd+P) to save a completed copy, or connect the form <code>action</code> attribute to your submission endpoint.</p>
+    </form>
+  </main>
+</body>
+</html>

@@ -24,7 +24,7 @@ const NAV_LINKS = [
     label: "Guides",
     match: (p: string) =>
       p.startsWith("/guides") ||
-      p.startsWith("/errors") ||
+      p.startsWith("/pdf-accessibility-errors") ||
       p.startsWith("/alternatives") ||
       p.startsWith("/research"),
   },

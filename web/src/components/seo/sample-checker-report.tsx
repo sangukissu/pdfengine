@@ -143,15 +143,15 @@ export function SampleCheckerReport() {
 
   return (
     <div className={`${PLATE} p-1.5 sm:p-2`}>
-      <div className={`${RAISED} p-5 sm:p-6`}>
+      <div className={`${RAISED} min-w-0 p-5 sm:p-6`}>
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-edge/[0.08] pb-4">
-          <div className="flex items-center gap-2.5">
-            <FileIcon size={16} className="text-primary-text" />
+          <div className="flex min-w-0 items-center gap-2.5">
+            <FileIcon size={16} className="shrink-0 text-primary-text" />
             <p className="text-[14px] font-medium text-ink">
               Real audit snapshots (same pipeline as paid jobs)
             </p>
           </div>
-          <div role="tablist" aria-label="Sample audited documents" className={SEGMENTS}>
+          <div role="tablist" aria-label="Sample audited documents" className={`${SEGMENTS} max-w-full flex-wrap`}>
             {SAMPLES.map((sample) => {
               const selected = sample.id === current.id;
               return (
@@ -212,7 +212,7 @@ export function SampleCheckerReport() {
               <span className="font-medium text-ink-3">Fidelity:</span> {current.fidelity} ·{" "}
               <span className="font-medium text-ink-3">Outputs:</span> {current.outputs}
             </div>
-            <Link href="/examples" className={`shrink-0 ${INLINE_LINK} ${FOCUS}`}>
+            <Link href="/examples" className={`touch-target relative shrink-0 ${INLINE_LINK} ${FOCUS}`}>
               Inspect raw before &amp; after files
             </Link>
           </div>

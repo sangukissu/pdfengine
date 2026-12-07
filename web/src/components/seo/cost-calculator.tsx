@@ -147,7 +147,7 @@ export function PdfCostCalculator() {
     <div className={`${PLATE} p-1.5 sm:p-2`}>
       <div className="grid gap-1.5 sm:gap-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
         {/* Controls */}
-        <div className={`${RAISED} flex flex-col gap-6 p-5 sm:p-6`}>
+        <div className={`${RAISED} min-w-0 flex flex-col gap-6 p-5 sm:p-6`}>
           <div>
             <div className="flex items-baseline justify-between gap-3">
               <label htmlFor="calc-pages" className={LABEL}>
@@ -167,13 +167,13 @@ export function PdfCostCalculator() {
                 onChange={(e) => setPages(Number(e.target.value) || 6)}
                 className={`${FIELD} max-w-[140px] tabular-nums`}
               />
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex flex-wrap gap-2">
                 {PRESET_PAGES.map((preset) => (
                   <button
                     key={preset}
                     type="button"
                     onClick={() => setPages(preset)}
-                    className={`rounded-full px-2.5 py-1 text-[12px] font-medium tabular-nums transition-colors ${FOCUS} ${
+                    className={`touch-target relative rounded-full px-2.5 py-1 text-[12px] font-medium tabular-nums transition-colors ${FOCUS} ${
                       pages === preset
                         ? "bg-ink text-surface"
                         : "bg-surface-2 text-ink-5 hover:bg-surface-3 hover:text-ink"

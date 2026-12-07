@@ -359,7 +359,7 @@ export const EDUCATION_GUIDES: Record<string, GuidePageSpec> = {
       { href: "/canvas-ally-pdf-fixer", label: "Canvas Ally PDF Fixer", note: "Clear 0% scanned file alerts in Canvas" },
       { href: "/guides/blackboard-ally", label: "Blackboard Ally guide", note: "Fix scanned readings in Blackboard Learn" },
       { href: "/guides/stem-math-pdfs", label: "Accessible STEM & math PDFs", note: "Scanned calculus & physics handouts" },
-      { href: "/errors/tagged-pdf-failed", label: "Fix 'Tagged PDF — Failed'", note: "Why OCR alone doesn't tag a scan" },
+      { href: "/pdf-accessibility-errors/tagged-pdf-failed", label: "Fix 'Tagged PDF — Failed'", note: "Why OCR alone doesn't tag a scan" },
     ],
   },
 
@@ -473,8 +473,8 @@ export const EDUCATION_GUIDES: Record<string, GuidePageSpec> = {
     relatedLinks: [
       { href: "/canvas-ally-pdf-fixer", label: "Canvas Ally PDF Fixer", note: "Clear red STEM dials in Canvas courses" },
       { href: "/pdf-to-accessible-html", label: "PDF to accessible HTML (MathML)", note: "Explore our W3C MathML HTML output" },
-      { href: "/errors/character-encoding-tounicode-failed", label: "Fix font CMap / PUA errors", note: "Why LaTeX math symbols fail PAC 2024" },
-      { href: "/errors/figure-missing-alt-text-or-bbox", label: "Fix Figure alt-text & BBox errors", note: "ISO 14289-1 Clause 7.3 reference" },
+      { href: "/pdf-accessibility-errors/character-encoding-tounicode-failed", label: "Fix font CMap / PUA errors", note: "Why LaTeX math symbols fail PAC 2024" },
+      { href: "/pdf-accessibility-errors/figure-missing-alt-text-or-bbox", label: "Fix Figure alt-text & BBox errors", note: "ISO 14289-1 Clause 7.3 reference" },
       { href: "/guides/scanned-course-syllabi", label: "Scanned course readings", note: "Fixing photocopied STEM problem sets" },
     ],
   },

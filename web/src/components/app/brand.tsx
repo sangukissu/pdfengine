@@ -2,29 +2,32 @@
 
 import type { ComponentType } from "react";
 import Link from "next/link";
-import { FileCheckIcon, MonitorIcon, MoonIcon, SunIcon, type IconProps } from "@/components/icons";
+import { MonitorIcon, MoonIcon, SunIcon, type IconProps } from "@/components/icons";
 import { SITE_NAME } from "@/data/site";
 import { useThemeChoice, type ThemeChoice } from "@/lib/ui/theme";
 import { FOCUS } from "./ui";
 
-export function BrandMark({ size = 28 }: { size?: number }) {
-  const iconSize = Math.round(size * 0.57);
-  const radius = Math.round(size * 0.32);
+export function BrandMark({ size = 30 }: { size?: number }) {
   return (
-    <span
-      aria-hidden="true"
-      className="grid shrink-0 place-items-center bg-ink text-surface"
-      style={{ width: size, height: size, borderRadius: radius }}
-    >
-      <FileCheckIcon size={iconSize} style={{ width: iconSize, height: iconSize }} />
-    </span>
+    <picture aria-hidden="true" className="inline-flex shrink-0 items-center justify-center">
+      <source srcSet="/brand/logo-mark-96.webp" type="image/webp" />
+      <img
+        src="/brand/logo-mark-96.png"
+        alt=""
+        width={size}
+        height={size}
+        decoding="async"
+        className="block shrink-0 object-contain"
+        style={{ width: size, height: size }}
+      />
+    </picture>
   );
 }
 
 export function BrandLogo({ href = "/" }: { href?: string }) {
   return (
-    <Link href={href} className={`touch-target relative inline-flex shrink-0 items-center gap-2.5 rounded-full ${FOCUS}`} aria-label={`${SITE_NAME} home`}>
-      <BrandMark size={28} />
+    <Link href={href} className={`touch-target relative inline-flex shrink-0 items-center gap-2 rounded-full ${FOCUS}`} aria-label={`${SITE_NAME} home`}>
+      <BrandMark size={30} />
       <span className="text-[16px] font-medium tracking-[-0.03em] text-ink">{SITE_NAME}</span>
     </Link>
   );

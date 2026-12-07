@@ -117,8 +117,8 @@ export function AlternativePageTemplate({ page }: { page: AlternativePageSpec })
             />
           </div>
 
-          <div className="flex flex-col gap-12 lg:col-span-8">
-            <section id="feature-matrix" aria-labelledby="feature-matrix-h" className="scroll-mt-24">
+          <div className="min-w-0 flex flex-col gap-12 lg:col-span-8">
+            <section id="feature-matrix" aria-labelledby="feature-matrix-h" className="min-w-0 scroll-mt-24">
               <h2 id="feature-matrix-h" className={H2}>
                 PDFtoUA vs. {page.competitorName}: side-by-side comparison
               </h2>
@@ -134,7 +134,7 @@ export function AlternativePageTemplate({ page }: { page: AlternativePageSpec })
               />
             </section>
 
-            <section id="cost-scenarios" aria-labelledby="cost-scenarios-h" className="scroll-mt-24">
+            <section id="cost-scenarios" aria-labelledby="cost-scenarios-h" className="min-w-0 scroll-mt-24">
               <h2 id="cost-scenarios-h" className={H2}>
                 Real-world budget scenarios
               </h2>
@@ -150,7 +150,7 @@ export function AlternativePageTemplate({ page }: { page: AlternativePageSpec })
               />
             </section>
 
-            <section id="which-to-choose" aria-labelledby="which-to-choose-h" className="scroll-mt-24">
+            <section id="which-to-choose" aria-labelledby="which-to-choose-h" className="min-w-0 scroll-mt-24">
               <h2 id="which-to-choose-h" className={H2}>
                 When to choose {page.competitorName} vs. PDFtoUA
               </h2>
@@ -191,7 +191,7 @@ export function AlternativePageTemplate({ page }: { page: AlternativePageSpec })
       {/* FAQs */}
       <section id="faq" aria-labelledby="alt-faq-title" className={`${SITE_COLUMN} scroll-mt-24`}>
         <div className="grid gap-10 lg:grid-cols-12 lg:gap-14">
-          <div className="lg:col-span-5">
+          <div className="min-w-0 lg:col-span-5">
             <div className="lg:sticky lg:top-24">
               <SectionHead
                 id="alt-faq"
@@ -201,7 +201,7 @@ export function AlternativePageTemplate({ page }: { page: AlternativePageSpec })
               />
             </div>
           </div>
-          <div className="lg:col-span-7">
+          <div className="min-w-0 lg:col-span-7">
             <FaqAccordion items={page.faqs} idPrefix={`alt-${page.slug}`} />
           </div>
         </div>

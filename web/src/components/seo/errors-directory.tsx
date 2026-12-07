@@ -118,7 +118,7 @@ export function ErrorsDirectory({ items }: { items: readonly ErrorDirectoryItem[
                     type="button"
                     onClick={() => setCategory(cat)}
                     aria-pressed={active}
-                    className={`rounded-full px-3 py-1.5 text-[12.5px] font-medium transition-colors ${FOCUS} ${
+                    className={`touch-target relative rounded-full px-3 py-1.5 text-[12.5px] font-medium transition-colors ${FOCUS} ${
                       active
                         ? "bg-primary text-primary-ink"
                         : "border border-edge/[0.1] bg-surface-2 text-ink-4 hover:text-ink"
@@ -140,7 +140,7 @@ export function ErrorsDirectory({ items }: { items: readonly ErrorDirectoryItem[
                     type="button"
                     onClick={() => setChecker(c.id)}
                     aria-pressed={active}
-                    className={`rounded-full px-2.5 py-1 text-[12px] transition-colors ${FOCUS} ${
+                    className={`touch-target relative rounded-full px-2.5 py-1 text-[12px] transition-colors ${FOCUS} ${
                       active
                         ? "border border-primary/40 bg-primary/10 font-medium text-primary-text"
                         : "border border-edge/[0.08] text-ink-5 hover:text-ink"
@@ -197,10 +197,10 @@ export function ErrorsDirectory({ items }: { items: readonly ErrorDirectoryItem[
               <div className={`${PLATE} mt-5 p-1.5 sm:p-2`}>
                 <ul className="grid gap-1.5 sm:grid-cols-2 sm:gap-2">
                   {group.rows.map((err) => (
-                    <li key={err.slug}>
+                    <li key={err.slug} className="min-w-0">
                       <Link
                         href={err.path}
-                        className={`${RAISED} group flex h-full flex-col p-5 transition-colors hover:bg-surface-2 sm:p-6 ${FOCUS}`}
+                        className={`${RAISED} group flex h-full min-w-0 flex-col p-5 transition-colors hover:bg-surface-2 sm:p-6 [overflow-wrap:anywhere] ${FOCUS}`}
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-ink-6">
                           <span>{err.flaggedBy.slice(0, 3).join(" · ")}</span>

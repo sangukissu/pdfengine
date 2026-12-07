@@ -377,3 +377,49 @@ test("Public marketing & SEO routes stay 100% static (zero getSession, headers, 
     );
   }
 });
+
+test("Error encyclopedia uses SEO-friendly /pdf-accessibility-errors slug and all brand/favicon/OG/example assets exist", () => {
+  const entries = sitemap().map((e) => new URL(e.url).pathname);
+  assert.ok(entries.includes("/pdf-accessibility-errors"), "Sitemap must include /pdf-accessibility-errors");
+  assert.equal(
+    entries.some((p) => p === "/errors" || p.startsWith("/errors/")),
+    false,
+    "Legacy /errors slug should not appear in sitemap (replaced by /pdf-accessibility-errors)"
+  );
+
+  const requiredAssets = [
+    "public/favicon.ico",
+    "public/apple-touch-icon.png",
+    "public/manifest.webmanifest",
+    "public/icons/favicon-16x16.png",
+    "public/icons/favicon-32x32.png",
+    "public/icons/icon-192.png",
+    "public/icons/icon-512.png",
+    "public/icons/icon-maskable-512.png",
+    "public/brand/logo-mark-96.webp",
+    "public/brand/logo-mark-96.png",
+    "public/og/og-home.png",
+    "public/og/og-study-2026.png",
+    "public/og/og-errors.png",
+    "public/og/og-guides.png",
+    "public/og/og-examples.png",
+    "public/og/og-tools.png",
+  ];
+  for (const rel of requiredAssets) {
+    const full = path.resolve(rel);
+    assert.ok(fs.existsSync(full), `Missing required brand/OG asset: ${rel}`);
+    assert.ok(fs.statSync(full).size > 500, `Asset looks empty/corrupt: ${rel}`);
+  }
+
+  const examples = JSON.parse(fs.readFileSync(path.resolve("src/data/examples.json"), "utf8"));
+  assert.ok(Array.isArray(examples) && examples.length >= 5, `Expected >= 5 real /examples proofs, got ${examples.length}`);
+  for (const ex of examples) {
+    assert.equal(ex.after.failedChecks, 0, `/examples/${ex.slug} must have 0 failed PDF/UA-1 checks`);
+    for (const f of ["original.pdf", "accessible.pdf", "page.html", "original.png", "accessible.png"]) {
+      assert.ok(fs.existsSync(path.resolve("public/examples", ex.slug, f)), `Missing /examples/${ex.slug}/${f}`);
+    }
+    if (ex.files?.webForm) {
+      assert.ok(fs.existsSync(path.resolve("public/examples", ex.slug, "web-form.html")), `Missing web-form.html for ${ex.slug}`);
+    }
+  }
+});

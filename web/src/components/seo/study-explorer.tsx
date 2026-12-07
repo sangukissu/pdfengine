@@ -73,7 +73,7 @@ export function StudyExplorer({
                   setShowAll(true);
                 }}
                 placeholder="Search agency, school, university, form, state, or SHA-256…"
-                className={`w-full rounded-xl border border-edge/[0.12] bg-surface-2 py-2 pl-9 pr-9 text-[14px] text-ink placeholder:text-ink-6 ${FOCUS}`}
+                className={`min-h-11 w-full rounded-xl border border-edge/[0.12] bg-surface-2 py-2 pl-9 pr-9 text-[14px] text-ink placeholder:text-ink-6 sm:min-h-0 ${FOCUS}`}
               />
               {query && (
                 <button
@@ -90,7 +90,7 @@ export function StudyExplorer({
             <a
               href={STUDY_2026_CSV_PATH}
               download
-              className={`inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-primary/30 bg-primary/10 px-4 py-2 text-[13.5px] font-medium text-primary-text transition-colors hover:bg-primary/15 ${FOCUS}`}
+              className={`inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-primary/30 bg-primary/10 px-4 py-2 text-[13.5px] font-medium text-primary-text transition-colors hover:bg-primary/15 sm:min-h-0 ${FOCUS}`}
             >
               <DownloadIcon size={14} />
               Download all 100 rows (CSV)
@@ -109,7 +109,7 @@ export function StudyExplorer({
                   setCategory(e.target.value);
                   setShowAll(true);
                 }}
-                className={`mt-1 w-full rounded-lg border border-edge/[0.12] bg-surface-2 px-3 py-1.5 text-[13.5px] text-ink ${FOCUS}`}
+                className={`mt-1 min-h-11 w-full rounded-lg border border-edge/[0.12] bg-surface-2 px-3 py-1.5 text-[13.5px] text-ink sm:min-h-0 ${FOCUS}`}
               >
                 <option value="All">All 10 sectors (100 PDFs)</option>
                 {categories.map((cat) => (
@@ -131,7 +131,7 @@ export function StudyExplorer({
                   setTool(e.target.value);
                   setShowAll(true);
                 }}
-                className={`mt-1 w-full rounded-lg border border-edge/[0.12] bg-surface-2 px-3 py-1.5 text-[13.5px] text-ink ${FOCUS}`}
+                className={`mt-1 min-h-11 w-full rounded-lg border border-edge/[0.12] bg-surface-2 px-3 py-1.5 text-[13.5px] text-ink sm:min-h-0 ${FOCUS}`}
               >
                 <option value="All">All authoring tools</option>
                 {tools.map((t) => (
@@ -153,7 +153,7 @@ export function StudyExplorer({
                   setStatusFilter(e.target.value as typeof statusFilter);
                   setShowAll(true);
                 }}
-                className={`mt-1 w-full rounded-lg border border-edge/[0.12] bg-surface-2 px-3 py-1.5 text-[13.5px] text-ink ${FOCUS}`}
+                className={`mt-1 min-h-11 w-full rounded-lg border border-edge/[0.12] bg-surface-2 px-3 py-1.5 text-[13.5px] text-ink sm:min-h-0 ${FOCUS}`}
               >
                 <option value="all">All documents</option>
                 <option value="tagged-fail">Tagged — yet STILL failed (57)</option>
@@ -171,7 +171,7 @@ export function StudyExplorer({
                 id="study-sort"
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as SortKey)}
-                className={`mt-1 w-full rounded-lg border border-edge/[0.12] bg-surface-2 px-3 py-1.5 text-[13.5px] text-ink ${FOCUS}`}
+                className={`mt-1 min-h-11 w-full rounded-lg border border-edge/[0.12] bg-surface-2 px-3 py-1.5 text-[13.5px] text-ink sm:min-h-0 ${FOCUS}`}
               >
                 <option value="rank">Dataset order (#1–#100)</option>
                 <option value="failedChecks">Most failed checks first</option>
@@ -238,7 +238,7 @@ export function StudyExplorer({
                         href={doc.sourceUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className={`inline-flex items-center gap-0.5 text-primary-text hover:underline ${FOCUS}`}
+                        className={`touch-target relative inline-flex items-center gap-0.5 text-primary-text hover:underline ${FOCUS}`}
                       >
                         Source PDF
                         <ArrowUpRightIcon size={11} />
@@ -294,7 +294,7 @@ export function StudyExplorer({
           <button
             type="button"
             onClick={() => setShowAll(true)}
-            className={`rounded-full border border-edge/[0.14] bg-surface-2 px-5 py-2 text-[13.5px] font-medium text-ink transition-colors hover:bg-surface-3 ${FOCUS}`}
+            className={`min-h-11 rounded-full border border-edge/[0.14] bg-surface-2 px-5 py-2 text-[13.5px] font-medium text-ink transition-colors hover:bg-surface-3 sm:min-h-0 ${FOCUS}`}
           >
             Show all {filtered.length} audited documents
           </button>

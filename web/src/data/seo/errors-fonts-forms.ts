@@ -3,7 +3,7 @@ import { SEO_LAST_UPDATED, type PdfErrorPageSpec } from "./types";
 export const FONTS_LINKS_FORMS_ERRORS: Record<string, PdfErrorPageSpec> = {
   "character-encoding-tounicode-failed": {
     slug: "character-encoding-tounicode-failed",
-    path: "/errors/character-encoding-tounicode-failed",
+    path: "/pdf-accessibility-errors/character-encoding-tounicode-failed",
     category: "Fonts, Links & Forms",
     errorLabel: "Character encoding failed (garbled copy-paste text)",
     exactMessages: [
@@ -78,7 +78,7 @@ export const FONTS_LINKS_FORMS_ERRORS: Record<string, PdfErrorPageSpec> = {
       headingAside: "$0.50 a page.",
       body: "Even when a legacy font's text map is broken beyond Acrobat Preflight's reach, PDFtoUA recovers the words and outputs clean PDF/UA-1 and HTML.",
       primaryLabel: "Get started",
-      secondaryHref: "/errors/font-not-embedded-or-cidset-missing",
+      secondaryHref: "/pdf-accessibility-errors/font-not-embedded-or-cidset-missing",
       secondaryLabel: "Font embedding errors",
     },
     faqs: [
@@ -104,16 +104,16 @@ export const FONTS_LINKS_FORMS_ERRORS: Record<string, PdfErrorPageSpec> = {
       },
     ],
     relatedLinks: [
-      { href: "/errors/font-not-embedded-or-cidset-missing", label: "Font not embedded", note: "Embedding fonts cleanly for PDF/UA" },
-      { href: "/errors/math-formula-missing-spoken-alt", label: "Math formula accessibility", note: "Fixing garbled equations & Greek letters" },
-      { href: "/errors/scanned-image-only-pdf-failed", label: "Scanned image-only PDF", note: "When there is no selectable text at all" },
+      { href: "/pdf-accessibility-errors/font-not-embedded-or-cidset-missing", label: "Font not embedded", note: "Embedding fonts cleanly for PDF/UA" },
+      { href: "/pdf-accessibility-errors/math-formula-missing-spoken-alt", label: "Math formula accessibility", note: "Fixing garbled equations & Greek letters" },
+      { href: "/pdf-accessibility-errors/scanned-image-only-pdf-failed", label: "Scanned image-only PDF", note: "When there is no selectable text at all" },
       { href: "/free-pdf-accessibility-checker", label: "ISO 14289-1 PDF Checker", note: "Spot broken font encodings immediately" },
     ],
   },
 
   "untagged-link-or-form-annotation": {
     slug: "untagged-link-or-form-annotation",
-    path: "/errors/untagged-link-or-form-annotation",
+    path: "/pdf-accessibility-errors/untagged-link-or-form-annotation",
     category: "Fonts, Links & Forms",
     errorLabel: "Untagged link or form field annotation",
     exactMessages: [
@@ -214,16 +214,16 @@ export const FONTS_LINKS_FORMS_ERRORS: Record<string, PdfErrorPageSpec> = {
       },
     ],
     relatedLinks: [
-      { href: "/errors/form-field-missing-required-or-instructions", label: "Form field labels & instructions", note: "Tooltips, checkboxes & required fields" },
-      { href: "/errors/non-descriptive-link-text-bare-urls", label: "'Click here' & bare URLs", note: "Writing meaningful link text" },
-      { href: "/errors/tab-order-not-set-to-structure", label: "Tab order — Failed", note: "Fixing keyboard jump order across fields" },
+      { href: "/pdf-accessibility-errors/form-field-missing-required-or-instructions", label: "Form field labels & instructions", note: "Tooltips, checkboxes & required fields" },
+      { href: "/pdf-accessibility-errors/non-descriptive-link-text-bare-urls", label: "'Click here' & bare URLs", note: "Writing meaningful link text" },
+      { href: "/pdf-accessibility-errors/tab-order-not-set-to-structure", label: "Tab order — Failed", note: "Fixing keyboard jump order across fields" },
       { href: "/accessible-pdf-forms", label: "Accessible PDF Forms", note: "PDF/UA-1 forms + accessible web forms" },
     ],
   },
 
   "font-not-embedded-or-cidset-missing": {
     slug: "font-not-embedded-or-cidset-missing",
-    path: "/errors/font-not-embedded-or-cidset-missing",
+    path: "/pdf-accessibility-errors/font-not-embedded-or-cidset-missing",
     category: "Fonts, Links & Forms",
     errorLabel: "Font not embedded or incomplete font table",
     exactMessages: [
@@ -298,7 +298,7 @@ export const FONTS_LINKS_FORMS_ERRORS: Record<string, PdfErrorPageSpec> = {
       headingAside: "$0.50 a page.",
       body: "Acrobat Preflight can't embed a font you don't own on your PC. PDFtoUA rebuilds the document cleanly with fully embedded Unicode fonts.",
       primaryLabel: "Get started",
-      secondaryHref: "/errors/character-encoding-tounicode-failed",
+      secondaryHref: "/pdf-accessibility-errors/character-encoding-tounicode-failed",
       secondaryLabel: "Character encoding errors",
     },
     faqs: [
@@ -324,8 +324,8 @@ export const FONTS_LINKS_FORMS_ERRORS: Record<string, PdfErrorPageSpec> = {
       },
     ],
     relatedLinks: [
-      { href: "/errors/character-encoding-tounicode-failed", label: "Character encoding failed", note: "When embedded fonts still copy gibberish" },
-      { href: "/errors/pdf-ua-identifier-missing", label: "PDF/UA identifier missing", note: "Other strict PAC 2024 failures" },
+      { href: "/pdf-accessibility-errors/character-encoding-tounicode-failed", label: "Character encoding failed", note: "When embedded fonts still copy gibberish" },
+      { href: "/pdf-accessibility-errors/pdf-ua-identifier-missing", label: "PDF/UA identifier missing", note: "Other strict PAC 2024 failures" },
       { href: "/guides/pdf-ua-vs-wcag", label: "PDF/UA-1 vs. WCAG 2.1 AA", note: "Why PAC 2024 catches what Acrobat misses" },
       { href: "/research/2026-public-pdf-accessibility-study", label: "2026 Public PDF Study", note: "Real font failure rates across 100 PDFs" },
     ],
@@ -333,7 +333,7 @@ export const FONTS_LINKS_FORMS_ERRORS: Record<string, PdfErrorPageSpec> = {
 
   "content-stream-syntax-operator-error": {
     slug: "content-stream-syntax-operator-error",
-    path: "/errors/content-stream-syntax-operator-error",
+    path: "/pdf-accessibility-errors/content-stream-syntax-operator-error",
     category: "Fonts, Links & Forms",
     errorLabel: "Broken PDF syntax or corrupted page structure",
     exactMessages: [
@@ -435,8 +435,8 @@ export const FONTS_LINKS_FORMS_ERRORS: Record<string, PdfErrorPageSpec> = {
       },
     ],
     relatedLinks: [
-      { href: "/errors/path-or-text-object-not-tagged", label: "Untagged shapes & text", note: "Separating artifacts from real content" },
-      { href: "/errors/role-map-invalid-or-unmapped-tag", label: "Unmapped custom tags", note: "Tag-tree errors from InDesign & Word" },
+      { href: "/pdf-accessibility-errors/path-or-text-object-not-tagged", label: "Untagged shapes & text", note: "Separating artifacts from real content" },
+      { href: "/pdf-accessibility-errors/role-map-invalid-or-unmapped-tag", label: "Unmapped custom tags", note: "Tag-tree errors from InDesign & Word" },
       { href: "/guides/municipal-board-agendas", label: "Municipal board agenda packets", note: "Handling multi-source combined PDFs" },
       { href: "/free-pdf-accessibility-checker", label: "ISO 14289-1 PDF Checker", note: "Run a complete structural audit" },
     ],
@@ -444,7 +444,7 @@ export const FONTS_LINKS_FORMS_ERRORS: Record<string, PdfErrorPageSpec> = {
 
   "non-descriptive-link-text-bare-urls": {
     slug: "non-descriptive-link-text-bare-urls",
-    path: "/errors/non-descriptive-link-text-bare-urls",
+    path: "/pdf-accessibility-errors/non-descriptive-link-text-bare-urls",
     category: "Fonts, Links & Forms",
     errorLabel: "Unhelpful 'Click here' links & raw web URLs",
     exactMessages: [
@@ -514,7 +514,7 @@ export const FONTS_LINKS_FORMS_ERRORS: Record<string, PdfErrorPageSpec> = {
       headingAside: "$0.50 a page.",
       body: "Every PDFtoUA run delivers a verified PDF/UA-1 document with compliant tagged links alongside a crisp WCAG 2.1 AA web page.",
       primaryLabel: "Get started",
-      secondaryHref: "/errors/untagged-link-or-form-annotation",
+      secondaryHref: "/pdf-accessibility-errors/untagged-link-or-form-annotation",
       secondaryLabel: "Fix untagged link annotations",
     },
     faqs: [
@@ -540,8 +540,8 @@ export const FONTS_LINKS_FORMS_ERRORS: Record<string, PdfErrorPageSpec> = {
       },
     ],
     relatedLinks: [
-      { href: "/errors/untagged-link-or-form-annotation", label: "Untagged link annotations", note: "Wiring links into the tag tree" },
-      { href: "/errors/tab-order-not-set-to-structure", label: "Tab order — Failed", note: "Keyboard navigation across links" },
+      { href: "/pdf-accessibility-errors/untagged-link-or-form-annotation", label: "Untagged link annotations", note: "Wiring links into the tag tree" },
+      { href: "/pdf-accessibility-errors/tab-order-not-set-to-structure", label: "Tab order — Failed", note: "Keyboard navigation across links" },
       { href: "/guides/google-docs-to-accessible-pdf", label: "Google Docs to accessible PDF", note: "Fixing links before exporting" },
       { href: "/guides/k12-school-district-pdfs", label: "K-12 school district PDFs", note: "Family flyers & portal links" },
     ],
@@ -549,7 +549,7 @@ export const FONTS_LINKS_FORMS_ERRORS: Record<string, PdfErrorPageSpec> = {
 
   "dynamic-xfa-form-not-accessible": {
     slug: "dynamic-xfa-form-not-accessible",
-    path: "/errors/dynamic-xfa-form-not-accessible",
+    path: "/pdf-accessibility-errors/dynamic-xfa-form-not-accessible",
     category: "Fonts, Links & Forms",
     errorLabel: "Dynamic XFA form ('Please wait...') not accessible",
     exactMessages: [
@@ -645,7 +645,7 @@ export const FONTS_LINKS_FORMS_ERRORS: Record<string, PdfErrorPageSpec> = {
     ],
     relatedLinks: [
       { href: "/accessible-pdf-forms", label: "Accessible PDF Forms", note: "What forms work vs. upfront $0 blocks" },
-      { href: "/errors/form-field-missing-required-or-instructions", label: "Form field tooltips & instructions", note: "Accessible AcroForm field rules" },
+      { href: "/pdf-accessibility-errors/form-field-missing-required-or-instructions", label: "Form field tooltips & instructions", note: "Accessible AcroForm field rules" },
       { href: "/research/2026-public-pdf-accessibility-study", label: "2026 Public PDF Study", note: "Real XFA forms found in our 100-PDF audit" },
       { href: "/guides/texas-1-tac-206-213-pdf-compliance", label: "Texas digital form rules", note: "Modernizing legacy agency forms" },
     ],
@@ -653,7 +653,7 @@ export const FONTS_LINKS_FORMS_ERRORS: Record<string, PdfErrorPageSpec> = {
 
   "form-field-missing-required-or-instructions": {
     slug: "form-field-missing-required-or-instructions",
-    path: "/errors/form-field-missing-required-or-instructions",
+    path: "/pdf-accessibility-errors/form-field-missing-required-or-instructions",
     category: "Fonts, Links & Forms",
     errorLabel: "Form field missing label, tooltip, or required cue",
     exactMessages: [
@@ -754,9 +754,9 @@ export const FONTS_LINKS_FORMS_ERRORS: Record<string, PdfErrorPageSpec> = {
       },
     ],
     relatedLinks: [
-      { href: "/errors/untagged-link-or-form-annotation", label: "Untagged form annotations", note: "Wiring fields into the tag tree" },
-      { href: "/errors/dynamic-xfa-form-not-accessible", label: "Dynamic XFA form error", note: "When 'Please wait...' blocks all browsers" },
-      { href: "/errors/tab-order-not-set-to-structure", label: "Tab order — Failed", note: "Fixing keyboard Tab sequence" },
+      { href: "/pdf-accessibility-errors/untagged-link-or-form-annotation", label: "Untagged form annotations", note: "Wiring fields into the tag tree" },
+      { href: "/pdf-accessibility-errors/dynamic-xfa-form-not-accessible", label: "Dynamic XFA form error", note: "When 'Please wait...' blocks all browsers" },
+      { href: "/pdf-accessibility-errors/tab-order-not-set-to-structure", label: "Tab order — Failed", note: "Fixing keyboard Tab sequence" },
       { href: "/accessible-pdf-forms", label: "Accessible PDF Forms", note: "Fillable PDF/UA-1 + web form outputs" },
     ],
   },

@@ -75,7 +75,7 @@ export default function GuidesHubPage() {
             {GUIDE_LIST.length} practical playbooks covering Word, Google Docs, InDesign, Excel, ADA Title II, state
             statutes (Colorado HB21-1110, California AB 434, Texas 1 TAC 206/213), K-12 districts, nonprofits, courts,
             and LMS/CMS portals—paired with our{" "}
-            <Link href="/errors" className={INLINE_LINK}>
+            <Link href="/pdf-accessibility-errors" className={INLINE_LINK}>
               {PDF_ERROR_LIST.length}-error PDF troubleshooting encyclopedia
             </Link>{" "}
             and{" "}
@@ -174,7 +174,7 @@ export default function GuidesHubPage() {
           headingAside: "$0.50 a page to fix.",
           body: "Rebuild scanned and failing PDFs into zero-error PDF/UA-1 documents and WCAG 2.1 AA web pages with side-by-side Review Studio.",
           primaryLabel: "Get started",
-          secondaryHref: "/errors",
+          secondaryHref: "/pdf-accessibility-errors",
           secondaryLabel: "Browse all 30 PDF error fixes",
         }}
       />

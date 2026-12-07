@@ -3,7 +3,7 @@ import { SEO_LAST_UPDATED, type PdfErrorPageSpec } from "./types";
 export const STRUCTURE_METADATA_ERRORS: Record<string, PdfErrorPageSpec> = {
   "pdf-ua-identifier-missing": {
     slug: "pdf-ua-identifier-missing",
-    path: "/errors/pdf-ua-identifier-missing",
+    path: "/pdf-accessibility-errors/pdf-ua-identifier-missing",
     category: "Structure & Metadata",
     errorLabel: "PDF/UA identifier missing",
     exactMessages: [
@@ -107,8 +107,8 @@ export const STRUCTURE_METADATA_ERRORS: Record<string, PdfErrorPageSpec> = {
       },
     ],
     relatedLinks: [
-      { href: "/errors/display-doc-title-and-language-missing", label: "Title & Language missing", note: "Metadata fixes that pair with PDF/UA" },
-      { href: "/errors/tagged-pdf-failed", label: "Tagged PDF — Failed", note: "When the document has no tags at all" },
+      { href: "/pdf-accessibility-errors/display-doc-title-and-language-missing", label: "Title & Language missing", note: "Metadata fixes that pair with PDF/UA" },
+      { href: "/pdf-accessibility-errors/tagged-pdf-failed", label: "Tagged PDF — Failed", note: "When the document has no tags at all" },
       { href: "/guides/microsoft-word-to-accessible-pdf", label: "Microsoft Word to accessible PDF", note: "What Word exports vs. leaves out" },
       { href: "/research/2026-public-pdf-accessibility-study", label: "2026 Public PDF Study", note: "How often this error appears in 100 real PDFs" },
     ],
@@ -116,7 +116,7 @@ export const STRUCTURE_METADATA_ERRORS: Record<string, PdfErrorPageSpec> = {
 
   "tagged-pdf-failed": {
     slug: "tagged-pdf-failed",
-    path: "/errors/tagged-pdf-failed",
+    path: "/pdf-accessibility-errors/tagged-pdf-failed",
     category: "Structure & Metadata",
     errorLabel: "Tagged PDF — Failed (Untagged Document)",
     exactMessages: [
@@ -221,8 +221,8 @@ export const STRUCTURE_METADATA_ERRORS: Record<string, PdfErrorPageSpec> = {
       },
     ],
     relatedLinks: [
-      { href: "/errors/path-or-text-object-not-tagged", label: "Path or text object not tagged", note: "What fails right after you turn on tags" },
-      { href: "/errors/scanned-image-only-pdf-failed", label: "Scanned image-only PDF", note: "Fixing 0% picture-only scans" },
+      { href: "/pdf-accessibility-errors/path-or-text-object-not-tagged", label: "Path or text object not tagged", note: "What fails right after you turn on tags" },
+      { href: "/pdf-accessibility-errors/scanned-image-only-pdf-failed", label: "Scanned image-only PDF", note: "Fixing 0% picture-only scans" },
       { href: "/guides/microsoft-word-to-accessible-pdf", label: "Save Word as accessible PDF", note: "Stop creating untagged files upstream" },
       { href: "/guides/powerpoint-to-pdf", label: "PowerPoint Print-to-PDF guide", note: "Recover slide tags and order" },
     ],
@@ -230,7 +230,7 @@ export const STRUCTURE_METADATA_ERRORS: Record<string, PdfErrorPageSpec> = {
 
   "path-or-text-object-not-tagged": {
     slug: "path-or-text-object-not-tagged",
-    path: "/errors/path-or-text-object-not-tagged",
+    path: "/pdf-accessibility-errors/path-or-text-object-not-tagged",
     category: "Structure & Metadata",
     errorLabel: "Path object not tagged / Text object not tagged",
     exactMessages: [
@@ -331,8 +331,8 @@ export const STRUCTURE_METADATA_ERRORS: Record<string, PdfErrorPageSpec> = {
       },
     ],
     relatedLinks: [
-      { href: "/errors/tagged-pdf-failed", label: "Tagged PDF — Failed", note: "When the entire file lacks tags" },
-      { href: "/errors/empty-tags-and-blank-paragraphs", label: "Empty tags & blank paragraphs", note: "Cleaning leftover empty containers" },
+      { href: "/pdf-accessibility-errors/tagged-pdf-failed", label: "Tagged PDF — Failed", note: "When the entire file lacks tags" },
+      { href: "/pdf-accessibility-errors/empty-tags-and-blank-paragraphs", label: "Empty tags & blank paragraphs", note: "Cleaning leftover empty containers" },
       { href: "/guides/canva-pdf-accessibility", label: "Canva PDF accessibility guide", note: "Why Canva designs create hundreds of untagged paths" },
       { href: "/guides/indesign-to-accessible-pdf", label: "InDesign to accessible PDF", note: "Marking decorative frames as Artifacts upstream" },
     ],
@@ -340,7 +340,7 @@ export const STRUCTURE_METADATA_ERRORS: Record<string, PdfErrorPageSpec> = {
 
   "display-doc-title-and-language-missing": {
     slug: "display-doc-title-and-language-missing",
-    path: "/errors/display-doc-title-and-language-missing",
+    path: "/pdf-accessibility-errors/display-doc-title-and-language-missing",
     category: "Structure & Metadata",
     errorLabel: "Title — Failed (Display Title) & Primary Language Missing",
     exactMessages: [
@@ -442,8 +442,8 @@ export const STRUCTURE_METADATA_ERRORS: Record<string, PdfErrorPageSpec> = {
       },
     ],
     relatedLinks: [
-      { href: "/errors/pdf-ua-identifier-missing", label: "PDF/UA identifier missing", note: "The compliance label check in PAC 2024" },
-      { href: "/errors/multiple-h1-or-missing-h1-heading", label: "Missing H1 heading", note: "Aligning page-1 heading with your Title" },
+      { href: "/pdf-accessibility-errors/pdf-ua-identifier-missing", label: "PDF/UA identifier missing", note: "The compliance label check in PAC 2024" },
+      { href: "/pdf-accessibility-errors/multiple-h1-or-missing-h1-heading", label: "Missing H1 heading", note: "Aligning page-1 heading with your Title" },
       { href: "/guides/microsoft-word-to-accessible-pdf", label: "Word to accessible PDF guide", note: "Setting Title & Language before export" },
       { href: "/guides/aoda-pdf-compliance", label: "AODA bilingual PDF guide", note: "English/French Ontario language rules" },
     ],
@@ -451,7 +451,7 @@ export const STRUCTURE_METADATA_ERRORS: Record<string, PdfErrorPageSpec> = {
 
   "empty-tags-and-blank-paragraphs": {
     slug: "empty-tags-and-blank-paragraphs",
-    path: "/errors/empty-tags-and-blank-paragraphs",
+    path: "/pdf-accessibility-errors/empty-tags-and-blank-paragraphs",
     category: "Structure & Metadata",
     errorLabel: "Empty tags / Blank paragraphs (Empty <P> or <Span>)",
     exactMessages: [
@@ -548,8 +548,8 @@ export const STRUCTURE_METADATA_ERRORS: Record<string, PdfErrorPageSpec> = {
       },
     ],
     relatedLinks: [
-      { href: "/errors/heading-nesting-skipped-level", label: "Skipped heading levels", note: "Other common Word heading errors" },
-      { href: "/errors/path-or-text-object-not-tagged", label: "Path or text object not tagged", note: "Avoiding untagged spaces when deleting tags" },
+      { href: "/pdf-accessibility-errors/heading-nesting-skipped-level", label: "Skipped heading levels", note: "Other common Word heading errors" },
+      { href: "/pdf-accessibility-errors/path-or-text-object-not-tagged", label: "Path or text object not tagged", note: "Avoiding untagged spaces when deleting tags" },
       { href: "/guides/microsoft-word-to-accessible-pdf", label: "Microsoft Word to accessible PDF", note: "Proper spacing & styles in Word" },
       { href: "/guides/google-docs-to-accessible-pdf", label: "Google Docs to accessible PDF", note: "Clean exports from Google Docs" },
     ],
@@ -557,7 +557,7 @@ export const STRUCTURE_METADATA_ERRORS: Record<string, PdfErrorPageSpec> = {
 
   "role-map-invalid-or-unmapped-tag": {
     slug: "role-map-invalid-or-unmapped-tag",
-    path: "/errors/role-map-invalid-or-unmapped-tag",
+    path: "/pdf-accessibility-errors/role-map-invalid-or-unmapped-tag",
     category: "Structure & Metadata",
     errorLabel: "Custom tag not mapped in Role Map (Invalid structure type)",
     exactMessages: [
@@ -659,15 +659,15 @@ export const STRUCTURE_METADATA_ERRORS: Record<string, PdfErrorPageSpec> = {
     ],
     relatedLinks: [
       { href: "/guides/indesign-to-accessible-pdf", label: "InDesign to accessible PDF guide", note: "Setting Export Tagging cleanly" },
-      { href: "/errors/tagged-pdf-failed", label: "Tagged PDF — Failed", note: "Core structure tree requirements" },
-      { href: "/errors/heading-nesting-skipped-level", label: "Heading nesting failed", note: "Mapping headings cleanly in order" },
+      { href: "/pdf-accessibility-errors/tagged-pdf-failed", label: "Tagged PDF — Failed", note: "Core structure tree requirements" },
+      { href: "/pdf-accessibility-errors/heading-nesting-skipped-level", label: "Heading nesting failed", note: "Mapping headings cleanly in order" },
       { href: "/free-pdf-accessibility-checker", label: "ISO 14289-1 PDF Checker", note: "Catch Role Map bugs upfront" },
     ],
   },
 
   "bookmarks-missing-long-document": {
     slug: "bookmarks-missing-long-document",
-    path: "/errors/bookmarks-missing-long-document",
+    path: "/pdf-accessibility-errors/bookmarks-missing-long-document",
     category: "Structure & Metadata",
     errorLabel: "Bookmarks — Failed (Missing navigation outline)",
     exactMessages: [
@@ -768,7 +768,7 @@ export const STRUCTURE_METADATA_ERRORS: Record<string, PdfErrorPageSpec> = {
       },
     ],
     relatedLinks: [
-      { href: "/errors/heading-nesting-skipped-level", label: "Skipped heading levels", note: "Clean headings make clean bookmarks" },
+      { href: "/pdf-accessibility-errors/heading-nesting-skipped-level", label: "Skipped heading levels", note: "Clean headings make clean bookmarks" },
       { href: "/guides/municipal-board-agendas", label: "City council & school board agendas", note: "Navigating 20–100+ page packets" },
       { href: "/guides/k12-school-district-pdfs", label: "K-12 school district handbooks", note: "Making 70-page parent handbooks navigable" },
       { href: "/guides/microsoft-word-to-accessible-pdf", label: "Word to accessible PDF guide", note: "Exporting Word headings as bookmarks" },
@@ -777,7 +777,7 @@ export const STRUCTURE_METADATA_ERRORS: Record<string, PdfErrorPageSpec> = {
 
   "security-settings-block-screen-readers": {
     slug: "security-settings-block-screen-readers",
-    path: "/errors/security-settings-block-screen-readers",
+    path: "/pdf-accessibility-errors/security-settings-block-screen-readers",
     category: "Structure & Metadata",
     errorLabel: "Accessibility permission flag — Failed (Security blocks screen readers)",
     exactMessages: [
@@ -879,7 +879,7 @@ export const STRUCTURE_METADATA_ERRORS: Record<string, PdfErrorPageSpec> = {
     ],
     relatedLinks: [
       { href: "/free-pdf-accessibility-checker", label: "ISO 14289-1 PDF Checker", note: "Instant local permission screening" },
-      { href: "/errors/tagged-pdf-failed", label: "Tagged PDF — Failed", note: "Tagging unlocked files cleanly" },
+      { href: "/pdf-accessibility-errors/tagged-pdf-failed", label: "Tagged PDF — Failed", note: "Tagging unlocked files cleanly" },
       { href: "/guides/ada-title-ii-april-2027-checklist", label: "ADA Title II 2027 checklist", note: "Public-entity accessibility requirements" },
       { href: "/procurement", label: "Privacy & 30-day auto-deletion", note: "How PDFtoUA handles sensitive files" },
     ],

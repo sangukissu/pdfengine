@@ -723,8 +723,8 @@ export const STATE_VERTICAL_GUIDES: Record<string, GuidePageSpec> = {
     ],
     relatedLinks: [
       { href: "/accessible-pdf-forms", label: "Accessible PDF Forms", note: "How PDFtoUA triages AcroForm, XFA & statutory forms" },
-      { href: "/errors/dynamic-xfa-form-not-accessible", label: "Dynamic XFA form error", note: "Why legacy LiveCycle court forms fail" },
-      { href: "/errors/security-settings-block-screen-readers", label: "PDF security blocking readers", note: "Fixing locked legal PDFs cleanly" },
+      { href: "/pdf-accessibility-errors/dynamic-xfa-form-not-accessible", label: "Dynamic XFA form error", note: "Why legacy LiveCycle court forms fail" },
+      { href: "/pdf-accessibility-errors/security-settings-block-screen-readers", label: "PDF security blocking readers", note: "Fixing locked legal PDFs cleanly" },
       { href: "/examples", label: "Downloadable before/after examples", note: "Inspect the fixed U.S. Courts AO 88 Subpoena" },
     ],
   },

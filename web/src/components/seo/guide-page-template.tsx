@@ -136,13 +136,13 @@ export function GuidePageTemplate({ page }: { page: GuidePageSpec }) {
             <OnThisPageToc items={tocItems} />
           </div>
 
-          <article className="flex flex-col gap-12 lg:col-span-8">
+          <article className="min-w-0 flex flex-col gap-12 lg:col-span-8">
             {page.sections.map((section) => (
               <SeoSectionBlock key={section.id} section={section} />
             ))}
 
             {page.howToSteps && page.howToSteps.length > 0 && (
-              <section id="workflow-steps" aria-labelledby="workflow-steps-h" className="scroll-mt-24">
+              <section id="workflow-steps" aria-labelledby="workflow-steps-h" className="min-w-0 scroll-mt-24">
                 <h2 id="workflow-steps-h" className={H2}>
                   {page.howToTitle ?? "Step-by-step workflow"}
                 </h2>
@@ -159,7 +159,7 @@ export function GuidePageTemplate({ page }: { page: GuidePageSpec }) {
       {/* FAQs */}
       <section id="faq" aria-labelledby="guide-faq-title" className={`${SITE_COLUMN} scroll-mt-24`}>
         <div className="grid gap-10 lg:grid-cols-12 lg:gap-14">
-          <div className="lg:col-span-5">
+          <div className="min-w-0 lg:col-span-5">
             <div className="lg:sticky lg:top-24">
               <SectionHead
                 id="guide-faq"
@@ -169,7 +169,7 @@ export function GuidePageTemplate({ page }: { page: GuidePageSpec }) {
               />
             </div>
           </div>
-          <div className="lg:col-span-7">
+          <div className="min-w-0 lg:col-span-7">
             <FaqAccordion items={page.faqs} idPrefix={`guide-${page.slug}`} />
           </div>
         </div>

@@ -526,7 +526,7 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
       },
     ],
     relatedLinks: [
-      { href: "/errors", label: "Fix common Acrobat & PAC errors", note: "10 detailed guides for manual vs. automated fixes" },
+      { href: "/pdf-accessibility-errors", label: "Fix common Acrobat & PAC errors", note: "10 detailed guides for manual vs. automated fixes" },
       { href: "/pdf-remediation-cost-calculator", label: "Acrobat labor cost calculator", note: "Compare your hourly staff rate against $0.50/page" },
       { href: "/free-pdf-accessibility-checker", label: "Why Acrobat's checker misses errors", note: "Acrobat vs. PAC 2024 vs. PDFtoUA comparison" },
       { href: "/canvas-ally-pdf-fixer", label: "Fix red Canvas Ally scores", note: "Skip Acrobat for course readings & syllabi" },

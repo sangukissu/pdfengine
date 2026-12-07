@@ -56,7 +56,7 @@ export function Breadcrumbs({ items }: { items: readonly BreadcrumbItem[] }) {
                 {item.name}
               </span>
             ) : (
-              <Link href={item.path} className={`rounded py-0.5 transition-colors hover:text-ink ${FOCUS}`}>
+              <Link href={item.path} className={`touch-target relative inline-flex items-center rounded py-0.5 transition-colors hover:text-ink ${FOCUS}`}>
                 {item.name}
               </Link>
             )}
@@ -85,9 +85,9 @@ export function KeyFactsStrip({ facts }: { facts: readonly SeoKeyFact[] }) {
 
 export function SeoDataTable({ table }: { table: SeoTable }) {
   return (
-    <div className="mt-5 overflow-hidden rounded-2xl border border-edge/[0.08] bg-surface">
+    <div className="mt-5 w-full min-w-0 max-w-full overflow-hidden rounded-2xl border border-edge/[0.08] bg-surface">
       <div
-        className="overflow-x-auto"
+        className="w-full overflow-x-auto"
         tabIndex={0}
         role="region"
         aria-label={table.caption ?? "Comparison table"}
@@ -183,7 +183,7 @@ export function StepList({ steps }: { steps: readonly SeoStep[] }) {
 
 export function SeoSectionBlock({ section }: { section: SeoSection }) {
   return (
-    <section id={section.id} aria-labelledby={`${section.id}-h`} className="scroll-mt-24">
+    <section id={section.id} aria-labelledby={`${section.id}-h`} className="min-w-0 scroll-mt-24 [overflow-wrap:anywhere]">
       <h2 id={`${section.id}-h`} className={H2}>
         {section.heading}
       </h2>
@@ -269,7 +269,7 @@ export function ConversionBand({ spec }: { spec: ConversionBannerSpec }) {
     <section aria-label="Get started with PDFtoUA" className={SITE_COLUMN}>
       <div className={`${PLATE} p-1.5 sm:p-2`}>
         <div className={`${RAISED} flex flex-col items-start justify-between gap-6 p-6 sm:p-8 lg:flex-row lg:items-center`}>
-          <div className="max-w-[38rem]">
+          <div className="min-w-0 max-w-[38rem]">
             <p className={EYEBROW}>{spec.eyebrow}</p>
             <h2 className={`mt-2 ${H2_DISPLAY}`}>
               {spec.heading}
@@ -307,13 +307,13 @@ export function RelatedResourcesGrid({
         <h2 id="related-resources-heading" className={H2}>
           {title}
         </h2>
-        <Link href="/guides" className={`text-[13.5px] ${INLINE_LINK}`}>
+        <Link href="/guides" className={`touch-target relative shrink-0 text-[13.5px] ${INLINE_LINK}`}>
           All guides
         </Link>
       </div>
       <ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {links.map((item) => (
-          <li key={item.href}>
+          <li key={item.href} className="min-w-0">
             <Link
               href={item.href}
               className={`group flex h-full items-center justify-between gap-4 rounded-2xl border border-edge/[0.08] bg-surface-2 p-5 transition-colors hover:bg-surface-3 ${FOCUS}`}
@@ -352,7 +352,7 @@ export function TwoColumnDecisionPlate({
   return (
     <div className={`${PLATE} p-1.5 sm:p-2`}>
       <div className="grid gap-1.5 sm:gap-2 md:grid-cols-2">
-        <article className={`${RAISED} p-5 sm:p-6`}>
+        <article className={`${RAISED} min-w-0 p-5 sm:p-6`}>
           <h3 className={H3}>{leftTitle}</h3>
           <ul className="mt-4 flex flex-col gap-3 text-[14.5px] leading-[1.55] text-ink-4">
             {leftItems.map((line) => (
@@ -368,7 +368,7 @@ export function TwoColumnDecisionPlate({
           </ul>
         </article>
 
-        <article className={`${RAISED} p-5 sm:p-6`}>
+        <article className={`${RAISED} min-w-0 p-5 sm:p-6`}>
           <h3 className={H3}>{rightTitle}</h3>
           <ul className="mt-4 flex flex-col gap-3 text-[14.5px] leading-[1.55] text-ink-3">
             {rightItems.map((line) => (

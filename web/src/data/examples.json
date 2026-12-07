@@ -1,25 +1,5 @@
 [
   {
-    "slug": "nasa-scan",
-    "title": "NASTRAN",
-    "kind": "Scanned technical report",
-    "origin": "NASA Technical Reports Server (CR-2674, 1976)",
-    "pages": 1,
-    "scannedPages": 1,
-    "before": {
-      "failedChecks": 346
-    },
-    "after": {
-      "failedChecks": 0,
-      "passedChecks": 1982
-    },
-    "fidelity": null,
-    "files": {
-      "webForm": false
-    },
-    "shownPage": 1
-  },
-  {
     "slug": "subpoena-form",
     "title": "SUBPOENA TO APPEAR AND TESTIFY AT A HEARING OR TRIAL IN A CIVIL ACTION",
     "kind": "Court Form",
@@ -43,6 +23,134 @@
     },
     "files": {
       "webForm": true
+    },
+    "shownPage": 1
+  },
+  {
+    "slug": "nasa-scan",
+    "title": "NASTRAN",
+    "kind": "Scanned technical report",
+    "origin": "NASA Technical Reports Server (CR-2674, 1976)",
+    "pages": 1,
+    "scannedPages": 1,
+    "before": {
+      "failedChecks": 346
+    },
+    "after": {
+      "failedChecks": 0,
+      "passedChecks": 1982
+    },
+    "fidelity": null,
+    "files": {
+      "webForm": false
+    },
+    "shownPage": 1
+  },
+  {
+    "slug": "university-syllabus",
+    "title": "BSC 2011 – Integrated Principles of Biology II – Fall 2025",
+    "kind": "University course syllabus",
+    "origin": "University of Florida (BSC 2011, Fall 2025)",
+    "pages": 20,
+    "scannedPages": 0,
+    "before": {
+      "failedChecks": 1004
+    },
+    "after": {
+      "failedChecks": 0,
+      "passedChecks": 106799
+    },
+    "fidelity": {
+      "wordsMatched": 6976,
+      "wordsTotal": 6977,
+      "numbersMatched": 541,
+      "numbersTotal": 541,
+      "pagesCompared": 20,
+      "pagesTotal": 20
+    },
+    "files": {
+      "webForm": false
+    },
+    "shownPage": 1
+  },
+  {
+    "slug": "municipal-board-agenda",
+    "title": "Notice of the Regular Meeting of the Board of Directors — Town of Discovery Bay (November 18, 2026)",
+    "kind": "Municipal board agenda",
+    "origin": "Town of Discovery Bay, California (Nov 2026)",
+    "pages": 3,
+    "scannedPages": 0,
+    "before": {
+      "failedChecks": 5
+    },
+    "after": {
+      "failedChecks": 0,
+      "passedChecks": 10295
+    },
+    "fidelity": {
+      "wordsMatched": 642,
+      "wordsTotal": 649,
+      "numbersMatched": 56,
+      "numbersTotal": 56,
+      "pagesCompared": 3,
+      "pagesTotal": 3
+    },
+    "files": {
+      "webForm": false
+    },
+    "shownPage": 1
+  },
+  {
+    "slug": "k12-spanish-form",
+    "title": "Solicitud para una Ausencia Justificada por Motivos Educacionales (Formulario 1710)",
+    "kind": "K-12 multilingual parent form",
+    "origin": "Wake County Public School System (NC, Form 1710 Spanish)",
+    "pages": 1,
+    "scannedPages": 0,
+    "before": {
+      "failedChecks": 549
+    },
+    "after": {
+      "failedChecks": 0,
+      "passedChecks": 4485
+    },
+    "fidelity": {
+      "wordsMatched": 313,
+      "wordsTotal": 313,
+      "numbersMatched": 9,
+      "numbersTotal": 9,
+      "pagesCompared": 1,
+      "pagesTotal": 1
+    },
+    "files": {
+      "webForm": true
+    },
+    "shownPage": 1
+  },
+  {
+    "slug": "spanish-tax-rights",
+    "title": "Publicación 1SP — Derechos del Contribuyente (IRS)",
+    "kind": "2-column government guide (Spanish)",
+    "origin": "Internal Revenue Service (Publication 1SP)",
+    "pages": 2,
+    "scannedPages": 0,
+    "before": {
+      "failedChecks": 979
+    },
+    "after": {
+      "failedChecks": 0,
+      "passedChecks": 23480
+    },
+    "fidelity": {
+      "wordsMatched": 2212,
+      "wordsTotal": 2231,
+      "numbersMatched": 65,
+      "numbersTotal": 65,
+      "pagesCompared": 2,
+      "pagesTotal": 2
+    },
+    "files": {
+      "webForm": false
     },
     "shownPage": 1
   }

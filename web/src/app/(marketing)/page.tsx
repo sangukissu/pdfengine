@@ -50,7 +50,7 @@ const WORKFLOW_LINKS = [
   { href: "/pdf-remediation-cost-calculator", title: "PDF remediation cost calculator", note: "Compare PDFtoUA vs. agencies & Acrobat" },
   { href: "/guides", title: "All 26 accessibility guides", note: "Word, Docs, InDesign, ADA Title II & state laws" },
   { href: "/alternatives", title: "Compare remediation tools", note: "Equidox, CommonLook, Acrobat & DocAccess" },
-  { href: "/errors", title: "30 PDF accessibility error fixes", note: "Plain-English PAC 2024, Acrobat & Ally fixes" },
+  { href: "/pdf-accessibility-errors", title: "30 PDF accessibility error fixes", note: "Plain-English PAC 2024, Acrobat & Ally fixes" },
 ];
 
 const HOME_FAQS: FaqItem[] = [

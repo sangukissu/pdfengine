@@ -181,9 +181,9 @@ export const AUTHORING_GUIDES: Record<string, GuidePageSpec> = {
       },
     ],
     relatedLinks: [
-      { href: "/errors/tagged-pdf-failed", label: "Tagged PDF — Failed", note: "Fixing Print-to-PDF Word exports" },
-      { href: "/errors/pdf-ua-identifier-missing", label: "PDF/UA identifier missing", note: "Why Word exports fail PAC 2024 Metadata" },
-      { href: "/errors/table-headers-missing-scope", label: "Table headers missing Scope", note: "Fixing Word tables after export" },
+      { href: "/pdf-accessibility-errors/tagged-pdf-failed", label: "Tagged PDF — Failed", note: "Fixing Print-to-PDF Word exports" },
+      { href: "/pdf-accessibility-errors/pdf-ua-identifier-missing", label: "PDF/UA identifier missing", note: "Why Word exports fail PAC 2024 Metadata" },
+      { href: "/pdf-accessibility-errors/table-headers-missing-scope", label: "Table headers missing Scope", note: "Fixing Word tables after export" },
       { href: "/research/2026-public-pdf-accessibility-study", label: "2026 Public PDF Study", note: "How Word ranked across 100 real PDFs" },
     ],
   },
@@ -327,7 +327,7 @@ export const AUTHORING_GUIDES: Record<string, GuidePageSpec> = {
     relatedLinks: [
       { href: "/guides/microsoft-word-to-accessible-pdf", label: "Microsoft Word to accessible PDF", note: "Finishing .docx exports cleanly" },
       { href: "/guides/k12-school-district-pdfs", label: "K-12 school district PDFs", note: "Fixing Google Docs calendars & handbooks" },
-      { href: "/errors/path-or-text-object-not-tagged", label: "Untagged shapes & borders", note: "Why Docs tables trigger hundreds of errors" },
+      { href: "/pdf-accessibility-errors/path-or-text-object-not-tagged", label: "Untagged shapes & borders", note: "Why Docs tables trigger hundreds of errors" },
       { href: "/research/2026-public-pdf-accessibility-study", label: "2026 Public PDF Study", note: "See real Google Docs PDF audit scores" },
     ],
   },
@@ -429,7 +429,7 @@ export const AUTHORING_GUIDES: Record<string, GuidePageSpec> = {
       headingAside: "$0.50 a page.",
       body: "Get a clean, verified PDF/UA-1 file plus a responsive WCAG 2.1 AA web page from your exported brochure, annual report, or handbook.",
       primaryLabel: "Get started",
-      secondaryHref: "/errors/role-map-invalid-or-unmapped-tag",
+      secondaryHref: "/pdf-accessibility-errors/role-map-invalid-or-unmapped-tag",
       secondaryLabel: "Fix InDesign custom tag errors",
     },
     faqs: [
@@ -459,9 +459,9 @@ export const AUTHORING_GUIDES: Record<string, GuidePageSpec> = {
       },
     ],
     relatedLinks: [
-      { href: "/errors/role-map-invalid-or-unmapped-tag", label: "Unmapped custom InDesign tags", note: "Fixing Export Tagging / RoleMap failures" },
-      { href: "/errors/logical-reading-order-needs-manual-check", label: "Logical reading order guide", note: "Preventing scrambled multi-column flow" },
-      { href: "/errors/path-or-text-object-not-tagged", label: "Untagged shapes & borders", note: "Artifacting decorative design boxes" },
+      { href: "/pdf-accessibility-errors/role-map-invalid-or-unmapped-tag", label: "Unmapped custom InDesign tags", note: "Fixing Export Tagging / RoleMap failures" },
+      { href: "/pdf-accessibility-errors/logical-reading-order-needs-manual-check", label: "Logical reading order guide", note: "Preventing scrambled multi-column flow" },
+      { href: "/pdf-accessibility-errors/path-or-text-object-not-tagged", label: "Untagged shapes & borders", note: "Artifacting decorative design boxes" },
       { href: "/research/2026-public-pdf-accessibility-study", label: "2026 Public PDF Study", note: "How 34 real InDesign PDFs scored" },
     ],
   },
@@ -562,7 +562,7 @@ export const AUTHORING_GUIDES: Record<string, GuidePageSpec> = {
       headingAside: "$0.50 a page.",
       body: "PDFtoUA stitches multi-page tables, sets Column & Row scope, verifies 100% numeric accuracy against the original text, and delivers a responsive WCAG 2.1 AA HTML page.",
       primaryLabel: "Get started",
-      secondaryHref: "/errors/table-split-across-pages-broken",
+      secondaryHref: "/pdf-accessibility-errors/table-split-across-pages-broken",
       secondaryLabel: "Fixing multi-page budget tables",
     },
     faqs: [
@@ -592,8 +592,8 @@ export const AUTHORING_GUIDES: Record<string, GuidePageSpec> = {
       },
     ],
     relatedLinks: [
-      { href: "/errors/table-headers-missing-scope", label: "Table headers missing Scope", note: "Fixing TH Scope and regularity failures" },
-      { href: "/errors/table-split-across-pages-broken", label: "Multi-page split tables", note: "Keeping long budgets unified across pages" },
+      { href: "/pdf-accessibility-errors/table-headers-missing-scope", label: "Table headers missing Scope", note: "Fixing TH Scope and regularity failures" },
+      { href: "/pdf-accessibility-errors/table-split-across-pages-broken", label: "Multi-page split tables", note: "Keeping long budgets unified across pages" },
       { href: "/guides/municipal-board-agendas", label: "Municipal budgets & agendas", note: "Weekly government finance PDF workflows" },
       { href: "/research/2026-public-pdf-accessibility-study", label: "2026 Public PDF Study", note: "See how 10 public financial budgets scored" },
     ],
