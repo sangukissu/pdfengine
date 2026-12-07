@@ -1111,3 +1111,108 @@ def test_14_ao88_caption_signature_ruled_lines_and_subsection_heading_outlines()
     assert len(po_lists) == 1
     assert [it.indent for it in po_lists[0].items] == [0, 1, 1, 2, 2, 0, 1, 1]
 
+
+def test_15_hybrid_scanned_packet_ocr_guard_title_dedup_pagebreaks_and_list_rebase(tmp_path: Path) -> None:
+    """
+    Reproduces the real-world multi-letter scanned packet failure:
+    1. Hybrid page with sparse typed caption ("Sample Scanned Copy: Academic Year : 2012-2013", 39 chars)
+       above a large embedded raster letter image -> flagged `has_embedded_scan_candidate=True`.
+    2. `_has_giant_unocred_figure` detects a giant `FigureBlock` (>=25% area) + sparse prose (<35 words).
+    3. Opening `ParagraphBlock("Sample Scanned Copy:")` matching `ast.title` is promoted to sole H1 (zero duplicate title).
+    4. Bold page-top `Academic Year : 2015 - 2016` promoted to `HeadingBlock(level=2)` and triggers `#pagebreak(weak: true)`
+       on scanned packets so letter headers never orphan at the bottom of the previous letter.
+    5. Glued year+date `201418.08.2014` separates to `2014 18.08.2014`, and uniform `[1, 1, 1]` bullets rebase to `[0, 0, 0]`.
+    """
+    from PIL import Image
+    from app.extractor import _has_giant_unocred_figure
+    from app.pac_checks import audit_and_heal_pac_wcag_pdf
+    from app.schemas import FigureBlock, PageMeta
+    from app.text_quality import analyze_page_text_quality
+
+    # 1. Build a real hybrid PDF page (39 non-ws chars + large raster image covering ~50% of page)
+    img_path = tmp_path / "scan_letter.png"
+    Image.new("RGB", (600, 800), (245, 245, 245)).save(img_path)
+    hybrid_pdf = tmp_path / "hybrid.pdf"
+    doc = fitz.open()
+    pg = doc.new_page(width=595, height=842)
+    pg.insert_text((60, 70), "Sample Scanned Copy:\nAcademic Year : 2012-2013", fontsize=11)
+    pg.insert_image(fitz.Rect(110, 120, 500, 720), filename=str(img_path))
+    doc.save(str(hybrid_pdf))
+    doc.close()
+
+    with fitz.open(str(hybrid_pdf)) as check_doc:
+        pq = analyze_page_text_quality(check_doc, check_doc[0], 1)
+    assert pq.trust == "high"
+    assert pq.has_embedded_scan_candidate is True
+    assert pq.raster_coverage >= 0.35
+
+    # 2. Giant figure + sparse text triggers WCAG 1.4.5 Images-of-Text OCR retry guard
+    giant_blocks = [
+        ParagraphBlock(id="p1", page=1, runs=[TextRun(text="Sample Scanned Copy:")]),
+        FigureBlock(id="f1", page=1, bbox=[140, 180, 850, 840], alt_text="Scanned letter", is_decorative=False),
+    ]
+    assert _has_giant_unocred_figure(giant_blocks, 6, pq) is True
+    assert _has_giant_unocred_figure(giant_blocks, 65, pq) is False
+
+    # 3-5. Normalizer + Typst compilation: title dedup, packet divider promotion, year+date space, list rebase, page breaks
+    packet_ast = DocumentAST(
+        title="Sample Scanned Copy",
+        lang="en",
+        pages_meta=[
+            PageMeta(page=1, is_scanned=True, text_layer_trust="high"),
+            PageMeta(page=2, is_scanned=True, text_layer_trust="none_scanned"),
+        ],
+        blocks=[
+            ParagraphBlock(id="p1-title", page=1, runs=[TextRun(text="Sample Scanned Copy:", bold=True)]),
+            ParagraphBlock(id="p1-ay", page=1, runs=[TextRun(text="Academic Year : 2012-2013", bold=True)]),
+            ParagraphBlock(
+                id="p1-procs",
+                page=1,
+                runs=[TextRun(text="Procs. No. 3485/AU/FI&C-SSC/CAC/201418.08.2014")],
+            ),
+            ListBlock(
+                id="p1-bullets",
+                page=1,
+                ordered=False,
+                items=[
+                    ListItem(indent=1, ordered=False, runs=[TextRun(text="Local members will be paid Rs. 500/-.")]),
+                    ListItem(indent=1, ordered=False, runs=[TextRun(text="Members from outside Chennai city.")]),
+                    ListItem(indent=1, ordered=False, runs=[TextRun(text="Members from outside Tamil Nadu State.")]),
+                ],
+            ),
+            ParagraphBlock(id="p2-ay", page=2, runs=[TextRun(text="Academic Year : 2013 - 2014", bold=True)]),
+            ParagraphBlock(id="p2-body", page=2, runs=[TextRun(text="This is to certify that Dr. J.K. Subashini attended.")]),
+        ],
+    )
+    norm = normalize_ast(packet_ast)
+    assert normalize_ast(norm).model_dump() == norm.model_dump()
+
+    # Opening paragraph matching title promoted to sole H1; zero duplicate "Sample Scanned Copy"
+    h_blocks = [b for b in norm.blocks if isinstance(b, HeadingBlock)]
+    assert h_blocks[0].level == 1 and h_blocks[0].text.rstrip(":") == "Sample Scanned Copy"
+    assert any(h.page == 2 and h.text == "Academic Year : 2013 - 2014" for h in h_blocks)
+
+    # Glued year + date separated cleanly
+    procs_blk = next(b for b in norm.blocks if b.id == "p1-procs" and isinstance(b, ParagraphBlock))
+    assert _text(procs_blk.runs) == "Procs. No. 3485/AU/FI&C-SSC/CAC/2014 18.08.2014"
+
+    # Uniform indent=[1, 1, 1] rebased cleanly to [0, 0, 0]
+    lst_blk = next(b for b in norm.blocks if isinstance(b, ListBlock))
+    assert [it.indent for it in lst_blk.items] == [0, 0, 0]
+
+    # Compiled PDF/UA-1 starts Page 2 letter on its own page (zero orphaned header on Page 1) and passes veraPDF + PAC
+    pdf_path, vp, repair_used, _ = _run(build_and_verify_zero_error_pdf(norm, tmp_path))
+    assert vp.is_compliant and vp.failed_checks == 0
+    assert repair_used is False
+    pac = audit_and_heal_pac_wcag_pdf(pdf_path, heal=False)
+    assert pac.is_clean, f"PAC issues: {pac.issues}"
+
+    with fitz.open(pdf_path) as out_doc:
+        assert out_doc.page_count >= 2
+        p1_txt = out_doc[0].get_text()
+        p2_txt = out_doc[1].get_text()
+        assert p1_txt.count("Sample Scanned Copy") == 1
+        assert "Academic Year : 2013 - 2014" not in p1_txt
+        assert "Academic Year : 2013 - 2014" in p2_txt
+
+

@@ -176,7 +176,7 @@ CRITICAL RULES:
 3. Ignore purely decorative running headers/footers, page numbers, Bates stamps, diagonal watermarks, decorative ASCII divider lines (e.g. `********`), scanner border lines, and recurring corner publisher/archive watermarks or stamps (e.g. ERIC, JSTOR, ProQuest, library stamps in top/bottom corners).
 4. Headings: use `type: "heading"` with `level` 1..6 matching logical hierarchy. Never place footnotes inside headings.
 5. Tables: use `type: "table"` with accurate `header_rows`, `has_row_headers`, optional `summary`, and `rows` of cells with `text`, `colspan`, `rowspan`, `is_header`, `header_scope` ("col"|"row"|"both"|"none"). `header_rows` counts only the top rows whose cells are column titles, labels naming the values below them ("Name", "Amount", or years over figures). When the first row holds data like the rows under it (a person and their organisation, a label and its value), set `header_rows: 0` and mark none of its cells `is_header`: never promote a data row to titles. A table with `header_rows: 0` gets `has_row_headers: true` when its first column names what each row is about (a label, term, person, item or date), e.g. key-value sheets like TITLE / INSTITUTION / PUB DATE / ABSTRACT. Preserve every row, column, and numeric value.
-6. Figures / Charts / Diagrams / Photos: use `type: "figure"`, return a STRICTLY tight normalized `bbox: [ymin, xmin, ymax, xmax]` (0-1000 scale) tightly framing ONLY the artwork/chart without slicing into surrounding paragraphs or stamps, write concise informative `alt_text` describing actual data/visuals (never start with "Image of"), and set `is_decorative: true` for purely decorative flourishes, horizontal rules, scanner edge artifacts, and repeated logos/corner stamps.
+6. Figures / Charts / Diagrams / Photos: use `type: "figure"`, return a STRICTLY tight normalized `bbox: [ymin, xmin, ymax, xmax]` (0-1000 scale) tightly framing ONLY the artwork/chart without slicing into surrounding paragraphs or stamps, write concise informative `alt_text` describing actual data/visuals (never start with "Image of"), and set `is_decorative: true` for purely decorative flourishes, horizontal rules, scanner edge artifacts, small letterhead crests/seals that add no data beyond the transcribed letterhead text, and repeated logos/corner stamps. NEVER wrap a scanned document, letter, certificate, notice, form, table, or screenshot containing readable paragraphs of text inside a `figure` block (WCAG 1.4.5 Images of Text violation) — always transcribe 100% of visible text inside embedded scan images into real headings, paragraphs, lists, and tables. Never slice adjacent letterhead or printed name text into a logo or signature crop.
 7. Math Equations: use `type: "math"` for display equations (with `latex` AND natural spoken `spoken_alt`), or `math_latex` + `math_spoken` on a `TextRun` for inline equations.
 8. Footnotes: attach `footnote_text` to the exact `TextRun` where the footnote reference appears.
 9. Lists: use `type: "list"` with `ordered: true/false` and `items` of `{ indent: 0..4, ordered: true/false/null, runs: [...] }`.
@@ -599,12 +599,21 @@ async def _extract_page_with_gemini(
     expected_table_cols: int = 0,
     num_text_columns: int = 1,
     completeness_retry: bool = False,
+    hybrid_scan_hint: bool = False,
+    force_ocr_embedded_image: bool = False,
 ) -> RawPageExtraction:
     prompt_parts: list[Any] = [
         types.Part.from_bytes(data=png_bytes, mime_type="image/png"),
     ]
     user_text = f"Extract page {page_num} into structured accessible JSON blocks."
-    if completeness_retry:
+    if force_ocr_embedded_image:
+        user_text += (
+            "\n\nCRITICAL WCAG 1.4.5 OCR RETRY: The previous extraction wrapped a large portion of this page inside a "
+            "`figure` block instead of transcribing its text. Read EVERY line of text visible inside the embedded scan, "
+            "letter, certificate, notice, or table verbatim into structured headings, paragraphs, lists, and tables. "
+            "Do NOT emit the scanned document itself as a `figure` block."
+        )
+    elif completeness_retry:
         user_text += (
             "\n\nCRITICAL COMPLETENESS RETRY: The previous extraction returned empty or incomplete text for this page. "
             "Read the entire page image carefully from top to bottom and extract EVERY heading, paragraph, bullet item, "
@@ -612,6 +621,14 @@ async def _extract_page_with_gemini(
         )
     if native_text and native_text.strip():
         user_text += f"\n\n--- NATIVE PDF TEXT LAYER (preserve exact spelling & numbers) ---\n{native_text[:14000]}"
+    if hybrid_scan_hint:
+        user_text += (
+            "\n\nHYBRID SCANNED PAGE ALERT: The native PDF text layer above contains only sparse page captions/labels, "
+            "while a large embedded raster image covers much of this page. Inspect the embedded image carefully: if it "
+            "is a scanned letter, certificate, form, receipt, notice, table, or document containing readable text, you "
+            "MUST transcribe 100% of its text verbatim into real headings, paragraphs, lists, and tables — NEVER wrap "
+            "the scanned page inside a `figure` block. Only emit `figure` for genuine non-text photos, charts, or diagrams."
+        )
     if native_links:
         links_str = "\n".join(f"- [{label}] -> {uri}" for label, uri in native_links[:60])
         user_text += f"\n\n--- NATIVE HYPERLINKS ON PAGE ---\n{links_str}"
@@ -826,6 +843,7 @@ async def _extract_subimage_resilient(
     *,
     native_widgets: list[dict] | None = None,
     is_scanned_like: bool,
+    hybrid_scan_hint: bool = False,
     est_cols: int,
     num_text_columns: int = 1,
     id_prefix: str,
@@ -858,6 +876,7 @@ async def _extract_subimage_resilient(
             native_widgets=native_widgets if depth == 0 else None,
             expected_table_cols=est_cols if depth == 0 else 0,
             num_text_columns=num_text_columns if depth == 0 else 1,
+            hybrid_scan_hint=hybrid_scan_hint if depth == 0 else False,
         )
         gem_rot = raw.detected_rotation if (depth == 0 and raw.detected_rotation in (90, 180, 270)) else 0
         active_img = sub_img
@@ -995,6 +1014,26 @@ async def _extract_subimage_resilient(
             0,
             bool(t_rec or b_rec),
         )
+
+
+def _has_giant_unocred_figure(page_blocks: list[Block], ext_word_count: int, pq: Any) -> bool:
+    """
+    WCAG 1.4.5 Images-of-Text guard: detects when Gemini wrapped a large embedded scan image
+    (>= 25% of page area) inside a `FigureBlock` while leaving the page with sparse extracted
+    prose (< 35 words), so the extractor automatically retries with full OCR transcription.
+    """
+    if ext_word_count >= 35:
+        return False
+    raster_cov = float(getattr(pq, "raster_coverage", 0.0) or 0.0)
+    if not (getattr(pq, "is_scanned_like", False) or getattr(pq, "has_embedded_scan_candidate", False) or raster_cov >= 0.30):
+        return False
+    for blk in page_blocks:
+        if isinstance(blk, FigureBlock) and not blk.is_decorative and blk.bbox and len(blk.bbox) == 4:
+            ymin, xmin, ymax, xmax = blk.bbox
+            area_frac = max(0.0, ymax - ymin) * max(0.0, xmax - xmin) / 1_000_000.0
+            if area_frac >= 0.25:
+                return True
+    return False
 
 
 async def extract_pdf_to_ast(
@@ -1165,7 +1204,7 @@ async def extract_pdf_to_ast(
                         zt = (page.get_text("text", clip=z_rect) or "").strip()
                         col_zone_texts.append(zt or None)
 
-                dpi = 200 if pq.is_scanned_like else 150
+                dpi = 200 if (pq.is_scanned_like or pq.has_embedded_scan_candidate) else 150
                 vision_img = render_page_image(page, target_dpi=dpi, max_edge=VISION_MAX_EDGE_PX)
 
                 # Scanned page orientation fix (projection variance) + 2-up spread split
@@ -1286,6 +1325,7 @@ async def extract_pdf_to_ast(
                                         figures_dir,
                                         native_widgets=(item.get("prompt_widgets") if not was_two_up else None),
                                         is_scanned_like=pq.is_scanned_like,
+                                        hybrid_scan_hint=(pq.has_embedded_scan_candidate and not was_two_up),
                                         est_cols=item["est_cols"],
                                         num_text_columns=(
                                             item["col_layout"].num_columns
@@ -1321,20 +1361,23 @@ async def extract_pdf_to_ast(
                             if item["native_form_fields"] and not has_extracted_fields:
                                 page_blocks.extend(item["native_form_fields"])
 
-                            # ZERO-MISSING-PAGES COMPLETENESS GUARD (applies to BOTH scanned & digital pages!)
+                            # ZERO-MISSING-PAGES & IMAGES-OF-TEXT COMPLETENESS GUARD
                             raw_page_words = int(item.get("raw_page_words", 0) or 0)
                             ext_word_count = len(
                                 UNICODE_WORD_RE.findall(extract_plain_text_from_blocks(page_blocks))
                             )
                             min_expected_words = max(15, int(raw_page_words * 0.40)) if raw_page_words >= 35 else 0
-                            page_incomplete = (len(page_blocks) == 0) or (
-                                min_expected_words > 0 and ext_word_count < min_expected_words
+                            giant_figure_unocred = _has_giant_unocred_figure(page_blocks, ext_word_count, pq)
+                            page_incomplete = (
+                                (len(page_blocks) == 0)
+                                or (min_expected_words > 0 and ext_word_count < min_expected_words)
+                                or giant_figure_unocred
                             )
                             if page_incomplete and item["sub_pngs"] and not hit_recitation:
                                 print(
                                     f"[extractor] page {pnum} incomplete "
-                                    f"(blocks={len(page_blocks)}, words={ext_word_count}, raw_words={raw_page_words}); "
-                                    "retrying with completeness prompt..."
+                                    f"(blocks={len(page_blocks)}, words={ext_word_count}, raw_words={raw_page_words}, "
+                                    f"giant_fig={giant_figure_unocred}); retrying with completeness prompt..."
                                 )
                                 retry_models = [settings.GEMINI_PRIMARY_MODEL]
                                 if (
@@ -1363,6 +1406,11 @@ async def extract_pdf_to_ast(
                                                 native_widgets=(item.get("prompt_widgets") if not was_two_up else None),
                                                 expected_table_cols=item["est_cols"],
                                                 completeness_retry=True,
+                                                hybrid_scan_hint=(
+                                                    (pq.has_embedded_scan_candidate or giant_figure_unocred)
+                                                    and not was_two_up
+                                                ),
+                                                force_ocr_embedded_image=giant_figure_unocred,
                                             )
                                             sb = _convert_raw_blocks(pnum, raw_c.blocks, id_prefix=id_pfx)
                                             retry_cropped += crop_figures_from_image(sub_img, sb, figures_dir)
@@ -1376,16 +1424,23 @@ async def extract_pdf_to_ast(
                                             page_blocks = retry_blocks_all
                                             cropped_here = retry_cropped
                                             ext_word_count = retry_words
-                                        if len(page_blocks) > 0 and (
-                                            min_expected_words == 0 or ext_word_count >= min_expected_words
+                                        giant_figure_unocred = _has_giant_unocred_figure(
+                                            page_blocks, ext_word_count, pq
+                                        )
+                                        if (
+                                            len(page_blocks) > 0
+                                            and not giant_figure_unocred
+                                            and (min_expected_words == 0 or ext_word_count >= min_expected_words)
                                         ):
                                             break
                                     except Exception as retry_exc:
                                         print(f"[extractor] page {pnum} completeness retry error: {retry_exc}")
 
                             # Hard safety net: never silently drop a non-blank page that has text
-                            still_incomplete = (len(page_blocks) == 0) or (
-                                min_expected_words > 0 and ext_word_count < min_expected_words
+                            still_incomplete = (
+                                (len(page_blocks) == 0)
+                                or (min_expected_words > 0 and ext_word_count < min_expected_words)
+                                or giant_figure_unocred
                             )
                             if len(page_blocks) == 0 and raw_page_words >= 8:
                                 print(
@@ -1567,9 +1622,16 @@ async def extract_pdf_to_ast(
                                 or (num_recall is not None and num_recall < NUMERIC_RECALL_THRESHOLD)
                                 or pq.trust in ("untrusted_mojibake", "untrusted_dirty_ocr", "none_vector_text")
                             )
+                            effective_is_scanned = bool(
+                                pq.is_scanned_like
+                                or (
+                                    pq.has_embedded_scan_candidate
+                                    and ext_word_count >= max(25, raw_page_words * 3)
+                                )
+                            )
                             meta = PageMeta(
                                 page=pnum,
-                                is_scanned=pq.is_scanned_like,
+                                is_scanned=effective_is_scanned,
                                 text_layer_trust=pq.trust,
                                 word_recall=recall,
                                 numeric_recall=num_recall,

@@ -21,6 +21,17 @@ This file is the authoritative engineering record of major architectural, access
   - Added inline interactive PDF/UA-1 `/Widget` blanks (`inline_width_pt` in `acroform_ua1.py` + `_make_inline_blank` in `compiler_typst.py`), `12em` shared label-column alignment for short standalone labels, `#pagebreak(weak: true)` before major multi-page form sections (`PROOF OF SERVICE`, `Rule 45`), `_convert_form_caption_and_signature_blocks`, and `_convert_parenthesized_subsection_outlines`.
 - **Result:** Verified on U.S. Courts Form `AO 88` (`0` failed veraPDF checks, `18,235` passed checks, `0` PAC issues, `0` visible label hallucinations, `29` interactive PDF/UA-1 widgets, intact inline fee/date sentences, and unified 4-level Rule 45 `<L>` outlines) and locked in `test_p4_structure_fidelity.py::test_13` & `test_14`.
 
+### 3. Hybrid Scanned-Letter OCR Guard, Packet Page Breaks & List Indent Rebasing
+- **Files:** `pdf-engine/app/text_quality.py`, `pdf-engine/app/extractor.py`, `pdf-engine/app/normalizer.py`, `pdf-engine/app/compiler_typst.py`, `pdf-engine/tests/test_p4_structure_fidelity.py`
+- **Why:**
+  1. **WCAG 1.4.5 failure on hybrid "caption + embedded scan" pages:** Pages with 25–150 chars of typed Word captions (`Sample Scanned Copy:\nAcademic Year : 2012-2013`) above a large embedded scanned letter photo were previously classified `trust="high"`, causing Gemini to wrap the entire letter inside a raw `<Figure>` instead of OCR-transcribing its text.
+  2. **Duplicate opening title & orphaned packet headers:** Opening bold paragraphs matching `ast.title` (`Sample Scanned Copy:`) duplicated the synthetic `H1`, and multi-letter scanned packets stranded `Academic Year : YYYY-YYYY` headers at the bottom of the previous letter's page.
+  3. **Glued year+date OCR runs & `[1, 1, 1]` -> `[0, 1, 1]` list-clamping bug:** `normalize_ast` previously clamped item 0 to `0` while keeping items 1+ at `1`, falsely nesting flat sibling bullets under bullet 1.
+- **Changes Made:**
+  - Added `has_embedded_scan_candidate` in `text_quality.py` (`raster_coverage >= 0.35`, `< 160` chars), `200 DPI` rendering + `HYBRID SCANNED PAGE ALERT` + WCAG 1.4.5 rule in `EXTRACTION_SYSTEM_PROMPT`, and `_has_giant_unocred_figure` automatic OCR retry guard in `extractor.py`.
+  - Promoted opening title-matching paragraphs to sole `H1`, promoted page-top bold packet dividers (`Academic Year : ...`, `Exhibit ...`) to `HeadingBlock(level=2)`, added `#pagebreak(weak: true)` between distinct titled scanned pages in `compiler_typst.py`, split glued year+date tokens (`201418.08.2014` -> `2014 18.08.2014`), and rebased list indents by `min(it.indent)` before clamping.
+- **Result:** Verified in `test_p4_structure_fidelity.py::test_15_hybrid_scanned_packet_ocr_guard_title_dedup_pagebreaks_and_list_rebase` and full `pdf-engine` pytest suite.
+
 ### 2. `/fix` Check-Stage Clarity, Flat-Form False-Positive Fix & Mobile Dock Tooltip
 - **Files:** `web/src/lib/a11y/browser-check.ts`, `web/src/components/check/check-report.tsx`, `web/src/components/check/fix-flow.tsx`, `web/src/components/app/dock.tsx`
 - **Why:**

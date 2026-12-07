@@ -69,6 +69,7 @@ class PageTextQuality:
     noisy_ocr_score: float = 0.0
     scripts: list[str] = field(default_factory=list)
     has_unsupported_scripts: bool = False
+    has_embedded_scan_candidate: bool = False
     reasons: list[str] = field(default_factory=list)
 
     @property
@@ -599,6 +600,18 @@ def analyze_page_text_quality(
     else:
         trust = "high"
 
+    has_embedded_scan_candidate = bool(
+        trust == "high"
+        and raster_image_count >= 1
+        and raster_coverage >= 0.35
+        and non_watermark_non_ws < 160
+    )
+    if has_embedded_scan_candidate:
+        reasons.append(
+            f"Hybrid sparse-caption page with large embedded raster image "
+            f"({non_watermark_non_ws} chars, {raster_coverage:.0%} raster coverage)"
+        )
+
     return PageTextQuality(
         page=page_num,
         trust=trust,
@@ -613,6 +626,7 @@ def analyze_page_text_quality(
         noisy_ocr_score=noisy_ocr_score,
         scripts=scripts,
         has_unsupported_scripts=has_unsupported_scripts,
+        has_embedded_scan_candidate=has_embedded_scan_candidate,
         reasons=reasons,
     )
 

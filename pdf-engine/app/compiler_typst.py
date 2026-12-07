@@ -846,6 +846,8 @@ def generate_typst_source_with_widgets(
             f"[#place(top + left, dx: -3pt, dy: -1.5pt)[{anc}]]"
         )
 
+    scanned_pages_set = {m.page for m in norm.pages_meta if m.is_scanned}
+    is_scanned_packet = len(scanned_pages_set) >= 2
     emitted_pages: set[int] = {first_page}
     prev_blk: Any = None
     for b_idx, blk in enumerate(norm.blocks):
@@ -853,8 +855,8 @@ def generate_typst_source_with_widgets(
         prev_blk = blk
         if blk.page >= 1 and blk.page not in emitted_pages:
             emitted_pages.add(blk.page)
-            # On multi-part forms, keep standalone titled declarations/appendices (`PROOF OF SERVICE`,
-            # `Federal Rule of Civil Procedure 45`) starting cleanly at the top of a new page.
+            # On multi-part forms or multi-letter scanned packets, start each standalone titled
+            # section/letter cleanly at the top of a new page so headers never orphan at page bottom.
             nxt_on_pg = (
                 norm.blocks[b_idx + 1]
                 if (b_idx + 1 < len(norm.blocks) and norm.blocks[b_idx + 1].page == blk.page)
@@ -868,7 +870,15 @@ def generate_typst_source_with_widgets(
                 (isinstance(blk, HeadingBlock) and (blk.level <= 2 or page_has_fields))
                 or (isinstance(blk, FormFieldBlock) and isinstance(nxt_on_pg, HeadingBlock))
             )
-            if starts_form_section:
+            starts_scanned_doc = (
+                is_scanned_packet
+                and blk.page in scanned_pages_set
+                and (
+                    isinstance(blk, HeadingBlock)
+                    or (isinstance(blk, FigureBlock) and isinstance(nxt_on_pg, HeadingBlock))
+                )
+            )
+            if starts_form_section or starts_scanned_doc:
                 body_parts.append("#pagebreak(weak: true)\n")
                 follows_heading = False
             body_parts.append(f'#metadata("page-{blk.page}") <page-{blk.page}>\n')

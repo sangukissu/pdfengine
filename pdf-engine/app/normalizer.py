@@ -259,6 +259,18 @@ def _infer_foreign_run_lang(text: str, doc_lang: str) -> str | None:
     return _SCRIPT_TO_BCP47[script]
 
 
+_GLUED_YEAR_DATE_RE = re.compile(
+    r"((?:19|20)\d{2})((?:0?[1-9]|[12]\d|3[01])[./-](?:0?[1-9]|1[0-2])[./-](?:19|20)\d{2})\b"
+)
+_NUMERIC_DATE_PREFIX_RE = re.compile(
+    r"^(?:0?[1-9]|[12]\d|3[01])[./-](?:0?[1-9]|1[0-2])[./-](?:19|20)\d{2}\b"
+)
+_PACKET_DIVIDER_CAPTION_RE = re.compile(
+    r"^\s*(?:Academic\s+Year|Exhibit|Attachment|Enclosure|Appendix|Sample\s+Scanned|Certificate|Document)\b",
+    re.IGNORECASE,
+)
+
+
 def _clean_runs(
     runs: list[TextRun],
     *,
@@ -271,6 +283,7 @@ def _clean_runs(
         clean_text = sanitize_pua_and_control(run.text or "")
         if not run.code:
             clean_text = _tidy_line_breaks(strip_decorative_ascii_borders(clean_text))
+            clean_text = _GLUED_YEAR_DATE_RE.sub(r"\1 \2", clean_text)
         # A footnote is one line of text: a newline in it would read as markup in the PDF.
         clean_fn = re.sub(r"\s+", " ", sanitize_pua_and_control(run.footnote_text or "")).strip() or None
         has_inline_math = bool(run.math_latex and run.math_latex.strip())
@@ -324,6 +337,9 @@ def _clean_runs(
                     or (re.search(r"[A-Za-z._:;!?)]\Z", prev_txt) and re.match(r"^(?:v\.|vs\.|or\b|and\b)", clean_text, re.I))
                     or (re.search(r"[.:;,!?_]\Z", prev_txt) and re.match(r"^[A-Za-z$]", clean_text))
                 )
+            ) or (
+                re.search(r"(?:19|20)\d{2}\Z", prev_txt)
+                and bool(_NUMERIC_DATE_PREFIX_RE.match(clean_text))
             )
             if needs_boundary_space:
                 clean_text = " " + clean_text
@@ -2197,8 +2213,43 @@ def _convert_parenthesized_subsection_outlines(blocks: list[Block]) -> list[Bloc
     return out
 
 
+def _promote_packet_divider_headings(blocks: list[Block]) -> list[Block]:
+    """
+    Promotes standalone page-top bold packet divider captions (e.g. `Academic Year : 2015 - 2016`,
+    `Exhibit A`, `Attachment 1`) into `HeadingBlock(level=2)` so compilers keep them glued to the
+    document below them instead of stranding them orphaned at the bottom of the preceding page.
+    """
+    seen_pages: set[int] = set()
+    out: list[Block] = []
+    for blk in blocks:
+        is_first_on_page = blk.page >= 1 and blk.page not in seen_pages
+        if blk.page >= 1:
+            seen_pages.add(blk.page)
+        if (
+            is_first_on_page
+            and isinstance(blk, ParagraphBlock)
+            and blk.runs
+            and not any(r.math_latex or r.footnote_text or r.href or r.code for r in blk.runs)
+        ):
+            non_empty = [r for r in blk.runs if (r.text or "").strip()]
+            raw = re.sub(r"\s+", " ", _runs_text(non_empty)).strip()
+            if (
+                non_empty
+                and all(r.bold for r in non_empty)
+                and "\n" not in _runs_text(blk.runs).strip()
+                and 5 <= len(raw) <= 70
+                and not raw.endswith(".")
+                and _PACKET_DIVIDER_CAPTION_RE.match(raw)
+            ):
+                out.append(HeadingBlock(id=blk.id, page=blk.page, level=2, text=raw))
+                continue
+        out.append(blk)
+    return out
+
+
 def repair_document_structure(blocks: list[Block]) -> list[Block]:
     """Labels, page-break joins, outline paragraphs, form-prompt tables, and heading levels. Idempotent."""
+    blocks = _promote_packet_divider_headings(blocks)
     blocks = _convert_ballot_box_paragraphs(_convert_form_prompt_tables(blocks))
     for blk in blocks:
         if isinstance(blk, ParagraphBlock):
@@ -2695,6 +2746,24 @@ def normalize_ast(
     present_pages = [blk.page for blk in src.blocks if blk.page >= 1]
     first_page = src.page_range_start or (min(present_pages) if present_pages else 1)
     title_in_body = _title_present_in_first_page_headings(title, src.blocks, first_page)
+    if not title_in_body and src.blocks:
+        t_key = _norm_heading_key(title)
+        first_blk = src.blocks[0]
+        if (
+            t_key
+            and isinstance(first_blk, ParagraphBlock)
+            and first_blk.page == first_page
+            and not any(r.math_latex or r.footnote_text or r.href or r.code for r in first_blk.runs)
+        ):
+            p_raw = re.sub(r"\s+", " ", sanitize_pua_and_control(_runs_text(first_blk.runs))).strip()
+            if p_raw and len(p_raw) <= 100 and _norm_heading_key(p_raw) == t_key:
+                src.blocks[0] = HeadingBlock(
+                    id=first_blk.id,
+                    page=first_blk.page,
+                    level=1,
+                    text=p_raw.rstrip(":").strip() or title,
+                )
+                title_in_body = True
 
     # Check if body contains non-first H1 headings -> shift subsequent body headings +1 to preserve hierarchy
     body_h1_count = 0
@@ -2769,6 +2838,7 @@ def normalize_ast(
 
         elif isinstance(blk, ListBlock):
             is_multi_outline = any(it.indent > 0 or item_has_own_label(it) for it in blk.items)
+            base_indent = min((it.indent for it in blk.items), default=0)
             clean_items: list[ListItem] = []
             prev_indent = -1
             for item in blk.items:
@@ -2782,10 +2852,11 @@ def normalize_ast(
                     (r.text or "").strip() or r.math_latex or r.footnote_text for r in runs
                 ):
                     continue
+                rebased_indent = max(0, item.indent - base_indent)
                 if prev_indent < 0:
                     clamped_indent = 0
                 else:
-                    clamped_indent = max(0, min(4, min(item.indent, prev_indent + 1)))
+                    clamped_indent = max(0, min(4, min(rebased_indent, prev_indent + 1)))
                 prev_indent = clamped_indent
                 if is_multi_outline:
                     # Keep bold/italic on short lead-in titles (`Appearance Not Required.`), never on full clause sentences
