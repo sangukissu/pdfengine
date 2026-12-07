@@ -792,7 +792,7 @@ export function ReviewStudio({
 
         {/* Right: REAL compiled PDF/UA-1 file rendered via pdf.js */}
         <div
-          className={`${PLATE} flex flex-col gap-1.5 p-1.5 ${
+          className={`${PLATE} min-w-0 flex-col gap-1.5 overflow-hidden p-1.5 ${
             mobileShowcaseTab === "accessible" ? "flex" : "hidden lg:flex"
           }`}
         >
@@ -827,7 +827,7 @@ export function ReviewStudio({
               </button>
             </div>
           </div>
-          <div className="plate-corners-sm grid place-items-center overflow-hidden bg-surface-3 p-2 sm:p-3">
+          <div className="plate-corners-sm flex w-full min-w-0 flex-col items-center overflow-hidden bg-surface-3 p-2 sm:p-3">
             {hasRealPdf ? (
               <PdfPageCanvas
                 pdfUrl={accessiblePdfUrl}
@@ -849,9 +849,9 @@ export function ReviewStudio({
   );
 
   const workspace = ast && (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-5">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-5">
       {/* The page as it was, or as it now reads. */}
-      <section aria-label="Page" className={`${PLATE} flex flex-col gap-1.5 p-1.5 lg:sticky lg:top-24 lg:self-start`}>
+      <section aria-label="Page" className={`${PLATE} flex min-w-0 flex-col gap-1.5 overflow-hidden p-1.5 lg:sticky lg:top-24 lg:self-start`}>
         <div className="flex flex-wrap items-center justify-between gap-2 px-1.5 pt-1">
           <div className={SEGMENTS} role="group" aria-label="Show">
             {(
@@ -919,7 +919,7 @@ export function ReviewStudio({
         {view === "original" ? (
           originalSheetContent
         ) : (
-          <div className="plate-corners-sm grid place-items-center overflow-hidden bg-surface-3 p-2 sm:p-3">
+          <div className="plate-corners-sm flex w-full min-w-0 flex-col items-center overflow-hidden bg-surface-3 p-2 sm:p-3">
             {hasRealPdf ? (
               <PdfPageCanvas
                 pdfUrl={accessiblePdfUrl}

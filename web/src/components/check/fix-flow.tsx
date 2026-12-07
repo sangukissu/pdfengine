@@ -422,10 +422,11 @@ export function FixFlow({ initialBalance, freeCheck }: { initialBalance: number;
       )}
 
       {result && !result.blocked && choice && (
-        <section aria-label="Your PDF" className={`${PLATE} grid gap-1.5 p-1.5 sm:p-2 lg:grid-cols-[minmax(0,1fr)_380px]`}>
-          <CheckReport result={result} />
-
-          <div className={`${RAISED} flex flex-col p-5 sm:p-6`}>
+        <section
+          aria-label="Your PDF"
+          className={`${PLATE} grid grid-cols-1 gap-1.5 p-1.5 sm:p-2 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start`}
+        >
+          <div className={`${RAISED} order-1 flex flex-col p-5 sm:p-6 lg:order-2 lg:sticky lg:top-24`}>
             <h2 className="text-[17px] font-medium tracking-[-0.02em] text-ink">
               {pages > 0 ? `Fix this ${pages}-page PDF` : "Fix this PDF"}
             </h2>
@@ -463,7 +464,7 @@ export function FixFlow({ initialBalance, freeCheck }: { initialBalance: number;
               }}
             />
 
-            <div className="mt-auto pt-6">
+            <div className="pt-5">
               {stage.kind === "uploading" || stage.kind === "starting" ? (
                 <div aria-live="polite">
                   <p className="text-[15px] font-medium text-ink">
@@ -578,6 +579,8 @@ export function FixFlow({ initialBalance, freeCheck }: { initialBalance: number;
               )}
             </div>
           </div>
+
+          <CheckReport result={result} className="order-2 lg:order-1" />
         </section>
       )}
     </>

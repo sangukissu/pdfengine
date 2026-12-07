@@ -32,6 +32,7 @@ This file is the authoritative engineering record of major architectural, access
   - Explicitly labeled the browser pre-check as `"Quick check"` on `"your device"`, added the auto-refund reassurance directly below `Fix N pages`, and demoted the standalone audit-only option to a quiet secondary link when credits already cover the job (keeping the full button only when the user hasn't bought pages yet).
   - Ignored `pointerType === "touch"` in `useDockTooltip` (`dock.tsx`) and dismissed tooltips on click.
   - Cached the versioned `BrowserCheckResult` (`CHECK_RESULT_VERSION`) alongside the pending `File` in IndexedDB (`pending-file.ts`) so refreshing `/fix` restores the report immediately without re-running `pdf.js`, and added a `"Choose another PDF"` reset action in the `/fix` header.
+  - Placed the `"Fix this N-page PDF"` action card at the top of `/fix` (above the quick-check breakdown on mobile and sticky top-aligned on desktop), and positioned `PaperPreview`'s `816px` sheet out-of-flow (`position: absolute`, `useLayoutEffect` scaling, `min-w-0` + `overflow-hidden` on `ReviewStudio` grid columns) to eliminate horizontal layout shift and right-edge text clipping on mobile.
 - **Result:** Verified via `pnpm typecheck`, `pnpm test` (`28/28`), and `pnpm build`.
 
 ---

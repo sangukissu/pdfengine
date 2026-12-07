@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Block, DocumentAST, TextRun } from "@/lib/a11y/ast-schema";
 import { figureAssetPath, isRtlLang, normalizeListItem } from "./studio-helpers";
 
@@ -403,10 +403,10 @@ export function PaperPreview({
 }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
-  const [scale, setScale] = useState(0.55);
+  const [scale, setScale] = useState<number | null>(null);
   const [sheetHeight, setSheetHeight] = useState(SHEET_MIN_HEIGHT_PX);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const host = hostRef.current;
     if (!host) return;
     const measure = () => {
@@ -440,19 +440,21 @@ export function PaperPreview({
     ? '"Liberation Serif", Georgia, "Times New Roman", serif'
     : 'Inter, "Liberation Sans", system-ui, -apple-system, sans-serif';
   const dir = isRtlLang(ast.lang) ? "rtl" : "ltr";
+  const effectiveScale = scale ?? 0.4;
 
   return (
-    <div className="flex w-full flex-col items-center gap-2">
+    <div className="flex w-full min-w-0 flex-col items-center gap-2">
       <div
         ref={hostRef}
-        className="w-full max-h-[calc(100dvh-16rem)] overflow-y-auto overflow-x-hidden rounded-[6px] bg-white shadow-[0_0_0_1px_rgb(var(--edge-rgb)/0.1)]"
+        className="w-full min-w-0 max-h-[calc(100dvh-16rem)] overflow-y-auto overflow-x-hidden rounded-[6px] bg-white shadow-[0_0_0_1px_rgb(var(--edge-rgb)/0.1)]"
       >
         <div
           style={{
-            width: `${SHEET_WIDTH_PX * scale}px`,
-            height: `${sheetHeight * scale}px`,
+            width: "100%",
+            height: `${Math.ceil(sheetHeight * effectiveScale)}px`,
             position: "relative",
-            margin: "0 auto",
+            overflow: "hidden",
+            visibility: scale === null ? "hidden" : "visible",
           }}
         >
           <div
@@ -460,46 +462,53 @@ export function PaperPreview({
             dir={dir}
             lang={ast.lang}
             style={{
+              position: "absolute",
+              top: 0,
+              left: "50%",
               width: `${SHEET_WIDTH_PX}px`,
               minHeight: `${SHEET_MIN_HEIGHT_PX}px`,
-              transform: `scale(${scale})`,
-              transformOrigin: "top left",
-              padding: "60px 68px 72px",
+              transform: `translateX(-50%) scale(${effectiveScale})`,
+              transformOrigin: "top center",
+              padding: "60px 68px 36px",
               boxSizing: "border-box",
               background: "#ffffff",
               color: "#111827",
               fontFamily,
               fontSize: "13.5px",
               lineHeight: 1.52,
-              position: "relative",
+              overflowWrap: "anywhere",
+              wordBreak: "normal",
+              display: "flex",
+              flexDirection: "column",
             }}
           >
-            {pageNumber === firstPage && !hasBodyH1 && (
-              <div
-                style={{
-                  fontSize: "23px",
-                  fontWeight: 700,
-                  color: "#0f172a",
-                  lineHeight: 1.2,
-                  marginBottom: "18px",
-                  letterSpacing: "-0.015em",
-                }}
-              >
-                {ast.title}
-              </div>
-            )}
+            <div style={{ flex: 1 }}>
+              {pageNumber === firstPage && !hasBodyH1 && (
+                <div
+                  style={{
+                    fontSize: "23px",
+                    fontWeight: 700,
+                    color: "#0f172a",
+                    lineHeight: 1.2,
+                    marginBottom: "18px",
+                    letterSpacing: "-0.015em",
+                  }}
+                >
+                  {ast.title}
+                </div>
+              )}
 
-            {blocks.length === 0 ? (
-              <p style={{ color: "#64748b", fontStyle: "italic" }}>No content blocks on page {pageNumber}.</p>
-            ) : (
-              blocks.map((blk) => <BlockView key={blk.id} blk={blk} documentId={documentId} />)
-            )}
+              {blocks.length === 0 ? (
+                <p style={{ color: "#64748b", fontStyle: "italic" }}>No content blocks on page {pageNumber}.</p>
+              ) : (
+                blocks.map((blk) => <BlockView key={blk.id} blk={blk} documentId={documentId} />)
+              )}
+            </div>
 
             <div
               style={{
-                position: "absolute",
-                bottom: "28px",
-                insetInlineEnd: "68px",
+                marginTop: "24px",
+                textAlign: "end",
                 fontSize: "11px",
                 color: "#475569",
               }}

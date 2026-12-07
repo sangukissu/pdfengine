@@ -144,7 +144,7 @@ function CheckMark({ state }: { state: BrowserCheckItem["state"] }) {
 }
 
 /** What the check found, and for each problem what the fix does. */
-export function CheckReport({ result }: { result: BrowserCheckResult }) {
+export function CheckReport({ result, className = "" }: { result: BrowserCheckResult; className?: string }) {
   const applicable = result.checks.filter((c) => c.state !== "na");
   const passed = applicable.filter((c) => c.state === "pass").length;
   const clean = result.failing === 0;
@@ -154,7 +154,7 @@ export function CheckReport({ result }: { result: BrowserCheckResult }) {
   );
 
   return (
-    <div className={`${RAISED} p-5 sm:p-6`}>
+    <div className={`${RAISED} p-5 sm:p-6 ${className}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <StatusPill tone={clean ? "good" : "warn"}>
           {clean ? "Quick check · Basic checks pass" : `Quick check · ${plural(result.failing, "problem")} found`}
