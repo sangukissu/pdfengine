@@ -654,6 +654,10 @@ def is_rotated_diagonal_line(line: dict) -> bool:
 
 # A running header that ends in its own page number ("... Civil Action (page 2)", "Report, page 3 of 9").
 _TRAILING_PAGE_RE = re.compile(r"[\s,;:–—-]*[(\[]?\s*(?:page|p\.)\s*#(?:\s*(?:of|/)\s*#)?\s*[)\]]?$")
+_FORM_HEADER_ID_RE = re.compile(
+    r"(?:\bForm\s+[A-Z]{0,6}[- ]?\d{1,5}|\b[A-Z]{1,6}[- ]?\d{1,5})[A-Z]?(?:-[A-Z0-9]{1,4})?"
+    r"\s*\((?:Rev|Revised|Revision)\.?\s*[^()\n]{1,24}\)"
+)
 
 
 def _normalize_artifact_key(text: str) -> str:
@@ -729,15 +733,36 @@ def strip_repeated_headers_footers_and_watermarks(
 
     cleaned_by_page: dict[int, str] = {}
     stripped_by_page: dict[int, list[str]] = {}
+    first_pnum = (indices[0] + 1) if indices else 1
 
     for pnum, lines in page_lines.items():
         kept: list[str] = []
         removed: list[str] = []
+        page1_form_ids: list[str] = []
         for txt, always_strip, margin_key in lines:
             if always_strip or (margin_key is not None and margin_key in repeated_keys):
                 removed.append(txt)
+                if (
+                    pnum == first_pnum
+                    and not always_strip
+                    and margin_key is not None
+                    and margin_key[0] == "top"
+                ):
+                    m_fid = _FORM_HEADER_ID_RE.search(txt)
+                    if m_fid:
+                        fid = re.sub(r"\s+", " ", m_fid.group(0)).strip()
+                        if fid and fid not in page1_form_ids:
+                            page1_form_ids.append(fid)
             else:
                 kept.append(txt)
+        if page1_form_ids:
+            joined_kept = "\n".join(kept)
+            squash_kept = re.sub(r"\s+", "", joined_kept).lower()
+            prepend_ids = [
+                fid for fid in page1_form_ids if re.sub(r"\s+", "", fid).lower() not in squash_kept
+            ]
+            if prepend_ids:
+                kept = prepend_ids + kept
         cleaned_by_page[pnum] = "\n".join(kept).strip()
         stripped_by_page[pnum] = removed
 

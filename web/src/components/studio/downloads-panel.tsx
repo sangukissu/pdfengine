@@ -21,6 +21,7 @@ export interface VerificationSummary {
   failedChecks: number;
   fidelity: Fidelity | null;
   unreviewedFigures: number;
+  ocrWarningsCount?: number;
   isScanned: boolean;
 }
 
@@ -164,12 +165,20 @@ export function DownloadsPanel({
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 pb-1.5 pt-2 text-[12.5px] leading-[1.45] text-ink-6 sm:px-4">
-          <p className={verification && verification.unreviewedFigures > 0 ? "text-warn" : undefined}>
-            {verification && verification.unreviewedFigures > 0
-              ? `${plural(verification.unreviewedFigures, "image")} still ${verification.unreviewedFigures === 1 ? "needs" : "need"} a description — open Edit to review before publishing.`
-              : hasWebForm
-                ? "Includes interactive keyboard-accessible PDF fields and a web form. Review image descriptions and reading order before publishing."
-                : "Automated checks verify technical structure; review image descriptions, tables, and reading order before publishing."}
+          <p
+            className={
+              verification && (verification.unreviewedFigures > 0 || (verification.ocrWarningsCount ?? 0) > 0)
+                ? "text-warn"
+                : undefined
+            }
+          >
+            {verification && (verification.ocrWarningsCount ?? 0) > 0
+              ? `${plural(verification.ocrWarningsCount ?? 0, "scanned contact line")} may have OCR errors — open Edit & rebuild to verify before publishing.`
+              : verification && verification.unreviewedFigures > 0
+                ? `${plural(verification.unreviewedFigures, "image")} still ${verification.unreviewedFigures === 1 ? "needs" : "need"} a description — open Edit to review before publishing.`
+                : hasWebForm
+                  ? "Includes interactive keyboard-accessible PDF fields and a web form. Review image descriptions and reading order before publishing."
+                  : "Automated checks verify technical structure; review image descriptions, tables, and reading order before publishing."}
           </p>
           {onToggleEdit && (
             <button type="button" onClick={onToggleEdit} className={`${GHOST_SM} shrink-0`}>

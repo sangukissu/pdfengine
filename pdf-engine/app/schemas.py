@@ -96,6 +96,19 @@ class TableBlock(BaseModel):
     rows: list[list[TableCell]] = Field(default_factory=list)
 
 
+FigureKind = Literal[
+    "chart",
+    "diagram",
+    "photo",
+    "map",
+    "logo",
+    "seal_stamp",
+    "signature",
+    "letterhead",
+    "decorative",
+]
+
+
 class FigureBlock(BaseModel):
     type: Literal["figure"] = "figure"
     id: str
@@ -107,6 +120,7 @@ class FigureBlock(BaseModel):
     bbox: Optional[list[float]] = None  # [ymin, xmin, ymax, xmax] normalized 0-1000
     alt_text: str = ""
     caption: Optional[str] = None
+    figure_kind: Optional[FigureKind] = None
     is_decorative: bool = False
     needs_human_alt_review: bool = False
 
@@ -202,6 +216,7 @@ class PageMeta(BaseModel):
     rotation_applied: int = 0
     was_two_up_split: bool = False
     is_blank: bool = False
+    ocr_warnings: list[str] = Field(default_factory=list)
 
 
 class DocumentStyle(BaseModel):

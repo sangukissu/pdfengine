@@ -342,10 +342,24 @@ export function ReviewStudio({
 
   const flaggedPages = useMemo(() => {
     const set = new Set<number>(ast?.flagged_pages ?? []);
-    for (const pm of ast?.pages_meta ?? []) if (pm.low_recall_warning) set.add(pm.page);
+    for (const pm of ast?.pages_meta ?? []) {
+      if (pm.low_recall_warning || (pm.ocr_warnings?.length ?? 0) > 0) set.add(pm.page);
+    }
     for (const b of ast?.blocks ?? []) if (b.type === "figure" && needsDescription(b)) set.add(b.page);
     return Array.from(set).sort((a, b) => a - b);
   }, [ast]);
+
+  const ocrWarnings = useMemo(
+    () =>
+      (ast?.pages_meta ?? []).flatMap((pm) =>
+        (pm.ocr_warnings ?? []).map((text) => ({ page: pm.page, text }))
+      ),
+    [ast]
+  );
+  const currentPageOcrWarnings = useMemo(
+    () => ocrWarnings.filter((w) => w.page === currentPage),
+    [ocrWarnings, currentPage]
+  );
 
   const headings = useMemo(() => ast?.blocks.filter((b): b is HeadingBlock => b.type === "heading") ?? [], [ast]);
   // The web form's fields: the source PDF's own fillable fields when it has them (the engine
@@ -1010,6 +1024,14 @@ export function ReviewStudio({
                 )}
               </div>
 
+              {currentPageOcrWarnings.length > 0 && (
+                <Notice tone="warn">
+                  {currentPageOcrWarnings.map((w, idx) => (
+                    <p key={idx}>{w.text}</p>
+                  ))}
+                </Notice>
+              )}
+
               {pageBlocks.length === 0 ? (
                 <p className="py-10 text-center text-[14px] text-ink-6">
                   {searchQuery || flaggedOnly ? "Nothing on this page matches." : `Page ${currentPage} is empty.`}
@@ -1221,6 +1243,31 @@ export function ReviewStudio({
 
       {message && <Notice tone={message.tone}>{message.text}</Notice>}
 
+      {ocrWarnings.length > 0 && (stage === "review" || stage === "done") && (
+        <Notice
+          tone="warn"
+          action={
+            <button
+              type="button"
+              onClick={() => {
+                if (stage === "done") setEditingDone(true);
+                goToPage(ocrWarnings[0]!.page);
+                setTab("text");
+              }}
+              className={ON_PLATE_SM}
+            >
+              Review page {ocrWarnings[0]!.page}
+            </button>
+          }
+        >
+          {ocrWarnings.map((w, idx) => (
+            <p key={idx}>
+              Page {w.page}: {w.text}
+            </p>
+          ))}
+        </Notice>
+      )}
+
       {stage === "stuck" && (
         <section className={`${PLATE} flex flex-col items-start gap-4 p-6 sm:p-8`}>
           <h2 className={H2}>
@@ -1330,6 +1377,7 @@ export function ReviewStudio({
             failedChecks: doc.auditAfter?.failed_checks ?? 0,
             fidelity: fidelitySummary(ast?.pages_meta),
             unreviewedFigures: needCount,
+            ocrWarningsCount: ocrWarnings.length,
             isScanned: Boolean(doc.isScanned),
           }}
         />

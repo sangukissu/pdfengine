@@ -239,6 +239,7 @@ export async function checkPdfInBrowser(
       tablesWithoutHeaders: 0,
     };
     const pagesWithoutText: number[] = [];
+    let sparseCaptionPages = 0;
     let wordCount = 0;
     let numberCount = 0;
     let flatBlankCount = 0;
@@ -252,8 +253,10 @@ export async function checkPdfInBrowser(
         const content = await page.getTextContent();
         let text = "";
         for (const item of content.items) if ("str" in item) text += `${item.str} `;
-        if (text.replace(/\s+/g, "").length < MIN_TEXT_CHARS) pagesWithoutText.push(n);
+        const nonWsLen = text.replace(/\s+/g, "").length;
+        if (nonWsLen < MIN_TEXT_CHARS) pagesWithoutText.push(n);
         const counted = countWords(text);
+        if (nonWsLen < 120 && counted.words < 25) sparseCaptionPages++;
         wordCount += counted.words;
         numberCount += counted.numbers;
         for (const _ of text.matchAll(FLAT_FORM_PROMPT_RE)) flatBlankCount++;
@@ -421,6 +424,14 @@ export async function checkPdfInBrowser(
     ];
 
     const notes: string[] = [];
+    const isHybridScanPacket =
+      imageCount >= Math.max(1, Math.ceil(pageCount * 0.5)) &&
+      sparseCaptionPages >= Math.max(1, Math.ceil(pageCount * 0.5));
+    if (scanned.length > 0 || isHybridScanPacket) {
+      notes.push(
+        "Scanned PDF rebuild: scanned pages are rebuilt into a clean, high-contrast PDF/UA-1 document and WCAG 2.1 AA web page (excluding decorative letterheads, stamps, and wet signatures). Keep your original scan archived if wet signatures or visual stamps are required for official or legal filing."
+      );
+    }
     if (statutoryForm && isAnyForm) {
       notes.push(
         "Official court, tax, or government form: our fix reflows the visual layout into a clean fillable PDF/UA-1 and HTML web form. If a court or agency requires the exact original form geometry for filing, publish the accessible web form alongside the original instead."

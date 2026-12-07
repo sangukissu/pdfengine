@@ -600,8 +600,10 @@ async def audit_pdf_file(
                 ),
                 message=(
                     f"{ctx.scanned_pages} of {ctx.page_count} page(s) have no trustworthy text layer. "
-                    "Our vision pipeline will perform OCR, extract tables & math, crop figures with alt-text, "
-                    "and rebuild a clean accessible PDF/UA-1 + HTML."
+                    "Vision OCR extracts text, tables, math, and informational diagrams to rebuild a clean, "
+                    "high-contrast PDF/UA-1 document and WCAG 2.1 AA web page (excluding decorative letterheads, "
+                    "stamps, and wet signatures). Keep your original scan archived if wet signatures or visual "
+                    "stamps are required for official or legal filing."
                 ),
             )
         )

@@ -79,7 +79,13 @@ def _humanize_name(name: str) -> str:
     return " ".join([words[0][:1].upper() + words[0][1:].lower()] + [w.lower() for w in words[1:]])
 
 
-def _words_right_of(words: list[tuple], rect: fitz.Rect, max_words: int = 14) -> str:
+def _words_right_of(
+    words: list[tuple],
+    rect: fitz.Rect,
+    max_words: int = 14,
+    *,
+    stop_at_colon: bool = True,
+) -> str:
     """The text printed just right of a box on its line: a checkbox's own caption."""
     mid = (rect.y0 + rect.y1) / 2
     # The widget is often wider than the printed box: the caption can start inside it, right
@@ -97,7 +103,7 @@ def _words_right_of(words: list[tuple], rect: fitz.Rect, max_words: int = 14) ->
             break
         picked.append(w[4])
         last_x = max(last_x, w[2])
-        if w[4].endswith(":"):
+        if stop_at_colon and w[4].endswith(":"):
             break
     return _clean(" ".join(picked)).rstrip(":").strip()
 
@@ -204,15 +210,21 @@ def _merge_specs(specs: list[dict], words: list[tuple]) -> list[dict]:
     for sp in specs:
         if sp["type"] in ("checkbox", "radio") and sp["name"]:
             caption = _words_right_of(words, sp["rect"]) or _humanize_name(sp["on_state"] or "")
+            clause_prefix = _words_right_of(words, sp["rect"], max_words=12, stop_at_colon=False)
             prev = by_name.get(sp["name"])
             if prev is not None:
                 if caption and caption not in prev["options"]:
                     prev["options"].append(caption)
                     prev["type"] = "radio"
+                    prev.pop("clause_prefix", None)
                 if sp["value"] and not prev["value"]:
                     prev["value"] = caption
                 continue
-            sp = dict(sp, options=[caption] if caption else [])
+            sp = dict(
+                sp,
+                options=[caption] if caption else [],
+                clause_prefix=clause_prefix,
+            )
             if sp["value"]:
                 sp["value"] = caption or sp["value"]
             by_name[sp["name"]] = sp
@@ -236,7 +248,15 @@ def _merge_specs(specs: list[dict], words: list[tuple]) -> list[dict]:
     for sp in out:
         if sp["type"] == "checkbox" and len(sp["options"]) == 1:
             caption = sp["options"][0]
-            if not sp["tooltip"] or sp["tooltip"].lower() == _humanize_name(sp["name"]).lower():
+            tip_tok = _norm_match_token(sp["tooltip"])
+            cap_tok = _norm_match_token(caption)
+            name_tok = _norm_match_token(_humanize_name(sp["name"]))
+            if (
+                not tip_tok
+                or tip_tok == name_tok
+                or tip_tok == cap_tok
+                or (cap_tok and cap_tok.startswith(tip_tok))
+            ):
                 sp["label"] = caption
                 sp["options"] = []
     return out
@@ -339,6 +359,247 @@ def _norm_match_token(text: str | None) -> str:
     return re.sub(r"[^a-z0-9]+", " ", (text or "").lower()).strip()
 
 
+def _is_on_date_block(blk: Block) -> bool:
+    if isinstance(blk, FormFieldBlock) and not blk.source_field:
+        return _norm_match_token(blk.label) == "on date"
+    if isinstance(blk, ParagraphBlock):
+        txt = _clean("".join(r.text or "" for r in blk.runs))
+        scrub = re.sub(r"[_.;:,\s]+", " ", txt).strip().lower()
+        return scrub in {"on (date)", "on (date) or", "on date", "on date or"}
+    return False
+
+
+def _block_has_on_date(blk: Block) -> bool:
+    if isinstance(blk, ParagraphBlock):
+        return "on date" in _norm_match_token("".join(r.text or "" for r in blk.runs))
+    if isinstance(blk, FormFieldBlock) and not blk.source_field:
+        return "on date" in _norm_match_token(blk.label)
+    return False
+
+
+def _anchor_duplicate_inline_date_fields(
+    page_blocks: list[Block],
+    widget_specs: list[dict],
+    page_text: str | None,
+) -> None:
+    """
+    Uses source vertical `y0` widget anchors (and printed `page_text` order) to keep duplicate
+    `on (date)` prompts on Proof-of-Service pages attached to their owning clauses (`I received...`
+    and `I served...`) and never orphaned below `I returned the subpoena unexecuted because`.
+    """
+    if not page_blocks:
+        return
+
+    def _spec_y0(sp: dict) -> float | None:
+        r = sp.get("rect")
+        return float(r.y0) if r is not None and hasattr(r, "y0") else None
+
+    choice_y0s = [
+        y
+        for sp in widget_specs
+        if sp.get("type") in ("checkbox", "radio")
+        for y in [_spec_y0(sp)]
+        if y is not None
+    ]
+    first_choice_y0 = min(choice_y0s) if choice_y0s else None
+
+    date_y0s = sorted(
+        y
+        for sp in widget_specs
+        if sp.get("type") == "date" or "date" in _norm_match_token(f"{sp.get('name', '')} {sp.get('label', '')}")
+        for y in [_spec_y0(sp)]
+        if y is not None
+    )
+    unexec_y0s = [
+        y
+        for sp in widget_specs
+        if "unexecuted" in _norm_match_token(f"{sp.get('name', '')} {sp.get('label', '')} {sp.get('tooltip', '')}")
+        for y in [_spec_y0(sp)]
+        if y is not None
+    ]
+    unexec_y0 = min(unexec_y0s) if unexec_y0s else None
+
+    has_received_date_widget = bool(
+        first_choice_y0 is not None and any(y < first_choice_y0 - 4.0 for y in date_y0s)
+    )
+    has_unexec_date_widget = bool(
+        unexec_y0 is not None and any(-4.0 <= (y - unexec_y0) <= 70.0 for y in date_y0s)
+    )
+    if page_text:
+        has_received_on_date_text = bool(
+            re.search(
+                r"I\s+received\s+this\s+subpoena\s+for\b[^’❏☐\n]{0,120}\s+on\s*\(date\)",
+                re.sub(r"\s+", " ", page_text),
+                re.IGNORECASE,
+            )
+        )
+    else:
+        has_received_on_date_text = False
+
+    # 1. Locate key anchor blocks in `page_blocks`
+    recv_idx: int | None = None
+    served_end_idx: int | None = None
+    unexec_end_idx: int | None = None
+    for i, blk in enumerate(page_blocks):
+        if isinstance(blk, FormFieldBlock) and blk.source_field:
+            continue
+        txt_tok = _norm_match_token(
+            blk.label if isinstance(blk, FormFieldBlock) else _block_text(blk)
+        )
+        if recv_idx is None and txt_tok.startswith("i received this subpoena for"):
+            recv_idx = i
+        elif txt_tok.startswith("i served the subpoena"):
+            served_end_idx = i
+            if (
+                i + 1 < len(page_blocks)
+                and isinstance(page_blocks[i + 1], FormFieldBlock)
+                and not page_blocks[i + 1].source_field
+                and page_blocks[i + 1].hide_label
+            ):
+                served_end_idx = i + 1
+        elif txt_tok.startswith("i returned the subpoena unexecuted"):
+            unexec_end_idx = i
+            if (
+                i + 1 < len(page_blocks)
+                and isinstance(page_blocks[i + 1], FormFieldBlock)
+                and not page_blocks[i + 1].source_field
+                and page_blocks[i + 1].hide_label
+            ):
+                unexec_end_idx = i + 1
+
+    # 2. Pop any misplaced `on (date)` block sitting directly below `I returned the subpoena unexecuted...`
+    popped_on_date: Block | None = None
+    if unexec_end_idx is not None and not has_unexec_date_widget:
+        cand_idx = unexec_end_idx + 1
+        if cand_idx < len(page_blocks) and _is_on_date_block(page_blocks[cand_idx]):
+            popped_on_date = page_blocks.pop(cand_idx)
+
+    # 3. Ensure `I received this subpoena...` carries its `on (date)` blank when grounded by widgets/text or popped
+    if recv_idx is not None:
+        recv_blk = page_blocks[recv_idx]
+        nxt_after_recv = page_blocks[recv_idx + 1] if recv_idx + 1 < len(page_blocks) else None
+        recv_has_date = _block_has_on_date(recv_blk) or (
+            nxt_after_recv is not None and _is_on_date_block(nxt_after_recv)
+        )
+        if not recv_has_date and (
+            has_received_date_widget or has_received_on_date_text or popped_on_date is not None
+        ):
+            if isinstance(recv_blk, ParagraphBlock):
+                raw_recv = "".join(r.text or "" for r in recv_blk.runs).rstrip(" .")
+                has_name_blank = "___" in raw_recv
+                suffix = " on (date) ______ ." if has_name_blank else " ______ on (date) ______ ."
+                recv_blk.runs = list(recv_blk.runs)
+                if recv_blk.runs and (recv_blk.runs[-1].text or "").rstrip().endswith("."):
+                    recv_blk.runs[-1] = recv_blk.runs[-1].model_copy(
+                        update={"text": (recv_blk.runs[-1].text or "").rstrip().rstrip(".")}
+                    )
+                recv_blk.runs.append(TextRun(text=suffix))
+                popped_on_date = None
+            elif isinstance(recv_blk, FormFieldBlock):
+                ins_blk = (
+                    popped_on_date
+                    if isinstance(popped_on_date, FormFieldBlock)
+                    else FormFieldBlock(
+                        id=f"{recv_blk.id}-ondate",
+                        page=recv_blk.page,
+                        field_name="date_received",
+                        label="on (date)",
+                        field_type="date",
+                    )
+                )
+                page_blocks.insert(recv_idx + 1, ins_blk)
+                if served_end_idx is not None and served_end_idx > recv_idx:
+                    served_end_idx += 1
+                popped_on_date = None
+
+    # 4. If `popped_on_date` was not consumed by `I received...`, attach it to `I served...` (before `I returned...`)
+    if popped_on_date is not None and served_end_idx is not None:
+        nxt_after_served = (
+            page_blocks[served_end_idx + 1] if served_end_idx + 1 < len(page_blocks) else None
+        )
+        if nxt_after_served is None or not _is_on_date_block(nxt_after_served):
+            if isinstance(popped_on_date, ParagraphBlock):
+                ptxt = _clean("".join(r.text or "" for r in popped_on_date.runs))
+                if "___" not in ptxt:
+                    ptxt = "on (date) ______ ; or" if "or" in ptxt.lower() else "on (date) ______"
+                    popped_on_date = popped_on_date.model_copy(update={"runs": [TextRun(text=ptxt)]})
+            page_blocks.insert(served_end_idx + 1, popped_on_date)
+
+
+_MULTI_PROMPT_BOX_LABELS = frozenset(
+    {
+        "place",
+        "date and time",
+        "date",
+        "time",
+        "courtroom no.",
+        "courtroom no",
+        "courtroom",
+        "room",
+        "phone",
+        "telephone",
+        "fax",
+        "e-mail",
+        "email",
+        "city",
+        "state",
+        "zip",
+        "zip code",
+        "case no.",
+        "case no",
+        "civil action no.",
+        "civil action no",
+    }
+)
+
+
+def _split_multi_colon_form_prompt_paragraphs(page_blocks: list[Block]) -> None:
+    """
+    Splits a flattened 2- or 3-column form-prompt row (e.g. `'Place: \\tDate and Time:'` or
+    `'Place: \\tCourtroom No.: \\tDate and Time:'`) into standalone `FormFieldBlock`s before
+    widget pairing so each field receives its enclosed input box and native format `help_text`.
+    """
+    idx = 0
+    while idx < len(page_blocks):
+        blk = page_blocks[idx]
+        if not isinstance(blk, ParagraphBlock) or any(
+            r.math_latex or r.footnote_text or r.href or r.code for r in blk.runs
+        ):
+            idx += 1
+            continue
+        raw = "".join(r.text or "" for r in blk.runs)
+        clean = re.sub(r"_{2,}", " ", raw).strip()
+        if not clean.endswith(":") or len(clean) > 120:
+            idx += 1
+            continue
+        segs = [re.sub(r"\s+", " ", m.group(1)).strip(" |\t") for m in re.finditer(r"([^:\n\t|]+):", clean)]
+        remainder = re.sub(r"[^:\n\t|]+:", "", clean)
+        if (
+            2 <= len(segs) <= 4
+            and not re.search(r"[A-Za-z0-9]", remainder)
+            and all(s.lower() in _MULTI_PROMPT_BOX_LABELS for s in segs)
+        ):
+            repl: list[Block] = []
+            for k, seg in enumerate(segs, start=1):
+                low_s = seg.lower()
+                ftype = "date" if low_s == "date" else "text"
+                slug = re.sub(r"[^a-z0-9]+", "_", low_s).strip("_")[:32] or f"field_{k}"
+                repl.append(
+                    FormFieldBlock(
+                        id=f"{blk.id}-mp{k}",
+                        page=blk.page,
+                        field_name=slug,
+                        label=seg,
+                        field_type=ftype,  # type: ignore[arg-type]
+                        source_field=False,
+                    )
+                )
+            page_blocks[idx : idx + 1] = repl
+            idx += len(repl)
+            continue
+        idx += 1
+
+
 def enrich_extracted_fields_from_widgets(
     page_blocks: list[Block],
     widget_specs: list[dict],
@@ -346,34 +607,85 @@ def enrich_extracted_fields_from_widgets(
     page_text: str | None = None,
 ) -> None:
     """
-    1. Deterministically restores any native `/Btn` checkbox/radio options (`I served...`,
-       `I returned...`) that vision extraction flattened into plain text or `textarea` blocks,
-       marking follow-up blank boxes `hide_label=True` so synthetic labels never print.
-    2. Pairs `FormFieldBlock`s with native AcroForm widget specs (`options`, `type`, `required`,
-       `help_text`).
-    3. Grounds visible `FormFieldBlock` labels against `page_text`: any non-source word invented
+    1. Deterministically restores any native `/Btn` checkbox/radio options (`Production:`,
+       `Inspection of Premises:`, `I served...`, `I returned...`) that vision extraction flattened
+       into plain text or `textarea` blocks, marking follow-up blank boxes `hide_label=True` so
+       synthetic labels never print.
+    2. Anchors duplicate inline `on (date)` fields by source vertical `y0` order.
+    3. Pairs `FormFieldBlock`s with native AcroForm widget specs (`options`, `type`, `required`,
+       `help_text`) in vertical `y0` order.
+    4. Grounds visible `FormFieldBlock` labels against `page_text`: any non-source word invented
        by the model (`travel fees`, `served details continued`, `amount`) sets `hide_label=True`
        so it lives strictly in `/TU` (PDF) and `<label>`/`aria-label` (HTML web form).
     """
+    # 0. Split flattened multi-column prompt lines (`Place: \tDate and Time:`) into FormFieldBlocks
+    if widget_specs:
+        _split_multi_colon_form_prompt_paragraphs(page_blocks)
+
     # 1. Restore missing native `/Btn` checkboxes beside their printed statements
     if widget_specs:
-        checkbox_captions: list[tuple[str, bool]] = []
+        has_any_widget_rects = any(sp.get("rect") is not None for sp in widget_specs)
+
+        def _has_followup_textarea(clause_str: str, chk_y0: float | None) -> bool:
+            c_clean = clause_str.strip()
+            c_tok = _norm_match_token(c_clean)
+            if has_any_widget_rects and chk_y0 is not None:
+                if c_clean.endswith("."):
+                    return False
+                for s in widget_specs:
+                    if s.get("type") != "textarea" or s.get("rect") is None:
+                        continue
+                    dy = float(s["rect"].y0) - chk_y0
+                    s_lbl_tok = _norm_match_token(s.get("label") or "")
+                    if -6.0 <= dy <= 68.0 and not s_lbl_tok.startswith("place"):
+                        return True
+                return False
+            if not (c_clean.endswith(":") or "as follows" in c_tok or "because" in c_tok):
+                return False
+            return any(s.get("type") == "textarea" for s in widget_specs)
+
+        # (caption, clause_prefix, is_checked, rect_y0)
+        checkbox_entries: list[tuple[str, str, bool, float | None]] = []
         for sp in widget_specs:
             if sp.get("type") not in ("checkbox", "radio"):
                 continue
+            r_obj = sp.get("rect")
+            sp_y0 = float(r_obj.y0) if r_obj is not None and hasattr(r_obj, "y0") else None
             opts = sp.get("options") or []
+            cp_raw = str(sp.get("clause_prefix") or "").strip()
             if opts:
                 chosen_val = (sp.get("value") or "").strip().lower()
                 for opt in opts:
-                    if opt and len(opt.split()) >= 3:
-                        checkbox_captions.append((opt.strip(), opt.strip().lower() == chosen_val))
-            elif sp.get("label") and len(str(sp["label"]).split()) >= 3:
-                checkbox_captions.append((str(sp["label"]).strip(), bool(sp.get("value"))))
+                    o_clean = (opt or "").strip()
+                    if o_clean and (len(o_clean.split()) >= 3 or (len(opts) == 1 and len(cp_raw.split()) >= 3)):
+                        checkbox_entries.append(
+                            (o_clean, cp_raw if len(opts) == 1 else "", o_clean.lower() == chosen_val, sp_y0)
+                        )
+            elif sp.get("label"):
+                lbl_s = str(sp["label"]).strip()
+                if len(lbl_s.split()) >= 3 or len(cp_raw.split()) >= 3 or (len(lbl_s) >= 4 and lbl_s.lower() != "field"):
+                    checkbox_entries.append((lbl_s, cp_raw, bool(sp.get("value")), sp_y0))
 
-        for cap, is_chk in checkbox_captions:
+        for cap, clause_prefix, is_chk, chk_y0 in checkbox_entries:
             cap_tok = _norm_match_token(cap)
+            cp_tok = _norm_match_token(clause_prefix)
             if not cap_tok:
                 continue
+            lead_colon_re = re.compile(rf"^{re.escape(cap)}\s*:", re.IGNORECASE) if len(cap) >= 4 else None
+
+            def _matches_clause_text(raw_lbl: str) -> bool:
+                stripped_lbl = re.sub(r"^[^\w]+", "", (raw_lbl or "").strip())
+                lbl_tok = _norm_match_token(stripped_lbl)
+                if not lbl_tok:
+                    return False
+                if len(cap_tok.split()) >= 3 and lbl_tok.startswith(cap_tok):
+                    return True
+                if cp_tok and len(cp_tok.split()) >= 3 and lbl_tok.startswith(cp_tok):
+                    return True
+                if lead_colon_re is not None and lead_colon_re.match(stripped_lbl):
+                    return True
+                return lbl_tok == cap_tok
+
             existing_chk_idx = next(
                 (
                     i
@@ -382,19 +694,24 @@ def enrich_extracted_fields_from_widgets(
                     and not b.source_field
                     and b.field_type in ("checkbox", "radio")
                     and (
-                        _norm_match_token(re.sub(r"^[^\w]+", "", b.label)) == cap_tok
+                        _matches_clause_text(b.label)
                         or any(_norm_match_token(o) == cap_tok for o in b.options)
                     )
                 ),
                 None,
             )
             if existing_chk_idx is not None:
-                if ("as follows" in cap_tok or "because" in cap_tok) and any(
-                    s.get("type") == "textarea" for s in widget_specs
+                chk_b = page_blocks[existing_chk_idx]
+                assert isinstance(chk_b, FormFieldBlock)
+                if (
+                    chk_b.field_type == "checkbox"
+                    and len(chk_b.options) == 1
+                    and _norm_match_token(chk_b.label).startswith(_norm_match_token(chk_b.options[0]))
                 ):
+                    chk_b.options = []
+                if _has_followup_textarea(chk_b.label, chk_y0):
                     nxt_b = page_blocks[existing_chk_idx + 1] if existing_chk_idx + 1 < len(page_blocks) else None
                     if not (isinstance(nxt_b, FormFieldBlock) and nxt_b.field_type in ("text", "textarea")):
-                        chk_b = page_blocks[existing_chk_idx]
                         slug = re.sub(r"[^a-z0-9]+", "_", cap_tok)[:32] or "choice"
                         page_blocks.insert(
                             existing_chk_idx + 1,
@@ -402,42 +719,74 @@ def enrich_extracted_fields_from_widgets(
                                 id=f"{chk_b.id}-det",
                                 page=chk_b.page,
                                 field_name=f"{slug}_details",
-                                label="Reason (if selected)" if "because" in cap_tok else "Details (if selected)",
+                                label="Reason (if selected)" if "because" in _norm_match_token(chk_b.label) else "Details (if selected)",
                                 field_type="textarea",
                                 hide_label=True,
                             ),
                         )
                 continue
+
             # Look for a FormFieldBlock(text/textarea) or ParagraphBlock carrying that statement
             for idx, blk in enumerate(list(page_blocks)):
                 if (
                     isinstance(blk, FormFieldBlock)
                     and not blk.source_field
                     and blk.field_type in ("text", "textarea")
-                    and _norm_match_token(blk.label) == cap_tok
+                    and _matches_clause_text(blk.label)
                 ):
                     slug = re.sub(r"[^a-z0-9]+", "_", cap_tok)[:32] or "choice"
+                    clause_lbl = blk.label.strip() or cap
+                    want_det = len(cap_tok.split()) >= 3 and (
+                        "as follows" in _norm_match_token(clause_lbl)
+                        or "because" in _norm_match_token(clause_lbl)
+                        or not has_any_widget_rects
+                    )
+                    if not want_det and _has_followup_textarea(clause_lbl, chk_y0):
+                        want_det = True
                     chk_blk = FormFieldBlock(
                         id=f"{blk.id}-chk",
                         page=blk.page,
                         field_name=f"{slug}_chk",
-                        label=cap,
+                        label=clause_lbl.rstrip(": ").strip() or cap,
                         field_type="checkbox",
                         value="yes" if is_chk else None,
                     )
-                    blk.label = "Reason (if selected)" if "because" in cap_tok else "Details (if selected)"
-                    blk.field_type = "textarea"
-                    blk.hide_label = True
-                    page_blocks.insert(idx, chk_blk)
+                    if want_det:
+                        blk.label = (
+                            "Reason (if selected)"
+                            if "because" in _norm_match_token(clause_lbl)
+                            else "Details (if selected)"
+                        )
+                        blk.field_type = "textarea"
+                        blk.hide_label = True
+                        page_blocks.insert(idx, chk_blk)
+                    else:
+                        page_blocks[idx] = chk_blk
                     break
                 if isinstance(blk, ParagraphBlock):
                     raw_p = _clean("".join(r.text or "" for r in blk.runs))
                     # Strip leading ZapfDingbats / Wingdings box artifacts (`’`, `❏`, `■`, `□`)
                     stripped_p = re.sub(r"^[’'‘\"❏❐❑❒☐☑☒□■•·]+\s*", "", raw_p)
-                    if _norm_match_token(stripped_p).startswith(cap_tok):
+                    if _matches_clause_text(stripped_p):
                         slug = re.sub(r"[^a-z0-9]+", "_", cap_tok)[:32] or "choice"
                         parts = re.split(r"_{3,}", stripped_p)
-                        first_clause = parts[0].rstrip(": ").strip() or cap
+                        if len(parts) == 1:
+                            m_inline_date = re.match(
+                                r"^(.*?:\s*)(on\s*\(date\)\b.*)$", stripped_p, re.IGNORECASE
+                            )
+                            if m_inline_date:
+                                tail_raw = m_inline_date.group(2).strip()
+                                if "___" not in tail_raw:
+                                    tail_raw = re.sub(
+                                        r"^(on\s*\(date\))\s*(.*)$",
+                                        lambda m: f"{m.group(1)} ______ {m.group(2)}".strip(),
+                                        tail_raw,
+                                        flags=re.IGNORECASE,
+                                    )
+                                parts = [m_inline_date.group(1).strip(), tail_raw]
+                        first_raw = parts[0].strip()
+                        first_clause = first_raw.rstrip(": ").strip() or cap
+                        want_det = len(parts) >= 2 or _has_followup_textarea(first_raw, chk_y0)
                         new_blks: list[Block] = [
                             FormFieldBlock(
                                 id=f"{blk.id}-chk",
@@ -446,29 +795,42 @@ def enrich_extracted_fields_from_widgets(
                                 label=first_clause,
                                 field_type="checkbox",
                                 value="yes" if is_chk else None,
-                            ),
-                            FormFieldBlock(
-                                id=f"{blk.id}-det",
-                                page=blk.page,
-                                field_name=f"{slug}_details",
-                                label="Reason (if selected)" if "because" in cap_tok else "Details (if selected)",
-                                field_type="textarea",
-                                hide_label=True,
-                            ),
+                            )
                         ]
+                        if want_det:
+                            new_blks.append(
+                                FormFieldBlock(
+                                    id=f"{blk.id}-det",
+                                    page=blk.page,
+                                    field_name=f"{slug}_details",
+                                    label=(
+                                        "Reason (if selected)"
+                                        if "because" in _norm_match_token(first_clause)
+                                        else "Details (if selected)"
+                                    ),
+                                    field_type="textarea",
+                                    hide_label=True,
+                                )
+                            )
                         tail_txt = " ______ ".join(p.strip() for p in parts[1:] if p.strip()).strip(" .")
                         if tail_txt and re.search(r"[A-Za-z]", tail_txt):
                             if "___" not in tail_txt and len(parts) >= 3:
                                 tail_txt = f"{parts[1].strip()} ______ {parts[2].strip()}".strip()
                             elif len(parts) == 2 and parts[1].strip(" .;:") and re.search(r"[A-Za-z]", parts[1]):
-                                tail_txt = f"{parts[1].strip()} ______"
+                                if "___" not in parts[1]:
+                                    tail_txt = f"{parts[1].strip()} ______"
+                                else:
+                                    tail_txt = parts[1].strip(" .")
                             new_blks.append(
                                 ParagraphBlock(id=f"{blk.id}-tail", page=blk.page, runs=[TextRun(text=tail_txt)])
                             )
                         page_blocks[idx : idx + 1] = new_blks
                         break
 
-    # 2. Ground visible FormFieldBlock labels against printed page text (never print hallucinated labels!)
+    # 2. Anchor duplicate `on (date)` fields by vertical `y0` order before grounding/pairing
+    _anchor_duplicate_inline_date_fields(page_blocks, widget_specs, page_text)
+
+    # 3. Ground visible FormFieldBlock labels against printed page text (never print hallucinated labels!)
     if page_text and page_text.strip():
         norm_page = _norm_match_token(page_text)
         page_word_set = set(norm_page.split())
@@ -494,6 +856,7 @@ def enrich_extracted_fields_from_widgets(
         return
     used: set[int] = set()
     specific_types = {"select", "signature", "date", "checkbox", "radio", "textarea"}
+    last_matched_y0 = -1.0
 
     for blk in page_blocks:
         if not isinstance(blk, FormFieldBlock) or blk.source_field:
@@ -521,6 +884,10 @@ def enrich_extracted_fields_from_widgets(
                     overlap = len(b_words & s_words) / max(1, min(len(b_words), len(s_words)))
                     if overlap >= 0.6:
                         score = 4.0 + overlap
+            if score > 0.0 and sp.get("rect") is not None and hasattr(sp["rect"], "y0"):
+                sp_y0 = float(sp["rect"].y0)
+                if sp_y0 >= last_matched_y0 - 8.0:
+                    score += 0.25
             if score > best_score:
                 best_score = score
                 best_idx = idx
@@ -529,8 +896,11 @@ def enrich_extracted_fields_from_widgets(
             continue
         used.add(best_idx)
         sp = widget_specs[best_idx]
+        if sp.get("rect") is not None and hasattr(sp["rect"], "y0"):
+            last_matched_y0 = max(last_matched_y0, float(sp["rect"].y0))
         if sp.get("options") and not blk.options:
-            blk.options = list(sp["options"])
+            if not (blk.field_type == "checkbox" and len(sp["options"]) == 1):
+                blk.options = list(sp["options"])
         if sp.get("type") in specific_types and blk.field_type == "text":
             blk.field_type = sp["type"]  # type: ignore[assignment]
         elif sp.get("options") and sp.get("type") == "select":

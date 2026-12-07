@@ -1216,3 +1216,519 @@ def test_15_hybrid_scanned_packet_ocr_guard_title_dedup_pagebreaks_and_list_reba
         assert "Academic Year : 2013 - 2014" in p2_txt
 
 
+def test_16_scanned_figure_kind_filter_nonbold_packet_breaks_pin_date_and_email_warnings(tmp_path: Path) -> None:
+    """
+    Locks the 4 scanned-packet polish guarantees:
+    1. `figure_kind` filtering: normal-sized `logo`, `seal_stamp`, `signature`, `letterhead`, `decorative`
+       skip PNG cropping and are omitted from `accessible.pdf`, `accessible.html`, and `canvas-snippet.html`,
+       while `chart`/`diagram`/`photo`/`map` crop tightly (`pad=2`) and render; giant figures (>=35% area)
+       are NEVER suppressed so `_has_giant_unocred_figure` always triggers OCR retry.
+    2. Non-bold `Academic Year : YYYY - YYYY` dividers on scanned pages promote to `HeadingBlock(level=2)`
+       (clamping interior letter `level=1` headings to `level=3`) and trigger `#pagebreak(weak: true)`.
+    3. Glued 6-digit PIN + date (`630 61214.10.2016` -> `630 612 14.10.2016`), prose LaTeX delimiters
+       (`1 & $2/3$` -> `1 & 2/3`, `$-18^{th}$` -> `-18th`, preserving `$100` currency), and wrapped prose
+       after trailing prepositions (`including\\nTraveling Allowances.`) normalize cleanly.
+    4. Malformed scanned `E-mail : malakarmannsins adu` surfaces a Review Studio `ocr_warnings` entry and
+       flags the page, without false-flagging prose (`through Phone / E-mail: will be appreciated`) or valid emails.
+    """
+    from PIL import Image
+    from app.compiler_html import compile_wcag_html
+    from app.extractor import _has_giant_unocred_figure
+    from app.pac_checks import audit_and_heal_pac_wcag_pdf
+    from app.preprocess import crop_figures_from_image, mark_non_informational_figures_decorative
+    from app.schemas import FigureBlock, PageMeta
+    from app.text_quality import PageTextQuality
+
+    page_img = Image.new("RGB", (1000, 1400), (250, 250, 250))
+    figs_dir = tmp_path / "figs"
+
+    # 1a. Giant figure (>=35% area) MUST trigger `_has_giant_unocred_figure` and NEVER be suppressed by figure_kind
+    pq_scan = PageTextQuality(page=1, trust="none_scanned", raster_image_count=1, raster_coverage=0.72)
+    giant_scan_blocks = [
+        ParagraphBlock(id="p-cap", page=1, runs=[TextRun(text="Academic Year : 2015 - 2016")]),
+        FigureBlock(
+            id="fig-giant",
+            page=1,
+            bbox=[100.0, 100.0, 860.0, 860.0],  # 57.76% of page area (>= 35%)
+            alt_text="Scanned letter",
+            figure_kind="letterhead",
+            is_decorative=False,
+        ),
+    ]
+    assert _has_giant_unocred_figure(giant_scan_blocks, 5, pq_scan) is True
+    mark_non_informational_figures_decorative(giant_scan_blocks)
+    assert giant_scan_blocks[1].is_decorative is False, "Giant figure (>=35% area) must NEVER be suppressed"
+
+    # 1b. Normal-sized non-informational kinds skip cropping; informational chart crops with pad=2 (204x284 px)
+    mix_figs = [
+        FigureBlock(id="f-seal", page=1, bbox=[80.0, 420.0, 180.0, 560.0], alt_text="University seal", figure_kind="seal_stamp"),
+        FigureBlock(id="f-sig", page=1, bbox=[700.0, 600.0, 780.0, 820.0], alt_text="Wet signature", figure_kind="signature"),
+        FigureBlock(id="f-lh", page=2, bbox=[60.0, 150.0, 160.0, 850.0], alt_text="Letterhead banner", figure_kind="letterhead"),
+        FigureBlock(id="f-chart", page=3, bbox=[200.0, 200.0, 400.0, 400.0], alt_text="Enrollment bar chart", figure_kind="chart"),
+    ]
+    cropped_n = crop_figures_from_image(page_img, mix_figs, figs_dir)
+    assert cropped_n == 1
+    assert not (figs_dir / "f-seal.png").exists()
+    assert not (figs_dir / "f-sig.png").exists()
+    assert not (figs_dir / "f-lh.png").exists()
+    assert (figs_dir / "f-chart.png").exists()
+    with Image.open(figs_dir / "f-chart.png") as cim:
+        # 20% of 1000x1400 = 200x280, plus 2px pad on each side = 204x284 (was 224x304 at pad=12)
+        assert cim.size == (204, 284)
+
+    # 2-4. Multi-letter scanned packet AST with non-bold dividers, PIN+date glue, prose LaTeX, and garbled E-mail
+    ast = DocumentAST(
+        title="Sample Scanned Copy",
+        lang="en",
+        pages_meta=[
+            PageMeta(page=1, is_scanned=True, text_layer_trust="high"),
+            PageMeta(page=2, is_scanned=True, text_layer_trust="none_scanned"),
+            PageMeta(page=3, is_scanned=True, text_layer_trust="none_scanned"),
+        ],
+        blocks=[
+            ParagraphBlock(id="p1-t", page=1, runs=[TextRun(text="Sample Scanned Copy:", bold=True)]),
+            ParagraphBlock(id="p1-ay", page=1, runs=[TextRun(text="Academic Year : 2012-2013", bold=True)]),
+            FigureBlock(id="p1-logo", page=1, bbox=[100.0, 440.0, 180.0, 560.0], alt_text="Anna University logo", figure_kind="logo"),
+            ParagraphBlock(
+                id="p1-body",
+                page=1,
+                runs=[
+                    TextRun(
+                        text=(
+                            "Attended the Anna University $-18^{th}$ meeting on $5^{\\text{th}}$ April. "
+                            "Confirmation through Phone / E-mail: will be greatly appreciated. "
+                            "My fees are $100 for travel and $200 for lodging."
+                        )
+                    )
+                ],
+            ),
+            FigureBlock(id="p1-sig", page=1, bbox=[680.0, 600.0, 760.0, 820.0], alt_text="Signature of Chairperson", figure_kind="signature"),
+            # Page 2: NON-BOLD `Academic Year : 2014 - 2015` + interior `level=1` heading + wrapped preposition + `$2/3$`
+            ParagraphBlock(id="p2-ay", page=2, runs=[TextRun(text="Academic Year : 2014 - 2015", bold=False)]),
+            HeadingBlock(id="p2-whom", page=2, level=1, text="To whom so ever it may concern"),
+            ListBlock(
+                id="p2-ta",
+                page=2,
+                ordered=False,
+                items=[
+                    ListItem(
+                        indent=0,
+                        ordered=False,
+                        runs=[
+                            TextRun(
+                                text=(
+                                    "Members from Anna University, Chennai will be paid a sitting fee of Rs. 1000/- per day\n"
+                                    "including\n"
+                                    "Traveling Allowances."
+                                )
+                            )
+                        ],
+                    ),
+                    ListItem(
+                        indent=0,
+                        ordered=False,
+                        runs=[TextRun(text="Traveling Allowance at the rate of 1 & $2/3$ (Both Ways).")],
+                    ),
+                ],
+            ),
+            # Page 3: NON-BOLD `Academic Year : 2015 - 2016` + garbled faded E-mail + glued 6-digit PIN + date
+            ParagraphBlock(id="p3-ay", page=3, runs=[TextRun(text="Academic Year : 2015 - 2016", bold=False)]),
+            ParagraphBlock(
+                id="p3-lh-text",
+                page=3,
+                runs=[TextRun(text="ANNA UNIVERSITY\nPhone : +91-44-22352161\nE-mail : malakarmannsins adu")],
+            ),
+            ParagraphBlock(
+                id="p3-pin",
+                page=3,
+                runs=[TextRun(text="Sivagangai District -630 61214.10.2016")],
+            ),
+        ],
+    )
+
+    norm = normalize_ast(ast)
+    assert normalize_ast(norm).model_dump() == norm.model_dump()
+
+    # 0 logos/signatures in normalized blocks
+    assert not any(isinstance(b, FigureBlock) for b in norm.blocks)
+
+    # Non-bold Academic Year dividers promoted to H2; interior `To whom...` clamped to H3
+    headings = [(b.page, b.level, b.text) for b in norm.blocks if isinstance(b, HeadingBlock)]
+    assert (1, 1, "Sample Scanned Copy:") in headings
+    assert (2, 2, "Academic Year : 2014 - 2015") in headings
+    assert (2, 3, "To whom so ever it may concern") in headings
+    assert (3, 2, "Academic Year : 2015 - 2016") in headings
+
+    # Prose LaTeX delimiters stripped while currency `$100` / `$200` is untouched
+    p1_txt_norm = _text(next(b for b in norm.blocks if b.id == "p1-body" and isinstance(b, ParagraphBlock)).runs)
+    assert "-18th meeting on 5th April." in p1_txt_norm
+    assert "$100 for travel and $200 for lodging." in p1_txt_norm
+    assert "^{" not in p1_txt_norm
+
+    p2_list = next(b for b in norm.blocks if b.id == "p2-ta" and isinstance(b, ListBlock))
+    assert _text(p2_list.items[0].runs) == (
+        "Members from Anna University, Chennai will be paid a sitting fee of Rs. 1000/- per day including Traveling Allowances."
+    )
+    assert _text(p2_list.items[1].runs) == "Traveling Allowance at the rate of 1 & 2/3 (Both Ways)."
+
+    # Glued 6-digit PIN + date separated
+    p3_pin_norm = _text(next(b for b in norm.blocks if b.id == "p3-pin" and isinstance(b, ParagraphBlock)).runs)
+    assert p3_pin_norm == "Sivagangai District -630 612 14.10.2016"
+
+    # Malformed scanned E-mail on page 3 flagged; prose `Phone / E-mail: will be...` on page 1 NOT false-flagged
+    pm_by_page = {pm.page: pm for pm in norm.pages_meta}
+    assert pm_by_page[1].ocr_warnings == []
+    assert len(pm_by_page[3].ocr_warnings) == 1
+    assert "malakarmannsins adu" in pm_by_page[3].ocr_warnings[0]
+    assert pm_by_page[3].low_recall_warning is True
+    assert 3 in norm.flagged_pages
+
+    # Compile PDF/UA-1 + WCAG HTML + Canvas snippet: 0 images, 3 separate letter pages, 0 veraPDF/PAC issues
+    html_doc, canvas_doc = compile_wcag_html(norm)
+    assert "<img" not in html_doc
+    assert "data-figure-file" not in canvas_doc
+
+    pdf_path, vp, repair_used, _ = _run(build_and_verify_zero_error_pdf(norm, tmp_path))
+    assert vp.is_compliant and vp.failed_checks == 0
+    assert repair_used is False
+    pac = audit_and_heal_pac_wcag_pdf(pdf_path, heal=False)
+    assert pac.is_clean, f"PAC issues: {pac.issues}"
+    assert pac.figures_count == 0
+
+    with fitz.open(pdf_path) as out_doc:
+        assert out_doc.page_count == 3
+        assert "Academic Year : 2012-2013" in out_doc[0].get_text()
+        assert "Academic Year : 2014 - 2015" not in out_doc[0].get_text()
+        assert "Academic Year : 2014 - 2015" in out_doc[1].get_text()
+        assert "Academic Year : 2015 - 2016" not in out_doc[1].get_text()
+        assert "Academic Year : 2015 - 2016" in out_doc[2].get_text()
+        assert "630 612 14.10.2016" in out_doc[2].get_text()
+        assert sum(len(pg.get_images(full=True)) for pg in out_doc) == 0
+
+
+def test_17_ao88b_command_checkboxes_duplicate_on_date_form_id_and_zero_formula_tags(tmp_path: Path) -> None:
+    """
+    Locks U.S. Courts Form AO 88B multi-clause AcroForm invariants:
+    1. Page 1 preserves `AO 88B (Rev. 02/14)` once while stripping Pages 2-3 repeated running headers,
+       keeps sole H1 (`UNITED STATES DISTRICT COURT`), restores BOTH `/Btn` command checkboxes
+       (`Production:` with its `Sampling_Material` textarea, and `Inspection of Premises:` with ZERO
+       duplicate standalone checkbox or spurious textarea below it), and preserves both `Place` +
+       `Date and Time` (`Format: mm/dd/yyyy h:mm am/pm`) pairs.
+    2. Page 2 places the first `on (date)` inline with `I received this subpoena for (name of individual
+       and title, if any)`, the second `on (date)` under `I served the subpoena...`, and ZERO `on (date)`
+       fields under `I returned the subpoena unexecuted because`, even when extraction dropped the first
+       `on (date)` and orphaned an `on (date)` block below `I returned...`.
+    3. Page 3 legal citations (`Rule 45(c);`, `Rule 45(d)(3)(B)`, `(Effective 12/1/13)`) remain plain text
+       with ZERO `<Formula>` tags in the compiled PDF/UA-1 structure tree.
+    """
+    import pikepdf
+    from app.compiler_typst import generate_typst_source
+    from app.normalizer import compute_visible_label_hallucinations
+    from app.pac_checks import audit_and_heal_pac_wcag_pdf
+    from app.schemas import FormFieldBlock
+    from app.source_layer import (
+        drop_stripped_page_artifacts,
+        enrich_extracted_fields_from_widgets,
+        prepare_page_widgets_in_memory,
+        restore_form_number,
+    )
+    from app.text_quality import strip_repeated_headers_footers_and_watermarks
+
+    # Build a faithful 3-page AO 88B AcroForm fixture with native `/Btn`, `/Tx`, `/Ff` flags, and running headers
+    src_pdf = tmp_path / "ao88b_fixture.pdf"
+    doc = fitz.open()
+
+    # Page 1
+    p1 = doc.new_page(width=612, height=792)
+    p1.insert_text(
+        (36, 42),
+        "AO 88B (Rev. 02/14) Subpoena to Produce Documents, Information, or Objects or to Permit Inspection of Premises in a Civil Action",
+        fontsize=7.5,
+    )
+    p1.insert_text((170, 75), "UNITED STATES DISTRICT COURT", fontsize=15)
+    p1.insert_text((56, 293), "’ Production: YOU ARE COMMANDED to produce at the time, date, and place set forth below the following", fontsize=9.5)
+    p1.insert_text((56, 305), "documents, electronically stored information, or objects, and to permit inspection, copying, testing, or sampling of the material:", fontsize=9.5)
+    p1.insert_text((44, 370), "Place:", fontsize=9.5)
+    p1.insert_text((336, 370), "Date and Time:", fontsize=9.5)
+    p1.insert_text((56, 414), "’ Inspection of Premises: YOU ARE COMMANDED to permit entry onto the designated premises, land, or", fontsize=9.5)
+    p1.insert_text((56, 426), "other property possessed or controlled by you at the time, date, and location set forth below, so that the requesting party", fontsize=9.5)
+    p1.insert_text((56, 438), "may inspect, measure, survey, photograph, test, or sample the property or any designated object or operation on it.", fontsize=9.5)
+    p1.insert_text((44, 468), "Place:", fontsize=9.5)
+    p1.insert_text((334, 468), "Date and Time:", fontsize=9.5)
+
+    def _add_widget(
+        page: fitz.Page,
+        rect: tuple[float, float, float, float],
+        wtype: int,
+        name: str,
+        label: str,
+        *,
+        flags: int = 0,
+        val: str = "",
+    ) -> None:
+        w = fitz.Widget()
+        w.rect = fitz.Rect(*rect)
+        w.field_type = wtype
+        w.field_name = name
+        w.field_label = label
+        w.field_flags = flags
+        if val:
+            w.field_value = val
+        page.add_widget(w)
+
+    _add_widget(p1, (56.5, 285.5, 74.9, 296.5), fitz.PDF_WIDGET_TYPE_CHECKBOX, "check_1", "Production")
+    _add_widget(p1, (73.3, 309.2, 575.6, 352.0), fitz.PDF_WIDGET_TYPE_TEXT, "Sampling_Material", "Material to produce", flags=1 << 12)
+    _add_widget(p1, (69.4, 358.8, 329.4, 400.0), fitz.PDF_WIDGET_TYPE_TEXT, "Production_Place", "Place of Production", flags=1 << 12)
+    _add_widget(p1, (336.1, 378.7, 565.7, 400.0), fitz.PDF_WIDGET_TYPE_TEXT, "Production_DateTime", "Format: mm/dd/yyyy h:mm am/pm")
+    _add_widget(p1, (56.5, 406.5, 74.9, 417.5), fitz.PDF_WIDGET_TYPE_CHECKBOX, "check 2", "Inspection of Premises")
+    _add_widget(p1, (67.4, 456.8, 327.4, 498.0), fitz.PDF_WIDGET_TYPE_TEXT, "Inspection_Place", "Place of inspection", flags=1 << 12)
+    _add_widget(p1, (334.1, 476.7, 563.7, 498.0), fitz.PDF_WIDGET_TYPE_TEXT, "Inspection_DateTime", "Format: mm/dd/yyyy h:mm am/pm")
+
+    # Page 2
+    p2 = doc.new_page(width=612, height=792)
+    p2.insert_text(
+        (36, 42),
+        "AO 88B (Rev. 02/14) Subpoena to Produce Documents, Information, or Objects or to Permit Inspection of Premises in a Civil Action (Page 2)",
+        fontsize=7.5,
+    )
+    p2.insert_text((250, 95), "PROOF OF SERVICE", fontsize=11)
+    p2.insert_text((75, 134), "I received this subpoena for (name of individual and title, if any)", fontsize=9.5)
+    p2.insert_text((39, 152), "on (date) .", fontsize=9.5)
+    p2.insert_text((72, 181), "’ I served the subpoena by delivering a copy to the named person as follows:", fontsize=9.5)
+    p2.insert_text((345, 220), "on (date) ; or", fontsize=9.5)
+    p2.insert_text((72, 240), "’ I returned the subpoena unexecuted because:", fontsize=9.5)
+    p2.insert_text((75, 290), "Unless the subpoena was issued on behalf of the United States, My fees are $ for travel and $ for services, for a total of $ .", fontsize=9.5)
+
+    _add_widget(p2, (334.0, 125.0, 576.7, 140.0), fitz.PDF_WIDGET_TYPE_TEXT, "Individuals.name", "Name of individual to be served")
+    _add_widget(p2, (85.4, 143.7, 167.8, 158.0), fitz.PDF_WIDGET_TYPE_TEXT, "Date_Received", "Format mm/dd/yyyy")
+    _add_widget(p2, (72.0, 172.5, 90.4, 183.5), fitz.PDF_WIDGET_TYPE_CHECKBOX, "Method", "Method of service")
+    _add_widget(p2, (428.2, 173.0, 578.9, 208.0), fitz.PDF_WIDGET_TYPE_TEXT, "Place_Served_1", "Left with person other than defendant", flags=1 << 12)
+    _add_widget(p2, (392.5, 211.2, 489.4, 225.0), fitz.PDF_WIDGET_TYPE_TEXT, "Place_Served_Date", "Format mm/dd/yyyy")
+    _add_widget(p2, (72.0, 231.5, 90.4, 242.5), fitz.PDF_WIDGET_TYPE_CHECKBOX, "Method", "Method of service")
+    _add_widget(p2, (290.5, 231.9, 577.1, 268.0), fitz.PDF_WIDGET_TYPE_TEXT, "Returned_unexecuted", "Returned unexecuted because", flags=1 << 12)
+    _add_widget(p2, (483.8, 342.0, 568.8, 356.0), fitz.PDF_WIDGET_TYPE_TEXT, "Total_Cost", "Total costs", flags=1, val="0.00")
+
+    # Page 3
+    p3 = doc.new_page(width=612, height=792)
+    p3.insert_text(
+        (36, 42),
+        "AO 88B (Rev. 02/14) Subpoena to Produce Documents, Information, or Objects or to Permit Inspection of Premises in a Civil Action(Page 3)",
+        fontsize=7.5,
+    )
+    p3.insert_text((135, 68), "Federal Rule of Civil Procedure 45 (c), (d), (e), and (g) (Effective 12/1/13)", fontsize=11)
+    p3.insert_text((39, 95), "(d) Protecting a Person Subject to a Subpoena; Enforcement.", fontsize=10)
+    doc.save(str(src_pdf))
+    doc.close()
+
+    with fitz.open(str(src_pdf)) as check_doc:
+        widgets_by_page = prepare_page_widgets_in_memory(check_doc, [1, 2, 3])
+        cleaned_by_page, stripped_by_page = strip_repeated_headers_footers_and_watermarks(check_doc, [0, 1, 2])
+
+    # Point 4: Page 1 keeps `AO 88B (Rev. 02/14)` in `cleaned_by_page[1]` while Pages 2-3 strip the running header
+    assert cleaned_by_page[1].startswith("AO 88B (Rev. 02/14)")
+    assert "AO 88B" not in cleaned_by_page[2]
+    assert "AO 88B" not in cleaned_by_page[3]
+    # ReadOnly `0.00` placeholder stripped cleanly on unfilled template
+    assert all(sp.get("value") is None for _, sp in widgets_by_page[2] if sp.get("name") == "Total_Cost")
+
+    # Simulate exact broken extraction:
+    # - Page 1: flattened `’ Production:...` and `’ Inspection of Premises:...` paragraphs + 2 Place/DateTime pairs
+    # - Page 2: `I received...` missing `on (date)` AND an orphaned `on (date)` field attached below `I returned...`
+    # - Page 3: Rule 45(c), Rule 45(d)(3)(B), and (Effective 12/1/13) legal citations
+    p1_blocks: list = [
+        ParagraphBlock(
+            id="p1-runhdr",
+            page=1,
+            runs=[TextRun(text="AO 88B (Rev. 02/14) Subpoena to Produce Documents, Information, or Objects or to Permit Inspection of Premises in a Civil Action")],
+        ),
+        HeadingBlock(id="p1-h1", page=1, level=1, text="UNITED STATES DISTRICT COURT"),
+        ParagraphBlock(
+            id="p1-prod",
+            page=1,
+            runs=[
+                TextRun(
+                    text=(
+                        "’ Production: YOU ARE COMMANDED to produce at the time, date, and place set forth below "
+                        "the following documents, electronically stored information, or objects, and to permit "
+                        "inspection, copying, testing, or sampling of the material:"
+                    )
+                )
+            ],
+        ),
+        FormFieldBlock(id="p1-pl1", page=1, field_name="place", label="Place", field_type="text"),
+        FormFieldBlock(id="p1-dt1", page=1, field_name="date_and_time", label="Date and Time", field_type="text"),
+        ParagraphBlock(
+            id="p1-insp",
+            page=1,
+            runs=[
+                TextRun(
+                    text=(
+                        "’ Inspection of Premises: YOU ARE COMMANDED to permit entry onto the designated premises, "
+                        "land, or other property possessed or controlled by you at the time, date, and location set "
+                        "forth below, so that the requesting party may inspect, measure, survey, photograph, test, "
+                        "or sample the property or any designated object or operation on it."
+                    )
+                )
+            ],
+        ),
+        ParagraphBlock(id="p1-mp2", page=1, runs=[TextRun(text="Place: \tDate and Time:")]),
+    ]
+    p1_blocks[:] = drop_stripped_page_artifacts(p1_blocks, stripped_by_page[1], is_first_page=True)
+    restore_form_number(p1_blocks, cleaned_by_page[1], 1)
+    enrich_extracted_fields_from_widgets(
+        p1_blocks, [sp for _, sp in widgets_by_page[1]], page_text=cleaned_by_page[1]
+    )
+
+    p2_blocks: list = [
+        HeadingBlock(id="p2-pos", page=2, level=2, text="PROOF OF SERVICE"),
+        ParagraphBlock(
+            id="p2-recv",
+            page=2,
+            runs=[
+                TextRun(text="I received this subpoena for "),
+                TextRun(text="(name of individual and title, if any)", italic=True),
+            ],
+        ),
+        ParagraphBlock(
+            id="p2-srv",
+            page=2,
+            runs=[TextRun(text="’ I served the subpoena by delivering a copy to the named person as follows: ______ on (date) ______ ; or")],
+        ),
+        ParagraphBlock(
+            id="p2-ret",
+            page=2,
+            runs=[TextRun(text="’ I returned the subpoena unexecuted because: ______ .")],
+        ),
+        # Misplaced duplicate `on (date)` attached below `I returned the subpoena unexecuted because`
+        FormFieldBlock(id="p2-misplaced-dt", page=2, field_name="on_date_dup", label="on (date)", field_type="date"),
+        ParagraphBlock(
+            id="p2-fees",
+            page=2,
+            runs=[TextRun(text="Unless the subpoena was issued on behalf of the United States, My fees are $ ______ for travel and $ ______ for services, for a total of $ ______ .")],
+        ),
+    ]
+    enrich_extracted_fields_from_widgets(
+        p2_blocks, [sp for _, sp in widgets_by_page[2]], page_text=cleaned_by_page[2]
+    )
+
+    p3_blocks: list = [
+        HeadingBlock(
+            id="p3-h2",
+            page=3,
+            level=2,
+            text="Federal Rule of Civil Procedure 45 (c), (d), (e), and (g) (Effective 12/1/13)",
+        ),
+        HeadingBlock(id="p3-hd", page=3, level=3, text="(d) Protecting a Person Subject to a Subpoena; Enforcement."),
+        ParagraphBlock(
+            id="p3-outline",
+            page=3,
+            runs=[
+                TextRun(
+                    text=(
+                        "(3) Quashing or Modifying a Subpoena.\n"
+                        "(A) When Required. On timely motion, the court must quash or modify a subpoena that:\n"
+                        "(i) fails to allow a reasonable time to comply; or\n"
+                        "(ii) requires a person to comply beyond the geographical limits specified in Rule 45(c);\n"
+                        "(B) When Permitted. The court may quash or modify if it requires:\n"
+                        "(i) disclosing a trade secret; or\n"
+                        "(ii) disclosing an unretained expert's opinion.\n"
+                        "(C) Specifying Conditions as an Alternative. In the circumstances described in Rule 45(d)(3)(B), "
+                        "the court may order appearance or production under specified conditions."
+                    )
+                )
+            ],
+        ),
+    ]
+
+    ast = DocumentAST(
+        title="Subpoena to Produce Documents, Information, or Objects or to Permit Inspection of Premises in a Civil Action",
+        lang="en",
+        document_mode="web_form",
+        blocks=p1_blocks + p2_blocks + p3_blocks,
+    )
+    norm = normalize_ast(ast)
+    assert normalize_ast(norm).model_dump() == norm.model_dump()
+
+    # Zero visible label hallucinations on Page 1 & Page 2
+    assert compute_visible_label_hallucinations(cleaned_by_page[1], [b for b in norm.blocks if b.page == 1]) == []
+    assert compute_visible_label_hallucinations(cleaned_by_page[2], [b for b in norm.blocks if b.page == 2]) == []
+
+    # Point 3: Verify Typst source contains zero inline/block math on Rule 45(c), Rule 45(d)(3)(B), (Effective 12/1/13)
+    typ_src = generate_typst_source(norm, tmp_path)
+    assert "#math.equation" not in typ_src
+    assert "Rule 45(c);" in typ_src
+    assert "Rule 45(d)(3)(B)" in typ_src
+
+    # Compile to PDF/UA-1 + AcroForms and verify 0 veraPDF errors & 0 PAC issues
+    pdf_path, vp, repair_used, _ = _run(build_and_verify_zero_error_pdf(norm, tmp_path))
+    assert vp.is_compliant and vp.failed_checks == 0
+    assert repair_used is False
+    pac = audit_and_heal_pac_wcag_pdf(pdf_path, heal=False)
+    assert pac.is_clean, f"PAC issues: {pac.issues}"
+
+    # Verify zero <Formula> tags in /StructTreeRoot
+    with pikepdf.open(pdf_path) as pdf:
+        formula_tags: list[str] = []
+
+        def _walk_tags(node: object) -> None:
+            if isinstance(node, pikepdf.Dictionary):
+                s = str(node.get("/S", ""))
+                if "Formula" in s:
+                    formula_tags.append(s)
+                k = node.get("/K")
+                if isinstance(k, pikepdf.Array):
+                    for child in k:
+                        _walk_tags(child)
+                elif isinstance(k, pikepdf.Dictionary):
+                    _walk_tags(k)
+
+        _walk_tags(pdf.Root["/StructTreeRoot"])
+        assert formula_tags == []
+
+    with fitz.open(pdf_path) as out_doc:
+        # Page 1 checks: AO 88B (Rev. 02/14) preserved once; both `/Btn` checkboxes aligned before their clauses;
+        # zero duplicate standalone `Inspection of Premises` checkbox below; native `Format: mm/dd/yyyy h:mm am/pm` kept
+        out_p1 = out_doc[0]
+        p1_txt = out_p1.get_text()
+        assert "AO 88B (Rev. 02/14)" in p1_txt
+        assert p1_txt.count("UNITED STATES DISTRICT COURT") == 1
+        assert p1_txt.count("Inspection of Premises") == 1
+        assert p1_txt.count("Format: mm/dd/yyyy h:mm am/pm") == 2
+
+        p1_widgets = list(out_p1.widgets() or [])
+        p1_chk_widgets = [w for w in p1_widgets if w.field_type == fitz.PDF_WIDGET_TYPE_CHECKBOX]
+        assert len(p1_chk_widgets) == 2, f"Expected 2 checkboxes on Page 1, got {[(w.field_name, w.field_label) for w in p1_chk_widgets]}"
+
+        prod_rect = out_p1.search_for("Production: YOU ARE COMMANDED")[0]
+        insp_rect = out_p1.search_for("Inspection of Premises: YOU ARE COMMANDED")[0]
+        prod_chk = min(p1_chk_widgets, key=lambda w: abs(w.rect.y0 - prod_rect.y0))
+        insp_chk = min(p1_chk_widgets, key=lambda w: abs(w.rect.y0 - insp_rect.y0))
+        assert abs(prod_chk.rect.y0 - prod_rect.y0) < 4.5 and prod_chk.rect.x0 < prod_rect.x0
+        assert abs(insp_chk.rect.y0 - insp_rect.y0) < 4.5 and insp_chk.rect.x0 < insp_rect.x0
+
+        # Page 2 checks: first `on (date)` inline with `I received...`, second under `I served...`, ZERO under `I returned...`
+        out_p2 = out_doc[1]
+        p2_txt = out_p2.get_text()
+        assert "AO 88B" not in p2_txt
+        on_date_rects = sorted(out_p2.search_for("on (date)"), key=lambda r: r.y0)
+        assert len(on_date_rects) == 2, f"Expected exactly 2 'on (date)' occurrences on Page 2, got {len(on_date_rects)}"
+        recv_rect = out_p2.search_for("I received this subpoena")[0]
+        served_rect = out_p2.search_for("I served the subpoena")[0]
+        returned_rect = out_p2.search_for("I returned the subpoena unexecuted")[0]
+        assert on_date_rects[0].y0 < served_rect.y0, "First 'on (date)' must sit with 'I received...' above 'I served...'"
+        assert abs(on_date_rects[0].y0 - recv_rect.y0) < 22.0
+        assert served_rect.y0 < on_date_rects[1].y0 < returned_rect.y0, "Second 'on (date)' must sit under 'I served...' above 'I returned...'"
+        # Verify zero date widgets between `I returned...` textarea and `Unless the subpoena...`
+        unless_rect = out_p2.search_for("Unless the subpoena")[0]
+        p2_widgets = list(out_p2.widgets() or [])
+        orphan_dates_below_returned = [
+            w
+            for w in p2_widgets
+            if (returned_rect.y0 + 10.0) < w.rect.y0 < (unless_rect.y0 - 4.0)
+            and "date" in (w.field_label or "").lower()
+        ]
+        assert orphan_dates_below_returned == []
+
+
+
+

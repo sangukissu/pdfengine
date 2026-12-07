@@ -4,6 +4,11 @@ import re
 from collections import Counter
 from copy import deepcopy
 
+from app.preprocess import (
+    GIANT_FIGURE_AREA_GUARD,
+    NON_INFORMATIONAL_FIGURE_KINDS,
+    is_giant_figure_bbox,
+)
 from app.schemas import (
     Block,
     CodeBlock,
@@ -260,8 +265,10 @@ def _infer_foreign_run_lang(text: str, doc_lang: str) -> str | None:
 
 
 _GLUED_YEAR_DATE_RE = re.compile(
-    r"((?:19|20)\d{2})((?:0?[1-9]|[12]\d|3[01])[./-](?:0?[1-9]|1[0-2])[./-](?:19|20)\d{2})\b"
+    r"((?:19|20)\d{2}|\b\d{3}[ \t-]\d{3}|\b\d{5,6})"
+    r"((?:0?[1-9]|[12]\d|3[01])[./-](?:0?[1-9]|1[0-2])[./-](?:19|20)\d{2})\b"
 )
+_GLUED_CODE_SUFFIX_RE = re.compile(r"(?:(?:19|20)\d{2}|\b\d{3}[ \t-]\d{3}|\b\d{5,6})\Z")
 _NUMERIC_DATE_PREFIX_RE = re.compile(
     r"^(?:0?[1-9]|[12]\d|3[01])[./-](?:0?[1-9]|1[0-2])[./-](?:19|20)\d{2}\b"
 )
@@ -269,6 +276,52 @@ _PACKET_DIVIDER_CAPTION_RE = re.compile(
     r"^\s*(?:Academic\s+Year|Exhibit|Attachment|Enclosure|Appendix|Sample\s+Scanned|Certificate|Document)\b",
     re.IGNORECASE,
 )
+_EXPLICIT_PACKET_DIVIDER_RE = re.compile(
+    r"^\s*(?:Academic\s+Year\s*[:–—-]\s*\S.*|(?:Exhibit|Attachment|Enclosure|Appendix)\s+[A-Z0-9IVX]+\b.*|Sample\s+Scanned\s+Copy\s*:?)\s*$",
+    re.IGNORECASE,
+)
+_SCANNED_INSTITUTION_HEADER_RE = re.compile(
+    r"^\s*(?:[A-Z][A-Z\s,&().'\-]{5,75}|(?:[A-Z][A-Za-z.&'\-]*\s+){0,6}(?:University|College|Institute|Institution|Faculty|Department|Centre|Center|Ministry|Directorate)(?:\s+of\s+[A-Za-z\s,&'\-]+)?(?:\s*\([^)]+\))?(?:,\s*[A-Za-z\s.\-]+)?)\s*$"
+)
+_PROSE_LATEX_ORDINAL_RE = re.compile(
+    r"\$\s*([-–]?\s*\d{1,4})\s*\^\s*(?:\{\s*(?:\\(?:text|mathrm|textrm)\s*\{\s*)?(st|nd|rd|th)\s*\}?\s*\}|(st|nd|rd|th))\s*\$",
+    re.IGNORECASE,
+)
+_BARE_CARET_ORDINAL_RE = re.compile(
+    r"\b(\d{1,4})\s*\^\s*\{\s*(?:\\(?:text|mathrm|textrm)\s*\{\s*)?(st|nd|rd|th)\s*\}?\s*\}",
+    re.IGNORECASE,
+)
+_PROSE_LATEX_FRAC_RE = re.compile(
+    r"\$\s*(?:\\(?:frac|tfrac|dfrac)\s*\{\s*(\d{1,4})\s*\}\s*\{\s*(\d{1,4})\s*\}|(\d{1,4})\s*/\s*(\d{1,4}))\s*\$"
+)
+_INLINE_MATH_ORDINAL_ONLY_RE = re.compile(
+    r"^\s*([-–]?\s*\d{1,4})\s*\^\s*(?:\{\s*(?:\\(?:text|mathrm|textrm)\s*\{\s*)?(st|nd|rd|th)\s*\}?\s*\}|(st|nd|rd|th))\s*$",
+    re.IGNORECASE,
+)
+
+
+def _normalize_prose_latex_and_dates(text: str) -> str:
+    """
+    Cleans OCR/LLM artifacts in non-code prose:
+    - Separates glued 4-digit years or 5/6-digit postal/PIN codes from `dd.mm.yyyy` dates
+      (`201418.08.2014` -> `2014 18.08.2014`, `630 61214.10.2016` -> `630 612 14.10.2016`).
+    - Unwraps raw LaTeX delimiters around English ordinals (`$-18^{th}$` -> `-18th`, `$5^{th}$` -> `5th`)
+      and simple integer fractions (`$2/3$` / `$\\frac{2}{3}$` -> `2/3`) without touching currency (`$100`).
+    """
+    if not text:
+        return ""
+    out = _GLUED_YEAR_DATE_RE.sub(r"\1 \2", text)
+    if "$" in out or "^" in out:
+        out = _PROSE_LATEX_ORDINAL_RE.sub(
+            lambda m: f"{re.sub(r'\s+', '', m.group(1))}{m.group(2) or m.group(3)}",
+            out,
+        )
+        out = _BARE_CARET_ORDINAL_RE.sub(r"\1\2", out)
+        out = _PROSE_LATEX_FRAC_RE.sub(
+            lambda m: f"{m.group(1)}/{m.group(2)}" if m.group(1) else f"{m.group(3)}/{m.group(4)}",
+            out,
+        )
+    return out
 
 
 def _clean_runs(
@@ -281,12 +334,20 @@ def _clean_runs(
     cleaned: list[TextRun] = []
     for run in runs:
         clean_text = sanitize_pua_and_control(run.text or "")
+        math_latex_val = (run.math_latex or "").strip() or None
+        math_spoken_val = sanitize_pua_and_control((run.math_spoken or "").strip()) or None
+        if math_latex_val and not clean_text:
+            m_ord = _INLINE_MATH_ORDINAL_ONLY_RE.match(math_latex_val)
+            if m_ord:
+                clean_text = f"{re.sub(r'\s+', '', m_ord.group(1))}{m_ord.group(2) or m_ord.group(3)}"
+                math_latex_val = None
+                math_spoken_val = None
         if not run.code:
             clean_text = _tidy_line_breaks(strip_decorative_ascii_borders(clean_text))
-            clean_text = _GLUED_YEAR_DATE_RE.sub(r"\1 \2", clean_text)
+            clean_text = _normalize_prose_latex_and_dates(clean_text)
         # A footnote is one line of text: a newline in it would read as markup in the PDF.
         clean_fn = re.sub(r"\s+", " ", sanitize_pua_and_control(run.footnote_text or "")).strip() or None
-        has_inline_math = bool(run.math_latex and run.math_latex.strip())
+        has_inline_math = bool(math_latex_val)
         has_footnote = bool(clean_fn)
         if not clean_text and not has_inline_math and not has_footnote:
             continue
@@ -338,7 +399,7 @@ def _clean_runs(
                     or (re.search(r"[.:;,!?_]\Z", prev_txt) and re.match(r"^[A-Za-z$]", clean_text))
                 )
             ) or (
-                re.search(r"(?:19|20)\d{2}\Z", prev_txt)
+                bool(_GLUED_CODE_SUFFIX_RE.search(prev_txt))
                 and bool(_NUMERIC_DATE_PREFIX_RE.match(clean_text))
             )
             if needs_boundary_space:
@@ -352,8 +413,8 @@ def _clean_runs(
                 href=href,
                 sup=bool(run.sup),
                 sub=bool(run.sub),
-                math_latex=(run.math_latex or "").strip() or None,
-                math_spoken=sanitize_pua_and_control((run.math_spoken or "").strip()) or None,
+                math_latex=math_latex_val,
+                math_spoken=math_spoken_val,
                 footnote_text=clean_fn,
                 lang=run_lang,
                 color=None if href else sanitize_color(run.color),
@@ -382,14 +443,32 @@ def _tidy_line_breaks(text: str) -> str:
     return _LEADING_CONT_PUNCT_RE.sub(r"\1", tidied)
 
 
+_DANGLING_PROSE_WRAP_WORD_RE = re.compile(
+    r"\b(?:of|the|a|an|in|on|at|to|for|with|by|from|under|into|between|including|through|during|before|after|and|or|as)\Z",
+    re.IGNORECASE,
+)
+
+
 def _is_wrapped_line(line: str, next_line: str) -> bool:
     """
     The line ran out of room mid-phrase (it ends on a word or a hyphen, not on punctuation)
-    and the next one goes on in lower case. Verse lines mostly end on punctuation, so a poem
+    and the next one goes on in lower case — OR a prose line ends on a dangling preposition/article
+    (`...per day including\\nTraveling Allowances.`, `...Faculty of Management Sciences of\\nAnna University`)
+    before a capitalized proper noun or number. Verse lines mostly end on punctuation, so a poem
     whose lines start in lower case still keeps its lines.
     """
     end, start = line.rstrip(), next_line.lstrip()
-    return bool(end and start) and (end[-1].isalnum() or end[-1] == "-") and start[0].islower()
+    if not (end and start):
+        return False
+    if (end[-1].isalnum() or end[-1] == "-") and start[0].islower():
+        return True
+    if (
+        (len(end) >= 28 or end.islower())
+        and _DANGLING_PROSE_WRAP_WORD_RE.search(end)
+        and (start[0].isalnum() or start[0] in "(\"'“")
+    ):
+        return True
+    return False
 
 
 def _copies_page_wrapping(text: str) -> bool:
@@ -678,12 +757,17 @@ def _merge_lists_across_pages(blocks: list[Block]) -> list[Block]:
         prev_lp = last_page.get(id(prev), prev.page) if isinstance(prev, ListBlock) else -1
         if isinstance(prev, ListBlock) and prev.items and 0 <= blk.page - prev_lp <= 1:
             same_page = blk.page == prev_lp
-            # 2. The list continues directly (on the next page, or as the next numbered subsection "(2)" on the same page)
+            # 2. The list continues directly (on the next page, as the next numbered subsection "(2)" on the same page,
+            #    or as back-to-back unordered bullet fragments on the same page)
             if (
                 isinstance(blk, ListBlock)
                 and blk.items
                 and _lists_continue(prev, blk)
-                and (not same_page or (prev.ordered and _first_top_number(blk) is not None))
+                and (
+                    not same_page
+                    or (prev.ordered and _first_top_number(blk) is not None)
+                    or (not prev.ordered and not blk.ordered)
+                )
             ):
                 prev.items.extend(blk.items)
                 last_page[id(prev)] = max(blk.page, prev_lp)
@@ -822,9 +906,27 @@ def _drop_repeated_field_labels(blocks: list[Block]) -> list[Block]:
 
         if isinstance(blk, FormFieldBlock) and not blk.source_field:
             orig_key = _label_key(blk.label)
-            if blk.field_type in ("checkbox", "radio"):
+            if (
+                blk.field_type == "checkbox"
+                and len(blk.options) == 1
+                and _label_key(blk.options[0])
+                and orig_key.startswith(_label_key(blk.options[0]))
+            ):
+                blk = blk.model_copy(update={"options": []})
+            if blk.field_type in ("checkbox", "radio") or len(orig_key.split()) >= 5:
                 recent_fields_by_key.clear()
-            elif orig_key and orig_key in recent_fields_by_key:
+            elif (
+                orig_key
+                and orig_key in recent_fields_by_key
+                and not (
+                    orig_key in {"on (date)", "on date"}
+                    and (
+                        not out
+                        or not isinstance(out[-1], FormFieldBlock)
+                        or _label_key(out[-1].label) != orig_key
+                    )
+                )
+            ):
                 # Duplicate consecutive field group (e.g. Gemini emitted Place/Courtroom/Date both
                 # as FormFieldBlocks and inside a prompt box table): enrich existing and skip duplicate.
                 existing = recent_fields_by_key[orig_key]
@@ -1519,11 +1621,21 @@ def _line_has_outline_label(runs: list[TextRun]) -> bool:
     return bool(_ROMAN_RE.match(v.lower()))
 
 
+_EXPLICIT_BULLET_LINE_RE = re.compile(r"^\s*[•▪◦‣●►▶➢➤⁃∙]\s+\S")
+
+
+def _line_has_explicit_bullet(runs: list[TextRun]) -> bool:
+    first = next((r for r in runs if (r.text or "").strip() or r.math_latex), None)
+    if first is None or first.math_latex or first.code:
+        return False
+    return bool(_EXPLICIT_BULLET_LINE_RE.match(_runs_text(runs)))
+
+
 def _split_outline_paragraphs(blocks: list[Block]) -> list[Block]:
     """
     Splits multi-line statutory/academic outline paragraphs (`(1) ...\\n(A) ...\\n(i) ...`)
-    into real `ListBlock`s so compilers emit semantic `<L>`/`<LI>`/`<Lbl>`/`<LBody>` tags
-    with true visual hanging indents rather than flush-left `<p>...<br>...</p>` blocks.
+    and multi-line bulleted paragraphs (`• ...\\n• ...`) into real `ListBlock`s so compilers
+    emit semantic `<L>`/`<LI>`/`<Lbl>`/`<LBody>` tags with true visual hanging indents.
     """
     out: list[Block] = []
     for idx, blk in enumerate(blocks):
@@ -1533,6 +1645,26 @@ def _split_outline_paragraphs(blocks: list[Block]) -> list[Block]:
         line_runs_list = _split_runs_by_newline(blk.runs)
         if len(line_runs_list) < 2:
             out.append(blk)
+            continue
+        bullet_flags = [_line_has_explicit_bullet(lr) for lr in line_runs_list]
+        bullet_count = sum(1 for f in bullet_flags if f)
+        if bullet_count >= 2:
+            first_b_idx = bullet_flags.index(True)
+            if first_b_idx > 0:
+                pre_runs_b: list[TextRun] = []
+                for lr in line_runs_list[:first_b_idx]:
+                    if pre_runs_b:
+                        pre_runs_b.append(TextRun(text=" "))
+                    pre_runs_b.extend(lr)
+                out.append(ParagraphBlock(id=f"{blk.id}-bpre", page=blk.page, runs=pre_runs_b))
+            b_items: list[ListItem] = []
+            for lr, is_bul in zip(line_runs_list[first_b_idx:], bullet_flags[first_b_idx:]):
+                if is_bul or not b_items:
+                    b_items.append(ListItem(indent=0, ordered=False, runs=list(lr)))
+                else:
+                    _append_runs(b_items[-1], lr)
+            if b_items:
+                out.append(ListBlock(id=f"{blk.id}-blst", page=blk.page, ordered=False, items=b_items))
             continue
         flags = [_line_has_outline_label(lr) for lr in line_runs_list]
         labelled_count = sum(1 for f in flags if f)
@@ -1573,6 +1705,44 @@ def _split_outline_paragraphs(blocks: list[Block]) -> list[Block]:
     idx = 0
     while idx < len(out):
         blk = out[idx]
+        if (
+            isinstance(blk, ParagraphBlock)
+            and "___" not in _runs_text(blk.runs)
+            and _line_has_explicit_bullet(blk.runs)
+        ):
+            b_end = idx + 1
+            while b_end < len(out):
+                nb = out[b_end]
+                if (
+                    isinstance(nb, ParagraphBlock)
+                    and 0 <= nb.page - out[b_end - 1].page <= 1
+                    and "___" not in _runs_text(nb.runs)
+                    and _line_has_explicit_bullet(nb.runs)
+                ):
+                    b_end += 1
+                else:
+                    break
+            prev_blk_b = grouped[-1] if grouped else None
+            nxt_blk_b = out[b_end] if b_end < len(out) else None
+            adj_unordered_list = (
+                isinstance(prev_blk_b, ListBlock)
+                and not prev_blk_b.ordered
+                and 0 <= blk.page - prev_blk_b.page <= 1
+            ) or (
+                isinstance(nxt_blk_b, ListBlock)
+                and not nxt_blk_b.ordered
+                and 0 <= nxt_blk_b.page - out[b_end - 1].page <= 1
+            )
+            if (b_end - idx) >= 2 or adj_unordered_list:
+                b_grp_items = [
+                    ListItem(indent=0, ordered=False, runs=list(out[k].runs))
+                    for k in range(idx, b_end)  # type: ignore[union-attr]
+                ]
+                grouped.append(
+                    ListBlock(id=f"{blk.id}-bulgrp", page=blk.page, ordered=False, items=b_grp_items)
+                )
+                idx = b_end
+                continue
         if (
             isinstance(blk, ParagraphBlock)
             and "___" not in _runs_text(blk.runs)
@@ -1639,6 +1809,54 @@ def _promote_standalone_form_colon_prompts(blocks: list[Block]) -> list[Block]:
             clean_no_blank = re.sub(r"\s*_{3,}\s*", " ", raw)
             clean_no_blank = re.sub(r"\s+,", ",", clean_no_blank)
             clean_no_blank = re.sub(r"\s{2,}", " ", clean_no_blank).strip()
+            if clean_no_blank.endswith(":") and len(clean_no_blank) <= 120:
+                mp_segs = [
+                    re.sub(r"\s+", " ", m.group(1)).strip(" |\t")
+                    for m in re.finditer(r"([^:\n\t|]+):", clean_no_blank)
+                ]
+                mp_rem = re.sub(r"[^:\n\t|]+:", "", clean_no_blank)
+                mp_allow = {
+                    "place",
+                    "date and time",
+                    "date",
+                    "time",
+                    "courtroom no.",
+                    "courtroom no",
+                    "courtroom",
+                    "room",
+                    "phone",
+                    "telephone",
+                    "fax",
+                    "e-mail",
+                    "email",
+                    "city",
+                    "state",
+                    "zip",
+                    "zip code",
+                    "case no.",
+                    "case no",
+                    "civil action no.",
+                    "civil action no",
+                }
+                if (
+                    2 <= len(mp_segs) <= 4
+                    and not re.search(r"[A-Za-z0-9]", mp_rem)
+                    and all(s.lower() in mp_allow for s in mp_segs)
+                ):
+                    for k, seg in enumerate(mp_segs, start=1):
+                        slug_mp = re.sub(r"[^a-z0-9]+", "_", seg.lower()).strip("_")[:36] or f"{blk.id}_{k}"
+                        out.append(
+                            FormFieldBlock(
+                                id=f"{blk.id}-mp{k}",
+                                page=blk.page,
+                                field_name=slug_mp,
+                                label=seg,
+                                field_type=_infer_prompt_field_type(seg),  # type: ignore[arg-type]
+                                source_field=False,
+                            )
+                        )
+                    i += 1
+                    continue
             nxt = blocks[i + 1] if i + 1 < len(blocks) else None
             nxt_vis = next(
                 (b for b in blocks[i + 1 :] if not (isinstance(b, FormFieldBlock) and b.source_field)),
@@ -1707,6 +1925,118 @@ _DANGLING_INLINE_PROMPT_RE = re.compile(
 )
 
 
+def _relocate_misplaced_proof_of_service_dates(blocks: list[Block]) -> list[Block]:
+    """
+    Ensures duplicate `on (date)` fields on Proof-of-Service pages never end up attached below
+    `I returned the subpoena unexecuted because` (which has no `on (date)` field), moving any
+    misplaced `on (date)` block back to `I received this subpoena...` or `I served the subpoena...`.
+    """
+    out = list(blocks)
+    pages = sorted({b.page for b in out if b.page >= 1})
+    for pg in pages:
+        recv_idx: int | None = None
+        served_end_idx: int | None = None
+        unexec_end_idx: int | None = None
+        for idx, b in enumerate(out):
+            if b.page != pg or (isinstance(b, FormFieldBlock) and b.source_field):
+                continue
+            t_key = _label_key(
+                b.label if isinstance(b, FormFieldBlock) else (_runs_text(b.runs) if isinstance(b, ParagraphBlock) else "")
+            )
+            if recv_idx is None and t_key.startswith("i received this subpoena for"):
+                recv_idx = idx
+            elif t_key.startswith("i served the subpoena"):
+                served_end_idx = idx
+                if (
+                    idx + 1 < len(out)
+                    and out[idx + 1].page == pg
+                    and isinstance(out[idx + 1], FormFieldBlock)
+                    and not out[idx + 1].source_field
+                    and out[idx + 1].hide_label
+                ):
+                    served_end_idx = idx + 1
+            elif t_key.startswith("i returned the subpoena unexecuted"):
+                unexec_end_idx = idx
+                if (
+                    idx + 1 < len(out)
+                    and out[idx + 1].page == pg
+                    and isinstance(out[idx + 1], FormFieldBlock)
+                    and not out[idx + 1].source_field
+                    and out[idx + 1].hide_label
+                ):
+                    unexec_end_idx = idx + 1
+
+        if unexec_end_idx is None or unexec_end_idx + 1 >= len(out):
+            continue
+        cand = out[unexec_end_idx + 1]
+        if cand.page != pg:
+            continue
+        is_on_date_ff = (
+            isinstance(cand, FormFieldBlock)
+            and not cand.source_field
+            and _label_key(cand.label) in {"on (date)", "on date"}
+        )
+        is_on_date_p = (
+            isinstance(cand, ParagraphBlock)
+            and bool(
+                re.match(
+                    r"^\s*on\s*\(date\)\s*(?:_{2,})?\s*(?:;\s*or)?\s*\.?\s*$",
+                    _runs_text(cand.runs),
+                    re.IGNORECASE,
+                )
+            )
+        )
+        if not (is_on_date_ff or is_on_date_p):
+            continue
+
+        popped = out.pop(unexec_end_idx + 1)
+
+        def _has_on_date_at(idx_anchor: int) -> bool:
+            ab = out[idx_anchor]
+            atxt = ab.label if isinstance(ab, FormFieldBlock) else (_runs_text(ab.runs) if isinstance(ab, ParagraphBlock) else "")
+            if re.search(r"\bon\s*\(?date\)?", atxt, re.IGNORECASE):
+                return True
+            if idx_anchor + 1 < len(out) and out[idx_anchor + 1].page == pg:
+                nb = out[idx_anchor + 1]
+                ntxt = nb.label if isinstance(nb, FormFieldBlock) else (_runs_text(nb.runs) if isinstance(nb, ParagraphBlock) else "")
+                if _label_key(ntxt).startswith("on (date)") or _label_key(ntxt) == "on date":
+                    return True
+            return False
+
+        if recv_idx is not None and not _has_on_date_at(recv_idx):
+            r_blk = out[recv_idx]
+            if isinstance(r_blk, ParagraphBlock):
+                r_txt = _runs_text(r_blk.runs).rstrip(" .")
+                sfx = " on (date) ______ ." if "___" in r_txt else " ______ on (date) ______ ."
+                new_runs = list(r_blk.runs)
+                if new_runs and (new_runs[-1].text or "").rstrip().endswith("."):
+                    new_runs[-1] = new_runs[-1].model_copy(
+                        update={"text": (new_runs[-1].text or "").rstrip().rstrip(".")}
+                    )
+                new_runs.append(TextRun(text=sfx))
+                out[recv_idx] = r_blk.model_copy(update={"runs": new_runs})
+            else:
+                ins = (
+                    popped
+                    if isinstance(popped, FormFieldBlock)
+                    else FormFieldBlock(
+                        id=f"{r_blk.id}-ondate",
+                        page=pg,
+                        field_name="date_received",
+                        label="on (date)",
+                        field_type="date",
+                    )
+                )
+                out.insert(recv_idx + 1, ins)
+        elif served_end_idx is not None and not _has_on_date_at(served_end_idx):
+            if isinstance(popped, ParagraphBlock) and "___" not in _runs_text(popped.runs):
+                raw_pop = _runs_text(popped.runs).strip()
+                repl_txt = "on (date) ______ ; or" if "or" in raw_pop.lower() else "on (date) ______"
+                popped = popped.model_copy(update={"runs": [TextRun(text=repl_txt)]})
+            out.insert(served_end_idx + 1, popped)
+    return out
+
+
 def _merge_continuation_and_inline_fields(blocks: list[Block]) -> list[Block]:
     """
     1. Collapses consecutive continuation fields (`served details continued`, back-to-back
@@ -1715,8 +2045,10 @@ def _merge_continuation_and_inline_fields(blocks: list[Block]) -> list[Block]:
        upgrading an immediately preceding `text` `FormFieldBlock` on the same page to `textarea`,
        and strips leading `______ ` continuation rules before `on (date) ______ ; or` after a `textarea`.
     3. Rejoins mid-sentence inline blanks (`My fees are $` + synthetic `FormFieldBlock` +
-       `for travel and $`...) back into one flowing `ParagraphBlock` with `______` inline blanks.
+       `for travel and $`...) back into one flowing `ParagraphBlock` with `______` inline blanks,
+       and relocates any `on (date)` orphaned below `I returned the subpoena unexecuted because`.
     """
+    blocks = _relocate_misplaced_proof_of_service_dates(blocks)
     out: list[Block] = []
     i = 0
     while i < len(blocks):
@@ -1752,6 +2084,25 @@ def _merge_continuation_and_inline_fields(blocks: list[Block]) -> list[Block]:
                 m_lead_rule = re.match(r"^\s*(?:_{3,}\s+)+(?=[A-Za-z(])", raw_p)
                 if m_lead_rule:
                     blk = blk.model_copy(update={"runs": _strip_leading_chars(blk.runs, m_lead_rule.end())})
+
+        # Case A0: `I received this subpoena for (name of individual...)` ParagraphBlock + `FormFieldBlock("on (date)")`
+        if (
+            out
+            and isinstance(out[-1], ParagraphBlock)
+            and isinstance(blk, FormFieldBlock)
+            and not blk.source_field
+            and blk.page == out[-1].page
+            and _label_key(blk.label) in {"on (date)", "on date"}
+        ):
+            prev_p = out[-1]
+            prev_txt = _runs_text(prev_p.runs).rstrip()
+            if re.search(r"\bI\s+received\s+this\s+subpoena\s+for\b", prev_txt, re.IGNORECASE) and not re.search(
+                r"\bon\s*\(?date\)?", prev_txt, re.IGNORECASE
+            ):
+                sfx = " on (date) ______" if prev_txt.endswith("_") or "___" in prev_txt else " ______ on (date) ______"
+                prev_p.runs.append(TextRun(text=sfx))
+                i += 1
+                continue
 
         # Case A: Rejoin mid-sentence `$` / `on (date)` inline blank chopped into FormFieldBlock
         if (
@@ -1965,6 +2316,14 @@ def _convert_form_caption_and_signature_blocks(blocks: list[Block]) -> list[Bloc
             r.math_latex or r.footnote_text or r.href or r.code for r in blk.runs
         ):
             raw = _runs_text(blk.runs)
+            # Decorative court-caption right-paren-only lines (`)`, `) )`, `v. )`) on form pages
+            if re.sub(r"[\s)|]+", "", raw) == "":
+                i += 1
+                continue
+            if re.match(r"^\s*v\.?\s*\)\s*$", raw, re.IGNORECASE):
+                stage1.append(ParagraphBlock(id=f"{blk.id}-v", page=blk.page, runs=[TextRun(text="v.")]))
+                i += 1
+                continue
             # Standalone court-caption party paragraph ("Plaintiff" or "Defendant") on a form page
             t_party = re.sub(r"[\s_)|]+", " ", raw).strip().lower().rstrip(".:")
             if t_party in ("plaintiff", "plaintiffs", "defendant", "defendants"):
@@ -1973,7 +2332,7 @@ def _convert_form_caption_and_signature_blocks(blocks: list[Block]) -> list[Bloc
                 i += 1
                 continue
 
-            # Single-block court caption (`Plaintiff v. [Civil Action No.] Defendant`)
+            # Single-block or partial-row court caption (`Plaintiff v. [Civil Action No.] Defendant` or `Plaintiff ) Civil Action No.`)
             scrub_cap = re.sub(r"[|_(),:;]+", " ", raw)
             scrub_cap = re.sub(r"\s+", " ", scrub_cap).strip()
             cap_low = scrub_cap.lower()
@@ -1992,6 +2351,18 @@ def _convert_form_caption_and_signature_blocks(blocks: list[Block]) -> list[Bloc
                 stage1.append(_make_ff(f"{blk.id}-def", blk.page, "Defendant"))
                 if "action" in cap_low or "case" in cap_low:
                     stage1.append(_make_ff(f"{blk.id}-case", blk.page, "Civil Action No."))
+                i += 1
+                continue
+            if (
+                ("plaintiff" in cap_low or "defendant" in cap_low)
+                and ("action" in cap_low or "case" in cap_low)
+                and not re.search(r"[a-z0-9]", rem_cap)
+            ):
+                party_lbl = "Plaintiff" if "plaintiff" in cap_low else "Defendant"
+                stage1.append(_make_ff(f"{blk.id}-pty", blk.page, party_lbl))
+                if re.search(r"\bv\.?\b|\bvs\.?\b", cap_low):
+                    stage1.append(ParagraphBlock(id=f"{blk.id}-v", page=blk.page, runs=[TextRun(text="v.")]))
+                stage1.append(_make_ff(f"{blk.id}-case", blk.page, "Civil Action No."))
                 i += 1
                 continue
 
@@ -2213,43 +2584,143 @@ def _convert_parenthesized_subsection_outlines(blocks: list[Block]) -> list[Bloc
     return out
 
 
-def _promote_packet_divider_headings(blocks: list[Block]) -> list[Block]:
+_LETTERHEAD_NON_TITLE_PREFIX_RE = re.compile(
+    r"^\s*(?:to\b|sir\b|madam\b|dear\b|sub\s*:|subject\s*:|ref\s*:|date\b|phone\b|tel\b|cell\b|fax\b|off\b|gram\b|e-?mail\b|encl\b|no\.?\s|lr\.?\s|procs\.?\s)",
+    re.IGNORECASE,
+)
+
+
+def _block_ends_mid_sentence(blk: Block | None) -> bool:
+    if blk is None:
+        return False
+    txt = ""
+    if isinstance(blk, ParagraphBlock):
+        txt = _runs_text(blk.runs).strip()
+    elif isinstance(blk, ListBlock) and blk.items:
+        txt = _runs_text(blk.items[-1].runs).strip()
+    if not txt:
+        return False
+    if txt[-1] in ".!?:;)]\"”":
+        return False
+    return bool(len(txt) >= 35 and (txt[-1] in ",-–—" or _DANGLING_PROSE_WRAP_WORD_RE.search(txt)))
+
+
+def _promote_packet_divider_headings(
+    blocks: list[Block],
+    *,
+    scanned_pages: set[int] | None = None,
+) -> list[Block]:
     """
-    Promotes standalone page-top bold packet divider captions (e.g. `Academic Year : 2015 - 2016`,
-    `Exhibit A`, `Attachment 1`) into `HeadingBlock(level=2)` so compilers keep them glued to the
-    document below them instead of stranding them orphaned at the bottom of the preceding page.
+    Promotes standalone page-top packet divider captions (e.g. `Academic Year : 2015 - 2016`,
+    `Exhibit A`, `Attachment 1`, or scanned page-top institutional letterhead titles) into
+    `HeadingBlock(level=2)` — even when Gemini extracted scanned dividers with `bold=False` —
+    so compilers start each standalone scanned letter cleanly on its own page.
     """
+    scanned_set = scanned_pages or set()
+    present_pages = [b.page for b in blocks if b.page >= 1]
+    min_page = min(present_pages) if present_pages else 1
+
+    last_text_block_by_page: dict[int, Block] = {}
+    for b in blocks:
+        if b.page >= 1 and not isinstance(b, FigureBlock):
+            last_text_block_by_page[b.page] = b
+
     seen_pages: set[int] = set()
+    page_has_packet_divider: set[int] = set()
     out: list[Block] = []
-    for blk in blocks:
+    for idx, blk in enumerate(blocks):
         is_first_on_page = blk.page >= 1 and blk.page not in seen_pages
+        is_second_after_doc_title = (
+            idx == 1
+            and blk.page == min_page
+            and out
+            and isinstance(out[0], HeadingBlock)
+            and out[0].page == min_page
+            and bool(re.match(r"^\s*Sample\s+Scanned\b", out[0].text or "", re.IGNORECASE))
+        )
         if blk.page >= 1:
             seen_pages.add(blk.page)
+
+        is_scanned_pg = blk.page in scanned_set
+        prev_pg_last = last_text_block_by_page.get(blk.page - 1)
+
+        if (is_first_on_page or is_second_after_doc_title) and isinstance(blk, HeadingBlock):
+            h_raw = re.sub(r"\s+", " ", (blk.text or "")).strip()
+            if _EXPLICIT_PACKET_DIVIDER_RE.match(h_raw):
+                is_opening_sample_banner = idx == 0 and bool(
+                    re.match(r"^\s*Sample\s+Scanned\b", h_raw, re.IGNORECASE)
+                )
+                if not is_opening_sample_banner:
+                    page_has_packet_divider.add(blk.page)
+                out.append(blk.model_copy(update={"level": 2, "text": h_raw}))
+                continue
+
         if (
-            is_first_on_page
+            (is_first_on_page or is_second_after_doc_title)
             and isinstance(blk, ParagraphBlock)
             and blk.runs
             and not any(r.math_latex or r.footnote_text or r.href or r.code for r in blk.runs)
         ):
             non_empty = [r for r in blk.runs if (r.text or "").strip()]
             raw = re.sub(r"\s+", " ", _runs_text(non_empty)).strip()
-            if (
-                non_empty
-                and all(r.bold for r in non_empty)
-                and "\n" not in _runs_text(blk.runs).strip()
-                and 5 <= len(raw) <= 70
+            single_line = "\n" not in _runs_text(blk.runs).strip()
+            is_bold = bool(non_empty) and all(r.bold for r in non_empty)
+            matches_bold_divider = (
+                is_bold
+                and single_line
+                and 5 <= len(raw) <= 75
                 and not raw.endswith(".")
-                and _PACKET_DIVIDER_CAPTION_RE.match(raw)
-            ):
+                and bool(_PACKET_DIVIDER_CAPTION_RE.match(raw))
+            )
+            matches_explicit_divider = (
+                single_line
+                and 5 <= len(raw) <= 75
+                and not raw.endswith(".")
+                and bool(_EXPLICIT_PACKET_DIVIDER_RE.match(raw))
+                and (is_scanned_pg or is_bold or ":" in raw)
+            )
+            matches_scanned_letterhead = (
+                is_first_on_page
+                and is_scanned_pg
+                and blk.page > min_page
+                and single_line
+                and 5 <= len(raw) <= 80
+                and not raw.endswith((".", ",", ";"))
+                and not _LETTERHEAD_NON_TITLE_PREFIX_RE.match(raw)
+                and not _block_ends_mid_sentence(prev_pg_last)
+                and bool(_SCANNED_INSTITUTION_HEADER_RE.match(raw))
+            )
+            if matches_bold_divider or matches_explicit_divider or matches_scanned_letterhead:
+                is_opening_sample_banner = idx == 0 and bool(
+                    re.match(r"^\s*Sample\s+Scanned\b", raw, re.IGNORECASE)
+                )
+                if not is_opening_sample_banner:
+                    page_has_packet_divider.add(blk.page)
                 out.append(HeadingBlock(id=blk.id, page=blk.page, level=2, text=raw))
                 continue
+
+        # Keep interior letter headings (`ANNA UNIVERSITY`, `To whom so ever it may concern`)
+        # subordinate to their page's `Academic Year : ...` packet-divider H2.
+        if (
+            isinstance(blk, HeadingBlock)
+            and not is_first_on_page
+            and blk.page in page_has_packet_divider
+            and blk.level <= 2
+        ):
+            out.append(blk.model_copy(update={"level": 3}))
+            continue
+
         out.append(blk)
     return out
 
 
-def repair_document_structure(blocks: list[Block]) -> list[Block]:
+def repair_document_structure(
+    blocks: list[Block],
+    *,
+    scanned_pages: set[int] | None = None,
+) -> list[Block]:
     """Labels, page-break joins, outline paragraphs, form-prompt tables, and heading levels. Idempotent."""
-    blocks = _promote_packet_divider_headings(blocks)
+    blocks = _promote_packet_divider_headings(blocks, scanned_pages=scanned_pages)
     blocks = _convert_ballot_box_paragraphs(_convert_form_prompt_tables(blocks))
     for blk in blocks:
         if isinstance(blk, ParagraphBlock):
@@ -2583,7 +3054,7 @@ def _regularize_table(
             )
             out_row.append(
                 TableCell(
-                    text=_keep_meaningful_breaks_text(_cell_display_text(cell)),
+                    text=_normalize_prose_latex_and_dates(_keep_meaningful_breaks_text(_cell_display_text(cell))),
                     runs=clean_runs,
                     colspan=cspan,
                     rowspan=rspan,
@@ -2725,7 +3196,13 @@ def normalize_ast(
       see them and undo a wrong call in the review studio. The compilers never pass it.
     """
     src = deepcopy(ast)
-    src.blocks = repair_document_structure(list(src.blocks))
+    scanned_pages_set = {
+        m.page
+        for m in (src.pages_meta or [])
+        if m.is_scanned
+        or m.text_layer_trust in ("none_scanned", "untrusted_dirty_ocr", "untrusted_mojibake")
+    }
+    src.blocks = repair_document_structure(list(src.blocks), scanned_pages=scanned_pages_set)
     effective_flatten = flatten_table_spans or repair_mode
     effective_strip_all_links = strip_all_links or repair_mode
 
@@ -2787,7 +3264,9 @@ def normalize_ast(
 
     for blk in src.blocks:
         if isinstance(blk, HeadingBlock):
-            text = re.sub(r"\s+", " ", sanitize_pua_and_control(blk.text or "")).strip()
+            text = _normalize_prose_latex_and_dates(
+                re.sub(r"\s+", " ", sanitize_pua_and_control(blk.text or "")).strip()
+            )
             if not text:
                 continue
             if "___" in text:
@@ -2908,9 +3387,13 @@ def normalize_ast(
                 normalized_blocks.append(reg)
 
         elif isinstance(blk, FigureBlock):
-            if blk.is_decorative:
+            is_non_info_kind = (
+                blk.figure_kind in NON_INFORMATIONAL_FIGURE_KINDS
+                and not is_giant_figure_bbox(blk.bbox, GIANT_FIGURE_AREA_GUARD)
+            )
+            if blk.is_decorative or is_non_info_kind:
                 has_image = bool(blk.local_path or blk.image_r2_key or blk.r2_key or blk.image_data_uri)
-                if keep_decorative_figures and has_image:
+                if keep_decorative_figures and has_image and not is_non_info_kind:
                     normalized_blocks.append(blk.model_copy(update={"needs_human_alt_review": False}))
                 continue
             alt = re.sub(r"\s+", " ", (blk.alt_text or "")).strip()
@@ -2941,6 +3424,7 @@ def normalize_ast(
                     bbox=blk.bbox,
                     alt_text=alt,
                     caption=clean_caption,
+                    figure_kind=blk.figure_kind,
                     is_decorative=False,
                     needs_human_alt_review=needs_review,
                 )
@@ -3026,6 +3510,15 @@ def normalize_ast(
             )
         )
 
+    ocr_warnings_by_page = detect_scanned_page_ocr_warnings(normalized_blocks, scanned_pages_set)
+    flagged_set = set(src.flagged_pages or [])
+    for pm in src.pages_meta:
+        w_list = ocr_warnings_by_page.get(pm.page, [])
+        pm.ocr_warnings = w_list
+        if w_list:
+            pm.low_recall_warning = True
+            flagged_set.add(pm.page)
+
     return DocumentAST(
         title=title,
         lang=lang,
@@ -3038,11 +3531,87 @@ def normalize_ast(
         page_image_paths=src.page_image_paths,
         page_range_start=src.page_range_start,
         page_range_end=src.page_range_end,
-        flagged_pages=src.flagged_pages,
+        flagged_pages=sorted(flagged_set),
         pages_meta=src.pages_meta,
         blocks=normalized_blocks,
         style=src.style,
     )
+
+
+_CONTACT_EMAIL_LINE_RE = re.compile(
+    r"(?:^|(?:Phone|Tel|Telephone|Cell|Mobile|Fax|Gram|Web|Website)[^\n/]*?\s)"
+    r"(?P<lbl>E-?mail(?:\s*(?:ID|Address))?)\s*[:;.]\s*(?P<val>[^\n]*)$",
+    re.IGNORECASE,
+)
+_PROSE_AFTER_EMAIL_VERB_RE = re.compile(
+    r"^(?:will|may|can|should|must|shall|is|are|was|were|to|for|or|and|by|on|in|within|before|after|please|if|at)\b",
+    re.IGNORECASE,
+)
+_VALID_EMAIL_TOKEN_RE = re.compile(
+    r"^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,12}$"
+)
+
+
+def _iter_block_lines(blk: Block) -> list[str]:
+    if isinstance(blk, HeadingBlock):
+        return (blk.text or "").splitlines()
+    if isinstance(blk, (ParagraphBlock, QuoteBlock)):
+        return _runs_text(blk.runs).splitlines()
+    if isinstance(blk, ListBlock):
+        lines: list[str] = []
+        for it in blk.items:
+            lines.extend(_runs_text(it.runs).splitlines())
+        return lines
+    if isinstance(blk, TableBlock):
+        lines = []
+        for row in blk.rows:
+            for cell in row:
+                lines.extend(_cell_display_text(cell).splitlines())
+        return lines
+    return []
+
+
+def detect_scanned_page_ocr_warnings(
+    blocks: list[Block],
+    scanned_pages: set[int],
+) -> dict[int, list[str]]:
+    """
+    Lightweight post-OCR sanity check on scanned pages: flags contact `Email:` / `E-mail:` lines
+    whose extracted address is malformed (missing `@` or valid domain, e.g. `malakarmannsins adu`
+    from a faded letterhead scan) so Review Studio warns the user instead of passing silently.
+    """
+    if not scanned_pages:
+        return {}
+    warnings_by_page: dict[int, list[str]] = {}
+    seen_per_page: dict[int, set[str]] = {}
+    for blk in blocks:
+        if blk.page not in scanned_pages:
+            continue
+        for raw_line in _iter_block_lines(blk):
+            line = raw_line.strip()
+            if not line or "___" in line:
+                continue
+            m = _CONTACT_EMAIL_LINE_RE.search(line)
+            if not m:
+                continue
+            val = m.group("val").strip()
+            if not val:
+                msg = f'Check scanned E-mail line ("{line[:70]}") — email address appears missing or faded.'
+            else:
+                if _PROSE_AFTER_EMAIL_VERB_RE.match(val) or len(val.split()) > 5:
+                    continue
+                parts = [p.strip(" \t.,;:()[]<>\"'") for p in re.split(r"[,;/]", val) if p.strip(" \t.,;:()[]<>\"'")]
+                if parts and all(_VALID_EMAIL_TOKEN_RE.match(p) for p in parts):
+                    continue
+                msg = (
+                    f'Check scanned E-mail address ("{m.group("lbl")}: {val[:55]}") — '
+                    "missing '@' or valid domain from faded scan."
+                )
+            seen = seen_per_page.setdefault(blk.page, set())
+            if msg not in seen:
+                seen.add(msg)
+                warnings_by_page.setdefault(blk.page, []).append(msg)
+    return warnings_by_page
 
 
 _NUMBERING_RE = re.compile(r"^(?:[\[(]?[1aAiI][.)\]]){1,5}$")

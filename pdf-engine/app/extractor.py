@@ -33,6 +33,7 @@ from app.normalizer import (
 )
 from app.preprocess import (
     FIGURE_CROP_MAX_EDGE_PX,
+    GIANT_FIGURE_AREA_GUARD,
     VISION_MAX_EDGE_PX,
     apply_rotation_cw,
     crop_figures_from_image,
@@ -41,6 +42,8 @@ from app.preprocess import (
     detect_sideways_rotation_cw,
     encode_review_webp,
     encode_vision_png,
+    is_giant_figure_bbox,
+    mark_non_informational_figures_decorative,
     render_page_image,
     split_image_horizontally_clean,
 )
@@ -50,6 +53,7 @@ from app.schemas import (
     CodeBlock,
     DocumentAST,
     FigureBlock,
+    FigureKind,
     FormFieldBlock,
     HeadingBlock,
     ListBlock,
@@ -145,6 +149,7 @@ class RawPageBlock(BaseModel):
     rows: list[list[RawTableCell]] = Field(default_factory=list)
     bbox: list[float] | None = None  # [ymin, xmin, ymax, xmax] in 0..1000
     alt_text: str | None = None
+    figure_kind: str | None = None  # chart | diagram | photo | map | logo | seal_stamp | signature | letterhead | decorative
     is_decorative: bool = False
     latex: str | None = None
     spoken_alt: str | None = None
@@ -176,7 +181,7 @@ CRITICAL RULES:
 3. Ignore purely decorative running headers/footers, page numbers, Bates stamps, diagonal watermarks, decorative ASCII divider lines (e.g. `********`), scanner border lines, and recurring corner publisher/archive watermarks or stamps (e.g. ERIC, JSTOR, ProQuest, library stamps in top/bottom corners).
 4. Headings: use `type: "heading"` with `level` 1..6 matching logical hierarchy. Never place footnotes inside headings.
 5. Tables: use `type: "table"` with accurate `header_rows`, `has_row_headers`, optional `summary`, and `rows` of cells with `text`, `colspan`, `rowspan`, `is_header`, `header_scope` ("col"|"row"|"both"|"none"). `header_rows` counts only the top rows whose cells are column titles, labels naming the values below them ("Name", "Amount", or years over figures). When the first row holds data like the rows under it (a person and their organisation, a label and its value), set `header_rows: 0` and mark none of its cells `is_header`: never promote a data row to titles. A table with `header_rows: 0` gets `has_row_headers: true` when its first column names what each row is about (a label, term, person, item or date), e.g. key-value sheets like TITLE / INSTITUTION / PUB DATE / ABSTRACT. Preserve every row, column, and numeric value.
-6. Figures / Charts / Diagrams / Photos: use `type: "figure"`, return a STRICTLY tight normalized `bbox: [ymin, xmin, ymax, xmax]` (0-1000 scale) tightly framing ONLY the artwork/chart without slicing into surrounding paragraphs or stamps, write concise informative `alt_text` describing actual data/visuals (never start with "Image of"), and set `is_decorative: true` for purely decorative flourishes, horizontal rules, scanner edge artifacts, small letterhead crests/seals that add no data beyond the transcribed letterhead text, and repeated logos/corner stamps. NEVER wrap a scanned document, letter, certificate, notice, form, table, or screenshot containing readable paragraphs of text inside a `figure` block (WCAG 1.4.5 Images of Text violation) — always transcribe 100% of visible text inside embedded scan images into real headings, paragraphs, lists, and tables. Never slice adjacent letterhead or printed name text into a logo or signature crop.
+6. Figures / Charts / Diagrams / Photos: use `type: "figure"`, ALWAYS set `figure_kind` to one of `"chart"`, `"diagram"`, `"photo"`, `"map"`, `"logo"`, `"seal_stamp"`, `"signature"`, `"letterhead"`, or `"decorative"`, return a STRICTLY tight normalized `bbox: [ymin, xmin, ymax, xmax]` (0-1000 scale) tightly framing ONLY the artwork/chart without slicing into surrounding paragraphs or printed names, and write concise informative `alt_text` describing actual data/visuals (never start with "Image of"). Only `"chart"`, `"diagram"`, `"photo"`, and `"map"` are informational figures (`is_decorative: false`). University/company/agency logos and emblems (`figure_kind: "logo"`), circular or rubber seals/crests/stamps (`figure_kind: "seal_stamp"`), handwritten/wet ink signatures (`figure_kind: "signature"`), letterhead banners (`figure_kind: "letterhead"`), and flourishes/rules/scanner borders (`figure_kind: "decorative"`) MUST have `is_decorative: true` (or simply be omitted while transcribing any text near them). CRITICAL: ALWAYS transcribe 100% of letterhead text (institution name, department, address, phone, fax, gram, email, reference numbers, and dates) and printed signatory names/titles as real text blocks (`heading` / `paragraph`) — NEVER leave letterhead contact details inside a `figure` block and NEVER wrap a scanned document, letter, certificate, notice, form, table, or screenshot containing readable text inside a `figure` block (WCAG 1.4.5 Images of Text violation).
 7. Math Equations: use `type: "math"` for display equations (with `latex` AND natural spoken `spoken_alt`), or `math_latex` + `math_spoken` on a `TextRun` for inline equations.
 8. Footnotes: attach `footnote_text` to the exact `TextRun` where the footnote reference appears.
 9. Lists: use `type: "list"` with `ordered: true/false` and `items` of `{ indent: 0..4, ordered: true/false/null, runs: [...] }`.
@@ -187,6 +192,90 @@ CRITICAL RULES:
 14. Line breaks: inside a paragraph, list item, quote or table cell, put `\\n` in the text only where the source starts a new line on purpose: postal addresses, signature and contact blocks, poem or song lines, a letter's date and recipient lines. Where a line simply wrapped at the edge of its column, join it to the next with a space.
 15. Language of Parts (WCAG 3.1.2): whenever a phrase, quote, or passage is written in a different language than the document's primary `detected_lang` (e.g., Spanish, French, German, Latin, Arabic, Chinese inside an English document), put it in its own `TextRun` with its BCP-47 `lang` code set (e.g. `"es"`, `"fr"`, `"la"`, `"ar"`, `"zh"`).
 """
+
+
+_VALID_FIGURE_KINDS: frozenset[str] = frozenset(
+    {"chart", "diagram", "photo", "map", "logo", "seal_stamp", "signature", "letterhead", "decorative"}
+)
+_FIGURE_KIND_ALIASES: dict[str, FigureKind] = {
+    "graph": "chart",
+    "plot": "chart",
+    "bar_chart": "chart",
+    "line_chart": "chart",
+    "pie_chart": "chart",
+    "illustration": "diagram",
+    "schematic": "diagram",
+    "flowchart": "diagram",
+    "figure": "diagram",
+    "photograph": "photo",
+    "picture": "photo",
+    "emblem": "logo",
+    "crest": "seal_stamp",
+    "insignia": "seal_stamp",
+    "seal": "seal_stamp",
+    "stamp": "seal_stamp",
+    "autograph": "signature",
+    "wet_signature": "signature",
+    "handwritten_signature": "signature",
+    "header": "letterhead",
+    "banner": "letterhead",
+    "letterhead_banner": "letterhead",
+}
+_INFORMATIONAL_ALT_HINTS_RE = re.compile(
+    r"\b(?:chart|graph|plot|histogram|diagram|flowchart|schematic|circuit|architecture|workflow|map|photograph\s+of|photo\s+of)\b",
+    re.IGNORECASE,
+)
+_SIGNATURE_ALT_RE = re.compile(
+    r"\b(?:handwritten\s+signature|wet\s+signature|signature\s+of\b|autograph\s+of\b|signed\s+by\b)",
+    re.IGNORECASE,
+)
+_LETTERHEAD_ALT_RE = re.compile(
+    r"\b(?:letterhead|contact\s+header|header\s+banner)\b",
+    re.IGNORECASE,
+)
+_SEAL_ALT_RE = re.compile(
+    r"\b(?:official\s+seal|university\s+seal|college\s+seal|circular\s+seal|rubber\s+stamp|embossed\s+seal|seal\s+of\b|stamp\s+of\b|crest|emblem|insignia)\b",
+    re.IGNORECASE,
+)
+_SCANNED_LOGO_ALT_RE = re.compile(
+    r"\b(?:official\s+logo|university\s+logo|college\s+logo|institution\s+logo|logo\s+depicting|logo\s+and\s+contact|\blogo$)",
+    re.IGNORECASE,
+)
+
+
+def _normalize_figure_kind(raw_kind: str | None) -> FigureKind | None:
+    if not raw_kind:
+        return None
+    k = re.sub(r"[\s\-]+", "_", raw_kind.strip().lower())
+    if k in _VALID_FIGURE_KINDS:
+        return k  # type: ignore[return-value]
+    return _FIGURE_KIND_ALIASES.get(k)
+
+
+def _backfill_scanned_correspondence_figure_kinds(blocks: list[Block], *, is_scanned_page: bool) -> None:
+    """
+    Post-OCR safeguard (called ONLY after `_has_giant_unocred_figure` has completed):
+    if Gemini omitted `figure_kind` (or mis-set it) on an unmistakable normal-sized (<35% page area)
+    handwritten signature, letterhead header, circular seal/emblem, or institutional logo on a scanned page,
+    assigns the deterministic `figure_kind` so `mark_non_informational_figures_decorative` filters it cleanly.
+    """
+    for blk in blocks:
+        if not isinstance(blk, FigureBlock):
+            continue
+        if is_giant_figure_bbox(blk.bbox, GIANT_FIGURE_AREA_GUARD):
+            continue
+        desc = f"{blk.alt_text or ''} {blk.caption or ''}".strip()
+        if not desc or _INFORMATIONAL_ALT_HINTS_RE.search(desc):
+            continue
+        if blk.figure_kind in (None, "photo", "diagram"):
+            if _SIGNATURE_ALT_RE.search(desc):
+                blk.figure_kind = "signature"
+            elif _LETTERHEAD_ALT_RE.search(desc):
+                blk.figure_kind = "letterhead"
+            elif is_scanned_page and _SEAL_ALT_RE.search(desc):
+                blk.figure_kind = "seal_stamp"
+            elif is_scanned_page and _SCANNED_LOGO_ALT_RE.search(desc):
+                blk.figure_kind = "logo"
 
 
 def _convert_raw_runs(raw_runs: list[RawTextRun]) -> list[TextRun]:
@@ -313,6 +402,7 @@ def _convert_raw_blocks(page_num: int, raw_blocks: list[RawPageBlock], id_prefix
                     bbox=rb.bbox if rb.bbox and len(rb.bbox) == 4 else None,
                     alt_text=(rb.alt_text or "").strip(),
                     caption=rb.caption,
+                    figure_kind=_normalize_figure_kind(rb.figure_kind),
                     is_decorative=rb.is_decorative,
                 )
             )
@@ -344,7 +434,16 @@ def _convert_raw_blocks(page_num: int, raw_blocks: list[RawPageBlock], id_prefix
                 out.append(CodeBlock(id=bid, page=page_num, language=rb.language, code=code_txt))
 
         elif btype == "form_field":
-            label = (rb.label or rb.text or rb.field_name or "").strip()
+            runs_txt = "".join((r.text or "") for r in rb.runs).strip()
+            opts_clean = [o.strip() for o in rb.options if o and o.strip()]
+            label = (
+                rb.label
+                or rb.text
+                or runs_txt
+                or (opts_clean[0] if len(opts_clean) == 1 else "")
+                or rb.field_name
+                or ""
+            ).strip()
             if label:
                 ft = (rb.field_type or "text").strip().lower()
                 if ft not in valid_field_types:
@@ -358,7 +457,7 @@ def _convert_raw_blocks(page_num: int, raw_blocks: list[RawPageBlock], id_prefix
                         label=label,
                         field_type=ft,  # type: ignore[arg-type]
                         required=rb.required,
-                        options=[o.strip() for o in rb.options if o and o.strip()],
+                        options=opts_clean,
                         section=rb.section,
                         help_text=rb.help_text,
                     )
@@ -892,7 +991,11 @@ async def _extract_subimage_resilient(
                 [],
             )
         sub_blocks = _convert_raw_blocks(pnum, raw.blocks, id_prefix=id_prefix)
-        cropped = crop_figures_from_image(active_img, sub_blocks, figures_dir)
+        # IMPORTANT: Do NOT mark `figure_kind` blocks decorative yet so `_has_giant_unocred_figure`
+        # always inspects raw extraction output first.
+        cropped = crop_figures_from_image(
+            active_img, sub_blocks, figures_dir, mark_decorative_kinds=False
+        )
         # Remap strip/column-relative figure bbox coords back to full-page [0..1000]
         if depth > 0 or x_offset != 0.0 or x_scale != 1.0 or y_offset != 0.0 or y_scale != 1.0:
             for blk in sub_blocks:
@@ -1028,7 +1131,9 @@ def _has_giant_unocred_figure(page_blocks: list[Block], ext_word_count: int, pq:
     if not (getattr(pq, "is_scanned_like", False) or getattr(pq, "has_embedded_scan_candidate", False) or raster_cov >= 0.30):
         return False
     for blk in page_blocks:
-        if isinstance(blk, FigureBlock) and not blk.is_decorative and blk.bbox and len(blk.bbox) == 4:
+        if isinstance(blk, FigureBlock) and blk.bbox and len(blk.bbox) == 4:
+            if blk.is_decorative and not is_giant_figure_bbox(blk.bbox, GIANT_FIGURE_AREA_GUARD):
+                continue
             ymin, xmin, ymax, xmax = blk.bbox
             area_frac = max(0.0, ymax - ymin) * max(0.0, xmax - xmin) / 1_000_000.0
             if area_frac >= 0.25:
@@ -1413,7 +1518,9 @@ async def extract_pdf_to_ast(
                                                 force_ocr_embedded_image=giant_figure_unocred,
                                             )
                                             sb = _convert_raw_blocks(pnum, raw_c.blocks, id_prefix=id_pfx)
-                                            retry_cropped += crop_figures_from_image(sub_img, sb, figures_dir)
+                                            retry_cropped += crop_figures_from_image(
+                                                sub_img, sb, figures_dir, mark_decorative_kinds=False
+                                            )
                                             retry_blocks_all.extend(sb)
                                         retry_words = len(
                                             UNICODE_WORD_RE.findall(extract_plain_text_from_blocks(retry_blocks_all))
@@ -1459,6 +1566,17 @@ async def extract_pdf_to_ast(
                                 ext_word_count = len(
                                     UNICODE_WORD_RE.findall(extract_plain_text_from_blocks(page_blocks))
                                 )
+
+                            # Apply deterministic `figure_kind` filtering AFTER `_has_giant_unocred_figure`
+                            # and completeness retries have finished so giant un-OCR'd scans are never masked.
+                            _backfill_scanned_correspondence_figure_kinds(
+                                page_blocks,
+                                is_scanned_page=bool(pq.is_scanned_like or pq.has_embedded_scan_candidate),
+                            )
+                            mark_non_informational_figures_decorative(page_blocks)
+                            cropped_here = sum(
+                                1 for b in page_blocks if isinstance(b, FigureBlock) and not b.is_decorative and b.local_path
+                            )
 
                             if native_text and not was_two_up:
                                 _restore_from_text_layer(
@@ -1560,6 +1678,17 @@ async def extract_pdf_to_ast(
                             nw = raw_page_words
                             ew = ext_word_count
                             nn = 0
+                            # Apply deterministic `figure_kind` filtering AFTER `_has_giant_unocred_figure`
+                            # and completeness retries have finished so giant un-OCR'd scans are never masked.
+                            _backfill_scanned_correspondence_figure_kinds(
+                                page_blocks,
+                                is_scanned_page=bool(pq.is_scanned_like or pq.has_embedded_scan_candidate),
+                            )
+                            mark_non_informational_figures_decorative(page_blocks)
+                            cropped_here = sum(
+                                1 for b in page_blocks if isinstance(b, FigureBlock) and not b.is_decorative and b.local_path
+                            )
+
                             if native_text and not was_two_up:
                                 recall, nw, ew, missing_w = compute_word_recall(native_text, page_blocks)
                                 num_recall, nn, _, missing_n = compute_numeric_recall(native_text, page_blocks)
@@ -1599,6 +1728,12 @@ async def extract_pdf_to_ast(
                                         if new_score >= cur_score:
                                             cropped_here = crop_figures_from_image(
                                                 item["sub_images"][0], retry_blocks, figures_dir
+                                            )
+                                            mark_non_informational_figures_decorative(retry_blocks)
+                                            cropped_here = sum(
+                                                1
+                                                for b in retry_blocks
+                                                if isinstance(b, FigureBlock) and not b.is_decorative and b.local_path
                                             )
                                             page_blocks = retry_blocks
                                             recall, nw, ew, num_recall, nn, hallucinated_nums = (

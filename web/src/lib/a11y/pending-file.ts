@@ -6,7 +6,7 @@
 
 import type { BrowserCheckResult } from "./browser-check";
 
-export const CHECK_RESULT_VERSION = 2;
+export const CHECK_RESULT_VERSION = 3;
 
 export interface PendingChoice {
   /** Pages to fix, 1-based and inclusive. */

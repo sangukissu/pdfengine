@@ -75,6 +75,18 @@ export const TableBlockSchema = z.object({
   rows: z.array(z.array(TableCellSchema)).default([]),
 });
 
+export const FigureKindSchema = z.enum([
+  "chart",
+  "diagram",
+  "photo",
+  "map",
+  "logo",
+  "seal_stamp",
+  "signature",
+  "letterhead",
+  "decorative",
+]);
+
 export const FigureBlockSchema = z.object({
   type: z.literal("figure"),
   id: z.string().min(1),
@@ -86,6 +98,7 @@ export const FigureBlockSchema = z.object({
   bbox: z.array(z.number()).nullable().optional(),
   alt_text: z.string().default(""),
   caption: z.string().nullable().optional(),
+  figure_kind: FigureKindSchema.nullable().optional(),
   is_decorative: z.boolean().default(false),
   needs_human_alt_review: z.boolean().default(false).optional(),
 });
@@ -170,6 +183,7 @@ export const PageMetaSchema = z.object({
   rotation_applied: z.number().int().nullable().optional(),
   was_two_up_split: z.boolean().nullable().optional(),
   is_blank: z.boolean().nullable().optional(),
+  ocr_warnings: z.array(z.string()).default([]).optional(),
 });
 
 export const BookmarkItemSchema = z.object({

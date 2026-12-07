@@ -108,13 +108,24 @@ def escape_typst_markup(text: str) -> str:
 
 def _infer_inline_blank_spec(before: str, after: str) -> tuple[float, str, str]:
     """Returns `(width_em, field_type, tooltip)` for an inline `______` blank inside prose."""
-    b_clean = re.sub(r"\s+", " ", before).strip()
-    a_clean = re.sub(r"\s+", " ", after).strip()
+    b_clean = re.sub(r"\s+", " ", re.sub(r"_{2,}", " ", before)).strip()
+    a_clean = re.sub(r"\s+", " ", re.sub(r"_{2,}", " ", after)).strip()
+    m_after_sig = re.match(
+        r"^\s*\n\s*(Signature\s+of\s+[A-Za-z ]+?|[A-Z][A-Za-z'’ ]*\bsignature)(?=\s*(?:\n|OR\b|$))",
+        after,
+    )
+    if m_after_sig:
+        sig_tip = re.sub(r"\s+", " ", m_after_sig.group(1)).strip()
+        return 9.5, "signature", sig_tip
     if b_clean.endswith(("$", "€", "£", "¥")):
         stem = b_clean[:-1].strip(" ,;:")
         words = stem.split()[-4:] if stem else []
         tip = (" ".join(words).strip(" ,;:") + " ($)") if words else "Amount ($)"
         return 5.8, "text", tip[:1].upper() + tip[1:]
+    if re.search(r"\bon\s*\(date\)\s*:?\s*$", b_clean, re.IGNORECASE):
+        if "received" in b_clean.lower():
+            return 7.2, "date", "Date received (on date)"
+        return 7.2, "date", "On (date)"
     if re.search(r"\bdate\b\)?\s*:?\s*$", b_clean, re.IGNORECASE):
         return 7.2, "date", "Date"
     m_paren = re.search(r"\(([^()\n]{3,60})\)\s*$", b_clean)
@@ -132,6 +143,8 @@ def markup_with_line_breaks(
     text: str,
     *,
     inline_blank_fn: Any = None,
+    context_before: str = "",
+    context_after: str = "",
 ) -> str:
     """
     Escaped markup where each newline is a real line break (a backslash and a space), as in
@@ -150,8 +163,8 @@ def markup_with_line_breaks(
         if m.start() > pos:
             parts.append(escape_typst_markup(text[pos : m.start()]).replace("\n", " \\ "))
         if inline_blank_fn is not None:
-            before = text[max(0, m.start() - 60) : m.start()]
-            after = text[m.end() : min(len(text), m.end() + 40)]
+            before = (context_before + text[: m.start()])[-80:]
+            after = (text[m.end() :] + context_after)[:60]
             parts.append(inline_blank_fn(before, after))
         else:
             parts.append(_TYPST_BLANK_BOX)
@@ -270,7 +283,8 @@ def _render_runs_typst(
     inline_blank_fn: Any = None,
 ) -> str:
     parts: list[str] = []
-    for run in runs:
+    plain_by_idx = [(r.text or "") if not r.math_latex else "" for r in runs]
+    for r_idx, run in enumerate(runs):
         frag = ""
         is_code_call = False
         if run.math_latex:
@@ -283,7 +297,14 @@ def _render_runs_typst(
                 frag = f'#raw("{escaped_str}")'
                 is_code_call = True
             else:
-                frag = markup_with_line_breaks(run.text, inline_blank_fn=inline_blank_fn)
+                ctx_before = "".join(plain_by_idx[:r_idx])[-80:] if inline_blank_fn is not None else ""
+                ctx_after = "".join(plain_by_idx[r_idx + 1 :])[:60] if inline_blank_fn is not None else ""
+                frag = markup_with_line_breaks(
+                    run.text,
+                    inline_blank_fn=inline_blank_fn,
+                    context_before=ctx_before,
+                    context_after=ctx_after,
+                )
                 if run.bold and run.italic:
                     frag = f"#strong[#emph[{frag}]]"
                     is_code_call = True

@@ -50,7 +50,7 @@ export function goodToKnow(mode: string | null | undefined): string | null {
     case "slide_deck_rebuild":
       return "Slides come out as landscape pages, one slide per page.";
     case "ocr_vision_reflow":
-      return "Some pages are scans. We'll read their text, and you check it before downloading.";
+      return "Scanned pages are rebuilt into a clean, high-contrast PDF/UA-1 and WCAG 2.1 AA web page (excluding decorative letterheads, stamps, and wet signatures). Keep your original scan archived if wet signatures or visual stamps are required for official or legal filing.";
     case "guided_review":
       return "This one has unusual parts. Check the result closely before you download it.";
     default:

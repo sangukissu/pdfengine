@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { CheckIcon, FileUpIcon, LoaderIcon, LockIcon, MinusIcon, XIcon } from "@/components/icons";
+import { CheckIcon, FileUpIcon, LoaderIcon, LockIcon, MinusIcon, WarningIcon, XIcon } from "@/components/icons";
 import type { BrowserCheckItem, BrowserCheckResult } from "@/lib/a11y/browser-check";
 import { MAX_PAGES_PER_JOB } from "@/lib/a11y/limits";
 import type { PendingChoice } from "@/lib/a11y/pending-file";
@@ -199,11 +199,14 @@ export function CheckReport({ result, className = "" }: { result: BrowserCheckRe
         <div
           role="note"
           aria-label="Before you pay"
-          className="plate-corners-xs mt-4 flex flex-col gap-1.5 border border-edge/[0.08] bg-surface-2/80 px-3.5 py-3 text-[12.5px] leading-[1.5] text-ink-3"
+          className="plate-corners-xs mt-4 flex items-start gap-2.5 border border-edge/[0.08] bg-surface-2 px-3.5 py-3 text-[12.5px] leading-[1.5] text-ink-3"
         >
-          {result.notes.map((note, idx) => (
-            <p key={idx}>{note}</p>
-          ))}
+          <WarningIcon size={16} className="mt-[2px] size-4 shrink-0 text-warn" />
+          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+            {result.notes.map((note, idx) => (
+              <p key={idx}>{note}</p>
+            ))}
+          </div>
         </div>
       )}
 

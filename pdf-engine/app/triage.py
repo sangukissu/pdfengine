@@ -961,7 +961,10 @@ def triage_pdf_with_context(pdf_path: Path) -> TriageContext:
         if scanned_pages > 0:
             categories.append("scanned_document")
             triage_warnings.append(
-                f"{scanned_pages} of {page_count} page(s) require Vision OCR extraction; spot-check key figures and numbers in Review Studio."
+                f"{scanned_pages} of {page_count} page(s) require Vision OCR extraction and are rebuilt into a clean, "
+                "high-contrast PDF/UA-1 document and WCAG 2.1 AA web page (excluding decorative letterheads, stamps, "
+                "and wet signatures). Keep your original scan archived if wet signatures or visual stamps are required "
+                "for official or legal filing, and spot-check key names and numbers in Review Studio."
             )
         if is_owner_restricted:
             categories.append("owner_restricted")
@@ -1068,10 +1071,11 @@ def triage_pdf_with_context(pdf_path: Path) -> TriageContext:
                 )
             elif scanned_pages > 0 or mojibake_page_numbers or dirty_ocr_page_numbers or rotated_page_numbers:
                 mode = "ocr_vision_reflow"
-                headline = "Vision OCR & Layout Repair Required"
+                headline = "Vision OCR & Clean Reflow Rebuild"
                 explanation = (
-                    "Scanned pages, rotated scans, or untrusted OCR/font layers were detected. Vision OCR will "
-                    "re-extract clean accessible text for your review before final PDF/UA-1 compilation."
+                    "Scanned pages are rebuilt into a clean, high-contrast PDF/UA-1 document and WCAG 2.1 AA web page "
+                    "(excluding decorative letterheads, stamps, and wet signatures). Keep your original scan archived if "
+                    "wet signatures or visual stamps are required for official or legal filing."
                 )
             elif is_owner_restricted:
                 mode = "owner_restricted_ack"

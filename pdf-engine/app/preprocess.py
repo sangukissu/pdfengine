@@ -14,6 +14,57 @@ FIGURE_CROP_MAX_EDGE_PX = 2600
 REVIEW_WEBP_MAX_EDGE_PX = 1100
 REVIEW_WEBP_QUALITY = 78
 
+NON_INFORMATIONAL_FIGURE_KINDS: frozenset[str] = frozenset(
+    {"logo", "seal_stamp", "signature", "letterhead", "decorative"}
+)
+INFORMATIONAL_FIGURE_KINDS: frozenset[str] = frozenset(
+    {"chart", "diagram", "photo", "map"}
+)
+GIANT_FIGURE_AREA_GUARD = 0.35
+
+
+def is_giant_figure_bbox(
+    bbox: list[float] | None,
+    threshold: float = GIANT_FIGURE_AREA_GUARD,
+) -> bool:
+    """True when a normalized `[ymin, xmin, ymax, xmax]` (`0..1000`) covers `>= threshold` of page area."""
+    if not bbox or len(bbox) != 4:
+        return False
+    ymin, xmin, ymax, xmax = [max(0.0, min(1000.0, float(v))) for v in bbox]
+    if ymax <= ymin or xmax <= xmin:
+        return False
+    return ((ymax - ymin) * (xmax - xmin)) / 1_000_000.0 >= threshold
+
+
+def mark_non_informational_figures_decorative(blocks: list[Block]) -> int:
+    """
+    Deterministically marks normal-sized (`< 35%` page area) non-informational figures
+    (`logo`, `seal_stamp`, `signature`, `letterhead`, `decorative`) as `is_decorative=True`
+    and clears cropped file references so they are never uploaded or rendered.
+    Never suppresses giant figures (`>= 35%` page area) so un-OCR'd page scans cannot vanish silently.
+    """
+    marked = 0
+    for blk in blocks:
+        if not isinstance(blk, FigureBlock):
+            continue
+        if blk.figure_kind in NON_INFORMATIONAL_FIGURE_KINDS and not is_giant_figure_bbox(
+            blk.bbox, GIANT_FIGURE_AREA_GUARD
+        ):
+            if not blk.is_decorative:
+                blk.is_decorative = True
+                marked += 1
+            if blk.local_path:
+                try:
+                    Path(blk.local_path).unlink(missing_ok=True)
+                except Exception:
+                    pass
+            blk.local_path = None
+            blk.image_r2_key = None
+            blk.r2_key = None
+            blk.image_data_uri = None
+            blk.needs_human_alt_review = False
+    return marked
+
 
 def render_page_image(
     page: fitz.Page,
@@ -229,14 +280,26 @@ def crop_figures_from_image(
     img: Image.Image,
     blocks: list[Block],
     figures_dir: Path,
+    *,
+    mark_decorative_kinds: bool = True,
 ) -> int:
     """
-    Crops non-decorative `FigureBlock`s from an already-oriented, pixel-capped Pillow image
+    Crops non-decorative informational `FigureBlock`s from an already-oriented, pixel-capped Pillow image
     using normalized `[ymin, xmin, ymax, xmax]` (0..1000) bounding boxes.
     Never embeds base64 `image_data_uri`; writes PNG files to `figures_dir/{id}.png`.
     """
+    if mark_decorative_kinds:
+        mark_non_informational_figures_decorative(blocks)
     fig_blocks = [
-        b for b in blocks if isinstance(b, FigureBlock) and not b.is_decorative and b.bbox
+        b
+        for b in blocks
+        if isinstance(b, FigureBlock)
+        and not b.is_decorative
+        and b.bbox
+        and not (
+            b.figure_kind in NON_INFORMATIONAL_FIGURE_KINDS
+            and not is_giant_figure_bbox(b.bbox, GIANT_FIGURE_AREA_GUARD)
+        )
     ]
     if not fig_blocks:
         return 0
@@ -253,14 +316,15 @@ def crop_figures_from_image(
         if ymax <= ymin or xmax <= xmin:
             continue
 
-        pad = 12
+        pad = 2
         px0 = max(0, int((xmin / 1000.0) * w) - pad)
         py0 = max(0, int((ymin / 1000.0) * h) - pad)
         px1 = min(w, int((xmax / 1000.0) * w) + pad)
         py1 = min(h, int((ymax / 1000.0) * h) + pad)
 
         if (px1 - px0) < 48 or (py1 - py0) < 48:
-            fb.is_decorative = True
+            if mark_decorative_kinds:
+                fb.is_decorative = True
             continue
 
         crop = img.crop((px0, py0, px1, py1))
@@ -309,16 +373,17 @@ def deduplicate_repeated_logos_and_stamps(
     total_pages: int = 1,
 ) -> int:
     """
-    Marks repeated logos, recurring corner watermarks/stamps (e.g. ERIC, JSTOR, library stamps),
-    and thin scanner border lines as `is_decorative=True` across ALL document types so they are
-    never blown up into content figures or announced repetitively by screen readers.
+    Marks explicit non-informational figure kinds (`logo`, `seal_stamp`, `signature`, `letterhead`,
+    `decorative` covering <35% of page area), repeated logos, recurring corner watermarks/stamps
+    (e.g. ERIC, JSTOR, library stamps), and thin scanner border lines as `is_decorative=True`
+    across ALL document types so they are never blown up into content figures or announced repetitively.
     Returns number of figures marked decorative.
     """
+    marked = mark_non_informational_figures_decorative(blocks)
     figs = [b for b in blocks if isinstance(b, FigureBlock) and not b.is_decorative]
     if not figs:
-        return 0
+        return marked
 
-    marked = 0
     remaining: list[FigureBlock] = []
     for fb in figs:
         if fb.bbox and len(fb.bbox) == 4:

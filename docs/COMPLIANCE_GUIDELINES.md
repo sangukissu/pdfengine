@@ -101,7 +101,7 @@ Use the disclosures below verbatim wherever upfront customer expectations need t
 > **Digital signature disclosure:** Rebuilding a PDF creates a brand-new accessible file and cannot carry forward existing cryptographic digital signatures or PKI certificates. If your workflow requires a cryptographic signature, apply the signature after downloading your remediated PDF/UA-1 file (using a PDF/UA-preserving signing tool).
 
 ### E. Scanned Documents & Complex Figures Disclosure
-> **OCR & alt-text review disclosure:** Pages without a trustworthy text layer are read using Vision OCR, and figures/charts receive AI-drafted descriptions. Before publishing under ADA Title II, Section 508, or EN 301 549, spot-check critical names, numbers, and subject-matter image descriptions in Review Studio (included free with every job).
+> **OCR & scanned reflow disclosure:** Pages without a trustworthy text layer are read using Vision OCR and rebuilt into a clean, high-contrast PDF/UA-1 document and WCAG 2.1 AA web page (excluding decorative letterheads, circular stamps, and wet signatures; genuine charts, diagrams, photos, and maps receive AI-drafted descriptions). Keep your original scan archived if wet signatures or visual stamps are required for official or legal filing, and spot-check critical names, contact emails, numbers, and image descriptions in Review Studio (included free with every job).
 
 
 
