@@ -1827,10 +1827,16 @@ async def extract_pdf_to_ast(
 
                 try:
                     p_widget_pairs = widget_fields_by_page.get(pnum, [])
+                    p_words = (
+                        (doc[pnum - 1].get_text("words") or [])
+                        if (not b_item.get("was_two_up") and not p_meta.is_scanned)
+                        else None
+                    )
                     enrich_extracted_fields_from_widgets(
                         p_blocks,
                         [sp for _, sp in p_widget_pairs],
                         page_text=b_item.get("native_text") if not b_item.get("was_two_up") else None,
+                        page_words=p_words,
                     )
                     p_blocks = add_source_fields(
                         doc[pnum - 1],

@@ -526,64 +526,330 @@ def _anchor_duplicate_inline_date_fields(
             page_blocks.insert(served_end_idx + 1, popped_on_date)
 
 
-_MULTI_PROMPT_BOX_LABELS = frozenset(
+_META_COLON_PREFIXES = frozenset(
     {
-        "place",
-        "date and time",
-        "date",
-        "time",
-        "courtroom no.",
-        "courtroom no",
-        "courtroom",
-        "room",
-        "phone",
-        "telephone",
-        "fax",
-        "e-mail",
-        "email",
-        "city",
-        "state",
-        "zip",
-        "zip code",
-        "case no.",
-        "case no",
-        "civil action no.",
-        "civil action no",
+        "note",
+        "notes",
+        "notice",
+        "warning",
+        "caution",
+        "important",
+        "attention",
+        "example",
+        "examples",
+        "format",
+        "instruction",
+        "instructions",
+        "rule",
+        "section",
+        "part",
+        "article",
+        "chapter",
+        "subject",
+        "re",
+        "dear",
+        "step",
+        "tip",
+        "summary",
+        "definition",
+        "answer",
+        "question",
+        "reason",
+        "status",
     }
 )
 
+_CLAUSE_STOPWORDS = frozenset(
+    {
+        "is",
+        "are",
+        "was",
+        "were",
+        "be",
+        "been",
+        "being",
+        "have",
+        "has",
+        "had",
+        "do",
+        "does",
+        "did",
+        "will",
+        "would",
+        "shall",
+        "should",
+        "must",
+        "may",
+        "might",
+        "can",
+        "could",
+        "you",
+        "your",
+        "we",
+        "our",
+        "they",
+        "their",
+        "he",
+        "she",
+        "it",
+        "this",
+        "that",
+        "these",
+        "those",
+        "who",
+        "whom",
+        "which",
+        "what",
+        "when",
+        "where",
+        "why",
+        "how",
+        "please",
+        "see",
+        "refer",
+        "commanded",
+        "ordered",
+        "hereby",
+        "attached",
+        "below",
+        "above",
+        "within",
+        "without",
+        "because",
+        "unless",
+        "until",
+        "while",
+        "during",
+        "before",
+        "after",
+        "between",
+        "through",
+    }
+)
 
-def _split_multi_colon_form_prompt_paragraphs(page_blocks: list[Block]) -> None:
+_FORM_PROMPT_NOUNS = frozenset(
+    {
+        "name",
+        "names",
+        "printed",
+        "title",
+        "signature",
+        "sign",
+        "date",
+        "time",
+        "datetime",
+        "place",
+        "location",
+        "address",
+        "street",
+        "city",
+        "state",
+        "province",
+        "county",
+        "country",
+        "zip",
+        "postal",
+        "phone",
+        "telephone",
+        "tel",
+        "mobile",
+        "cell",
+        "fax",
+        "email",
+        "mail",
+        "room",
+        "courtroom",
+        "suite",
+        "apt",
+        "unit",
+        "floor",
+        "building",
+        "department",
+        "dept",
+        "division",
+        "office",
+        "organization",
+        "company",
+        "employer",
+        "agency",
+        "institution",
+        "school",
+        "number",
+        "no",
+        "id",
+        "identifier",
+        "ssn",
+        "ein",
+        "tin",
+        "case",
+        "action",
+        "docket",
+        "account",
+        "policy",
+        "permit",
+        "license",
+        "badge",
+        "age",
+        "dob",
+        "birth",
+        "gender",
+        "sex",
+        "occupation",
+        "position",
+        "role",
+        "rank",
+        "grade",
+        "amount",
+        "fee",
+        "total",
+        "cost",
+        "salary",
+        "wage",
+        "rate",
+        "hours",
+        "days",
+        "applicant",
+        "employee",
+        "claimant",
+        "patient",
+        "student",
+        "parent",
+        "guardian",
+        "witness",
+        "server",
+        "officer",
+        "clerk",
+        "attorney",
+        "judge",
+        "plaintiff",
+        "defendant",
+        "petitioner",
+        "respondent",
+        "recipient",
+        "sender",
+        "owner",
+        "tenant",
+        "vendor",
+        "contractor",
+        "supervisor",
+        "manager",
+        "director",
+        "inspector",
+        "reviewer",
+        "preparer",
+        "taxpayer",
+        "spouse",
+    }
+)
+
+_PROMPT_ABBR_DOT_RE = re.compile(
+    r"\b(?:no|tel|ext|dept|apt|ste|id|ph|rm|st|ave|dr|mr|ms|mrs|jr|sr)\.",
+    re.IGNORECASE,
+)
+
+
+def parse_colon_joined_form_prompts(raw_text: str | None) -> list[str] | None:
     """
-    Splits a flattened 2- or 3-column form-prompt row (e.g. `'Place: \\tDate and Time:'` or
-    `'Place: \\tCourtroom No.: \\tDate and Time:'`) into standalone `FormFieldBlock`s before
-    widget pairing so each field receives its enclosed input box and native format `help_text`.
+    Detects 2..6 short noun-phrase form prompts joined by colons into a single line or field label
+    (with or without a trailing colon, e.g. `"Place: \\tDate and Time:"`,
+    `"Server's signature: Printed name and title: Server's address"`,
+    `"Applicant Name: Department: Date"`), while rejecting notices, format hints, and prose clauses.
+    """
+    if not raw_text:
+        return None
+    clean = re.sub(r"_{2,}", " ", raw_text)
+    clean = re.sub(r"\s+", " ", clean).strip()
+    if ":" not in clean or len(clean) > 160:
+        return None
+    has_trailing_colon = clean.endswith(":")
+    body = clean.rstrip(":").strip()
+    if ":" not in body:
+        return None
+    segs = [re.sub(r"\s+", " ", s).strip(" |\t") for s in re.split(r":\s+", body)]
+    if not (2 <= len(segs) <= 6):
+        return None
+    # Two prompts on one row require 2 colons (`A: B:`); without a trailing colon require >= 3 prompts (`A: B: C`)
+    if len(segs) == 2 and not has_trailing_colon:
+        return None
+
+    first_toks = [
+        re.sub(r"['’]s$", "", w.lower())
+        for w in re.findall(r"[A-Za-z0-9]+(?:['’][A-Za-z]+)?", segs[0])
+    ]
+    if not first_toks or first_toks[0] in _META_COLON_PREFIXES:
+        return None
+
+    noun_hits = 0
+    for seg in segs:
+        if not (2 <= len(seg) <= 44 and re.match(r"^[A-Za-z]", seg)):
+            return None
+        if not (1 <= len(seg.split()) <= 5):
+            return None
+        scrubbed = _PROMPT_ABBR_DOT_RE.sub("", seg)
+        if re.search(r"[.?!;\"“”:]", scrubbed):
+            return None
+        toks = [
+            re.sub(r"['’]s$", "", w.lower())
+            for w in re.findall(r"[A-Za-z0-9]+(?:['’][A-Za-z]+)?", seg)
+        ]
+        if not toks or toks[-1] in {"or", "and"} or any(t in _CLAUSE_STOPWORDS for t in toks):
+            return None
+        if any(t in _FORM_PROMPT_NOUNS for t in toks) or "e-mail" in seg.lower():
+            noun_hits += 1
+
+    if noun_hits < max(2, len(segs) - 1):
+        return None
+    return segs
+
+
+def _infer_split_prompt_type(seg: str) -> str:
+    low = seg.lower().strip()
+    if _SIG_RE.search(low):
+        return "signature"
+    if low in {"date", "on (date)", "birth date", "date of birth", "dob"} or (
+        re.search(r"\bdate\b", low) and not re.search(r"\btime\b", low)
+    ):
+        return "date"
+    if re.search(r"\be-?mail\b", low) and not re.search(r"\b(?:phone|tel|address\s+and)\b", low):
+        return "email"
+    if re.search(r"\b(?:phone|telephone|tel\.?|mobile|fax)\b", low) and not re.search(
+        r"\b(?:name|address|e-?mail)\b", low
+    ):
+        return "tel"
+    return "text"
+
+
+def _split_colon_joined_form_prompts(page_blocks: list[Block]) -> None:
+    """
+    Splits colon-joined multi-prompt rows or merged `FormFieldBlock` labels (e.g.
+    `'Place: \\tDate and Time:'` or `'Server\\'s signature: Printed name and title: Server\\'s address'`)
+    into standalone `FormFieldBlock`s before widget pairing so each field gets its own box and metadata.
     """
     idx = 0
     while idx < len(page_blocks):
         blk = page_blocks[idx]
-        if not isinstance(blk, ParagraphBlock) or any(
+        raw_txt: str | None = None
+        is_req = False
+        if isinstance(blk, ParagraphBlock) and not any(
             r.math_latex or r.footnote_text or r.href or r.code for r in blk.runs
         ):
-            idx += 1
-            continue
-        raw = "".join(r.text or "" for r in blk.runs)
-        clean = re.sub(r"_{2,}", " ", raw).strip()
-        if not clean.endswith(":") or len(clean) > 120:
-            idx += 1
-            continue
-        segs = [re.sub(r"\s+", " ", m.group(1)).strip(" |\t") for m in re.finditer(r"([^:\n\t|]+):", clean)]
-        remainder = re.sub(r"[^:\n\t|]+:", "", clean)
-        if (
-            2 <= len(segs) <= 4
-            and not re.search(r"[A-Za-z0-9]", remainder)
-            and all(s.lower() in _MULTI_PROMPT_BOX_LABELS for s in segs)
+            raw_txt = "".join(r.text or "" for r in blk.runs)
+        elif (
+            isinstance(blk, FormFieldBlock)
+            and not blk.source_field
+            and not blk.hide_label
+            and blk.field_type not in ("checkbox", "radio", "select")
+            and not blk.options
         ):
+            raw_txt = blk.label
+            is_req = bool(blk.required)
+
+        segs = parse_colon_joined_form_prompts(raw_txt)
+        if segs:
             repl: list[Block] = []
             for k, seg in enumerate(segs, start=1):
-                low_s = seg.lower()
-                ftype = "date" if low_s == "date" else "text"
-                slug = re.sub(r"[^a-z0-9]+", "_", low_s).strip("_")[:32] or f"field_{k}"
+                ftype = _infer_split_prompt_type(seg)
+                slug = re.sub(r"[^a-z0-9]+", "_", seg.lower()).strip("_")[:32] or f"field_{k}"
                 repl.append(
                     FormFieldBlock(
                         id=f"{blk.id}-mp{k}",
@@ -591,6 +857,7 @@ def _split_multi_colon_form_prompt_paragraphs(page_blocks: list[Block]) -> None:
                         field_name=slug,
                         label=seg,
                         field_type=ftype,  # type: ignore[arg-type]
+                        required=is_req,
                         source_field=False,
                     )
                 )
@@ -600,27 +867,235 @@ def _split_multi_colon_form_prompt_paragraphs(page_blocks: list[Block]) -> None:
         idx += 1
 
 
+def _map_blocks_to_source_y0(
+    page_blocks: list[Block],
+    page_words: list[tuple] | None,
+) -> dict[int, float]:
+    """
+    Maps distinctive multi-word blocks (`>= 3` tokens) monotonically to their top `y0` coordinate
+    on the source page using `page.get_text("words")`. Short 1-2 word duplicate prompts (`Date`,
+    `Place`, `on (date)`) are deliberately left unanchored here so their vertical interval is
+    bounded strictly by their surrounding section headings and clauses.
+    """
+    if not page_words or not page_blocks:
+        return {}
+    norm_words: list[tuple[str, float]] = []
+    for w in page_words:
+        if len(w) < 5:
+            continue
+        wt = _norm_match_token(str(w[4]))
+        if not wt:
+            continue
+        wy = float(w[1])
+        for sub_t in wt.split():
+            norm_words.append((sub_t, wy))
+    if not norm_words:
+        return {}
+
+    anchors: dict[int, float] = {}
+    y_floor = 0.0
+    n_words = len(norm_words)
+
+    for idx, blk in enumerate(page_blocks):
+        if isinstance(blk, FormFieldBlock) and (blk.source_field or blk.hide_label):
+            continue
+        b_txt = blk.label if isinstance(blk, FormFieldBlock) else _block_text(blk)
+        toks = _norm_match_token(b_txt).split()
+        if len(toks) < 3:
+            continue
+
+        matched_y: float | None = None
+        for prefix_len in (min(6, len(toks)), min(4, len(toks)), 3):
+            needle = toks[:prefix_len]
+            best_y: float | None = None
+            for wi in range(0, n_words - prefix_len + 1):
+                wy0 = norm_words[wi][1]
+                if wy0 < y_floor - 4.0:
+                    continue
+                if norm_words[wi][0] != needle[0]:
+                    continue
+                if abs(norm_words[wi + prefix_len - 1][1] - wy0) > 28.0:
+                    continue
+                if all(norm_words[wi + off][0] == needle[off] for off in range(1, prefix_len)):
+                    if best_y is None or wy0 < best_y:
+                        best_y = wy0
+            if best_y is not None:
+                matched_y = best_y
+                break
+        if matched_y is not None:
+            anchors[idx] = matched_y
+            y_floor = max(y_floor, matched_y)
+    return anchors
+
+
+def _widget_matches_short_prompt(sp: dict, b_lbl: str, b_name: str) -> bool:
+    s_lbl = _norm_match_token(sp.get("label") or "")
+    s_tip = _norm_match_token(sp.get("tooltip") or "")
+    s_name = _norm_match_token(_STEM_RE.sub("", sp.get("name") or ""))
+    if b_lbl and (b_lbl == s_lbl or b_lbl == s_tip):
+        return True
+    if b_name and s_name and b_name == s_name:
+        return True
+    if b_lbl in {"on date", "date"} and (
+        sp.get("type") == "date"
+        or s_lbl in {"on date", "date"}
+        or "date" in s_name.split()
+    ):
+        return True
+    return False
+
+
+def _reconcile_short_duplicate_fields_by_y0(
+    page_blocks: list[Block],
+    widget_specs: list[dict],
+    page_words: list[tuple] | None,
+) -> dict[int, float]:
+    """
+    Uses monotonic source `y0` intervals to:
+      1. Relocate any short 1-3 word `FormFieldBlock` (e.g. `Date`, `on (date)`, `Location`) that
+         landed in a section interval `[lo_y0, hi_y0]` containing ZERO matching native widgets back
+         to the anchored section interval that owns an unclaimed matching widget.
+      2. Return estimated `y0` coordinates per block index so duplicate-label widgets (`Place` #1 vs
+         `Place` #2, `Date` #1 vs `Date` #2) pair by vertical proximity rather than greedy first-hit.
+    """
+    if not page_words or not widget_specs:
+        return {}
+    rects_present = [
+        sp for sp in widget_specs if sp.get("rect") is not None and hasattr(sp["rect"], "y0")
+    ]
+    if not rects_present:
+        return {}
+
+    anchors = _map_blocks_to_source_y0(page_blocks, page_words)
+    if len(anchors) < 2:
+        return anchors
+
+    # Check for misplaced short FormFieldBlocks sitting in a widget-free interval
+    moved = False
+    for idx in range(len(page_blocks) - 1, -1, -1):
+        blk = page_blocks[idx]
+        if (
+            not isinstance(blk, FormFieldBlock)
+            or blk.source_field
+            or blk.hide_label
+            or blk.field_type in ("checkbox", "radio")
+        ):
+            continue
+        b_lbl = _norm_match_token(blk.label)
+        b_toks = b_lbl.split()
+        if not (1 <= len(b_toks) <= 3):
+            continue
+        b_name = _norm_match_token(_STEM_RE.sub("", blk.field_name or ""))
+        matching_sps = [sp for sp in rects_present if _widget_matches_short_prompt(sp, b_lbl, b_name)]
+        if not matching_sps:
+            continue
+
+        lo_y = max((anchors[j] for j in range(idx - 1, -1, -1) if j in anchors), default=0.0)
+        hi_y = min((anchors[k] for k in range(idx + 1, len(page_blocks)) if k in anchors), default=10000.0)
+        if any(lo_y - 10.0 <= float(sp["rect"].y0) <= hi_y + 10.0 for sp in matching_sps):
+            continue  # Already inside a section interval that has a matching widget
+
+        # Find an earlier/other anchored interval [a_y, b_y] that owns a matching widget without a matching block
+        anchor_indices = sorted(anchors.keys())
+        target_insert_idx: int | None = None
+        for pos, a_idx in enumerate(anchor_indices):
+            a_y = anchors[a_idx]
+            b_idx = anchor_indices[pos + 1] if pos + 1 < len(anchor_indices) else len(page_blocks)
+            b_y = anchors[b_idx] if b_idx in anchors else 10000.0
+            cand_sps = [sp for sp in matching_sps if a_y - 6.0 <= float(sp["rect"].y0) <= b_y - 2.0]
+            if not cand_sps:
+                continue
+            # Check whether `[a_idx .. b_idx)` already carries this field or an inline blank for it
+            already_has = False
+            for sub_i in range(a_idx, b_idx):
+                if sub_i == idx:
+                    continue
+                sb = page_blocks[sub_i]
+                if isinstance(sb, FormFieldBlock) and not sb.source_field:
+                    if _norm_match_token(sb.label) == b_lbl:
+                        already_has = True
+                        break
+                elif isinstance(sb, ParagraphBlock):
+                    stxt = _clean("".join(r.text or "" for r in sb.runs))
+                    if b_lbl in _norm_match_token(stxt) and "___" in stxt:
+                        already_has = True
+                        break
+            if not already_has:
+                ins = a_idx + 1
+                while (
+                    ins < b_idx
+                    and ins < len(page_blocks)
+                    and isinstance(page_blocks[ins], FormFieldBlock)
+                    and not page_blocks[ins].source_field
+                    and page_blocks[ins].hide_label
+                ):
+                    ins += 1
+                target_insert_idx = ins
+                break
+
+        if target_insert_idx is not None and target_insert_idx != idx:
+            popped_blk = page_blocks.pop(idx)
+            if target_insert_idx > idx:
+                target_insert_idx -= 1
+            page_blocks.insert(target_insert_idx, popped_blk)
+            moved = True
+            anchors = _map_blocks_to_source_y0(page_blocks, page_words)
+
+    if moved:
+        anchors = _map_blocks_to_source_y0(page_blocks, page_words)
+
+    est_y0: dict[int, float] = dict(anchors)
+    for i in range(len(page_blocks)):
+        if i in est_y0:
+            continue
+        prev_ys = [anchors[j] for j in range(i - 1, -1, -1) if j in anchors]
+        next_ys = [anchors[k] for k in range(i + 1, len(page_blocks)) if k in anchors]
+        if prev_ys and next_ys:
+            est_y0[i] = 0.5 * (prev_ys[0] + next_ys[0])
+        elif prev_ys:
+            est_y0[i] = prev_ys[0] + 12.0
+        elif next_ys:
+            est_y0[i] = max(0.0, next_ys[0] - 12.0)
+    return est_y0
+
+
 def enrich_extracted_fields_from_widgets(
     page_blocks: list[Block],
     widget_specs: list[dict],
     *,
     page_text: str | None = None,
+    page_words: list[tuple] | None = None,
 ) -> None:
     """
-    1. Deterministically restores any native `/Btn` checkbox/radio options (`Production:`,
+    1. Splits colon-joined multi-prompt rows/labels (`Place: \\tDate and Time:`,
+       `Server's signature: Printed name and title: Server's address`) into individual fields.
+    2. Deterministically restores any native `/Btn` checkbox/radio options (`Production:`,
        `Inspection of Premises:`, `I served...`, `I returned...`) that vision extraction flattened
        into plain text or `textarea` blocks, marking follow-up blank boxes `hide_label=True` so
        synthetic labels never print.
-    2. Anchors duplicate inline `on (date)` fields by source vertical `y0` order.
-    3. Pairs `FormFieldBlock`s with native AcroForm widget specs (`options`, `type`, `required`,
-       `help_text`) in vertical `y0` order.
+    3. Anchors duplicate inline `on (date)` and duplicate-label fields by monotonic source `y0` order.
     4. Grounds visible `FormFieldBlock` labels against `page_text`: any non-source word invented
        by the model (`travel fees`, `served details continued`, `amount`) sets `hide_label=True`
        so it lives strictly in `/TU` (PDF) and `<label>`/`aria-label` (HTML web form).
+    5. Pairs `FormFieldBlock`s with native AcroForm widget specs (`options`, `type`, `required`,
+       `help_text`) using vertical `y0` proximity and monotonic order.
     """
-    # 0. Split flattened multi-column prompt lines (`Place: \tDate and Time:`) into FormFieldBlocks
-    if widget_specs:
-        _split_multi_colon_form_prompt_paragraphs(page_blocks)
+    # 0a. Strip single non-source LLM repetition-glitch words hallucinated immediately after long underscore rules (`_{15,} <word>`)
+    if page_text and page_text.strip():
+        src_words = set(_norm_match_token(page_text).split())
+        for blk in page_blocks:
+            if isinstance(blk, ParagraphBlock) and blk.runs:
+                last_r = blk.runs[-1]
+                if last_r.text and not last_r.math_latex:
+                    m_glitch = re.search(r"(_{12,})\s+([A-Za-z]{4,})\s*$", last_r.text)
+                    if m_glitch and m_glitch.group(2).lower() not in src_words:
+                        blk.runs[-1] = last_r.model_copy(
+                            update={"text": last_r.text[: m_glitch.end(1)]}
+                        )
+
+    # 0b. Split colon-joined multi-prompt lines or merged FormFieldBlock labels
+    if widget_specs or any(isinstance(b, FormFieldBlock) and not b.source_field for b in page_blocks):
+        _split_colon_joined_form_prompts(page_blocks)
 
     # 1. Restore missing native `/Btn` checkboxes beside their printed statements
     if widget_specs:
@@ -827,8 +1302,9 @@ def enrich_extracted_fields_from_widgets(
                         page_blocks[idx : idx + 1] = new_blks
                         break
 
-    # 2. Anchor duplicate `on (date)` fields by vertical `y0` order before grounding/pairing
+    # 2. Anchor duplicate `on (date)` & short duplicate-label fields by monotonic source `y0` order
     _anchor_duplicate_inline_date_fields(page_blocks, widget_specs, page_text)
+    est_block_y0 = _reconcile_short_duplicate_fields_by_y0(page_blocks, widget_specs, page_words)
 
     # 3. Ground visible FormFieldBlock labels against printed page text (never print hallucinated labels!)
     if page_text and page_text.strip():
@@ -858,12 +1334,13 @@ def enrich_extracted_fields_from_widgets(
     specific_types = {"select", "signature", "date", "checkbox", "radio", "textarea"}
     last_matched_y0 = -1.0
 
-    for blk in page_blocks:
+    for b_idx, blk in enumerate(page_blocks):
         if not isinstance(blk, FormFieldBlock) or blk.source_field:
             continue
         b_name = _norm_match_token(_STEM_RE.sub("", blk.field_name or ""))
         b_lbl = _norm_match_token(blk.label)
         b_words = {w for w in b_lbl.split() if len(w) >= 3}
+        b_est_y = est_block_y0.get(b_idx)
 
         best_idx: int | None = None
         best_score = 0.0
@@ -887,7 +1364,11 @@ def enrich_extracted_fields_from_widgets(
             if score > 0.0 and sp.get("rect") is not None and hasattr(sp["rect"], "y0"):
                 sp_y0 = float(sp["rect"].y0)
                 if sp_y0 >= last_matched_y0 - 8.0:
-                    score += 0.25
+                    score += 0.35
+                elif sp_y0 < last_matched_y0 - 14.0:
+                    score -= 0.60
+                if b_est_y is not None:
+                    score += max(0.0, 1.2 - abs(sp_y0 - b_est_y) / 180.0)
             if score > best_score:
                 best_score = score
                 best_idx = idx

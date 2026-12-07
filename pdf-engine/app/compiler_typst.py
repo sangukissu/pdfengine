@@ -126,12 +126,14 @@ def _infer_inline_blank_spec(before: str, after: str) -> tuple[float, str, str]:
         if "received" in b_clean.lower():
             return 7.2, "date", "Date received (on date)"
         return 7.2, "date", "On (date)"
-    if re.search(r"\bdate\b\)?\s*:?\s*$", b_clean, re.IGNORECASE):
-        return 7.2, "date", "Date"
-    m_paren = re.search(r"\(([^()\n]{3,60})\)\s*$", b_clean)
+    m_paren = re.search(r"\(([^()\n]{3,60})\)\s*:?\s*$", b_clean)
     if m_paren:
         tip = m_paren.group(1).strip()
+        if re.search(r"\bdate\b", tip, re.IGNORECASE):
+            return 7.2, "date", tip[:1].upper() + tip[1:]
         return 9.5, "text", tip[:1].upper() + tip[1:]
+    if re.search(r"\bdate\b\)?\s*:?\s*$", b_clean, re.IGNORECASE):
+        return 7.2, "date", "Date"
     if a_clean.lower().startswith("district"):
         return 8.0, "text", "Judicial district"
     tail_words = b_clean.rstrip(": ").split()[-4:]
@@ -377,15 +379,17 @@ def _render_cell_content(
     is_header_cell: bool,
     safe_math_unicode: bool = False,
     valid_page_anchors: set[str] | None = None,
+    inline_blank_fn: Any = None,
 ) -> str:
     if cell.runs:
         inner = _render_runs_typst(
             cell.runs,
             safe_math_unicode=safe_math_unicode,
             valid_page_anchors=valid_page_anchors,
+            inline_blank_fn=inline_blank_fn,
         )
     else:
-        inner = markup_with_line_breaks(cell.text)
+        inner = markup_with_line_breaks(cell.text, inline_blank_fn=inline_blank_fn)
     if not inner.strip():
         return "[]"
     if is_header_cell:
@@ -580,6 +584,7 @@ def _render_table_typst(
     use_a11y_extras: bool = True,
     safe_math_unicode: bool = False,
     valid_page_anchors: set[str] | None = None,
+    inline_blank_fn: Any = None,
 ) -> str:
     if not block.rows:
         return ""
@@ -627,6 +632,7 @@ def _render_table_typst(
                     is_header_cell=True,
                     safe_math_unicode=safe_math_unicode,
                     valid_page_anchors=valid_page_anchors,
+                    inline_blank_fn=inline_blank_fn,
                 )
                 if cell.colspan > 1 or cell.rowspan > 1:
                     cell_strs.append(
@@ -656,6 +662,7 @@ def _render_table_typst(
                 is_header_cell=is_hdr,
                 safe_math_unicode=safe_math_unicode,
                 valid_page_anchors=valid_page_anchors,
+                inline_blank_fn=inline_blank_fn,
             )
 
             if cell.colspan > 1 or cell.rowspan > 1:
@@ -782,6 +789,36 @@ def generate_typst_source_with_widgets(
 )"""
         fig_max_height = "7.2in"
 
+    is_form_doc = norm.document_mode == "web_form" or any(
+        isinstance(b, FormFieldBlock) for b in norm.blocks
+    )
+    controls_by_page: dict[int, int] = {}
+    if is_form_doc:
+        for b in norm.blocks:
+            if isinstance(b, FormFieldBlock) and not b.source_field:
+                controls_by_page[b.page] = controls_by_page.get(b.page, 0) + max(1, len(b.options))
+            elif isinstance(b, ParagraphBlock):
+                raw_b = "".join((r.text or "") for r in b.runs if not r.math_latex)
+                n_blanks = len(re.findall(r"_{3,}", raw_b))
+                if n_blanks:
+                    controls_by_page[b.page] = controls_by_page.get(b.page, 0) + n_blanks
+            elif isinstance(b, TableBlock):
+                n_tbl_blanks = sum(
+                    len(re.findall(r"_{3,}", c.text or ""))
+                    for row in b.rows
+                    for c in row
+                )
+                if n_tbl_blanks:
+                    controls_by_page[b.page] = controls_by_page.get(b.page, 0) + n_tbl_blanks
+    is_dense_form = is_form_doc and max(controls_by_page.values(), default=0) >= 10
+
+    par_leading = "0.68em" if is_dense_form else "0.8em"
+    par_spacing = sp(0.95) if is_dense_form else sp(1.3)
+    h1_above, h1_below = (sp(1.1), sp(0.9)) if is_dense_form else (sp(1.6), sp(1.4))
+    h2_above, h2_below = (sp(1.45), sp(0.8)) if is_dense_form else (sp(2.4), sp(1.25))
+    h3_above, h3_below = (sp(1.2), sp(0.6)) if is_dense_form else (sp(2.0), sp(1.15))
+    field_gap_em = "0.42em" if is_dense_form else "0.65em"
+
     header = f"""#set document(
   title: "{meta_title_str}",
 {author_line})
@@ -793,7 +830,7 @@ def generate_typst_source_with_widgets(
   lang: "{lang_str}",
   hyphenate: false,
 {dir_line})
-#set par(leading: 0.8em, spacing: {sp(1.3)}, justify: {justify})
+#set par(leading: {par_leading}, spacing: {par_spacing}, justify: {justify})
 #show link: it => underline(text(fill: rgb("#1D4ED8"), it))
 #show figure.where(kind: table): set block(breakable: true)
 #show quote.where(block: true): set pad(x: 0pt)
@@ -809,11 +846,11 @@ def generate_typst_source_with_widgets(
 #show heading: set text(size: {h4}pt, weight: "bold", fill: rgb("#1E293B"))
 #show heading: set block(above: {sp(1.8)}, below: {sp(1.05)})
 #show heading.where(level: 1): set text(size: {h1}pt, fill: rgb("#0F172A"))
-#show heading.where(level: 1): set block(above: {sp(1.6)}, below: {sp(1.4)})
+#show heading.where(level: 1): set block(above: {h1_above}, below: {h1_below})
 #show heading.where(level: 2): set text(size: {h2}pt, fill: rgb("#0F172A"))
-#show heading.where(level: 2): set block(above: {sp(2.4)}, below: {sp(1.25)})
+#show heading.where(level: 2): set block(above: {h2_above}, below: {h2_below})
 #show heading.where(level: 3): set text(size: {h3}pt)
-#show heading.where(level: 3): set block(above: {sp(2.0)}, below: {sp(1.15)})
+#show heading.where(level: 3): set block(above: {h3_above}, below: {h3_below})
 
 """
 
@@ -840,10 +877,6 @@ def generate_typst_source_with_widgets(
             toc_pending_after_h1 = True
         else:
             body_parts.append(toc_markup)
-
-    is_form_doc = norm.document_mode == "web_form" or any(
-        isinstance(b, FormFieldBlock) for b in norm.blocks
-    )
 
     def _make_inline_blank(before: str, after: str) -> str:
         w_em, ftype, tip = _infer_inline_blank_spec(before, after)
@@ -872,24 +905,33 @@ def generate_typst_source_with_widgets(
     emitted_pages: set[int] = {first_page}
     prev_blk: Any = None
     for b_idx, blk in enumerate(norm.blocks):
+        if isinstance(blk, FormFieldBlock) and blk.source_field:
+            continue  # copied from the source's AcroForm for the web form only
         follows_heading = isinstance(prev_blk, HeadingBlock)
         prev_blk = blk
         if blk.page >= 1 and blk.page not in emitted_pages:
             emitted_pages.add(blk.page)
             # On multi-part forms or multi-letter scanned packets, start each standalone titled
             # section/letter cleanly at the top of a new page so headers never orphan at page bottom.
-            nxt_on_pg = (
-                norm.blocks[b_idx + 1]
-                if (b_idx + 1 < len(norm.blocks) and norm.blocks[b_idx + 1].page == blk.page)
-                else None
+            nxt_on_pg = next(
+                (
+                    nb
+                    for nb in norm.blocks[b_idx + 1 :]
+                    if nb.page == blk.page and not (isinstance(nb, FormFieldBlock) and nb.source_field)
+                ),
+                None,
             )
             page_has_fields = any(
                 isinstance(b, FormFieldBlock) and not b.source_field and b.page == blk.page
                 for b in norm.blocks
             )
+            is_short_header_lead = isinstance(blk, FormFieldBlock) or (
+                isinstance(blk, ParagraphBlock)
+                and len("".join((r.text or "") for r in blk.runs if not r.math_latex).strip()) <= 160
+            )
             starts_form_section = is_form_doc and (
                 (isinstance(blk, HeadingBlock) and (blk.level <= 2 or page_has_fields))
-                or (isinstance(blk, FormFieldBlock) and isinstance(nxt_on_pg, HeadingBlock))
+                or (is_short_header_lead and isinstance(nxt_on_pg, HeadingBlock))
             )
             starts_scanned_doc = (
                 is_scanned_packet
@@ -985,6 +1027,7 @@ def generate_typst_source_with_widgets(
                     use_a11y_extras=use_a11y_extras,
                     safe_math_unicode=block_safe_math,
                     valid_page_anchors=valid_page_anchors,
+                    inline_blank_fn=(_make_inline_blank if (is_form_doc and use_a11y_extras) else None),
                 )
             )
             body_parts.append("\n")
@@ -1053,6 +1096,7 @@ def generate_typst_source_with_widgets(
                     blk,
                     widget_specs=widget_specs if use_a11y_extras else None,
                     body_pt=body_pt,
+                    gap_em=field_gap_em,
                 )
             )
 
@@ -1099,6 +1143,7 @@ def _render_form_field_typst(
     *,
     widget_specs: list[FormWidgetSpec] | None = None,
     body_pt: float = 11.0,
+    gap_em: str = "0.65em",
 ) -> str:
     """Draw a WCAG 1.4.11 (>= 3:1 contrast) enclosed form control with its visible label.
 
@@ -1245,7 +1290,7 @@ def _render_form_field_typst(
                 f"fill: {_FIELD_BG}, stroke: {_FIELD_BORDER}, radius: 2pt)[{anc_placed}{value}]"
             )
             inner = f"#box(width: 12em)[{label}] {blank}"
-    return f"#block(above: 0.65em, below: 0.65em, breakable: false)[{inner}{help_line}]\n\n"
+    return f"#block(above: {gap_em}, below: {gap_em}, breakable: false)[{inner}{help_line}]\n\n"
 
 
 async def compile_typst_to_pdf_ua1(

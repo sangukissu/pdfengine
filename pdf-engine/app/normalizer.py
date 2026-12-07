@@ -25,6 +25,7 @@ from app.schemas import (
     TableCell,
     TextRun,
 )
+from app.source_layer import parse_colon_joined_form_prompts
 from app.style_transfer import sanitize_color
 from app.text_quality import _classify_char_script
 
@@ -390,12 +391,16 @@ def _clean_runs(
                 and re.search(r"[a-z.)\]:;,_]\Z", prev_txt)
                 and re.match(r"^[A-Z]", clean_text)
             ) or (
+                len(prev_txt.strip()) >= 2
+                and len(clean_text.strip()) >= 2
+                and re.search(r"[A-Z]{2,}\Z", prev_txt)
+                and re.match(r"^[A-Z]{2,}\b", clean_text)
+            ) or (
                 style_changed
                 and len(prev_txt.strip()) >= 2
                 and len(clean_text.strip()) >= 2
                 and (
-                    (re.search(r"[A-Z]{2,}\Z", prev_txt) and re.match(r"^[A-Z]{2,}\b", clean_text))
-                    or (re.search(r"[A-Za-z._:;!?)]\Z", prev_txt) and re.match(r"^(?:v\.|vs\.|or\b|and\b)", clean_text, re.I))
+                    (re.search(r"[A-Za-z._:;!?)]\Z", prev_txt) and re.match(r"^(?:v\.|vs\.|or\b|and\b)", clean_text, re.I))
                     or (re.search(r"[.:;,!?_]\Z", prev_txt) and re.match(r"^[A-Za-z$]", clean_text))
                 )
             ) or (
@@ -1501,18 +1506,24 @@ def _convert_form_prompt_tables(blocks: list[Block]) -> list[Block]:
         norm_set = {ln.lower().rstrip(".:") for ln in line_tokens}
         is_colon_prompts = 1 <= len(texts) <= 12 and all(len(t) <= 60 and t.endswith(":") for t in texts)
         is_caption_grid = len(blk.rows) <= 5 and len(line_tokens) <= 8 and {"plaintiff", "defendant"} <= norm_set
+        sig_sublines = [
+            ln.strip()
+            for t in texts
+            for ln in t.splitlines()
+            if ln.strip() and not re.match(r"^[\s_.\-]+$", ln.strip())
+        ]
         is_sig_prompts = (
             len(blk.rows) <= 3
-            and 1 <= len(texts) <= 5
-            and any("signature" in t.lower() for t in texts)
+            and 1 <= len(sig_sublines) <= 8
+            and any("signature" in s.lower() for s in sig_sublines)
             and all(
-                len(t) <= 55
+                len(s) <= 55
                 and (
-                    "signature" in t.lower()
-                    or t.endswith(":")
-                    or t.lower().rstrip(".:") in {"or", "and", "clerk of court", "by", "date"}
+                    "signature" in s.lower()
+                    or s.endswith(":")
+                    or s.lower().rstrip(".:") in {"or", "and", "clerk of court", "by", "date"}
                 )
-                for t in texts
+                for s in sig_sublines
             )
         )
         if is_caption_grid:
@@ -1555,7 +1566,8 @@ def _convert_form_prompt_tables(blocks: list[Block]) -> list[Block]:
                 )
             continue
         if is_colon_prompts or is_sig_prompts:
-            for idx, txt in enumerate(texts, start=1):
+            emit_items = sig_sublines if (is_sig_prompts and not is_colon_prompts) else texts
+            for idx, txt in enumerate(emit_items, start=1):
                 clean_lbl = txt.rstrip(":").strip()
                 if not clean_lbl:
                     continue
@@ -1788,10 +1800,13 @@ def _split_outline_paragraphs(blocks: list[Block]) -> list[Block]:
 
 def _promote_standalone_form_colon_prompts(blocks: list[Block]) -> list[Block]:
     """
-    On pages that already contain form fields, promotes standalone colon-terminated form prompts
-    (e.g. `Date:`, `To:`, `Additional information regarding attempted service, etc.:`,
-    `You must also bring...:`) that are NOT introducing a list, table, quote, or existing field
-    into `FormFieldBlock`s so every prompt on a form gets an interactive control.
+    On pages that already contain form fields:
+      1. Splits colon-joined multi-prompt rows or merged `FormFieldBlock` labels (e.g.
+         `Place: \\tDate and Time:` or `Server's signature: Printed name and title: Server's address`)
+         into standalone `FormFieldBlock`s.
+      2. Promotes standalone colon-terminated form prompts (e.g. `Date:`, `To:`, `Additional
+         information regarding attempted service, etc.:`) that are NOT introducing a list, table,
+         quote, or existing field into `FormFieldBlock`s so every prompt gets an interactive control.
     """
     form_pages = {b.page for b in blocks if isinstance(b, FormFieldBlock) and not b.source_field}
     if not form_pages:
@@ -1801,6 +1816,31 @@ def _promote_standalone_form_colon_prompts(blocks: list[Block]) -> list[Block]:
     while i < len(blocks):
         blk = blocks[i]
         if (
+            isinstance(blk, FormFieldBlock)
+            and not blk.source_field
+            and not blk.hide_label
+            and blk.field_type not in ("checkbox", "radio", "select")
+            and not blk.options
+        ):
+            ff_segs = parse_colon_joined_form_prompts(blk.label)
+            if ff_segs:
+                for k, seg in enumerate(ff_segs, start=1):
+                    slug_mp = re.sub(r"[^a-z0-9]+", "_", seg.lower()).strip("_")[:36] or f"{blk.id}_{k}"
+                    out.append(
+                        FormFieldBlock(
+                            id=f"{blk.id}-mp{k}",
+                            page=blk.page,
+                            field_name=slug_mp,
+                            label=seg,
+                            field_type=_infer_prompt_field_type(seg),  # type: ignore[arg-type]
+                            required=blk.required,
+                            source_field=False,
+                        )
+                    )
+                i += 1
+                continue
+
+        if (
             isinstance(blk, ParagraphBlock)
             and blk.page in form_pages
             and not any(r.math_latex or r.footnote_text or r.href or r.code for r in blk.runs)
@@ -1809,54 +1849,22 @@ def _promote_standalone_form_colon_prompts(blocks: list[Block]) -> list[Block]:
             clean_no_blank = re.sub(r"\s*_{3,}\s*", " ", raw)
             clean_no_blank = re.sub(r"\s+,", ",", clean_no_blank)
             clean_no_blank = re.sub(r"\s{2,}", " ", clean_no_blank).strip()
-            if clean_no_blank.endswith(":") and len(clean_no_blank) <= 120:
-                mp_segs = [
-                    re.sub(r"\s+", " ", m.group(1)).strip(" |\t")
-                    for m in re.finditer(r"([^:\n\t|]+):", clean_no_blank)
-                ]
-                mp_rem = re.sub(r"[^:\n\t|]+:", "", clean_no_blank)
-                mp_allow = {
-                    "place",
-                    "date and time",
-                    "date",
-                    "time",
-                    "courtroom no.",
-                    "courtroom no",
-                    "courtroom",
-                    "room",
-                    "phone",
-                    "telephone",
-                    "fax",
-                    "e-mail",
-                    "email",
-                    "city",
-                    "state",
-                    "zip",
-                    "zip code",
-                    "case no.",
-                    "case no",
-                    "civil action no.",
-                    "civil action no",
-                }
-                if (
-                    2 <= len(mp_segs) <= 4
-                    and not re.search(r"[A-Za-z0-9]", mp_rem)
-                    and all(s.lower() in mp_allow for s in mp_segs)
-                ):
-                    for k, seg in enumerate(mp_segs, start=1):
-                        slug_mp = re.sub(r"[^a-z0-9]+", "_", seg.lower()).strip("_")[:36] or f"{blk.id}_{k}"
-                        out.append(
-                            FormFieldBlock(
-                                id=f"{blk.id}-mp{k}",
-                                page=blk.page,
-                                field_name=slug_mp,
-                                label=seg,
-                                field_type=_infer_prompt_field_type(seg),  # type: ignore[arg-type]
-                                source_field=False,
-                            )
+            mp_segs = parse_colon_joined_form_prompts(clean_no_blank)
+            if mp_segs:
+                for k, seg in enumerate(mp_segs, start=1):
+                    slug_mp = re.sub(r"[^a-z0-9]+", "_", seg.lower()).strip("_")[:36] or f"{blk.id}_{k}"
+                    out.append(
+                        FormFieldBlock(
+                            id=f"{blk.id}-mp{k}",
+                            page=blk.page,
+                            field_name=slug_mp,
+                            label=seg,
+                            field_type=_infer_prompt_field_type(seg),  # type: ignore[arg-type]
+                            source_field=False,
                         )
-                    i += 1
-                    continue
+                    )
+                i += 1
+                continue
             nxt = blocks[i + 1] if i + 1 < len(blocks) else None
             nxt_vis = next(
                 (b for b in blocks[i + 1 :] if not (isinstance(b, FormFieldBlock) and b.source_field)),
@@ -2316,10 +2324,21 @@ def _convert_form_caption_and_signature_blocks(blocks: list[Block]) -> list[Bloc
             r.math_latex or r.footnote_text or r.href or r.code for r in blk.runs
         ):
             raw = _runs_text(blk.runs)
-            # Decorative court-caption right-paren-only lines (`)`, `) )`, `v. )`) on form pages
+            # Decorative court-caption right-paren-only lines (`)`, `) )`, `v. )`) or trailing unmatched `)` after blank
             if re.sub(r"[\s)|]+", "", raw) == "":
                 i += 1
                 continue
+            if "(" not in raw and re.search(r"_{3,}\s*\)+$", raw.rstrip()):
+                new_runs = list(blk.runs)
+                while new_runs and re.match(r"^[\s)]+$", new_runs[-1].text or ""):
+                    new_runs.pop()
+                if new_runs and new_runs[-1].text:
+                    new_runs[-1] = new_runs[-1].model_copy(
+                        update={"text": re.sub(r"\s*\)+$", "", new_runs[-1].text.rstrip())}
+                    )
+                if new_runs:
+                    blk = blk.model_copy(update={"runs": new_runs})
+                    raw = _runs_text(blk.runs)
             if re.match(r"^\s*v\.?\s*\)\s*$", raw, re.IGNORECASE):
                 stage1.append(ParagraphBlock(id=f"{blk.id}-v", page=blk.page, runs=[TextRun(text="v.")]))
                 i += 1
@@ -2354,12 +2373,13 @@ def _convert_form_caption_and_signature_blocks(blocks: list[Block]) -> list[Bloc
                 i += 1
                 continue
             if (
-                ("plaintiff" in cap_low or "defendant" in cap_low)
+                ("plaintiff" in cap_low or "defendant" in cap_low or bool(re.search(r"\bv\.?\b|\bvs\.?\b", cap_low)))
                 and ("action" in cap_low or "case" in cap_low)
                 and not re.search(r"[a-z0-9]", rem_cap)
             ):
-                party_lbl = "Plaintiff" if "plaintiff" in cap_low else "Defendant"
-                stage1.append(_make_ff(f"{blk.id}-pty", blk.page, party_lbl))
+                if "plaintiff" in cap_low or "defendant" in cap_low:
+                    party_lbl = "Plaintiff" if "plaintiff" in cap_low else "Defendant"
+                    stage1.append(_make_ff(f"{blk.id}-pty", blk.page, party_lbl))
                 if re.search(r"\bv\.?\b|\bvs\.?\b", cap_low):
                     stage1.append(ParagraphBlock(id=f"{blk.id}-v", page=blk.page, runs=[TextRun(text="v.")]))
                 stage1.append(_make_ff(f"{blk.id}-case", blk.page, "Civil Action No."))
@@ -2397,8 +2417,8 @@ def _convert_form_caption_and_signature_blocks(blocks: list[Block]) -> list[Bloc
             out.append(blk)
             continue
 
-        # Case 2A: Multi-line block alternating ruled lines `______` and italic sub-captions
-        # (`______\nSignature of Clerk...______\nAttorney's signature` or `______\nServer's signature...`)
+        # Case 2A: Multi-line block alternating ruled lines `______`, optional static connectors
+        # (`CLERK OF COURT`, `OR`), and italic sub-captions (`Signature of Clerk...`, `Attorney's signature`, `Server's signature`)
         line_runs = _split_runs_by_newline(blk.runs)
         if len(line_runs) >= 2:
             cleaned_lines: list[list[TextRun]] = []
@@ -2410,14 +2430,40 @@ def _convert_form_caption_and_signature_blocks(blocks: list[Block]) -> list[Bloc
                 ]
                 if stripped_lr:
                     cleaned_lines.append(stripped_lr)
-            if cleaned_lines and all(
-                all(r.italic for r in lr if (r.text or "").strip())
-                and 3 <= len(re.sub(r"\s+", " ", _runs_text(lr)).strip()) <= 55
-                and bool(_UNDERLINE_FIELD_CAPTION_RE.match(re.sub(r"\s+", " ", _runs_text(lr)).strip()))
-                for lr in cleaned_lines
+
+            def _is_sig_caption_line(lr: list[TextRun]) -> bool:
+                ln_t = re.sub(r"\s+", " ", _runs_text(lr)).strip()
+                return (
+                    all(r.italic for r in lr if (r.text or "").strip())
+                    and 3 <= len(ln_t) <= 55
+                    and bool(_UNDERLINE_FIELD_CAPTION_RE.match(ln_t))
+                )
+
+            def _is_sig_connector_line(lr: list[TextRun]) -> bool:
+                ln_t = re.sub(r"\s+", " ", _runs_text(lr)).strip()
+                return bool(ln_t) and bool(
+                    re.match(r"^(?:clerk\s+of\s+court|or|and|by)(?:\s+(?:clerk\s+of\s+court|or|and|by))*$", ln_t, re.I)
+                )
+
+            if (
+                cleaned_lines
+                and any(_is_sig_caption_line(lr) for lr in cleaned_lines)
+                and all(_is_sig_caption_line(lr) or _is_sig_connector_line(lr) for lr in cleaned_lines)
             ):
                 for k, lr in enumerate(cleaned_lines, start=1):
-                    out.append(_make_ff(f"{blk.id}-ln{k}", blk.page, _runs_text(lr)))
+                    if _is_sig_caption_line(lr):
+                        out.append(_make_ff(f"{blk.id}-ln{k}", blk.page, _runs_text(lr)))
+                    else:
+                        spaced_lr: list[TextRun] = []
+                        for sr in lr:
+                            if (
+                                spaced_lr
+                                and not (spaced_lr[-1].text or "").endswith((" ", "\n"))
+                                and not (sr.text or "").startswith((" ", "\n"))
+                            ):
+                                spaced_lr.append(TextRun(text=" "))
+                            spaced_lr.append(sr)
+                        out.append(ParagraphBlock(id=f"{blk.id}-cn{k}", page=blk.page, runs=spaced_lr))
                 continue
 
         # Case 2B: Mixed prefix (`CLERK OF COURT`, `OR`) + trailing italic signature sub-caption run(s)
@@ -2440,12 +2486,20 @@ def _convert_form_caption_and_signature_blocks(blocks: list[Block]) -> list[Bloc
                 else:
                     break
             if 0 < tail_start < len(non_empty):
-                prefix_runs = [
-                    r.model_copy(update={"text": re.sub(r"_+", " ", r.text or "")})
-                    for r in non_empty[:tail_start]
-                ]
+                prefix_runs: list[TextRun] = []
+                for r in non_empty[:tail_start]:
+                    cleaned_r = r.model_copy(update={"text": re.sub(r"_+", " ", r.text or "").strip()})
+                    if not cleaned_r.text:
+                        continue
+                    if prefix_runs:
+                        prefix_runs.append(TextRun(text=" "))
+                    prefix_runs.append(cleaned_r)
                 prefix_clean = re.sub(r"\s+", " ", _runs_text(prefix_runs)).strip()
-                if prefix_clean and re.match(r"^(?:clerk\s+of\s+court|or|and|by|\s)+$", prefix_clean, re.I):
+                if prefix_clean and re.match(
+                    r"^(?:clerk\s+of\s+court|or|and|by)(?:\s+(?:clerk\s+of\s+court|or|and|by))*$",
+                    prefix_clean,
+                    re.I,
+                ):
                     out.append(ParagraphBlock(id=f"{blk.id}-pre", page=blk.page, runs=prefix_runs))
                     for k, r in enumerate(non_empty[tail_start:], start=1):
                         rt = re.sub(r"\s+", " ", (r.text or "")).strip()

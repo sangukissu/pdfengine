@@ -90,7 +90,7 @@ def _make_winansi_form_font(pdf: pikepdf.Pdf) -> pikepdf.Object | None:
         pikepdf.Dictionary(
             {
                 "/Type": pikepdf.Name("/FontDescriptor"),
-                "/FontName": pikepdf.Name("/A11yPDFFormSans"),
+                "/FontName": pikepdf.Name("/PDFtoUAFormSans"),
                 "/Flags": 32,  # Nonsymbolic
                 "/FontBBox": pikepdf.Array([-200, -300, 1200, 1000]),
                 "/ItalicAngle": 0,
@@ -107,7 +107,7 @@ def _make_winansi_form_font(pdf: pikepdf.Pdf) -> pikepdf.Object | None:
             {
                 "/Type": pikepdf.Name("/Font"),
                 "/Subtype": pikepdf.Name("/TrueType"),
-                "/BaseFont": pikepdf.Name("/A11yPDFFormSans"),
+                "/BaseFont": pikepdf.Name("/PDFtoUAFormSans"),
                 "/FirstChar": 32,
                 "/LastChar": 255,
                 "/Widths": pikepdf.Array(widths),
@@ -243,6 +243,33 @@ def _compute_widget_rect(
     return fitz.Rect(x0, y0, min(page_w - 36.0, x1), max(y0 + 14.0, y1))
 
 
+_CLIMB_OUT_STRUCT_TAGS: frozenset[str] = frozenset(
+    {
+        "/Em",
+        "/Strong",
+        "/Code",
+        "/Link",
+        "/Sub",
+        "/Sup",
+        "/H1",
+        "/H2",
+        "/H3",
+        "/H4",
+        "/H5",
+        "/H6",
+        "/Lbl",
+        "/LI",
+        "/L",
+        "/TR",
+        "/THead",
+        "/TBody",
+        "/Table",
+        "/Figure",
+        "/Formula",
+    }
+)
+
+
 def _node_page_objgen(node: pikepdf.Object) -> tuple[int, int] | None:
     if not isinstance(node, pikepdf.Dictionary):
         return None
@@ -260,37 +287,230 @@ def _node_page_objgen(node: pikepdf.Object) -> tuple[int, int] | None:
     return None
 
 
-def _find_parent_block_for_page(
-    doc_elem: pikepdf.Dictionary,
-    page_objgen: tuple[int, int],
-    used_indices: set[int],
-) -> tuple[pikepdf.Dictionary, int | None]:
-    """
-    Finds the next `/P` structure element on `page_objgen` to hold an inline `<Form>` child,
-    keeping screen-reader Tab/reading order strictly aligned with each page.
-    """
-    kids = doc_elem.get("/K")
-    if not isinstance(kids, pikepdf.Array):
-        return doc_elem, None
+def _op_has_string_bytes(operands: list[pikepdf.Object], op_str: str) -> bool:
+    if op_str in ("Tj", "'"):
+        return bool(operands and isinstance(operands[0], pikepdf.String) and len(bytes(operands[0])) > 0)
+    if op_str == '"':
+        return bool(
+            len(operands) >= 3 and isinstance(operands[2], pikepdf.String) and len(bytes(operands[2])) > 0
+        )
+    if op_str == "TJ":
+        if not operands or not isinstance(operands[0], pikepdf.Array):
+            return False
+        return any(isinstance(item, pikepdf.String) and len(bytes(item)) > 0 for item in operands[0])
+    return False
 
-    page_p_indices: list[int] = []
+
+def _extract_page_stream_mcids(pike_page: pikepdf.Page) -> list[int | None]:
+    """
+    Walks the unmodified Typst page content stream before marker redaction and returns the active
+    `MCID` (`None` inside `/Artifact`) for every non-empty text-showing operator (`Tj`/`TJ`/`'`/`"`),
+    matching `fitz.Page.get_texttrace()` 1-to-1.
+    """
+    mc_stack: list[tuple[bool, int | None]] = []
+    out: list[int | None] = []
+    props_dict: pikepdf.Dictionary | None = None
+    res = pike_page.obj.get("/Resources")
+    if isinstance(res, pikepdf.Dictionary):
+        p_cand = res.get("/Properties")
+        if isinstance(p_cand, pikepdf.Dictionary):
+            props_dict = p_cand
+
+    for operands, operator in pikepdf.parse_content_stream(pike_page):
+        op_s = str(operator)
+        if op_s == "BMC":
+            tag = str(operands[0]) if operands else ""
+            mc_stack.append((tag == "/Artifact", None))
+        elif op_s == "BDC":
+            tag = str(operands[0]) if operands else ""
+            mcid_val: int | None = None
+            if len(operands) >= 2:
+                prop = operands[1]
+                if isinstance(prop, pikepdf.Name) and props_dict is not None:
+                    prop = props_dict.get(prop)
+                if isinstance(prop, pikepdf.Dictionary) and "/MCID" in prop:
+                    try:
+                        mcid_val = int(prop["/MCID"])
+                    except Exception:
+                        mcid_val = None
+            mc_stack.append((tag == "/Artifact", mcid_val))
+        elif op_s == "EMC":
+            if mc_stack:
+                mc_stack.pop()
+        elif op_s in ("Tj", "TJ", "'", '"') and _op_has_string_bytes(list(operands), op_s):
+            if any(is_art for is_art, _ in mc_stack):
+                out.append(None)
+            else:
+                cur = next((m for _, m in reversed(mc_stack) if m is not None), None)
+                out.append(cur)
+    return out
+
+
+def _compute_marker_mcid_anchor(
+    sp: FormWidgetSpec,
+    mrect: fitz.Rect,
+    tt: list[dict],
+    mcids: list[int | None],
+) -> tuple[int | None, bool]:
+    """
+    Determines `(anchor_mcid, insert_before)` for `sp.marker_id` from its exact position in the
+    content stream and horizontal baseline relative to neighboring tagged text spans.
+    """
+    if not tt or len(tt) != len(mcids):
+        return None, False
+
+    m_idx: int | None = None
+    for i, entry in enumerate(tt):
+        if mcids[i] is not None:
+            continue
+        span_txt = "".join(chr(c[0]) for c in entry.get("chars", []))
+        if sp.marker_id in span_txt:
+            m_idx = i
+            break
+    if m_idx is None:
+        for i, entry in enumerate(tt):
+            if mcids[i] is not None:
+                continue
+            bb = entry.get("bbox")
+            if bb and abs(float(bb[0]) - mrect.x0) <= 3.0 and abs(float(bb[1]) - mrect.y0) <= 3.0:
+                m_idx = i
+                break
+    if m_idx is None:
+        return None, False
+
+    m_y0 = float(tt[m_idx]["bbox"][1])
+    prev_idx = next((j for j in range(m_idx - 1, -1, -1) if mcids[j] is not None), None)
+    next_idx = next((k for k in range(m_idx + 1, len(tt)) if mcids[k] is not None), None)
+    prev_same = prev_idx is not None and abs(m_y0 - float(tt[prev_idx]["bbox"][1])) <= 6.0
+    next_same = next_idx is not None and abs(m_y0 - float(tt[next_idx]["bbox"][1])) <= 6.0
+
+    if sp.field_type in ("checkbox", "radio"):
+        if next_same and next_idx is not None:
+            return mcids[next_idx], True
+        if prev_same and prev_idx is not None:
+            return mcids[prev_idx], False
+        if next_idx is not None:
+            return mcids[next_idx], True
+        if prev_idx is not None:
+            return mcids[prev_idx], False
+        return None, False
+
+    if prev_same and prev_idx is not None:
+        return mcids[prev_idx], False
+    if next_same and next_idx is not None:
+        return mcids[next_idx], True
+    if prev_idx is not None:
+        return mcids[prev_idx], False
+    if next_idx is not None:
+        return mcids[next_idx], True
+    return None, False
+
+
+def _as_mcid_int(item: pikepdf.Object) -> int | None:
+    if isinstance(item, (pikepdf.Dictionary, pikepdf.Array)):
+        return None
+    try:
+        return int(item)
+    except Exception:
+        return None
+
+
+def _locate_mcid_chain(
+    node: pikepdf.Dictionary,
+    inherited_pg_og: tuple[int, int] | None,
+    target_pg_og: tuple[int, int],
+    target_mcid: int,
+) -> list[tuple[pikepdf.Dictionary, int]] | None:
+    """
+    Returns the ancestor `(parent_dict, child_idx)` path from `node` down to the exact `/K` slot
+    holding `(target_pg_og, target_mcid)` (supporting both integer MCIDs and `/MCR` dictionaries).
+    """
+    ntype = str(node.get("/Type", ""))
+    if ntype == "/OBJR":
+        return None
+    if ntype == "/MCR":
+        mcr_pg = node.get("/Pg")
+        eff_pg = getattr(mcr_pg, "objgen", None) if isinstance(mcr_pg, pikepdf.Dictionary) else inherited_pg_og
+        if eff_pg == target_pg_og and "/MCID" in node:
+            try:
+                if int(node["/MCID"]) == target_mcid:
+                    return []
+            except Exception:
+                pass
+        return None
+
+    own_pg = node.get("/Pg")
+    eff_pg = getattr(own_pg, "objgen", None) if isinstance(own_pg, pikepdf.Dictionary) else inherited_pg_og
+    if "/K" not in node:
+        return None
+    k_val = node["/K"]
+    items = list(k_val) if isinstance(k_val, pikepdf.Array) else [k_val]
+
+    for idx, child in enumerate(items):
+        mc_int = _as_mcid_int(child)
+        if mc_int is not None:
+            if eff_pg == target_pg_og and mc_int == target_mcid:
+                return [(node, idx)]
+        elif isinstance(child, pikepdf.Dictionary):
+            sub = _locate_mcid_chain(child, eff_pg, target_pg_og, target_mcid)
+            if sub is not None:
+                return [(node, idx)] + sub
+    return None
+
+
+def _splice_form_elem_at_mcid(
+    doc_elem: pikepdf.Dictionary,
+    pg_og: tuple[int, int],
+    anchor_mcid: int | None,
+    insert_before: bool,
+    form_elem: pikepdf.Dictionary,
+) -> None:
+    """
+    Splices `form_elem` (`<Form> -> /OBJR`) into `/StructTreeRoot` right beside `anchor_mcid`,
+    climbing out of inline formatting (`/Em`, `/Strong`, `/Link`, `/Code`) and headings (`/H1`..`/H6`)
+    so PDF/UA-1 container rules and multi-blank inline reading order are 100% preserved.
+    """
+    if anchor_mcid is not None:
+        chain = _locate_mcid_chain(doc_elem, None, pg_og, anchor_mcid)
+        if chain:
+            while len(chain) > 1 and str(chain[-1][0].get("/S", "")) in _CLIMB_OUT_STRUCT_TAGS:
+                chain.pop()
+            target_parent, target_idx = chain[-1]
+            if "/K" not in target_parent:
+                target_parent[pikepdf.Name("/K")] = pikepdf.Array([form_elem])
+            elif not isinstance(target_parent["/K"], pikepdf.Array):
+                target_parent[pikepdf.Name("/K")] = pikepdf.Array([target_parent["/K"]])
+            k_arr = target_parent["/K"]
+            form_elem[pikepdf.Name("/P")] = target_parent
+            if insert_before:
+                k_arr.insert(target_idx, form_elem)
+            else:
+                ins_idx = target_idx + 1
+                while (
+                    ins_idx < len(k_arr)
+                    and isinstance(k_arr[ins_idx], pikepdf.Dictionary)
+                    and str(k_arr[ins_idx].get("/S", "")) == "/Form"
+                ):
+                    ins_idx += 1
+                k_arr.insert(ins_idx, form_elem)
+            return
+
+    # Page-end fallback on `doc_elem`
+    form_elem[pikepdf.Name("/P")] = doc_elem
+    if "/K" not in doc_elem:
+        doc_elem[pikepdf.Name("/K")] = pikepdf.Array([form_elem])
+        return
+    if not isinstance(doc_elem["/K"], pikepdf.Array):
+        doc_elem[pikepdf.Name("/K")] = pikepdf.Array([doc_elem["/K"]])
+    kids = doc_elem["/K"]
     last_page_idx: int | None = None
     for idx, child in enumerate(kids):
-        if not isinstance(child, pikepdf.Dictionary):
-            continue
-        cpg = _node_page_objgen(child)
-        if cpg == page_objgen:
+        if isinstance(child, pikepdf.Dictionary) and _node_page_objgen(child) == pg_og:
             last_page_idx = idx
-            if str(child.get("/S", "")) == "/P":
-                page_p_indices.append(idx)
-
-    for idx in page_p_indices:
-        if idx not in used_indices:
-            return kids[idx], idx
-
     if last_page_idx is not None:
-        return doc_elem, last_page_idx
-    return doc_elem, None
+        kids.insert(last_page_idx + 1, form_elem)
+    else:
+        kids.append(form_elem)
 
 
 def inject_pdf_ua1_acroform_widgets(
@@ -305,20 +525,28 @@ def inject_pdf_ua1_acroform_widgets(
     if not specs or not pdf_path.exists():
         return 0
 
-    # 1. Locate all marker rectangles on pages & redact invisible marker text via PyMuPDF
-    located: list[tuple[int, FormWidgetSpec, fitz.Rect]] = []
+    # 0. Snapshot per-page content-stream MCID sequence BEFORE PyMuPDF redacts marker tokens
+    stream_mcids_by_page: dict[int, list[int | None]] = {}
+    try:
+        with pikepdf.open(pdf_path) as raw_pike:
+            for pg_i, p_page in enumerate(raw_pike.pages):
+                stream_mcids_by_page[pg_i] = _extract_page_stream_mcids(p_page)
+    except Exception:
+        stream_mcids_by_page = {}
+
+    # 1. Locate all marker rectangles on pages, compute exact MCID anchors, & redact marker text
+    located: list[tuple[int, FormWidgetSpec, fitz.Rect, int | None, bool]] = []
     tmp_redacted = pdf_path.with_suffix(".formtmp.pdf")
 
     doc = fitz.open(str(pdf_path))
     try:
         any_redaction = False
-        spec_by_marker = {sp.marker_id: sp for sp in specs}
         found_markers: set[str] = set()
 
         for pg_idx in range(len(doc)):
             page = doc[pg_idx]
             pw, ph = float(page.rect.width), float(page.rect.height)
-            pg_redactions: list[fitz.Rect] = []
+            pg_hits: list[tuple[FormWidgetSpec, fitz.Rect]] = []
             for sp in specs:
                 if sp.marker_id in found_markers:
                     continue
@@ -326,9 +554,21 @@ def inject_pdf_ua1_acroform_widgets(
                 if not hits:
                     continue
                 found_markers.add(sp.marker_id)
-                mrect = hits[0]
+                pg_hits.append((sp, hits[0]))
+            if not pg_hits:
+                continue
+
+            try:
+                tt = page.get_texttrace()
+            except Exception:
+                tt = []
+            pg_mcids = stream_mcids_by_page.get(pg_idx, [])
+
+            pg_redactions: list[fitz.Rect] = []
+            for sp, mrect in pg_hits:
+                anchor_mcid, insert_before = _compute_marker_mcid_anchor(sp, mrect, tt, pg_mcids)
                 wrect = _compute_widget_rect(sp, mrect, pw, ph)
-                located.append((pg_idx, sp, wrect))
+                located.append((pg_idx, sp, wrect, anchor_mcid, insert_before))
                 pg_redactions.append(mrect)
             if pg_redactions:
                 for rr in pg_redactions:
@@ -384,7 +624,6 @@ def inject_pdf_ua1_acroform_widgets(
         acro_fields = pikepdf.Array()
         used_names: dict[str, int] = {}
         radio_parents: dict[str, pikepdf.Dictionary] = {}
-        used_block_indices: set[int] = set()
 
         def _unique_name(raw_name: str) -> str:
             base = _sanitize_pdf_name(raw_name, "field")
@@ -392,7 +631,7 @@ def inject_pdf_ua1_acroform_widgets(
             used_names[base] = n
             return base if n == 1 else f"{base}_{n}"
 
-        for pg_idx, sp, wrect in located:
+        for pg_idx, sp, wrect, anchor_mcid, insert_before in located:
             pg_obj = pdf.pages[pg_idx].obj
             pg_obj[pikepdf.Name("/Tabs")] = pikepdf.Name("/S")
             mbox = [float(v) for v in pg_obj["/MediaBox"]]
@@ -524,12 +763,8 @@ def inject_pdf_ua1_acroform_widgets(
 
             annots.append(widget)
 
-            # Splice <Form> -> /OBJR inline into the matching structure element on this page
+            # Splice <Form> -> /OBJR inline right beside its owning content-stream MCID
             pg_og = getattr(pg_obj, "objgen", (0, 0))
-            parent_elem, matched_idx = _find_parent_block_for_page(doc_elem, pg_og, used_block_indices)
-            if matched_idx is not None and parent_elem is not doc_elem:
-                used_block_indices.add(matched_idx)
-
             objr = pdf.make_indirect(
                 pikepdf.Dictionary(
                     {
@@ -544,21 +779,13 @@ def inject_pdf_ua1_acroform_widgets(
                     {
                         "/Type": pikepdf.Name("/StructElem"),
                         "/S": pikepdf.Name("/Form"),
-                        "/P": parent_elem,
+                        "/P": doc_elem,
                         "/Pg": pg_obj,
                         "/K": objr,
                     }
                 )
             )
-            if "/K" not in parent_elem:
-                parent_elem[pikepdf.Name("/K")] = pikepdf.Array([form_elem])
-            elif isinstance(parent_elem["/K"], pikepdf.Array):
-                if parent_elem is doc_elem and matched_idx is not None:
-                    parent_elem["/K"].insert(matched_idx + 1, form_elem)
-                else:
-                    parent_elem["/K"].append(form_elem)
-            else:
-                parent_elem[pikepdf.Name("/K")] = pikepdf.Array([parent_elem["/K"], form_elem])
+            _splice_form_elem_at_mcid(doc_elem, pg_og, anchor_mcid, insert_before, form_elem)
 
             nums.append(next_k)
             nums.append(form_elem)

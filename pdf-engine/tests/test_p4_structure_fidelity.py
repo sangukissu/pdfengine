@@ -1730,5 +1730,313 @@ def test_17_ao88b_command_checkboxes_duplicate_on_date_form_id_and_zero_formula_
         assert orphan_dates_below_returned == []
 
 
+def test_18_class_level_form_mcid_struct_order_merged_prompt_split_and_y0_duplicate_labels(
+    tmp_path: Path,
+) -> None:
+    """
+    Universal class-level form regression test (Municipal Building Permit & Inspection Application —
+    zero court/subpoena strings):
+      1. Pillar 1 (`/StructTreeRoot` MCID splicing): Intro note `/P` with 0 blanks owns 0 `<Form>`
+         tags; multi-blank sentence `/P` with 2 inline blanks owns BOTH `<Form>` tags interleaved
+         between its MCIDs; all `<Form> -> /OBJR` tags appear in exact visual top-to-bottom reading order.
+      2. Pillar 2 (LLM grouping variance & `y0` duplicate-label reconciliation):
+         - A short duplicate-label `Date` field mis-ordered by extraction into Section B (which has
+           no `Date` widget) is relocated by monotonic source `y0` intervals back into Section A and
+           receives Section A's native `Format: YYYY-MM-DD` `help_text`.
+         - A merged colon-joined `FormFieldBlock` (`"Applicant's signature: Printed name and title: Applicant's address"`,
+           no trailing colon) splits into 3 distinct `12em`-aligned interactive rows.
+         - Interactive `/Widget` count matches native non-pushbutton widget count (excluding stripped
+           `Print Form` button and unfilled ReadOnly `0.00` calculated fee box).
+      3. Pillar 3 (Dense-form anti-orphan spacing): A 14-control single-page form + 3-line bottom
+         regulatory notice fits cleanly on 1 page (no 92%-blank Page 2 spillover) with 0 veraPDF
+         Clause errors and 0 PAC issues.
+    """
+    import pikepdf
+
+    from app.normalizer import compute_visible_label_hallucinations
+    from app.pac_checks import audit_and_heal_pac_wcag_pdf
+    from app.postprocess import build_and_verify_zero_error_pdf
+    from app.schemas import FormFieldBlock
+    from app.source_layer import (
+        enrich_extracted_fields_from_widgets,
+        prepare_page_widgets_in_memory,
+        restore_form_number,
+    )
+
+    src_pdf = tmp_path / "municipal_permit_intake.pdf"
+    doc = fitz.open()
+    pg = doc.new_page(width=612, height=792)
+
+    pg.insert_text((54, 42), "Form MBP-204 (Rev. 09/24)", fontsize=8.5)
+    pg.insert_text((140, 64), "MUNICIPAL BUILDING PERMIT & SITE INSPECTION APPLICATION", fontsize=11)
+    pg.insert_text(
+        (54, 84),
+        "(Do not submit this section until preliminary zoning clearance is approved.)",
+        fontsize=9,
+    )
+    pg.insert_text(
+        (54, 108),
+        "Application received for (applicant full name) ____________ on (intake date) ________ .",
+        fontsize=9.5,
+    )
+    pg.insert_text((54, 136), "SECTION A: PRIMARY SITE INSPECTION", fontsize=10)
+    pg.insert_text(
+        (72, 158),
+        "Commercial Structural Review: Request full framing and foundation inspection as follows:",
+        fontsize=9.5,
+    )
+    pg.insert_text((54, 206), "Location:", fontsize=9.5)
+    pg.insert_text((280, 206), "Date:", fontsize=9.5)
+
+    pg.insert_text((54, 240), "SECTION B: DEFERRED VARIANCE NOTICE", fontsize=10)
+    pg.insert_text(
+        (72, 262),
+        "Deferred Inspection Hold: Project placed on temporary hold for the following variance:",
+        fontsize=9.5,
+    )
+    pg.insert_text((54, 310), "Location:", fontsize=9.5)
+
+    pg.insert_text(
+        (54, 346),
+        "Permit fees enclosed: $ ______ plan review and $ ______ site inspection, total $ ______ .",
+        fontsize=9.5,
+    )
+    pg.insert_text((54, 384), "Applicant's signature", fontsize=9)
+    pg.insert_text((54, 412), "Printed name and title", fontsize=9)
+    pg.insert_text((54, 440), "Applicant's address", fontsize=9)
+    pg.insert_text((54, 472), "Notice to permit applicants and contractors", fontsize=9.5)
+    pg.insert_text(
+        (54, 488),
+        "All structural framing and electrical rough-in work must remain uncovered until signed off by a certified municipal inspector under Municipal Code Section 14.08(b).",
+        fontsize=8.5,
+    )
+
+    def _add_w(
+        rect: tuple[float, float, float, float],
+        name: str,
+        label: str,
+        wtype: int = fitz.PDF_WIDGET_TYPE_TEXT,
+        flags: int = 0,
+        val: str = "",
+    ) -> None:
+        w = fitz.Widget()
+        w.rect = fitz.Rect(*rect)
+        w.field_name = name
+        w.field_type = wtype
+        w.field_label = label
+        w.field_flags = flags
+        if val:
+            w.field_value = val
+        pg.add_widget(w)
+
+    # 14 real interactive controls + 1 Print pushbutton + 1 ReadOnly `0.00` auto-sum placeholder
+    _add_w((500, 30, 560, 46), "Print_Btn", "Print Form", fitz.PDF_WIDGET_TYPE_BUTTON)
+    _add_w((265, 96, 360, 112), "Applicant_Full_Name", "Applicant full name")
+    _add_w((435, 96, 515, 112), "Intake_Date", "On (intake date)")
+    _add_w((54, 148, 66, 160), "Chk_Commercial", "Commercial Structural Review", fitz.PDF_WIDGET_TYPE_CHECKBOX)
+    _add_w((72, 166, 540, 192), "Commercial_Scope", "Scope details", flags=1 << 12)
+    _add_w((105, 194, 265, 210), "Location_A", "Location")
+    _add_w((315, 194, 490, 210), "Inspection_Date_A", "Format: YYYY-MM-DD")  # Section A owns Date!
+    _add_w((54, 252, 66, 264), "Chk_Deferred", "Deferred Inspection Hold", fitz.PDF_WIDGET_TYPE_CHECKBOX)
+    _add_w((72, 270, 540, 296), "Deferred_Reason", "Hold variance details", flags=1 << 12)
+    _add_w((105, 298, 265, 314), "Location_B", "Location")  # Section B has Location, NO Date!
+    _add_w((168, 334, 218, 350), "Plan_Fee", "Plan review fee")
+    _add_w((312, 334, 362, 350), "Site_Fee", "Site inspection fee")
+    _add_w((418, 334, 470, 350), "Total_Fee_Calc", "Total fee", flags=1 << 0, val="0.00")
+    _add_w((54, 368, 320, 382), "Applicant.sig", "Applicant's signature")
+    _add_w((54, 396, 320, 410), "Applicant.Name", "Printed name and title")
+    _add_w((54, 424, 360, 438), "Applicant.address", "Applicant's address")
+
+    doc.save(str(src_pdf))
+    doc.close()
+
+    with fitz.open(str(src_pdf)) as check_doc:
+        widgets_by_page = prepare_page_widgets_in_memory(check_doc, [1])
+        page_text = check_doc[0].get_text("text")
+        page_words = check_doc[0].get_text("words")
+
+    native_specs = [sp for _, sp in widgets_by_page[1]]
+    # 15 non-button specs in source (the ReadOnly `0.00` widget has its `0.00` value cleared; inline total `$ ______` is interactive)
+    assert len(native_specs) == 15
+
+    # Simulate realistic LLM extraction anomalies:
+    # 1. Section A's `Date` was mistakenly emitted AFTER Section B's `Location` (which has no Date widget).
+    # 2. The 3 stacked applicant signature/identity prompts were merged into ONE colon-joined `textarea` without trailing colon.
+    blocks: list = [
+        HeadingBlock(
+            id="p1-title",
+            page=1,
+            level=1,
+            text="MUNICIPAL BUILDING PERMIT & SITE INSPECTION APPLICATION",
+        ),
+        ParagraphBlock(
+            id="p1-note",
+            page=1,
+            runs=[TextRun(text="(Do not submit this section until preliminary zoning clearance is approved.)", italic=True)],
+        ),
+        ParagraphBlock(
+            id="p1-intake",
+            page=1,
+            runs=[
+                TextRun(text="Application received for "),
+                TextRun(text="(applicant full name)", italic=True),
+                TextRun(text=" ______ on "),
+                TextRun(text="(intake date)", italic=True),
+                TextRun(text=" ______ ."),
+            ],
+        ),
+        HeadingBlock(id="p1-sec-a", page=1, level=2, text="SECTION A: PRIMARY SITE INSPECTION"),
+        ParagraphBlock(
+            id="p1-chk-a",
+            page=1,
+            runs=[TextRun(text="Commercial Structural Review: Request full framing and foundation inspection as follows:")],
+        ),
+        FormFieldBlock(id="p1-loc-a", page=1, field_name="location", label="Location", field_type="text"),
+        HeadingBlock(id="p1-sec-b", page=1, level=2, text="SECTION B: DEFERRED VARIANCE NOTICE"),
+        ParagraphBlock(
+            id="p1-chk-b",
+            page=1,
+            runs=[TextRun(text="Deferred Inspection Hold: Project placed on temporary hold for the following variance:")],
+        ),
+        FormFieldBlock(id="p1-loc-b", page=1, field_name="location_2", label="Location", field_type="text"),
+        # Misplaced `Date` field emitted under Section B instead of Section A!
+        FormFieldBlock(id="p1-misplaced-date", page=1, field_name="date", label="Date", field_type="text"),
+        ParagraphBlock(
+            id="p1-fees",
+            page=1,
+            runs=[TextRun(text="Permit fees enclosed: $ ______ plan review and $ ______ site inspection, total $ ______ .")],
+        ),
+        # Merged 3-prompt stacked block with NO trailing colon!
+        FormFieldBlock(
+            id="p1-merged-sig",
+            page=1,
+            field_name="applicant_sig_block",
+            label="Applicant's signature: Printed name and title: Applicant's address",
+            field_type="textarea",
+        ),
+        HeadingBlock(id="p1-notice-h", page=1, level=3, text="Notice to permit applicants and contractors"),
+        ParagraphBlock(
+            id="p1-notice-p",
+            page=1,
+            runs=[
+                TextRun(
+                    text=(
+                        "All structural framing and electrical rough-in work must remain uncovered until signed off "
+                        "by a certified municipal inspector under Municipal Code Section 14.08(b)."
+                    )
+                )
+            ],
+        ),
+    ]
+
+    restore_form_number(blocks, page_text, 1)
+    enrich_extracted_fields_from_widgets(blocks, native_specs, page_text=page_text, page_words=page_words)
+
+    ast = DocumentAST(
+        title="Municipal Building Permit & Site Inspection Application",
+        lang="en",
+        document_mode="web_form",
+        blocks=blocks,
+    )
+    norm = normalize_ast(ast)
+    assert compute_visible_label_hallucinations(page_text, norm.blocks) == []
+
+    # Verify Pillar 2 AST invariants before PDF compile:
+    # (a) Merged 3-prompt field split into 3 distinct fields (`signature`, `text`, `text`)
+    vis_ffs = [b for b in norm.blocks if isinstance(b, FormFieldBlock) and not b.source_field]
+    vis_labels = [b.label for b in vis_ffs if not b.hide_label]
+    assert "Applicant's signature" in vis_labels
+    assert "Printed name and title" in vis_labels
+    assert "Applicant's address" in vis_labels
+    sig_ff = next(b for b in vis_ffs if b.label == "Applicant's signature")
+    name_ff = next(b for b in vis_ffs if b.label == "Printed name and title")
+    addr_ff = next(b for b in vis_ffs if b.label == "Applicant's address")
+    assert sig_ff.field_type == "signature"
+    assert name_ff.field_type == "text"
+    assert addr_ff.field_type == "text"
+
+    # (b) Misplaced `Date` relocated into Section A (BEFORE Section B heading!)
+    sec_b_idx = next(i for i, b in enumerate(norm.blocks) if isinstance(b, HeadingBlock) and "SECTION B" in b.text)
+    date_idx = next(i for i, b in enumerate(norm.blocks) if isinstance(b, FormFieldBlock) and b.label == "Date")
+    assert date_idx < sec_b_idx, f"Expected Date inside Section A before Section B, got index {date_idx} vs {sec_b_idx}"
+
+    # Compile to PDF/UA-1 + AcroForms and verify 0 veraPDF errors, 0 PAC issues, & 1-page anti-orphan fit
+    pdf_path, vp, repair_used, _ = _run(build_and_verify_zero_error_pdf(norm, tmp_path))
+    assert vp.is_compliant and vp.failed_checks == 0
+    assert repair_used is False
+    pac = audit_and_heal_pac_wcag_pdf(pdf_path, heal=False)
+    assert pac.is_clean, f"PAC issues: {pac.issues}"
+
+    with fitz.open(pdf_path) as out_doc:
+        # Pillar 3: All 15 interactive widgets + bottom regulatory notice fit cleanly on Page 1 (zero Page 2 spillover!)
+        assert len(out_doc) == 1, f"Expected 1 dense form page without orphan spillover, got {len(out_doc)} pages"
+        out_widgets = list(out_doc[0].widgets() or [])
+        assert len(out_widgets) == len(native_specs) == 15
+
+        # Verify stacked 3 signature/identity rows sit on 3 distinct vertical `y0` lines aligned at `12em`
+        w_sig = next(w for w in out_widgets if "signature" in (w.field_label or "").lower())
+        w_name = next(w for w in out_widgets if "printed name" in (w.field_label or "").lower())
+        w_addr = next(w for w in out_widgets if "address" in (w.field_label or "").lower())
+        assert w_sig.rect.y0 < w_name.rect.y0 < w_addr.rect.y0
+        assert abs(w_sig.rect.x0 - w_name.rect.x0) < 2.0 and abs(w_name.rect.x0 - w_addr.rect.x0) < 2.0
+
+    # Pillar 1: Inspect `/StructTreeRoot` directly via pikepdf
+    with pikepdf.open(pdf_path) as pdf:
+        doc_el = pdf.Root["/StructTreeRoot"]["/K"][0]
+        p_elements = [ch for ch in doc_el["/K"] if isinstance(ch, pikepdf.Dictionary) and str(ch.get("/S", "")) == "/P"]
+
+        def _collect_form_tooltips(node: pikepdf.Object) -> list[str]:
+            tips: list[str] = []
+            if isinstance(node, pikepdf.Dictionary):
+                if str(node.get("/S", "")) == "/Form":
+                    k = node.get("/K")
+                    if isinstance(k, pikepdf.Dictionary) and str(k.get("/Type", "")) == "/OBJR":
+                        w_obj = k.get("/Obj")
+                        if isinstance(w_obj, pikepdf.Dictionary) and "/TU" in w_obj:
+                            tips.append(str(w_obj["/TU"]))
+                elif "/K" in node:
+                    kv = node["/K"]
+                    for item in (list(kv) if isinstance(kv, pikepdf.Array) else [kv]):
+                        tips.extend(_collect_form_tooltips(item))
+            return tips
+
+        # `p_elements[0]` is `Form MBP-204 (Rev. 09/24)` (0 blanks), `p_elements[1]` is `(Do not submit...)` (0 blanks),
+        # `p_elements[2]` is `Application received for (applicant full name) ___ on (intake date) ___ .` (2 inline blanks!)
+        assert _collect_form_tooltips(p_elements[0]) == []
+        assert _collect_form_tooltips(p_elements[1]) == []
+        intake_tips = _collect_form_tooltips(p_elements[2])
+        assert len(intake_tips) == 2, f"Expected 2 inline <Form> tags inside intake /P, got {intake_tips}"
+        assert "applicant full name" in intake_tips[0].lower()
+        assert "intake date" in intake_tips[1].lower()
+
+        # Global `/StructTreeRoot` `<Form>` walk must contain all 15 widgets in exact non-decreasing vertical `y0` order!
+        struct_form_y0s: list[tuple[str, float]] = []
+
+        def _walk_form_rects(node: pikepdf.Object) -> None:
+            if isinstance(node, pikepdf.Dictionary):
+                if str(node.get("/S", "")) == "/Form":
+                    k = node.get("/K")
+                    if isinstance(k, pikepdf.Dictionary) and str(k.get("/Type", "")) == "/OBJR":
+                        w_obj = k.get("/Obj")
+                        if isinstance(w_obj, pikepdf.Dictionary) and "/Rect" in w_obj:
+                            r = [float(v) for v in w_obj["/Rect"]]
+                            top_down_y0 = 792.0 - r[3]
+                            struct_form_y0s.append((str(w_obj.get("/TU", "")), top_down_y0))
+                elif "/K" in node:
+                    kv = node["/K"]
+                    for item in (list(kv) if isinstance(kv, pikepdf.Array) else [kv]):
+                        _walk_form_rects(item)
+
+        _walk_form_rects(doc_el)
+        assert len(struct_form_y0s) == 15
+        for idx in range(1, len(struct_form_y0s)):
+            prev_tip, prev_y = struct_form_y0s[idx - 1]
+            cur_tip, cur_y = struct_form_y0s[idx]
+            assert cur_y >= prev_y - 3.0, (
+                f"<Form> tag order inverted between {prev_tip!r} (y0={prev_y:.1f}) and {cur_tip!r} (y0={cur_y:.1f})"
+            )
+
+
+
 
 
