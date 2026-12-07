@@ -11,10 +11,12 @@ import {
   type BrowserCheckResult,
 } from "@/lib/a11y/browser-check";
 import {
+  CHECK_RESULT_VERSION,
   clearPendingFile,
   loadPendingFile,
   savePendingChoice,
   savePendingFile,
+  savePendingResult,
   type PendingChoice,
 } from "@/lib/a11y/pending-file";
 import { PENDING_FILE_EVENT } from "./fix-flow-events";
@@ -109,6 +111,7 @@ export function FixFlow({ initialBalance, freeCheck }: { initialBalance: number;
       const fallback = defaultChoice(res);
       const keep = saved && choicePages(res, saved) > 0 ? saved : fallback;
       setChoice(keep);
+      void savePendingResult(res).catch(() => {});
       setStage(paidReturn.current ? { kind: "awaiting_payment", late: false } : { kind: "ready" });
     } catch {
       setError("This browser couldn't read the PDF. Try again, or try another browser.");
@@ -120,6 +123,16 @@ export function FixFlow({ initialBalance, freeCheck }: { initialBalance: number;
     const pending = await loadPendingFile();
     if (!pending) {
       setStage({ kind: "empty" });
+      return;
+    }
+    if (pending.result && pending.resultVersion === CHECK_RESULT_VERSION) {
+      setError(null);
+      setFile(pending.file);
+      setResult(pending.result);
+      const fallback = defaultChoice(pending.result);
+      const keep = pending.choice && choicePages(pending.result, pending.choice) > 0 ? pending.choice : fallback;
+      setChoice(keep);
+      setStage(paidReturn.current ? { kind: "awaiting_payment", late: false } : { kind: "ready" });
       return;
     }
     await runCheck(pending.file, pending.choice);
@@ -333,11 +346,30 @@ export function FixFlow({ initialBalance, freeCheck }: { initialBalance: number;
   const busy =
     stage.kind === "paying" || stage.kind === "uploading" || stage.kind === "starting" || stage.kind === "awaiting_payment";
 
+  const clearFile = () => {
+    paidReturn.current = false;
+    autoStarted.current = false;
+    setError(null);
+    void clearPendingFile();
+    setResult(null);
+    setFile(null);
+    setChoice(null);
+    setStage({ kind: "empty" });
+  };
+
   return (
     <>
       <PageHeader
         heading="Fix a PDF."
         aside={balance > 0 ? `You have ${balance.toLocaleString("en-US")} ${balance === 1 ? "page" : "pages"}.` : undefined}
+        action={
+          result && !result.blocked && !busy ? (
+            <button type="button" onClick={clearFile} className={GHOST_SM}>
+              <RotateCcw className="size-3.5" aria-hidden="true" />
+              Choose another PDF
+            </button>
+          ) : undefined
+        }
       />
 
       {error && (
@@ -379,12 +411,7 @@ export function FixFlow({ initialBalance, freeCheck }: { initialBalance: number;
             </p>
             <button
               type="button"
-              onClick={() => {
-                void clearPendingFile();
-                setResult(null);
-                setFile(null);
-                setStage({ kind: "empty" });
-              }}
+              onClick={clearFile}
               className={`${GHOST_SM} mt-4`}
             >
               <RotateCcw className="size-3.5" aria-hidden="true" />

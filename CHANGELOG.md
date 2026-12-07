@@ -31,6 +31,7 @@ This file is the authoritative engineering record of major architectural, access
   - Tightened `FLAT_FORM_PROMPT_RE` in `browser-check.ts` to require labeled form prompts or checkbox clauses (and aligned `Form field labels` card status with `isFlatForm` so card + note never contradict).
   - Explicitly labeled the browser pre-check as `"Quick check"` on `"your device"`, added the auto-refund reassurance directly below `Fix N pages`, and demoted the standalone audit-only option to a quiet secondary link when credits already cover the job (keeping the full button only when the user hasn't bought pages yet).
   - Ignored `pointerType === "touch"` in `useDockTooltip` (`dock.tsx`) and dismissed tooltips on click.
+  - Cached the versioned `BrowserCheckResult` (`CHECK_RESULT_VERSION`) alongside the pending `File` in IndexedDB (`pending-file.ts`) so refreshing `/fix` restores the report immediately without re-running `pdf.js`, and added a `"Choose another PDF"` reset action in the `/fix` header.
 - **Result:** Verified via `pnpm typecheck`, `pnpm test` (`28/28`), and `pnpm build`.
 
 ---

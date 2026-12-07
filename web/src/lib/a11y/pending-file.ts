@@ -4,6 +4,10 @@
  * once its job starts.
  */
 
+import type { BrowserCheckResult } from "./browser-check";
+
+export const CHECK_RESULT_VERSION = 2;
+
 export interface PendingChoice {
   /** Pages to fix, 1-based and inclusive. */
   start: number;
@@ -15,6 +19,8 @@ export interface PendingChoice {
 export interface PendingFile {
   file: File;
   choice: PendingChoice | null;
+  result: BrowserCheckResult | null;
+  resultVersion: number | null;
   savedAt: number;
 }
 
@@ -30,6 +36,8 @@ interface StoredRecord {
   type: string;
   lastModified: number;
   choice: PendingChoice | null;
+  result?: BrowserCheckResult | null;
+  resultVersion?: number | null;
   savedAt: number;
 }
 
@@ -67,9 +75,19 @@ export async function savePendingFile(file: File, choice: PendingChoice | null =
     type: file.type || "application/pdf",
     lastModified: file.lastModified,
     choice,
+    result: null,
+    resultVersion: null,
     savedAt: Date.now(),
   };
   await withStore("readwrite", (s) => s.put(record, KEY));
+}
+
+export async function savePendingResult(result: BrowserCheckResult): Promise<void> {
+  const current = await withStore<StoredRecord | undefined>("readonly", (s) => s.get(KEY));
+  if (!current) return;
+  await withStore("readwrite", (s) =>
+    s.put({ ...current, result, resultVersion: CHECK_RESULT_VERSION }, KEY)
+  );
 }
 
 export async function savePendingChoice(choice: PendingChoice): Promise<void> {
@@ -87,7 +105,13 @@ export async function loadPendingFile(): Promise<PendingFile | null> {
       return null;
     }
     const file = new File([rec.blob], rec.name, { type: rec.type, lastModified: rec.lastModified });
-    return { file, choice: rec.choice ?? null, savedAt: rec.savedAt };
+    return {
+      file,
+      choice: rec.choice ?? null,
+      result: rec.result ?? null,
+      resultVersion: typeof rec.resultVersion === "number" ? rec.resultVersion : null,
+      savedAt: rec.savedAt,
+    };
   } catch {
     return null;
   }
