@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2 } from "lucide-react";
+import { LoaderIcon } from "@/components/icons";
 import {
   MIN_PAGES_PER_PURCHASE,
   PACKS,
@@ -68,14 +68,14 @@ function BusyLabel({ busy, label }: { busy: boolean; label: string }) {
   return (
     <>
       <span className="invisible col-start-1 row-start-1 flex items-center gap-2" aria-hidden="true">
-        <Loader2 className="size-4" />
+        <LoaderIcon size={16} className="size-4" />
         Opening checkout…
       </span>
       <span className="invisible col-start-1 row-start-1" aria-hidden="true">
         {label}
       </span>
       <span className="col-start-1 row-start-1 inline-flex items-center justify-center gap-2">
-        {busy && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+        {busy && <LoaderIcon size={16} className="size-4 animate-spin" />}
         {busy ? "Opening checkout…" : label}
       </span>
     </>
@@ -177,7 +177,7 @@ export function BuyPagesButton({
         {loading ? "Opening checkout…" : `Pay ${formatUsd(pagesPriceUsd(pages))} and fix it`}
         {loading ? (
           <span className="grid size-[33px] place-items-center">
-            <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+            <LoaderIcon size={16} className="size-4 animate-spin" />
           </span>
         ) : (
           <ArrowChip />

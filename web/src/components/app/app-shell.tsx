@@ -4,13 +4,14 @@ import { useEffect, useState, type ComponentType } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  ChevronLeft,
-  FilePlus2,
-  FileText,
-  Gauge,
-  Layers,
-  LogOut,
-} from "lucide-react";
+  ChevronLeftIcon,
+  FileIcon,
+  FilePlusIcon,
+  GaugeIcon,
+  LayersIcon,
+  LogOutIcon,
+  type IconProps,
+} from "@/components/icons";
 import { authClient } from "@/lib/accounts/client";
 import { BrandLogo, ThemeSwitch } from "./brand";
 import {
@@ -40,24 +41,24 @@ export interface AppUser {
 type NavItem = {
   href: string;
   label: string;
-  icon: ComponentType<{ className?: string; strokeWidth?: number; "aria-hidden"?: boolean }>;
+  icon: ComponentType<IconProps>;
   match: (path: string) => boolean;
 };
 
 const DOCUMENTS: NavItem = {
   href: "/dashboard",
   label: "Documents",
-  icon: FileText,
+  icon: FileIcon,
   match: (p) => p === "/dashboard" || p.startsWith("/documents"),
 };
 const FIX: NavItem = {
   href: "/fix",
   label: "Fix PDF",
-  icon: FilePlus2,
+  icon: FilePlusIcon,
   match: (p) => p.startsWith("/fix"),
 };
-const PAGES: NavItem = { href: "/credits", label: "Pages", icon: Layers, match: (p) => p.startsWith("/credits") };
-const COSTS: NavItem = { href: "/admin/costs", label: "Costs", icon: Gauge, match: (p) => p.startsWith("/admin") };
+const PAGES: NavItem = { href: "/credits", label: "Pages", icon: LayersIcon, match: (p) => p.startsWith("/credits") };
+const COSTS: NavItem = { href: "/admin/costs", label: "Costs", icon: GaugeIcon, match: (p) => p.startsWith("/admin") };
 
 function Avatar({ user, size = 28 }: { user: AppUser; size?: number }) {
   const initial = (user.name || user.email).trim().charAt(0).toUpperCase();
@@ -98,7 +99,7 @@ function DockLink({
         active ? "bg-white/[0.14] text-white" : "text-white/60 hover:bg-white/[0.09] hover:text-white"
       }`}
     >
-      <Icon className={DOCK_ICON} strokeWidth={1.8} aria-hidden />
+      <Icon size={18} active={active} className={DOCK_ICON} />
       <span
         aria-hidden="true"
         className="grid transition-[grid-template-columns,opacity] duration-[420ms] motion-reduce:transition-none"
@@ -183,7 +184,7 @@ function AppDock({ user }: { user: AppUser }) {
           {/* The account */}
           <div ref={faceRef("account")} inert={face !== "account"} className={faceClass("account", "right")}>
             <button type="button" onClick={() => go("nav")} className={DOCK_ITEM} aria-label="Back">
-              <ChevronLeft className={DOCK_ICON} strokeWidth={1.8} aria-hidden="true" />
+              <ChevronLeftIcon size={18} className={DOCK_ICON} />
             </button>
             <DockSep />
             <span className="flex min-w-0 max-w-[52vw] items-center gap-2.5 pl-1.5 pr-2 sm:max-w-[320px]">
@@ -195,7 +196,7 @@ function AppDock({ user }: { user: AppUser }) {
             </span>
             <DockSep />
             <button type="button" onClick={signOut} disabled={leaving} className={DOCK_TEXT}>
-              <LogOut className="size-4 text-white/60" strokeWidth={1.8} aria-hidden="true" />
+              <LogOutIcon size={16} className="size-4 text-white/60" />
               {leaving ? "Signing out…" : "Sign out"}
             </button>
           </div>

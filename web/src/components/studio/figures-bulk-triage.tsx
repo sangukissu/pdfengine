@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Image as ImageIcon, ZoomIn } from "lucide-react";
+import { ChevronLeftIcon, ChevronRightIcon, ImageIcon, ZoomInIcon } from "@/components/icons";
 import type { FigureBlock } from "@/lib/a11y/ast-schema";
 import { figureAssetPath, isSmallIconFigure } from "./studio-helpers";
 import {
@@ -160,12 +160,12 @@ export function FiguresBulkTriage({
                           aria-label={`Enlarge the image on page ${fig.page}`}
                           className="touch-target absolute bottom-1.5 right-1.5 grid size-7 place-items-center rounded-full bg-black/65 text-white transition-colors hover:bg-black/80"
                         >
-                          <ZoomIn className="size-3.5" aria-hidden="true" />
+                          <ZoomInIcon size={14} className="size-3.5" />
                         </button>
                       </>
                     ) : (
                       <div className="grid h-full w-full place-items-center text-ink-7">
-                        <ImageIcon className="size-6" aria-hidden="true" />
+                        <ImageIcon size={24} className="size-6" />
                       </div>
                     )}
                   </div>
@@ -237,7 +237,7 @@ export function FiguresBulkTriage({
             aria-label="Previous images"
             className={ICON_BTN_SM}
           >
-            <ChevronLeft className="size-4" aria-hidden="true" />
+            <ChevronLeftIcon size={16} className="size-4" />
           </button>
           <span className="text-[13px] text-ink-6">
             {safePageIdx * PAGE_SIZE + 1}–{Math.min(filtered.length, (safePageIdx + 1) * PAGE_SIZE)} of {filtered.length}
@@ -249,7 +249,7 @@ export function FiguresBulkTriage({
             aria-label="Next images"
             className={ICON_BTN_SM}
           >
-            <ChevronRight className="size-4" aria-hidden="true" />
+            <ChevronRightIcon size={16} className="size-4" />
           </button>
         </nav>
       )}

@@ -1,6 +1,15 @@
 import type { ComponentType, ReactNode } from "react";
 import Link from "next/link";
-import { AlertTriangle, ArrowRight, CheckCircle2, Info, Loader2, XCircle } from "lucide-react";
+import {
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  CircleCheckIcon,
+  CircleXIcon,
+  InfoIcon,
+  LoaderIcon,
+  WarningIcon,
+  type IconProps,
+} from "@/components/icons";
 
 /* The site's pieces, after the plates theme: a white page; sections and cards are grey plates (no border,
  * continuous corners); what sits on a plate is a white card set off by a single 1px hairline — never heavy
@@ -38,10 +47,10 @@ export const PRIMARY_PLAIN_SM = `touch-target group relative inline-flex h-9 sel
 
 export function ArrowChip({
   small = false,
-  icon: Icon = ArrowRight,
+  icon: Icon = ArrowRightIcon,
 }: {
   small?: boolean;
-  icon?: ComponentType<{ className?: string; strokeWidth?: number; "aria-hidden"?: boolean }>;
+  icon?: ComponentType<IconProps>;
 }) {
   return (
     <span
@@ -49,9 +58,8 @@ export function ArrowChip({
       className={`grid shrink-0 place-items-center rounded-full bg-primary-foreground text-primary ${small ? "size-7" : "size-[33px]"}`}
     >
       <Icon
-        aria-hidden
+        size={small ? 14 : 16}
         className={`transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none ${small ? "size-3.5" : "size-4"}`}
-        strokeWidth={2}
       />
     </span>
   );
@@ -105,9 +113,9 @@ export function MoreLink({
       className={`touch-target group relative inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[14.5px] font-medium text-ink-4 transition-colors duration-150 hover:bg-edge/[0.05] hover:text-ink ${FOCUS} ${className}`}
     >
       {children}
-      <ArrowRight
+      <ArrowRightIcon
+        size={14}
         className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none"
-        aria-hidden="true"
       />
     </Link>
   );
@@ -141,7 +149,7 @@ export function PageHeader({
           href={crumb.href}
           className={`touch-target relative -ml-2 inline-flex w-fit items-center gap-1 rounded-full px-2 py-1 text-[13.5px] text-ink-6 transition-colors hover:text-ink ${FOCUS}`}
         >
-          <ArrowRight className="size-3.5 rotate-180" aria-hidden="true" />
+          <ArrowLeftIcon size={14} className="size-3.5" />
           {crumb.label}
         </Link>
       )}
@@ -171,7 +179,7 @@ export function StatusPill({ tone, children }: { tone: Tone; children: ReactNode
   return (
     <span className="inline-flex h-7 shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-surface-3 pl-2.5 pr-3 text-[13px] font-medium text-ink-3">
       {tone === "busy" ? (
-        <Loader2 className="size-3.5 animate-spin text-primary motion-reduce:animate-none" aria-hidden="true" />
+        <LoaderIcon size={14} className="size-3.5 animate-spin text-primary motion-reduce:animate-none" />
       ) : (
         <span aria-hidden="true" className={`size-2 rounded-full ${DOT[tone]}`} />
       )}
@@ -180,11 +188,11 @@ export function StatusPill({ tone, children }: { tone: Tone; children: ReactNode
   );
 }
 
-const NOTICE_ICON: Record<Exclude<Tone, "neutral">, ComponentType<{ className?: string }>> = {
-  good: CheckCircle2,
-  warn: AlertTriangle,
-  bad: XCircle,
-  busy: Loader2,
+const NOTICE_ICON: Record<Exclude<Tone, "neutral">, ComponentType<IconProps>> = {
+  good: CircleCheckIcon,
+  warn: WarningIcon,
+  bad: CircleXIcon,
+  busy: LoaderIcon,
 };
 const NOTICE_COLOR: Record<Exclude<Tone, "neutral">, string> = {
   good: "text-good",
@@ -205,7 +213,7 @@ export function Notice({
   action?: ReactNode;
   role?: "status" | "alert";
 }) {
-  const Icon = tone === "neutral" ? Info : NOTICE_ICON[tone];
+  const Icon = tone === "neutral" ? InfoIcon : NOTICE_ICON[tone];
   const color = tone === "neutral" ? "text-ink-6" : NOTICE_COLOR[tone];
   return (
     <div
@@ -213,7 +221,7 @@ export function Notice({
       className="plate-corners-sm flex flex-wrap items-center gap-x-4 gap-y-3 bg-surface-2 px-4 py-3 sm:px-5"
     >
       <div className="flex min-w-0 flex-1 items-start gap-3">
-        <Icon className={`mt-[3px] size-[18px] shrink-0 ${color}`} aria-hidden="true" />
+        <Icon size={18} className={`mt-[3px] size-[18px] shrink-0 ${color}`} />
         <div className="min-w-0 flex-1 text-[14.5px] leading-[1.55] text-ink-3">{children}</div>
       </div>
       {action}

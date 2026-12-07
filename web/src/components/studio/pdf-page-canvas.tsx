@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { FileText, Loader2, ZoomIn } from "lucide-react";
+import { FileIcon, LoaderIcon, ZoomInIcon } from "@/components/icons";
 import { loadPdfJs } from "@/lib/a11y/browser-check";
 
 type PdfDocProxy = Awaited<ReturnType<Awaited<ReturnType<typeof loadPdfJs>>["getDocument"]>["promise"]>;
@@ -133,7 +133,7 @@ export function PdfPageCanvas({
   if (status === "error") {
     return (
       <div className="flex min-h-[380px] flex-col items-center justify-center gap-2.5 p-6 text-center">
-        <FileText className="size-7 text-ink-7" aria-hidden="true" />
+        <FileIcon size={28} className="size-7 text-ink-7" />
         <p className="text-[14px] text-ink-4">Couldn&apos;t render the PDF preview here.</p>
         <div className="flex flex-wrap items-center justify-center gap-2">
           <a
@@ -162,7 +162,7 @@ export function PdfPageCanvas({
     <div className="relative inline-flex max-w-full items-center justify-center">
       {status === "loading" && (
         <div className="flex aspect-[8.5/11] w-[min(100%,460px)] flex-col items-center justify-center gap-2 rounded-[6px] bg-white text-ink-6 shadow-[0_0_0_1px_rgb(var(--edge-rgb)/0.1)]">
-          <Loader2 className="size-5 animate-spin text-ink-5" aria-hidden="true" />
+          <LoaderIcon size={20} className="size-5 animate-spin text-ink-5" />
           <span className="text-[13px]">Rendering accessible PDF…</span>
         </div>
       )}
@@ -180,7 +180,7 @@ export function PdfPageCanvas({
           aria-label={`Enlarge accessible PDF page ${clampedPage}`}
           className="touch-target absolute bottom-2 right-2 grid size-9 place-items-center rounded-full bg-black/65 text-white transition-colors hover:bg-black/80"
         >
-          <ZoomIn className="size-4" aria-hidden="true" />
+          <ZoomInIcon size={16} className="size-4" />
         </button>
       )}
     </div>

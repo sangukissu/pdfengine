@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Download, FilePlus2, FileText } from "lucide-react";
+import { DownloadIcon, FileIcon, FilePlusIcon } from "@/components/icons";
 import { getBindings } from "@/lib/cf/bindings";
 import { getCachedWallet, requireSession } from "@/lib/accounts/session";
 import { listUserDocuments, serializeDocumentSummaryForClient } from "@/lib/a11y/documents";
@@ -49,7 +49,7 @@ function DocumentRow({ d }: { d: Doc }) {
         aria-hidden="true"
         className="plate-corners-xs hidden size-10 shrink-0 place-items-center bg-surface-2 text-ink-5 sm:grid"
       >
-        <FileText className="size-[18px]" />
+        <FileIcon size={18} className="size-[18px]" />
       </span>
       <div className="min-w-0 flex-1 basis-[60%] sm:basis-auto">
         <Link
@@ -64,7 +64,7 @@ function DocumentRow({ d }: { d: Doc }) {
         <StatusPill tone={status.tone}>{status.label}</StatusPill>
         {canDownload && (
           <a href={`/api/documents/${d.id}/download?format=pdf`} className={SECONDARY_SM}>
-            <Download className="size-4" aria-hidden="true" />
+            <DownloadIcon size={16} className="size-4" />
             PDF
           </a>
         )}
@@ -100,7 +100,7 @@ export default async function DocumentsPage() {
         action={
           docs.length > 0 ? (
             <Link href="/fix" className={PRIMARY_PLAIN_SM}>
-              <FilePlus2 className="size-4" aria-hidden="true" />
+              <FilePlusIcon size={16} className="size-4" />
               Fix a PDF
             </Link>
           ) : undefined
@@ -121,7 +121,7 @@ export default async function DocumentsPage() {
         <div className={`${PLATE} p-1.5`}>
           <div className={`${RAISED} flex flex-col items-center justify-center gap-4 px-6 py-14 text-center sm:py-20`}>
             <span className="plate-corners-sm grid size-14 place-items-center bg-surface-2 text-ink-3 shadow-[var(--plate-ring)]">
-              <FilePlus2 className="size-6" aria-hidden="true" />
+              <FilePlusIcon size={24} className="size-6" />
             </span>
             <div className="flex max-w-md flex-col gap-1.5">
               <p className="text-[18px] font-medium tracking-[-0.02em] text-ink">Fix your first PDF</p>

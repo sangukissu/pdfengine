@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus, Trash2 } from "lucide-react";
+import { PlusIcon, TrashIcon } from "@/components/icons";
 import type { FormFieldBlock } from "@/lib/a11y/ast-schema";
 import { FIELD_TYPE_LABELS } from "./block-editor-card";
 import { FIELD_SM, ICON_BTN_SM, LABEL, ON_PLATE_SM, SELECT_SM } from "@/components/app/ui";
@@ -25,7 +25,7 @@ export function FormTab({
           These become the questions on your web form.
         </p>
         <button type="button" onClick={onAdd} className={ON_PLATE_SM}>
-          <Plus className="size-4" aria-hidden="true" />
+          <PlusIcon size={16} className="size-4" />
           Add a question
         </button>
       </div>
@@ -115,7 +115,7 @@ export function FormTab({
                   aria-label={`Remove question ${i + 1}`}
                   className={ICON_BTN_SM}
                 >
-                  <Trash2 className="size-4" aria-hidden="true" />
+                  <TrashIcon size={16} className="size-4" />
                 </button>
               </div>
             </li>

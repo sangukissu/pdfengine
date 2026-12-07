@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { ChevronDown } from "lucide-react";
+import { ChevronDownIcon } from "@/components/icons";
 import { FOCUS, PLATE } from "@/components/app/ui";
 
 export interface FaqItem {
@@ -35,12 +35,11 @@ export function FaqAccordion({ items, idPrefix = "faq" }: { items: readonly FaqI
                 }`}
               >
                 <span>{item.q}</span>
-                <ChevronDown
+                <ChevronDownIcon
+                  size={16}
                   className={`size-4 shrink-0 transition-transform duration-200 motion-reduce:transition-none ${
                     isOpen ? "rotate-180 text-ink" : "text-ink-7 group-hover:text-ink-4"
                   }`}
-                  strokeWidth={2}
-                  aria-hidden="true"
                 />
               </button>
             </h3>

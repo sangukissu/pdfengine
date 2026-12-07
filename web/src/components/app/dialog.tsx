@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
-import { X } from "lucide-react";
+import { XIcon } from "@/components/icons";
 import { ICON_BTN_SM } from "./ui";
 
 /**
@@ -57,7 +57,7 @@ export function Dialog({
           <div className="flex items-start justify-between gap-4">
             <h2 className="pt-1 text-[18px] font-medium leading-snug tracking-[-0.02em] text-ink">{title}</h2>
             <button type="button" onClick={onClose} disabled={closeDisabled} aria-label="Close" className={ICON_BTN_SM}>
-              <X className="size-4" aria-hidden="true" />
+              <XIcon size={16} className="size-4" />
             </button>
           </div>
           <div className="mt-3">{children}</div>

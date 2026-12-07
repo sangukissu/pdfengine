@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Check } from "lucide-react";
+import { CheckIcon } from "@/components/icons";
 import { GET_STARTED_HREF } from "@/data/site";
 import {
   INSTITUTION_PACKS,
@@ -59,7 +59,7 @@ export function PricingGrid({ full = false }: { full?: boolean }) {
           <ul className="mt-5 flex flex-1 flex-col gap-2 text-[14px] leading-[1.5] text-ink-3">
             {YOU_GET.map((line) => (
               <li key={line} className="flex items-start gap-2.5">
-                <Check className="mt-[3px] size-4 shrink-0 text-ink-6" aria-hidden="true" />
+                <CheckIcon size={16} className="mt-[3px] size-4 shrink-0 text-ink-6" />
                 {line}
               </li>
             ))}

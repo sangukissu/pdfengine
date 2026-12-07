@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Check, FileCheck2, Info } from "lucide-react";
+import { ArrowRightIcon, CheckIcon, FileCheckIcon, InfoIcon } from "@/components/icons";
 import { GET_STARTED_HREF, SITE_NAME, SUPPORT_EMAIL } from "@/data/site";
 import { PricingGrid } from "@/components/pricing-grid";
 import { LiveShowcase } from "@/components/marketing/live-showcase";
@@ -138,7 +138,7 @@ export default function HomePage() {
                     aria-hidden="true"
                     className="mt-[3px] grid size-[18px] shrink-0 place-items-center rounded-full border border-edge/[0.07] bg-surface"
                   >
-                    <Check className="size-3 text-good" strokeWidth={2.5} />
+                    <CheckIcon size={12} className="size-3 text-good" />
                   </span>
                   <span>{line}</span>
                 </li>
@@ -160,7 +160,7 @@ export default function HomePage() {
               </p>
             </div>
             <p className="mt-auto flex items-start gap-2.5 pt-6 text-[13.5px] leading-[1.5] text-ink-6">
-              <Info className="mt-[3px] size-4 shrink-0 text-ink-6" aria-hidden="true" />
+              <InfoIcon size={16} className="mt-[3px] size-4 shrink-0 text-ink-6" />
               <span>
                 <Link href="/examples" className={INLINE_LINK}>
                   See real before and after files
@@ -241,9 +241,9 @@ export default function HomePage() {
                   <span className="block text-[15px] font-medium text-ink">{item.title}</span>
                   <span className="mt-0.5 block text-[13.5px] text-ink-6">{item.note}</span>
                 </span>
-                <ArrowRight
+                <ArrowRightIcon
+                  size={16}
                   className="size-4 shrink-0 text-ink-7 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-ink motion-reduce:transition-none"
-                  aria-hidden="true"
                 />
               </Link>
             </li>
@@ -273,7 +273,7 @@ export default function HomePage() {
             className="relative z-10 inline-grid size-12 place-items-center rounded-2xl border border-white/15 bg-white/10 text-white"
             aria-hidden="true"
           >
-            <FileCheck2 className="size-5" strokeWidth={1.9} />
+            <FileCheckIcon size={20} className="size-5" />
           </span>
 
           <h2
@@ -295,7 +295,7 @@ export default function HomePage() {
               style={{ color: "#14171a" }}
             >
               Get started
-              <ArrowRight className="size-4" aria-hidden="true" />
+              <ArrowRightIcon size={16} className="size-4" />
             </Link>
             <Link
               href="/pricing"

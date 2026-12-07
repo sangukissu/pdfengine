@@ -1,15 +1,15 @@
 "use client";
 
 import {
-  ArrowDown,
-  ArrowUp,
-  IndentDecrease,
-  IndentIncrease,
-  Link2,
-  Plus,
-  Trash2,
-  ZoomIn,
-} from "lucide-react";
+  ArrowDownIcon,
+  ArrowUpIcon,
+  IndentIcon,
+  LinkIcon,
+  OutdentIcon,
+  PlusIcon,
+  TrashIcon,
+  ZoomInIcon,
+} from "@/components/icons";
 import type { Block, TextRun } from "@/lib/a11y/ast-schema";
 import { figureAssetPath, normalizeListItem } from "./studio-helpers";
 import { FIELD_SM, GHOST_SM, HELP, ICON_BTN_SM, LABEL, SELECT_SM, TEXTAREA } from "@/components/app/ui";
@@ -136,13 +136,13 @@ export function BlockEditorCard({
             </button>
           )}
           <button type="button" disabled={isFirst} onClick={onMoveUp} aria-label={`Move ${lower} up`} className={ICON_BTN_SM}>
-            <ArrowUp className="size-4" aria-hidden="true" />
+            <ArrowUpIcon size={16} className="size-4" />
           </button>
           <button type="button" disabled={isLast} onClick={onMoveDown} aria-label={`Move ${lower} down`} className={ICON_BTN_SM}>
-            <ArrowDown className="size-4" aria-hidden="true" />
+            <ArrowDownIcon size={16} className="size-4" />
           </button>
           <button type="button" onClick={onDelete} aria-label={`Remove ${lower}`} className={ICON_BTN_SM}>
-            <Trash2 className="size-4" aria-hidden="true" />
+            <TrashIcon size={16} className="size-4" />
           </button>
         </div>
       </div>
@@ -209,7 +209,7 @@ export function BlockEditorCard({
             {block.runs.some((r) => Boolean(r.href)) && (
               <div className="plate-corners-xs bg-surface-2 p-3">
                 <p className="flex items-center gap-1.5 text-[13px] font-medium text-ink-3">
-                  <Link2 className="size-3.5 text-ink-6" aria-hidden="true" />
+                  <LinkIcon size={14} className="size-3.5 text-ink-6" />
                   Links in this paragraph
                 </p>
                 <div className="mt-2 flex flex-col gap-1.5">
@@ -271,7 +271,7 @@ export function BlockEditorCard({
                   })
                 }
               >
-                <Plus className="size-3.5" aria-hidden="true" />
+                <PlusIcon size={14} className="size-3.5" />
                 Add item
               </button>
             </div>
@@ -295,7 +295,7 @@ export function BlockEditorCard({
                         })
                       }
                     >
-                      <IndentDecrease className="size-4" aria-hidden="true" />
+                      <OutdentIcon size={16} className="size-4" />
                     </button>
                     <button
                       type="button"
@@ -312,7 +312,7 @@ export function BlockEditorCard({
                         })
                       }
                     >
-                      <IndentIncrease className="size-4" aria-hidden="true" />
+                      <IndentIcon size={16} className="size-4" />
                     </button>
                     <input
                       type="text"
@@ -337,7 +337,7 @@ export function BlockEditorCard({
                       className={ICON_BTN_SM}
                       onClick={() => onChange({ ...block, items: block.items.filter((_, i) => i !== idx) })}
                     >
-                      <Trash2 className="size-4" aria-hidden="true" />
+                      <TrashIcon size={16} className="size-4" />
                     </button>
                   </div>
                 );
@@ -409,7 +409,7 @@ export function BlockEditorCard({
                   onChange({ ...block, rows: [...block.rows, newRow] });
                 }}
               >
-                <Plus className="size-3.5" aria-hidden="true" />
+                <PlusIcon size={14} className="size-3.5" />
                 Add row
               </button>
             </div>
@@ -475,7 +475,7 @@ export function BlockEditorCard({
                     aria-label="Enlarge image"
                     className="absolute bottom-1.5 right-1.5 grid size-7 place-items-center rounded-full bg-black/65 text-white transition-colors hover:bg-black/80"
                   >
-                    <ZoomIn className="size-3.5" aria-hidden="true" />
+                    <ZoomInIcon size={14} className="size-3.5" />
                   </button>
                 </div>
               ) : null;

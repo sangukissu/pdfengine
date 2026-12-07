@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRightIcon } from "@/components/icons";
 import type { SeoPageSpec } from "@/data/seo-pages";
 import { GET_STARTED_HREF } from "@/data/site";
 import { PricingGrid } from "@/components/pricing-grid";
@@ -113,9 +113,9 @@ export function SeoLandingTemplate({ page }: { page: SeoPageSpec }) {
                       className={`plate-corners-xs group flex items-center justify-between gap-3 bg-surface px-4 py-3 text-[14px] font-medium text-ink shadow-[var(--plate-ring)] transition-colors hover:bg-surface-3 ${FOCUS}`}
                     >
                       <span>{link.label}</span>
-                      <ArrowRight
+                      <ArrowRightIcon
+                        size={14}
                         className="size-3.5 text-ink-6 transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none"
-                        aria-hidden="true"
                       />
                     </Link>
                   ))}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Check, FileUp, Loader2, Lock, Minus, X } from "lucide-react";
+import { CheckIcon, FileUpIcon, LoaderIcon, LockIcon, MinusIcon, XIcon } from "@/components/icons";
 import type { BrowserCheckItem, BrowserCheckResult } from "@/lib/a11y/browser-check";
 import { MAX_PAGES_PER_JOB } from "@/lib/a11y/limits";
 import type { PendingChoice } from "@/lib/a11y/pending-file";
@@ -97,21 +97,21 @@ export function DropStage({
           {busy ? (
             <>
               <span className="plate-corners-xs grid size-12 place-items-center bg-surface-2 text-primary">
-                <Loader2 className="size-5 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+                <LoaderIcon size={20} className="size-5 animate-spin motion-reduce:animate-none" />
               </span>
               <p className="mt-4 text-[17px] font-medium tracking-[-0.02em] text-ink">{busyLabel}</p>
               <div className="mt-4 w-full max-w-xs">
                 <ProgressBar value={progress} label="Checking the PDF" />
               </div>
               <p className="mt-3 inline-flex items-center gap-1.5 text-[13.5px] leading-[1.5] text-ink-6">
-                <Lock className="size-3.5" aria-hidden="true" />
+                <LockIcon size={14} className="size-3.5" />
                 On your device. Nothing is uploaded yet.
               </p>
             </>
           ) : (
             <>
               <span className="plate-corners-xs grid size-12 place-items-center bg-surface-2 text-ink-3 transition-transform duration-200 group-hover:-translate-y-0.5 motion-reduce:transition-none">
-                <FileUp className="size-5" aria-hidden="true" />
+                <FileUpIcon size={20} className="size-5" />
               </span>
               <p className="mt-4 text-balance text-[19px] font-medium tracking-[-0.025em] text-ink sm:text-[21px]">
                 {heading}
@@ -133,11 +133,11 @@ function CheckMark({ state }: { state: BrowserCheckItem["state"] }) {
   return (
     <span aria-hidden="true" className="mt-[2px] grid size-[18px] shrink-0 place-items-center rounded-full bg-surface">
       {state === "pass" ? (
-        <Check className="size-3 text-good" strokeWidth={2.5} />
+        <CheckIcon size={12} className="size-3 text-good" />
       ) : state === "fail" ? (
-        <X className="size-3 text-bad" strokeWidth={2.5} />
+        <XIcon size={12} className="size-3 text-bad" />
       ) : (
-        <Minus className="size-3 text-ink-6" strokeWidth={2.5} />
+        <MinusIcon size={12} className="size-3 text-ink-6" />
       )}
     </span>
   );
@@ -217,7 +217,7 @@ export function CheckReport({ result, className = "" }: { result: BrowserCheckRe
           </p>
         )}
         <p className="inline-flex items-center gap-1.5 text-ink-6">
-          <Lock className="size-3.5 shrink-0" aria-hidden="true" />
+          <LockIcon size={14} className="size-3.5 shrink-0" />
           Quick check on your device — your file hasn&apos;t been uploaded yet.
         </p>
       </div>

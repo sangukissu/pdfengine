@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRightIcon } from "@/components/icons";
 import examples from "@/data/examples.json";
 import { GET_STARTED_HREF } from "@/data/site";
 import { ArrowChip, FOCUS, H1_DISPLAY, H2, LEAD, ON_PLATE_SM, PLATE, PRIMARY, RAISED, SITE_COLUMN } from "@/components/app/ui";
@@ -99,7 +99,7 @@ function ExampleCard({ ex }: { ex: Example }) {
               <li key={file.href}>
                 <a href={file.href} target="_blank" rel="noopener noreferrer" className={`${ON_PLATE_SM} ${FOCUS}`}>
                   {file.label}
-                  <ArrowUpRight className="size-3.5 text-ink-6" aria-hidden="true" />
+                  <ArrowUpRightIcon size={14} className="size-3.5 text-ink-6" />
                 </a>
               </li>
             ))}

@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
-import { AlertTriangle, RotateCcw } from "lucide-react";
+import { UndoIcon, WarningIcon } from "@/components/icons";
 import { COLUMN, H2, PLATE, PRIMARY_PLAIN_SM, RAISED, SECONDARY_SM } from "@/components/app/ui";
 
 export default function AppError({
@@ -21,7 +21,7 @@ export default function AppError({
       <div className={`${PLATE} mx-auto max-w-lg p-1.5`}>
         <div className={`${RAISED} flex flex-col items-center gap-4 px-6 py-10 text-center sm:px-8`}>
           <span className="grid size-11 place-items-center rounded-full bg-surface-2 text-ink-5">
-            <AlertTriangle className="size-5" aria-hidden="true" />
+            <WarningIcon size={20} className="size-5" />
           </span>
           <div className="flex flex-col gap-1.5">
             <h1 className={H2}>This page ran into a hiccup.</h1>
@@ -31,7 +31,7 @@ export default function AppError({
           </div>
           <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
             <button type="button" onClick={() => reset()} className={PRIMARY_PLAIN_SM}>
-              <RotateCcw className="size-4" aria-hidden="true" />
+              <UndoIcon size={16} className="size-4" />
               Try again
             </button>
             <button type="button" onClick={() => window.location.reload()} className={SECONDARY_SM}>

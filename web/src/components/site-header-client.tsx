@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowRight } from "lucide-react";
+import { ArrowRightIcon } from "@/components/icons";
 import { BrandLogo, ThemeSwitch } from "@/components/app/brand";
 import { FOCUS, PRIMARY_PLAIN_SM, SECONDARY_SM } from "@/components/app/ui";
 import { GET_STARTED_HREF } from "@/data/site";
@@ -143,9 +143,9 @@ export function SiteHeaderClient({ signedIn, credits }: { signedIn: boolean; cre
                     }`}
                   >
                     {item.label}
-                    <ArrowRight
+                    <ArrowRightIcon
+                      size={18}
                       className="size-[18px] text-ink-8 transition-transform duration-200 group-active:translate-x-0.5 motion-reduce:transition-none"
-                      aria-hidden="true"
                     />
                   </Link>
                 </li>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check } from "lucide-react";
+import { CheckIcon } from "@/components/icons";
 import {
   FOCUS,
   MoreLink,
@@ -233,7 +233,7 @@ export function LiveShowcase() {
               </span>
 
               <span className="inline-flex items-center gap-1 whitespace-nowrap font-mono text-[11px] font-medium text-primary-text sm:text-[11.5px]">
-                <Check className="size-3 shrink-0" strokeWidth={2.6} aria-hidden="true" />
+                <CheckIcon size={12} className="size-3 shrink-0" />
                 <span className="min-[390px]:hidden">{sample.afterShort}</span>
                 <span className="hidden min-[390px]:inline">{sample.afterBadge}</span>
               </span>
@@ -285,7 +285,7 @@ export function LiveShowcase() {
                   aria-hidden="true"
                   className="mt-[3px] grid size-[18px] shrink-0 place-items-center rounded-full border border-edge/[0.07] bg-surface-2"
                 >
-                  <Check className="size-3 text-good" strokeWidth={2.5} />
+                  <CheckIcon size={12} className="size-3 text-good" />
                 </span>
                 <span>{pt}</span>
               </li>

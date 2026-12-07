@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Info, Loader2, Scissors, X } from "lucide-react";
+import { InfoIcon, LoaderIcon, ScissorsIcon, XIcon } from "@/components/icons";
 import type { CanvasAllyCheck } from "@/lib/a11y/ast-schema";
 import {
   ArrowChip,
@@ -141,7 +141,7 @@ export function FixPanel({
                   {failing.map((c) => (
                     <li key={c.key} className="flex items-start gap-3 text-[14.5px] leading-[1.55] text-ink-3">
                       <span aria-hidden="true" className="mt-[3px] grid size-[18px] shrink-0 place-items-center rounded-full bg-surface-3">
-                        <X className="size-3 text-bad" strokeWidth={2.5} />
+                        <XIcon size={12} className="size-3 text-bad" />
                       </span>
                       {PROBLEM[c.key]}
                     </li>
@@ -159,7 +159,7 @@ export function FixPanel({
           )}
           {note && (
             <p className="mt-5 flex items-start gap-2.5 text-[14px] leading-[1.55] text-ink-5">
-              <Info className="mt-[3px] size-4 shrink-0 text-ink-6" aria-hidden="true" />
+              <InfoIcon size={16} className="mt-[3px] size-4 shrink-0 text-ink-6" />
               {note}
             </p>
           )}
@@ -240,9 +240,9 @@ export function FixPanel({
                         className={`${SECONDARY_SM} mt-4`}
                       >
                         {splitting ? (
-                          <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                          <LoaderIcon size={16} className="size-4 animate-spin" />
                         ) : (
-                          <Scissors className="size-4" aria-hidden="true" />
+                          <ScissorsIcon size={16} className="size-4" />
                         )}
                         Or split it into parts of {limit}
                       </button>
@@ -280,7 +280,7 @@ export function FixPanel({
                   </p>
                 ) : alreadyPasses ? (
                   <button type="button" onClick={() => fix(true)} disabled={!canFix} className={`${SECONDARY} w-full`}>
-                    {starting && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+                    {starting && <LoaderIcon size={16} className="size-4 animate-spin" />}
                     Make a web page
                   </button>
                 ) : (
@@ -288,7 +288,7 @@ export function FixPanel({
                     {starting ? "Starting…" : `Fix ${plural(selected, "page")}`}
                     {starting ? (
                       <span className="grid size-[33px] place-items-center">
-                        <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                        <LoaderIcon size={16} className="size-4 animate-spin" />
                       </span>
                     ) : (
                       <ArrowChip />

@@ -2,7 +2,7 @@
 
 import type { ComponentType } from "react";
 import Link from "next/link";
-import { FileCheck2, Monitor, Moon, Sun } from "lucide-react";
+import { FileCheckIcon, MonitorIcon, MoonIcon, SunIcon, type IconProps } from "@/components/icons";
 import { SITE_NAME } from "@/data/site";
 import { useThemeChoice, type ThemeChoice } from "@/lib/ui/theme";
 import { FOCUS } from "./ui";
@@ -16,7 +16,7 @@ export function BrandMark({ size = 28 }: { size?: number }) {
       className="grid shrink-0 place-items-center bg-ink text-surface"
       style={{ width: size, height: size, borderRadius: radius }}
     >
-      <FileCheck2 style={{ width: iconSize, height: iconSize }} strokeWidth={2} />
+      <FileCheckIcon size={iconSize} style={{ width: iconSize, height: iconSize }} />
     </span>
   );
 }
@@ -30,10 +30,10 @@ export function BrandLogo({ href = "/" }: { href?: string }) {
   );
 }
 
-const THEMES: Array<{ value: ThemeChoice; label: string; icon: ComponentType<{ className?: string }> }> = [
-  { value: "system", label: "Match my device", icon: Monitor },
-  { value: "light", label: "Light", icon: Sun },
-  { value: "dark", label: "Dark", icon: Moon },
+const THEMES: Array<{ value: ThemeChoice; label: string; icon: ComponentType<IconProps> }> = [
+  { value: "system", label: "Match my device", icon: MonitorIcon },
+  { value: "light", label: "Light", icon: SunIcon },
+  { value: "dark", label: "Dark", icon: MoonIcon },
 ];
 
 export function ThemeSwitch({ compact = false }: { compact?: boolean }) {
@@ -59,7 +59,7 @@ export function ThemeSwitch({ compact = false }: { compact?: boolean }) {
               compact ? "size-7" : "size-8"
             } ${on ? "bg-surface-4 text-ink" : "text-ink-6 hover:text-ink"}`}
           >
-            <t.icon className={compact ? "size-3.5" : "size-4"} aria-hidden="true" />
+            <t.icon size={compact ? 14 : 16} active={on} className={compact ? "size-3.5" : "size-4"} />
           </button>
         );
       })}

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Loader2, RotateCcw } from "lucide-react";
+import { LoaderIcon, UndoIcon } from "@/components/icons";
 import {
   blockedMessage,
   checkPdfInBrowser,
@@ -365,7 +365,7 @@ export function FixFlow({ initialBalance, freeCheck }: { initialBalance: number;
         action={
           result && !result.blocked && !busy ? (
             <button type="button" onClick={clearFile} className={GHOST_SM}>
-              <RotateCcw className="size-3.5" aria-hidden="true" />
+              <UndoIcon size={14} className="size-3.5" />
               Choose another PDF
             </button>
           ) : undefined
@@ -414,7 +414,7 @@ export function FixFlow({ initialBalance, freeCheck }: { initialBalance: number;
               onClick={clearFile}
               className={`${GHOST_SM} mt-4`}
             >
-              <RotateCcw className="size-3.5" aria-hidden="true" />
+              <UndoIcon size={14} className="size-3.5" />
               Choose another PDF
             </button>
           </div>
@@ -496,13 +496,13 @@ export function FixFlow({ initialBalance, freeCheck }: { initialBalance: number;
                         onClick={() => setStage({ kind: "awaiting_payment", late: false })}
                         className={`${GHOST_SM} mt-3`}
                       >
-                        <RotateCcw className="size-3.5" aria-hidden="true" />
+                        <UndoIcon size={14} className="size-3.5" />
                         Check again
                       </button>
                     </>
                   ) : (
                     <p className="inline-flex items-center gap-2 text-[14.5px] text-ink-3">
-                      <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+                      <LoaderIcon size={16} className="size-4 animate-spin motion-reduce:animate-none" />
                       Payment received. Adding your pages…
                     </p>
                   )}
@@ -529,7 +529,7 @@ export function FixFlow({ initialBalance, freeCheck }: { initialBalance: number;
                     : `Pay ${formatUsd(pagesPriceUsd(Math.max(toBuy, MIN_PAGES_PER_PURCHASE)))} and fix it`}
                   {stage.kind === "paying" ? (
                     <span className="grid size-[33px] place-items-center">
-                      <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                      <LoaderIcon size={16} className="size-4 animate-spin" />
                     </span>
                   ) : (
                     <ArrowChip />

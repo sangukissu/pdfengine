@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, Trash2 } from "lucide-react";
+import { LoaderIcon, TrashIcon } from "@/components/icons";
 import { Dialog } from "./dialog";
 import { GHOST_SM, ICON_BTN_SM, SECONDARY_SM } from "./ui";
 
@@ -48,11 +48,11 @@ export function DeleteDocument({
     <>
       {variant === "icon" ? (
         <button type="button" onClick={() => setOpen(true)} aria-label={`Delete ${filename}`} title="Delete" className={ICON_BTN_SM}>
-          <Trash2 className="size-4" aria-hidden="true" />
+          <TrashIcon size={16} className="size-4" />
         </button>
       ) : (
         <button type="button" onClick={() => setOpen(true)} className={GHOST_SM}>
-          <Trash2 className="size-4" aria-hidden="true" />
+          <TrashIcon size={16} className="size-4" />
           Delete
         </button>
       )}
@@ -77,7 +77,7 @@ export function DeleteDocument({
             disabled={deleting}
             className={`inline-flex h-9 items-center gap-2 rounded-full bg-[#c0362c] px-4 text-[14px] font-medium text-white transition-[opacity,scale] duration-150 hover:opacity-90 active:scale-[0.98] disabled:opacity-60 outline-none focus-visible:ring-[3px] focus-visible:ring-[#c0362c]/35`}
           >
-            {deleting && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+            {deleting && <LoaderIcon size={16} className="size-4 animate-spin" />}
             Delete
           </button>
         </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Loader2 } from "lucide-react";
+import { LoaderIcon } from "@/components/icons";
 import { INSTITUTION_PACKS, formatUsd } from "@/data/plans";
 import { ArrowChip, FIELD, FOCUS, HELP, LABEL, Notice, PRIMARY, TEXTAREA } from "@/components/app/ui";
 
@@ -163,7 +163,7 @@ export function InvoiceForm() {
           {sending ? "Sending…" : "Ask for an invoice"}
           {sending ? (
             <span className="grid size-[33px] place-items-center">
-              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              <LoaderIcon size={16} className="size-4 animate-spin" />
             </span>
           ) : (
             <ArrowChip />

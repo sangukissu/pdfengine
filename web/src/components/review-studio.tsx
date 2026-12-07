@@ -2,7 +2,16 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, ChevronLeft, ChevronRight, Image as ImageIcon, Loader2, Plus, Search, ZoomIn } from "lucide-react";
+import {
+  CheckIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  ImageIcon,
+  LoaderIcon,
+  PlusIcon,
+  SearchIcon,
+  ZoomInIcon,
+} from "@/components/icons";
 import {
   buildScreenReaderScript,
   type AuditReport,
@@ -140,7 +149,7 @@ function Steps({ current }: { current: number }) {
                 done ? "bg-ink text-surface" : now ? "bg-surface-4 text-ink" : "bg-surface-3 text-ink-6"
               }`}
             >
-              {done ? <Check className="size-3.5" strokeWidth={2.5} /> : i + 1}
+              {done ? <CheckIcon size={14} className="size-3.5" /> : i + 1}
             </span>
             <span className={now ? "font-medium text-ink" : done ? "text-ink-4" : "text-ink-6"}>
               {label}
@@ -690,7 +699,7 @@ export function ReviewStudio({
     <div className="plate-corners-sm grid place-items-center overflow-hidden bg-surface-3 p-2 sm:p-3">
       {imgFailedPage === currentPage ? (
         <div className="flex min-h-[380px] flex-col items-center justify-center gap-2 p-6 text-center">
-          <ImageIcon className="size-7 text-ink-7" aria-hidden="true" />
+          <ImageIcon size={28} className="size-7 text-ink-7" />
           <p className="text-[14px] text-ink-3">This page&apos;s picture isn&apos;t available.</p>
           <button type="button" onClick={() => setView("accessible")} className={GHOST_SM}>
             See the accessible version
@@ -723,7 +732,7 @@ export function ReviewStudio({
             aria-label={`Enlarge original page ${currentPage}`}
             className="touch-target absolute bottom-2 right-2 grid size-9 place-items-center rounded-full bg-black/65 text-white transition-colors hover:bg-black/80"
           >
-            <ZoomIn className="size-4" aria-hidden="true" />
+            <ZoomInIcon size={16} className="size-4" />
           </button>
         </div>
       )}
@@ -771,7 +780,7 @@ export function ReviewStudio({
                 aria-label="Previous original page"
                 className={ICON_BTN_SM}
               >
-                <ChevronLeft className="size-4" aria-hidden="true" />
+                <ChevronLeftIcon size={16} className="size-4" />
               </button>
               <span className="min-w-[5.5rem] text-center text-[13px] tabular-nums text-ink-3">
                 Page {currentPage} of {totalPages}
@@ -783,7 +792,7 @@ export function ReviewStudio({
                 aria-label="Next original page"
                 className={ICON_BTN_SM}
               >
-                <ChevronRight className="size-4" aria-hidden="true" />
+                <ChevronRightIcon size={16} className="size-4" />
               </button>
             </div>
           </div>
@@ -811,7 +820,7 @@ export function ReviewStudio({
                 aria-label="Previous accessible PDF page"
                 className={ICON_BTN_SM}
               >
-                <ChevronLeft className="size-4" aria-hidden="true" />
+                <ChevronLeftIcon size={16} className="size-4" />
               </button>
               <span className="min-w-[5.5rem] text-center text-[13px] tabular-nums text-ink-3" aria-live="polite">
                 Page {Math.min(accessiblePdfPage, accessiblePdfPages)} of {accessiblePdfPages}
@@ -823,7 +832,7 @@ export function ReviewStudio({
                 aria-label="Next accessible PDF page"
                 className={ICON_BTN_SM}
               >
-                <ChevronRight className="size-4" aria-hidden="true" />
+                <ChevronRightIcon size={16} className="size-4" />
               </button>
             </div>
           </div>
@@ -879,7 +888,7 @@ export function ReviewStudio({
               aria-label="Previous page"
               className={ICON_BTN_SM}
             >
-              <ChevronLeft className="size-4" aria-hidden="true" />
+              <ChevronLeftIcon size={16} className="size-4" />
             </button>
             <span className="min-w-[5.5rem] text-center text-[13.5px] tabular-nums text-ink-3" aria-live="polite">
               Page {activeDisplayPage} of {activeDisplayTotal}
@@ -891,7 +900,7 @@ export function ReviewStudio({
               aria-label="Next page"
               className={ICON_BTN_SM}
             >
-              <ChevronRight className="size-4" aria-hidden="true" />
+              <ChevronRightIcon size={16} className="size-4" />
             </button>
           </div>
         </div>
@@ -978,7 +987,7 @@ export function ReviewStudio({
             <div className="flex flex-col gap-3">
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                 <div className="relative min-w-[200px] flex-1">
-                  <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-6" aria-hidden="true" />
+                  <SearchIcon size={16} className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-6" />
                   <input
                     type="search"
                     aria-label={`Search page ${currentPage}`}
@@ -1031,7 +1040,7 @@ export function ReviewStudio({
 
               <div className="flex flex-wrap items-center gap-1 pt-1">
                 <span className="mr-1 inline-flex items-center gap-1 text-[13px] text-ink-6">
-                  <Plus className="size-3.5" aria-hidden="true" />
+                  <PlusIcon size={14} className="size-3.5" />
                   Add to page {currentPage}:
                 </span>
                 {(Object.keys(INSERT_LABEL) as InsertKind[]).map((kind) => (
@@ -1052,7 +1061,7 @@ export function ReviewStudio({
                     }}
                     className={ON_PLATE_SM}
                   >
-                    <ChevronLeft className="size-4" aria-hidden="true" />
+                    <ChevronLeftIcon size={16} className="size-4" />
                     Page {Math.max(1, currentPage - 1)}
                   </button>
                   <button
@@ -1065,7 +1074,7 @@ export function ReviewStudio({
                     className={ON_PLATE_SM}
                   >
                     Page {Math.min(totalPages, currentPage + 1)}
-                    <ChevronRight className="size-4" aria-hidden="true" />
+                    <ChevronRightIcon size={16} className="size-4" />
                   </button>
                 </div>
               )}
@@ -1174,14 +1183,14 @@ export function ReviewStudio({
       </p>
       <div className="flex items-center gap-3">
         <span className={`text-[13px] ${saveState === "error" ? "text-bad" : "text-ink-6"}`} aria-live="polite">
-          {saveState === "saving" && <Loader2 className="mr-1.5 inline size-3.5 animate-spin align-[-2px]" aria-hidden="true" />}
+          {saveState === "saving" && <LoaderIcon size={14} className="mr-1.5 inline size-3.5 animate-spin align-[-2px]" />}
           {saveLabel}
         </span>
         <button type="button" onClick={() => void buildFiles()} disabled={building} className={PRIMARY_SM}>
           {stage === "done" ? "Rebuild files" : "Make accessible files"}
           {building ? (
             <span className="grid size-7 place-items-center">
-              <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+              <LoaderIcon size={14} className="size-3.5 animate-spin" />
             </span>
           ) : (
             <ArrowChip small />

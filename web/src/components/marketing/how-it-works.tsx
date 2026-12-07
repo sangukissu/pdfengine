@@ -1,6 +1,14 @@
 "use client";
 
-import { Check, Download, FileCode2, FileText, FileUp, GraduationCap, SquarePen } from "lucide-react";
+import {
+  CheckIcon,
+  DownloadIcon,
+  FileCodeIcon,
+  FileIcon,
+  FileUpIcon,
+  GraduationCapIcon,
+  SquarePenIcon,
+} from "@/components/icons";
 import { SITE_COLUMN } from "@/components/app/ui";
 import { DitherPattern } from "./dither-pattern";
 import { SectionHead } from "./reveal";
@@ -16,7 +24,7 @@ function DropAndCheckGraphic() {
     >
       <div className="flex flex-1 flex-col items-center justify-center rounded-lg border border-dashed border-edge/15 bg-surface-2/60 px-4 py-4 text-center">
         <span className="grid size-8 place-items-center rounded-lg border border-edge/[0.08] bg-surface text-primary-text">
-          <FileUp className="size-4" strokeWidth={1.9} />
+          <FileUpIcon size={16} className="size-4" />
         </span>
         <span className="mt-2 text-[12.5px] font-medium text-ink">Course-Syllabus.pdf</span>
         <span className="mt-0.5 text-[11px] text-ink-6">Checked before you pay</span>
@@ -78,7 +86,7 @@ function StudioReviewGraphic() {
           <div className="mt-2 flex items-center justify-between text-[10.5px]">
             <span className="text-ink-6">Mark decorative</span>
             <span className="inline-flex items-center gap-1 font-medium text-good">
-              <Check className="size-3" strokeWidth={2.6} />
+              <CheckIcon size={12} className="size-3" />
               Saved
             </span>
           </div>
@@ -89,10 +97,10 @@ function StudioReviewGraphic() {
 }
 
 const EXPORT_FILES = [
-  { name: "Accessible PDF", detail: "PDF/UA-1", Icon: FileText },
-  { name: "Web page", detail: "WCAG 2.1 AA", Icon: FileCode2 },
-  { name: "Web form", detail: "For forms", Icon: SquarePen },
-  { name: "Canvas copy", detail: "Copy & paste", Icon: GraduationCap },
+  { name: "Accessible PDF", detail: "PDF/UA-1", Icon: FileIcon },
+  { name: "Web page", detail: "WCAG 2.1 AA", Icon: FileCodeIcon },
+  { name: "Web form", detail: "For forms", Icon: SquarePenIcon },
+  { name: "Canvas copy", detail: "Copy & paste", Icon: GraduationCapIcon },
 ] as const;
 
 /**
@@ -107,7 +115,7 @@ function DownloadsReadyGraphic() {
       <div className="flex items-center justify-between border-b border-edge/[0.06] pb-2 text-[11px]">
         <span className="font-medium text-ink">Your files are ready</span>
         <span className="inline-flex items-center gap-1 font-medium text-primary-text">
-          <Download className="size-3" />
+          <DownloadIcon size={12} className="size-3" />
           Download all
         </span>
       </div>
@@ -116,7 +124,7 @@ function DownloadsReadyGraphic() {
         {EXPORT_FILES.map(({ name, detail, Icon }) => (
           <li key={name} className="flex items-center justify-between gap-2 py-2 text-[11.5px]">
             <span className="flex min-w-0 items-center gap-2 font-medium text-ink">
-              <Icon className="size-3.5 shrink-0 text-primary-text" />
+              <Icon size={14} className="size-3.5 shrink-0 text-primary-text" />
               <span className="truncate">{name}</span>
             </span>
             <span className="shrink-0 font-mono text-[10px] text-ink-6">{detail}</span>

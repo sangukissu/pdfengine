@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Loader2 } from "lucide-react";
+import { LoaderIcon } from "@/components/icons";
 import { authClient, authErrorMessage } from "@/lib/accounts/client";
 import type { SignInMethod } from "@/lib/accounts/auth";
 import { ArrowChip, FIELD, GHOST_SM, LABEL, PRIMARY, SECONDARY } from "@/components/app/ui";
@@ -91,7 +91,7 @@ export function SignInForm({ methods, nextPath }: { methods: SignInMethod[]; nex
             Send code
             {busy ? (
               <span className="grid size-[33px] place-items-center">
-                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                <LoaderIcon size={16} className="size-4 animate-spin" />
               </span>
             ) : (
               <ArrowChip />
@@ -122,7 +122,7 @@ export function SignInForm({ methods, nextPath }: { methods: SignInMethod[]; nex
             Sign in
             {busy ? (
               <span className="grid size-[33px] place-items-center">
-                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                <LoaderIcon size={16} className="size-4 animate-spin" />
               </span>
             ) : (
               <ArrowChip />

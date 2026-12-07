@@ -2,15 +2,15 @@
 
 import { useState } from "react";
 import {
-  Check,
-  ClipboardCopy,
-  Download,
-  FileCode2,
-  FolderArchive,
-  Loader2,
-  Pencil,
-  SquarePen,
-} from "lucide-react";
+  CheckIcon,
+  DownloadIcon,
+  FileCodeIcon,
+  FolderArchiveIcon,
+  LiveCopyIcon,
+  LoaderIcon,
+  PencilIcon,
+  SquarePenIcon,
+} from "@/components/icons";
 import { GHOST_SM, Notice, ON_PLATE_SM, PLATE, PRIMARY_PLAIN_SM, RAISED } from "@/components/app/ui";
 import { plural } from "@/components/app/doc-status";
 import { fidelityCounts, fidelitySkipped, type Fidelity } from "@/lib/a11y/fidelity";
@@ -75,7 +75,7 @@ export function DownloadsPanel({
           tone="warn"
           action={
             <button type="button" onClick={onRebuild} disabled={rebuilding} className={PRIMARY_PLAIN_SM}>
-              {rebuilding && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+              {rebuilding && <LoaderIcon size={16} className="size-4 animate-spin" />}
               Rebuild files
             </button>
           }
@@ -92,7 +92,7 @@ export function DownloadsPanel({
                 aria-hidden="true"
                 className="inline-grid size-5 shrink-0 place-items-center rounded-full bg-good/15 text-good"
               >
-                <Check className="size-3.5" strokeWidth={2.7} />
+                <CheckIcon size={14} className="size-3.5" />
               </span>
               <h2 id="downloads-heading" className="text-[16px] font-medium tracking-[-0.02em] text-ink">
                 Ready to download
@@ -123,16 +123,16 @@ export function DownloadsPanel({
 
           <div className="flex flex-wrap items-center gap-1.5">
             <a href={`${base}?format=pdf`} className={PRIMARY_PLAIN_SM}>
-              <Download className="size-4" aria-hidden="true" />
+              <DownloadIcon size={16} className="size-4" />
               Download PDF
             </a>
             <a href={`${base}?format=html`} className={ON_PLATE_SM} title="Standalone WCAG 2.1 AA HTML web page">
-              <FileCode2 className="size-3.5 text-ink-5" aria-hidden="true" />
+              <FileCodeIcon size={14} className="size-3.5 text-ink-5" />
               Web page
             </a>
             {hasWebForm && (
               <a href={`${base}?format=webform`} className={ON_PLATE_SM} title="Accessible fillable HTML web form">
-                <SquarePen className="size-3.5 text-ink-5" aria-hidden="true" />
+                <SquarePenIcon size={14} className="size-3.5 text-ink-5" />
                 Web form
               </a>
             )}
@@ -147,16 +147,16 @@ export function DownloadsPanel({
                   : "Copy clean HTML to paste into a Canvas page"
               }
             >
-              {copied ? (
-                <Check className="size-3.5 text-good" aria-hidden="true" />
-              ) : (
-                <ClipboardCopy className="size-3.5 text-ink-5" aria-hidden="true" />
-              )}
+              <LiveCopyIcon
+                size={14}
+                active={copied}
+                className={copied ? "size-3.5 text-good" : "size-3.5 text-ink-5"}
+              />
               {copied ? "Copied" : "Canvas"}
             </button>
             {hasZip && (
               <a href={`${base}?format=zip`} className={ON_PLATE_SM} title="Download all formats as a single ZIP bundle">
-                <FolderArchive className="size-3.5 text-ink-5" aria-hidden="true" />
+                <FolderArchiveIcon size={14} className="size-3.5 text-ink-5" />
                 All (.zip)
               </a>
             )}
@@ -173,7 +173,7 @@ export function DownloadsPanel({
           </p>
           {onToggleEdit && (
             <button type="button" onClick={onToggleEdit} className={`${GHOST_SM} shrink-0`}>
-              <Pencil className="size-3.5" aria-hidden="true" />
+              <PencilIcon size={14} className="size-3.5" />
               {editing ? "Hide editor" : "Edit & rebuild"}
             </button>
           )}
