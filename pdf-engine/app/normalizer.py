@@ -65,7 +65,9 @@ _LANG_PRIMARY_SCRIPT: dict[str, str] = {
 }
 _DECORATIVE_ASCII_RUN_RE = re.compile(r"(?:\*{4,}|={5,}|~{5,}|-{6,}|#{5,})")
 _ASCII_BOX_ASTERISK_RE = re.compile(r"(?:^\s*\*+\s+|\s+\*+\s+(?=\*)|\s+\*+\s*$|\s+\*\s+\*\s+)")
-_ONLY_DECORATIVE_BORDER_RE = re.compile(r"^[\s*=_~#-]{4,}$")
+_ONLY_DECORATIVE_BORDER_RE = re.compile(
+    r"^(?:[\s*=~#-]{4,}|(?:\s*[)|│┃}]\s*){3,}|(?:\s*[(\\|│┃{]\s*){3,}|\s*[.,;:]\s*)$"
+)
 _GENERIC_COL_HEADER_WORDS = frozenset(
     {
         "value", "values", "description", "details", "name", "item", "field",
@@ -78,12 +80,26 @@ _GENERIC_COL_HEADER_WORDS = frozenset(
 def strip_decorative_ascii_borders(text: str) -> str:
     """
     Removes long decorative ASCII divider/box runs (e.g. `********`, `========`, `* *`)
+    and stacked court-caption right-parenthesis braces (`)\\n)\\n) Civil Action No.\\n)`)
     so screen readers never chant dozens of punctuation symbols aloud.
     """
     if not text:
         return ""
     if _ONLY_DECORATIVE_BORDER_RE.match(text):
         return ""
+    if "\n" in text:
+        lines = text.splitlines()
+        paren_lines = sum(1 for ln in lines if re.match(r"^\s*[)|│┃](?:\s+\S.*)?\s*$", ln))
+        lone_parens = sum(1 for ln in lines if re.match(r"^\s*[)|│┃]\s*$", ln))
+        if paren_lines >= 2 and lone_parens >= 1:
+            kept: list[str] = []
+            for ln in lines:
+                if re.match(r"^\s*[)|│┃]\s*$", ln):
+                    continue
+                kept.append(re.sub(r"^\s*[)|│┃]\s+(?=\S)", "", ln))
+            text = "\n".join(kept)
+            if not text.strip() or _ONLY_DECORATIVE_BORDER_RE.match(text):
+                return ""
     if not _DECORATIVE_ASCII_RUN_RE.search(text):
         return text
     cleaned = _DECORATIVE_ASCII_RUN_RE.sub(" ", text)
@@ -272,6 +288,45 @@ def _clean_runs(
         # Drop redundant run_lang when identical to document's base language
         if run_lang and run_lang.lower() == (doc_lang or "en").lower():
             run_lang = None
+        if (
+            cleaned
+            and not run.code
+            and not href
+            and not has_inline_math
+            and not has_footnote
+            and re.match(r"^\([^()\n]{2,60}\)$", clean_text.strip())
+            and cleaned[-1].text.strip().lower() == clean_text.strip().lower()
+        ):
+            continue
+        if (
+            cleaned
+            and not run.code
+            and not run.sup
+            and not run.sub
+            and not cleaned[-1].code
+            and not cleaned[-1].sup
+            and not cleaned[-1].sub
+            and not cleaned[-1].text.endswith(("\n", "\r", " ", "\t", "(", "[", "{", "“", '"', "/", "-", "–", "—"))
+        ):
+            prev_txt = cleaned[-1].text
+            style_changed = (cleaned[-1].bold, cleaned[-1].italic) != (bool(run.bold), bool(run.italic))
+            needs_boundary_space = (
+                len(prev_txt.strip()) >= 2
+                and len(clean_text.strip()) >= 2
+                and re.search(r"[a-z.)\]:;,_]\Z", prev_txt)
+                and re.match(r"^[A-Z]", clean_text)
+            ) or (
+                style_changed
+                and len(prev_txt.strip()) >= 2
+                and len(clean_text.strip()) >= 2
+                and (
+                    (re.search(r"[A-Z]{2,}\Z", prev_txt) and re.match(r"^[A-Z]{2,}\b", clean_text))
+                    or (re.search(r"[A-Za-z._:;!?)]\Z", prev_txt) and re.match(r"^(?:v\.|vs\.|or\b|and\b)", clean_text, re.I))
+                    or (re.search(r"[.:;,!?_]\Z", prev_txt) and re.match(r"^[A-Za-z$]", clean_text))
+                )
+            )
+            if needs_boundary_space:
+                clean_text = " " + clean_text
         cleaned.append(
             TextRun(
                 text=clean_text,
@@ -300,13 +355,15 @@ def _clean_runs(
 # text must only carry the breaks the source meant: never the page's own line wrapping.
 
 _BREAK_SPACING_RE = re.compile(r"[ \t]*\n\s*")
+_LEADING_CONT_PUNCT_RE = re.compile(r"\n([,.;:])")
 
 
 def _tidy_line_breaks(text: str) -> str:
-    """One newline between two lines, no spaces around it: CR LF, blank lines and indents fold in."""
+    """One newline between two lines, no spaces around it; never start a new line with `,` `.` `;` `:`."""
     if "\n" not in text and "\r" not in text:
         return text
-    return _BREAK_SPACING_RE.sub("\n", text.replace("\r\n", "\n").replace("\r", "\n"))
+    tidied = _BREAK_SPACING_RE.sub("\n", text.replace("\r\n", "\n").replace("\r", "\n"))
+    return _LEADING_CONT_PUNCT_RE.sub(r"\1", tidied)
 
 
 def _is_wrapped_line(line: str, next_line: str) -> bool:
@@ -552,15 +609,47 @@ def _typed_next_item(prev: ListBlock, blk: ParagraphBlock) -> ListItem | None:
 
 def _merge_lists_across_pages(blocks: list[Block]) -> list[Block]:
     """
-    Gemini reads one page at a time, so a list that runs over a page break comes back
-    as list + loose paragraph + new list numbered from 1. Rejoins them when the break
-    is the only thing between them.
+    Gemini reads one page (or column) at a time, so a list that runs over a page or column break
+    comes back as list + loose paragraph + continuation list. Rejoins them when the break is the
+    only thing between them, and prepends a standalone '(1) ...' paragraph onto an immediately
+    following '(2) ...' outline list.
     """
     out: list[Block] = []
     last_page: dict[int, int] = {}
     i = 0
     while i < len(blocks):
         blk = blocks[i]
+        # Prepend a standalone "(1) ..." paragraph onto an immediately following "(2) ..." ListBlock
+        if (
+            isinstance(blk, ParagraphBlock)
+            and blk.runs
+            and i + 1 < len(blocks)
+            and isinstance(blocks[i + 1], ListBlock)
+        ):
+            nxt_lb = blocks[i + 1]
+            assert isinstance(nxt_lb, ListBlock)
+            raw_p = _runs_text(blk.runs)
+            m_p = _parse_list_marker(raw_p.strip())
+            if (
+                m_p is not None
+                and m_p[1] == 1
+                and nxt_lb.ordered
+                and m_p[0] == _list_style(nxt_lb)
+                and _first_top_number(nxt_lb) == 2
+                and 0 <= nxt_lb.page - blk.page <= 1
+            ):
+                lead = len(raw_p) - len(raw_p.lstrip()) + m_p[2]
+                first_item = ListItem(
+                    indent=0,
+                    ordered=True,
+                    number=1,
+                    runs=_strip_leading_chars(blk.runs, lead),
+                )
+                nxt_lb.items.insert(0, first_item)
+                nxt_lb.page = blk.page
+                i += 1
+                continue
+
         prev = out[-1] if out else None
         if isinstance(prev, ListBlock) and prev.items and isinstance(blk, ParagraphBlock) and blk.runs:
             # 1. The paragraph is the next item with its label typed in ("[6] ..."), on any page
@@ -570,36 +659,51 @@ def _merge_lists_across_pages(blocks: list[Block]) -> list[Block]:
                 last_page[id(prev)] = max(blk.page, last_page.get(id(prev), prev.page))
                 i += 1
                 continue
-        if isinstance(prev, ListBlock) and prev.items and blk.page > last_page.get(id(prev), prev.page):
-            # 2. The list simply continues on the next page
-            if isinstance(blk, ListBlock) and blk.items and _lists_continue(prev, blk):
+        prev_lp = last_page.get(id(prev), prev.page) if isinstance(prev, ListBlock) else -1
+        if isinstance(prev, ListBlock) and prev.items and 0 <= blk.page - prev_lp <= 1:
+            same_page = blk.page == prev_lp
+            # 2. The list continues directly (on the next page, or as the next numbered subsection "(2)" on the same page)
+            if (
+                isinstance(blk, ListBlock)
+                and blk.items
+                and _lists_continue(prev, blk)
+                and (not same_page or (prev.ordered and _first_top_number(blk) is not None))
+            ):
                 prev.items.extend(blk.items)
-                last_page[id(prev)] = blk.page
+                last_page[id(prev)] = max(blk.page, prev_lp)
                 i += 1
                 continue
             if isinstance(blk, ParagraphBlock) and blk.runs:
                 text = _runs_text(blk.runs).strip()
-                # 3. The paragraph is the rest of the last item, cut by the page break. Either the
-                # list resumes right after it, or the last item stops mid-sentence ("... with a",
-                # "... the following,") or the paragraph opens in lower case. A paragraph that ends
-                # in ":" introduces what follows, so it is never glued onto the item above.
+                # 3. The paragraph is the rest of the last item, cut by a page or column break.
                 nxt = blocks[i + 1] if i + 1 < len(blocks) else None
-                resumes = (
+                nxt_continues = (
                     isinstance(nxt, ListBlock)
-                    and nxt.page == blk.page
+                    and 0 <= nxt.page - blk.page <= 1
                     and bool(nxt.items)
-                    and _lists_continue(prev, nxt)
+                    and (
+                        _lists_continue(prev, nxt)
+                        or (
+                            any(it.number is not None and it.indent == 0 for it in prev.items)
+                            and all(it.number is None and item_has_own_label(it) for it in nxt.items)
+                        )
+                    )
                 )
                 last_text = _runs_text(prev.items[-1].runs).rstrip()
-                dangling = bool(text) and (text[0].islower() or bool(_CONTINUES_RE.search(last_text)))
+                if same_page:
+                    dangling = bool(text) and text[0].islower() and not bool(_SENTENCE_END_RE.search(last_text))
+                else:
+                    dangling = bool(text) and (text[0].islower() or bool(_CONTINUES_RE.search(last_text)))
                 is_intro = text.endswith(":")
-                if _parse_list_marker(text) is None and not is_intro and (resumes or dangling):
+                if _parse_list_marker(text) is None and not is_intro and (
+                    (not same_page and nxt_continues) or dangling
+                ):
                     _append_runs(prev.items[-1], blk.runs)
-                    last_page[id(prev)] = blk.page
+                    last_page[id(prev)] = max(blk.page, prev_lp)
                     i += 1
-                    if resumes:
-                        assert isinstance(nxt, ListBlock)
+                    if nxt_continues and isinstance(nxt, ListBlock) and _lists_continue(prev, nxt):
                         prev.items.extend(nxt.items)
+                        last_page[id(prev)] = max(nxt.page, last_page[id(prev)])
                         i += 1
                     continue
         out.append(blk)
@@ -668,39 +772,202 @@ def _label_key(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip().rstrip(":.;, ").strip().lower()
 
 
+_TRAILING_PAREN_QUAL_RE = re.compile(r"^(.*?)\s*(\([^()\n]{2,80}\))\s*:?\s*$", re.DOTALL)
+
+
 def _drop_repeated_field_labels(blocks: list[Block]) -> list[Block]:
     """
-    The reading often returns a form's label twice: once as text, then as the field's own label
-    ("My fees are $" + field "My fees are $"). The field prints its label, so the copy goes.
+    The reading often returns a form's label twice: once as text (before or right under the line,
+    after a pair of side-by-side signature fields, or with a parenthetical qualifier like
+    '(leave blank if not applicable):'), and once as the field's own label. Keep one clean label
+    on the field and drop the duplicate paragraph(s).
     """
     out: list[Block] = []
-    for blk in blocks:
-        if isinstance(blk, FormFieldBlock) and not blk.source_field and out:
-            prev = out[-1]
-            prev_text: str | None = None
-            if isinstance(prev, ParagraphBlock):
-                prev_text = _runs_text(prev.runs)
-            elif isinstance(prev, ListBlock) and len(prev.items) == 1:
-                prev_text = _runs_text(prev.items[0].runs)
-            key = _label_key(blk.label)
-            if prev_text is not None and _label_key(prev_text) and _label_key(prev_text) == key:
-                out.pop()
-            elif isinstance(prev, ParagraphBlock) and prev_text and len(key.split()) >= 4:
-                # "...I have also tendered to the witness the fees ... in the amount of $" + a field
-                # labelled with that sentence's tail: the paragraph keeps its start, the field the tail.
-                tail = _tail_matching(prev_text, blk.label)
-                if tail is not None:
-                    prev.runs = _cut_text_spans(prev.runs, [tail])
+    recent_field_keys: set[str] = set()
+    recent_fields_by_key: dict[str, FormFieldBlock] = {}
+    recent_page = -1
+    i = 0
+    while i < len(blocks):
+        blk = blocks[i]
+        if blk.page != recent_page:
+            recent_field_keys.clear()
+            recent_fields_by_key.clear()
+            recent_page = blk.page
+
+        if (
+            isinstance(blk, ParagraphBlock)
+            and recent_field_keys
+            and not any(r.math_latex or r.footnote_text or r.href for r in blk.runs)
+        ):
+            p_bare = re.sub(r"^\((.*)\)$", r"\1", _runs_text(blk.runs).strip()).strip()
+            if _label_key(p_bare) and _label_key(p_bare) in recent_field_keys:
+                i += 1
+                continue
+
+        if isinstance(blk, FormFieldBlock) and not blk.source_field:
+            orig_key = _label_key(blk.label)
+            if blk.field_type in ("checkbox", "radio"):
+                recent_fields_by_key.clear()
+            elif orig_key and orig_key in recent_fields_by_key:
+                # Duplicate consecutive field group (e.g. Gemini emitted Place/Courtroom/Date both
+                # as FormFieldBlocks and inside a prompt box table): enrich existing and skip duplicate.
+                existing = recent_fields_by_key[orig_key]
+                if blk.options and not existing.options:
+                    existing.options = list(blk.options)
+                if blk.help_text and not existing.help_text:
+                    existing.help_text = blk.help_text
+                i += 1
+                continue
+            if out and out[-1].page == blk.page:
+                prev = out[-1]
+                prev_text: str | None = None
+                if isinstance(prev, ParagraphBlock):
+                    prev_text = _runs_text(prev.runs)
+                elif isinstance(prev, ListBlock) and len(prev.items) == 1:
+                    prev_text = _runs_text(prev.items[0].runs)
+                key = orig_key
+                if (
+                    isinstance(prev, FormFieldBlock)
+                    and not prev.source_field
+                    and prev.field_type in ("checkbox", "radio")
+                    and blk.field_type not in ("checkbox", "radio")
+                    and key
+                    and _label_key(prev.label) == key
+                ):
+                    follow_lbl = (
+                        "Reason (if selected)"
+                        if ("because" in key or "reason" in key)
+                        else "Details (if selected)"
+                    )
+                    blk = blk.model_copy(
+                        update={"label": follow_lbl, "field_type": "textarea", "hide_label": True}
+                    )
+                elif prev_text is not None and _label_key(prev_text) and _label_key(prev_text) == key:
+                    out.pop()
+                elif isinstance(prev, ParagraphBlock) and prev_text:
+                    prev_clean = re.sub(r"\s+", " ", prev_text).strip()
+                    prev_key = _label_key(prev_clean)
+                    prev_blank_words = {
+                        w
+                        for w in re.findall(r"[a-z]{2,}", re.sub(r"_+", " ", prev_clean.lower()))
+                        if w not in _TITLE_STOPWORDS and w != "of"
+                    }
+                    if "___" in prev_clean and len(prev_clean) <= 60 and prev_blank_words == {key}:
+                        out.pop()
+                    elif (
+                        prev_clean.endswith(":")
+                        and 1 <= len(prev_key.split()) <= 2
+                        and len(key.split()) >= 3
+                        and not key.startswith(prev_key + " ")
+                    ):
+                        merged_lbl = f"{prev_clean.rstrip(':').strip()} ({blk.label.strip().rstrip(':')})"
+                        blk = blk.model_copy(update={"label": merged_lbl})
+                        out.pop()
+                    elif len(key.split()) >= 3:
+                        m_qual = _TRAILING_PAREN_QUAL_RE.match(prev_clean)
+                        qual_main_key = _label_key(m_qual.group(1)) if m_qual else ""
+                        fld_content_words = {w for w in key.split() if len(w) >= 3 and w not in _TITLE_STOPWORDS}
+                        if m_qual and (
+                            qual_main_key == key
+                            or (len(key.split()) >= 4 and qual_main_key.endswith(" " + key))
+                            or (len(fld_content_words) >= 4 and fld_content_words <= set(qual_main_key.split()))
+                        ):
+                            merged_lbl = f"{m_qual.group(1).strip().rstrip(':')} {m_qual.group(2).strip()}"
+                            blk = blk.model_copy(update={"label": merged_lbl})
+                            out.pop()
+                        elif (
+                            prev_clean.endswith(":")
+                            and len(key.split()) >= 5
+                            and len(prev_clean) <= 220
+                            and (prev_key.startswith(key + " ") or prev_key.endswith(" " + key))
+                        ):
+                            blk = blk.model_copy(update={"label": prev_clean.rstrip(":").strip()})
+                            out.pop()
+                        elif not prev_clean.endswith((".", "?", "!", ":")) and len(key.split()) >= 4:
+                            fld_words = {w for w in key.split() if len(w) >= 3 and w not in _TITLE_STOPWORDS}
+                            if len(fld_words) >= 3 and fld_words <= set(prev_key.split()) and i + 1 < len(blocks):
+                                nxt_cand = blocks[i + 1]
+                                if (
+                                    isinstance(nxt_cand, ParagraphBlock)
+                                    and nxt_cand.page == blk.page
+                                    and not any(r.math_latex or r.footnote_text or r.href for r in nxt_cand.runs)
+                                ):
+                                    nxt_clean = re.sub(r"\s+", " ", _runs_text(nxt_cand.runs)).strip()
+                                    if (
+                                        nxt_clean
+                                        and nxt_clean[0].islower()
+                                        and nxt_clean.endswith(":")
+                                        and len(nxt_clean) <= 90
+                                    ):
+                                        sep = ", " if not prev_clean.endswith(",") else " "
+                                        full_lbl = f"{prev_clean}{sep}{nxt_clean.rstrip(':').strip()}"
+                                        blk = blk.model_copy(update={"label": full_lbl})
+                                        out.pop()
+                                        out.append(blk)
+                                        recent_field_keys.add(orig_key)
+                                        recent_field_keys.add(_label_key(blk.label))
+                                        i += 2
+                                        continue
+                        if out and out[-1] is prev and len(key.split()) >= 4:
+                            # "...I have also tendered to the witness the fees ... in the amount of $" + a field
+                            # labelled with that sentence's tail: the paragraph keeps its start, the field the tail.
+                            tail = _tail_matching(prev_text, blk.label)
+                            if tail is not None:
+                                prev.runs = _cut_text_spans(prev.runs, [tail])
+
+            # Check immediately following sub-caption printed beneath a signature/fill line
+            if i + 1 < len(blocks):
+                nxt = blocks[i + 1]
+                if (
+                    isinstance(nxt, ParagraphBlock)
+                    and nxt.page == blk.page
+                    and not any(r.math_latex or r.footnote_text or r.href for r in nxt.runs)
+                ):
+                    nxt_raw = _runs_text(nxt.runs).strip()
+                    nxt_bare = re.sub(r"^\((.*)\)$", r"\1", nxt_raw).strip()
+                    if _label_key(nxt_bare) and _label_key(nxt_bare) == _label_key(blk.label):
+                        out.append(blk)
+                        recent_field_keys.add(orig_key)
+                        recent_field_keys.add(_label_key(blk.label))
+                        i += 2
+                        continue
+                    if (
+                        nxt_raw.startswith("(")
+                        and nxt_raw.endswith(")")
+                        and 3 <= len(nxt_bare) <= 80
+                        and 1 <= len(blk.label.split()) <= 2
+                        and nxt_bare.lower() not in blk.label.lower()
+                    ):
+                        merged_lbl = f"{blk.label.strip().rstrip(':')} {nxt_raw}"
+                        blk = blk.model_copy(update={"label": merged_lbl})
+                        out.append(blk)
+                        recent_field_keys.add(orig_key)
+                        recent_field_keys.add(_label_key(blk.label))
+                        i += 2
+                        continue
+
+            out.append(blk)
+            recent_field_keys.add(orig_key)
+            recent_field_keys.add(_label_key(blk.label))
+            if blk.field_type not in ("checkbox", "radio"):
+                recent_fields_by_key[_label_key(blk.label)] = blk
+            i += 1
+            continue
+
+        recent_field_keys.clear()
+        recent_fields_by_key.clear()
         out.append(blk)
+        i += 1
     return out
 
 
 def _tail_matching(text: str, label: str) -> tuple[int, int] | None:
-    """The span at the end of `text` that repeats `label` word for word, if what is left is text."""
-    words = [re.escape(w) for w in re.findall(r"\S+", label.strip().rstrip(":"))]
+    """The span at the end of `text` that repeats `label` word for word (even inside parentheses), if what is left is text."""
+    clean_lbl = re.sub(r"^\((.*)\)$", r"\1", label.strip().rstrip(":")).strip()
+    words = [re.escape(w) for w in re.findall(r"\S+", clean_lbl)]
     if not words:
         return None
-    m = re.search(r"\s*" + r"\s+".join(words) + r"[\s:]*$", text)
+    m = re.search(r"\s*\(?\s*" + r"\s+".join(words) + r"\s*\)?[\s:]*$", text, re.IGNORECASE)
     if m is None or not re.search(r"\w", text[: m.start()]):
         return None
     return m.start(), len(text)
@@ -825,11 +1092,38 @@ def _cut_text_spans(runs: list[TextRun], spans: list[tuple[int, int]]) -> list[T
 
 
 def _strip_unbalanced_bracket_runs(blk: ParagraphBlock) -> None:
-    """Form captions draw a column of ")" beside the party names; the reading copies it as ")))))"."""
+    """Form captions draw a column of ")" beside the party names; the reading copies it as ")))))" or ")\\n)\\n)"."""
     text = _runs_text(blk.runs)
     if text.count(")") - text.count("(") < 2:
         return
-    blk.runs = _cut_text_spans(blk.runs, [m.span() for m in re.finditer(r"\s*\){2,}", text)])
+    spans = [m.span() for m in re.finditer(r"(?:[ \t]*\)[ \t]*\n?){2,}", text)]
+    if not spans:
+        return
+    new_runs: list[TextRun] = []
+    pos = 0
+    for run in blk.runs:
+        t = run.text or ""
+        if run.math_latex or not t:
+            new_runs.append(run)
+            pos += len(t)
+            continue
+        buf: list[str] = []
+        idx = 0
+        while idx < len(t):
+            abs_i = pos + idx
+            hit = next(((a, b) for a, b in spans if a <= abs_i < b), None)
+            if hit is not None:
+                if abs_i == hit[0] and hit[0] > 0 and hit[1] < len(text):
+                    buf.append(" ")
+                idx += hit[1] - abs_i
+            else:
+                buf.append(t[idx])
+                idx += 1
+        pos += len(t)
+        kept = "".join(buf)
+        if kept:
+            new_runs.append(run.model_copy(update={"text": kept}))
+    blk.runs = new_runs
 
 
 _LABEL_TOKEN_RE = re.compile(r"^\s*(?P<o>[(\[]?)(?P<v>\d{1,3}|[A-Za-z]{1,7})(?P<c>[.)\]])\s+(?=\S)")
@@ -887,22 +1181,87 @@ def _label_families(items: list[ListItem]) -> list[str] | None:
     return fams
 
 
+def list_item_own_label_spec(item: ListItem, family_hint: str | None = None) -> tuple[str, int, str, int] | None:
+    """
+    For an item carrying its own typed outline label (`(A)`, `(ii)`, `a.`, `[3]`), returns
+    `(numbering_pattern, numeric_value, raw_label_str, strip_char_count)` so compilers can emit
+    real `<L>`/`<LI>`/`<Lbl>`/`<LBody>` structure with true hanging indents instead of flush-left text.
+    """
+    if item.number is not None or not item_has_own_label(item):
+        return None
+    raw = _runs_text(item.runs)
+    m = _LABEL_TOKEN_RE.match(raw)
+    if not m:
+        return None
+    o, v, c = m.group("o"), m.group("v"), m.group("c")
+    wrap = o + c
+    if wrap not in ("()", "[]", ".", ")"):
+        return None
+    if family_hint and len(family_hint) >= 2 and family_hint[-1] in "1AaIi":
+        kind = family_hint[-1]
+    elif v.isdigit():
+        kind = "1"
+    else:
+        low = v.lower()
+        is_rom = bool(_ROMAN_RE.match(low)) and (len(v) > 1 or low == "i")
+        if is_rom:
+            kind = "I" if v.isupper() else "i"
+        else:
+            kind = "A" if v.isupper() else "a"
+    if kind == "1":
+        num = int(v) if v.isdigit() else 1
+    elif kind in ("I", "i"):
+        num = _roman_value(v) if _ROMAN_RE.match(v.lower()) else 1
+    else:
+        num = max(1, ord(v[0].lower()) - ord("a") + 1)
+    pattern = f"{o}{kind}{c}"
+    raw_lbl = f"{o}{v}{c}"
+    return pattern, max(1, num), raw_lbl, m.end()
+
+
+def list_own_label_families(blk: ListBlock) -> dict[int, str]:
+    """Maps `id(item)` -> inferred label family (`()A`, `()i`, etc.) across `blk.items`."""
+    unnum = [it for it in blk.items if it.number is None and item_has_own_label(it)]
+    if not unnum:
+        return {}
+    fams = _label_families(unnum)
+    if not fams:
+        return {}
+    return {id(it): fam for it, fam in zip(unnum, fams)}
+
+
+_OUTLINE_KIND_RANK = {"I": 0, "1": 1, "A": 2, "a": 3, "i": 4}
+_STARTER_LABELS = frozenset({"1", "a", "A", "i", "I"})
+
+
 def _relevel_labelled_items(blk: ListBlock) -> None:
     """
     When every item carries its own typed label, the label kind decides the depth: "(A)" and
     "(B)" are siblings even when the reading indented one of them, and "(i)" sits one level
-    under them. Depths follow the order the kinds first appear in.
+    under them. When a block starts mid-outline after a column/page break (e.g. "(ii)" before
+    "(C)"), canonical outline rank keeps "(C)" outer to "(ii)".
     """
-    if len(blk.items) < 2 or any(it.number is not None for it in blk.items):
+    if not blk.items or any(it.number is not None for it in blk.items):
+        return
+    if len(blk.items) == 1:
+        if item_has_own_label(blk.items[0]):
+            blk.items[0].indent = 0
         return
     fams = _label_families(blk.items)
     if fams is None:
         return
-    order: dict[str, int] = {}
-    for f in fams:
-        order.setdefault(f, len(order))
-    if len(order) > 5:
+    unique = list(dict.fromkeys(fams))
+    if len(unique) > 5:
         return
+    m0 = _LABEL_TOKEN_RE.match(_runs_text(blk.items[0].runs))
+    first_val = m0.group("v") if m0 else ""
+    needs_canonical_rank = len(unique) >= 2 and (
+        first_val not in _STARTER_LABELS
+        or (unique[0].endswith("i") and any(u[-1] in ("A", "1", "I") for u in unique[1:]))
+    )
+    if needs_canonical_rank:
+        unique = sorted(unique, key=lambda u: (_OUTLINE_KIND_RANK.get(u[-1], 9), unique.index(u)))
+    order = {f: idx for idx, f in enumerate(unique)}
     for it, f in zip(blk.items, fams):
         it.indent = order[f]
 
@@ -910,9 +1269,11 @@ def _relevel_labelled_items(blk: ListBlock) -> None:
 def _nest_labelled_lists(blocks: list[Block]) -> list[Block]:
     """
     "(1) For Other Discovery. A subpoena may command:" followed by its own "(A) ... (B) ..."
-    list is one outline: the labelled list nests under the numbered item before it.
+    list (and any continuation across a column/page break such as "(ii) ... (C) ...") is one
+    outline: nest each labelled fragment at its matching depth under the numbered outline.
     """
     out: list[Block] = []
+    last_page: dict[int, int] = {}
     for blk in blocks:
         prev = out[-1] if out else None
         if (
@@ -920,19 +1281,67 @@ def _nest_labelled_lists(blocks: list[Block]) -> list[Block]:
             and isinstance(prev, ListBlock)
             and blk.items
             and prev.items
-            and 0 <= blk.page - prev.page <= 1
-            and prev.items[-1].number is not None
+            and 0 <= blk.page - last_page.get(id(prev), prev.page) <= 1
+            and any(it.number is not None and it.indent == 0 for it in prev.items)
             and all(it.number is None and item_has_own_label(it) for it in blk.items)
         ):
-            base = prev.items[-1].indent + 1
+            if prev.items[-1].number is not None:
+                base = prev.items[-1].indent + 1
+            else:
+                blk_fams = _label_families(blk.items)
+                outer_idx = next((idx for idx, it in enumerate(blk.items) if it.indent == 0), 0)
+                outer_fam = blk_fams[outer_idx] if blk_fams else None
+                prev_unnumbered = [it for it in prev.items if it.number is None and item_has_own_label(it)]
+                prev_fams = _label_families(prev_unnumbered) if prev_unnumbered else None
+                matched_base = None
+                if outer_fam and prev_fams:
+                    for p_it, p_fam in zip(prev_unnumbered, prev_fams):
+                        if p_fam == outer_fam:
+                            matched_base = p_it.indent
+                            break
+                    if matched_base is None:
+                        last_fam = prev_fams[-1]
+                        if _OUTLINE_KIND_RANK.get(outer_fam[-1], 9) > _OUTLINE_KIND_RANK.get(last_fam[-1], 9):
+                            matched_base = prev_unnumbered[-1].indent + 1
+                base = matched_base if matched_base is not None else 1
             if base + max(it.indent for it in blk.items) <= 4:
                 for it in blk.items:
                     it.indent = base + it.indent
                     it.ordered = False
                 prev.items.extend(blk.items)
+                last_page[id(prev)] = max(blk.page, last_page.get(id(prev), prev.page))
                 continue
         out.append(blk)
+        if isinstance(blk, ListBlock):
+            last_page[id(blk)] = blk.page
     return out
+
+
+_MULTILINE_PROSE_FIELD_RE = re.compile(
+    r"\b(?:descri(?:be|ption)|explain|explanation|list|documents?|objects?|information|"
+    r"additional|remarks?|comments?|reasons?|because|details?|specify|instructions?|"
+    r"summary|notes?|follows|statement|narrative|message|feedback|grounds|facts|"
+    r"circumstances|items|duties|qualifications|experience)\b",
+    re.IGNORECASE,
+)
+_EMAIL_OR_WEB_ADDR_RE = re.compile(r"\b(?:e-?mail|web)\s+address(?:es)?\b", re.IGNORECASE)
+_ORPHAN_LEADING_CLAUSE_PUNCT_RE = re.compile(r"^\s*[;,]\s+(?=[A-Za-z0-9(])")
+
+
+def _normalize_form_field_type(label: str, field_type: str, *, source_field: bool = False) -> str:
+    """
+    Vision extraction sometimes tags wide single-line blanks ('Plaintiff', 'Defendant', 'To',
+    'Place', 'Server's address') as `textarea`. Keep `textarea` only when the prompt genuinely
+    calls for multi-line prose or a multi-part contact block, and infer specific 1-line types.
+    """
+    if source_field or field_type != "textarea":
+        return field_type
+    scrubbed = _EMAIL_OR_WEB_ADDR_RE.sub("", label or "")
+    if _MULTILINE_PROSE_FIELD_RE.search(scrubbed):
+        return "textarea"
+    if re.search(r"\baddress(?:es)?\b", scrubbed, re.IGNORECASE) and len(scrubbed.split()) >= 5:
+        return "textarea"
+    return _infer_prompt_field_type(label)
 
 
 def _infer_prompt_field_type(label: str) -> str:
@@ -950,23 +1359,97 @@ def _infer_prompt_field_type(label: str) -> str:
 
 def _convert_form_prompt_tables(blocks: list[Block]) -> list[Block]:
     """
-    Converts degenerate form-layout grid boxes (e.g. AO 88's `Place: | Courtroom No.: / Date and Time:`)
-    where every non-empty cell is a short colon-terminated prompt with zero data cells into
-    proper `FormFieldBlock`s so compilers never emit illegal header-only 0-<TD> tables.
+    Converts degenerate form-layout grid boxes (e.g. AO 88's `Place: | Courtroom No.: / Date and Time:`,
+    court-caption party boxes `Plaintiff / v. / Defendant | Civil Action No.`, or signature prompt grids
+    `CLERK OF COURT | OR / Signature of Clerk | Attorney's signature`) with zero real data cells into
+    proper `FormFieldBlock`s / `ParagraphBlock`s so compilers never emit layout-only 0-data tables.
     """
     out: list[Block] = []
     for blk in blocks:
         if not isinstance(blk, TableBlock) or not blk.rows or len(blk.rows) > 4:
             out.append(blk)
             continue
-        texts = [_cell_display_text(c) for r in blk.rows for c in r if _cell_display_text(c)]
-        if (
-            1 <= len(texts) <= 12
-            and all(len(t) <= 55 and t.endswith(":") for t in texts)
-        ):
+        raw_texts = [_cell_display_text(c) for r in blk.rows for c in r if _cell_display_text(c)]
+        texts = [re.sub(r"[\s_]+$", "", t).strip() for t in raw_texts]
+        texts = [t for t in texts if t]
+        if not texts:
+            continue
+        line_tokens = [
+            s
+            for t in texts
+            for ln in t.splitlines()
+            if (s := re.sub(r"^[)|│┃\s]+|[)|│┃\s]+$", "", ln))
+        ]
+        norm_set = {ln.lower().rstrip(".:") for ln in line_tokens}
+        is_colon_prompts = 1 <= len(texts) <= 12 and all(len(t) <= 60 and t.endswith(":") for t in texts)
+        is_caption_grid = len(blk.rows) <= 5 and len(line_tokens) <= 8 and {"plaintiff", "defendant"} <= norm_set
+        is_sig_prompts = (
+            len(blk.rows) <= 3
+            and 1 <= len(texts) <= 5
+            and any("signature" in t.lower() for t in texts)
+            and all(
+                len(t) <= 55
+                and (
+                    "signature" in t.lower()
+                    or t.endswith(":")
+                    or t.lower().rstrip(".:") in {"or", "and", "clerk of court", "by", "date"}
+                )
+                for t in texts
+            )
+        )
+        if is_caption_grid:
+            has_case_no = any("action" in k or "case" in k for k in norm_set)
+            out.append(
+                FormFieldBlock(
+                    id=f"{blk.id}-pl",
+                    page=blk.page,
+                    field_name="plaintiff",
+                    label="Plaintiff",
+                    field_type="text",
+                    source_field=False,
+                )
+            )
+            out.append(ParagraphBlock(id=f"{blk.id}-v", page=blk.page, runs=[TextRun(text="v.")]))
+            out.append(
+                FormFieldBlock(
+                    id=f"{blk.id}-def",
+                    page=blk.page,
+                    field_name="defendant",
+                    label="Defendant",
+                    field_type="text",
+                    source_field=False,
+                )
+            )
+            if has_case_no:
+                case_lbl = next(
+                    (t.rstrip(":").strip() for t in texts if "action" in t.lower() or "case" in t.lower()),
+                    "Civil Action No.",
+                )
+                out.append(
+                    FormFieldBlock(
+                        id=f"{blk.id}-case",
+                        page=blk.page,
+                        field_name="civil_action_no",
+                        label=case_lbl,
+                        field_type="text",
+                        source_field=False,
+                    )
+                )
+            continue
+        if is_colon_prompts or is_sig_prompts:
             for idx, txt in enumerate(texts, start=1):
                 clean_lbl = txt.rstrip(":").strip()
                 if not clean_lbl:
+                    continue
+                if clean_lbl.lower() in {"or", "and", "clerk of court"}:
+                    is_italic = clean_lbl.lower() == "clerk of court"
+                    out.append(
+                        ParagraphBlock(
+                            id=f"{blk.id}-p{idx}",
+                            page=blk.page,
+                            runs=[TextRun(text=clean_lbl, italic=is_italic)],
+                        )
+                    )
                     continue
                 fname = re.sub(r"[^a-z0-9]+", "_", clean_lbl.lower()).strip("_") or f"field_{idx}"
                 out.append(
@@ -984,19 +1467,764 @@ def _convert_form_prompt_tables(blocks: list[Block]) -> list[Block]:
     return out
 
 
+def _split_runs_by_newline(runs: list[TextRun]) -> list[list[TextRun]]:
+    lines: list[list[TextRun]] = [[]]
+    for run in runs:
+        txt = run.text or ""
+        if run.math_latex or "\n" not in txt:
+            lines[-1].append(run)
+            continue
+        parts = txt.split("\n")
+        for idx, part in enumerate(parts):
+            if idx > 0:
+                lines.append([])
+            fn = run.footnote_text if idx == len(parts) - 1 else None
+            if part or fn:
+                lines[-1].append(run.model_copy(update={"text": part, "footnote_text": fn}))
+    return [ln for ln in lines if any((r.text or "").strip() or r.math_latex or r.footnote_text for r in ln)]
+
+
+def _line_has_outline_label(runs: list[TextRun]) -> bool:
+    first = next((r for r in runs if (r.text or "").strip() or r.math_latex), None)
+    if first is None or first.math_latex or first.code:
+        return False
+    m = _LABEL_TOKEN_RE.match(_runs_text(runs))
+    if not m:
+        return False
+    wrap = m.group("o") + m.group("c")
+    if wrap not in ("()", "[]", ".", ")"):
+        return False
+    v = m.group("v")
+    if v.isdigit():
+        return True
+    if len(v) == 1:
+        # Avoid splitting "A. Smith" initials unless wrapped in parens/brackets
+        return wrap in ("()", "[]", ")") or v.islower()
+    return bool(_ROMAN_RE.match(v.lower()))
+
+
+def _split_outline_paragraphs(blocks: list[Block]) -> list[Block]:
+    """
+    Splits multi-line statutory/academic outline paragraphs (`(1) ...\\n(A) ...\\n(i) ...`)
+    into real `ListBlock`s so compilers emit semantic `<L>`/`<LI>`/`<Lbl>`/`<LBody>` tags
+    with true visual hanging indents rather than flush-left `<p>...<br>...</p>` blocks.
+    """
+    out: list[Block] = []
+    for idx, blk in enumerate(blocks):
+        if not isinstance(blk, ParagraphBlock) or "\n" not in _runs_text(blk.runs):
+            out.append(blk)
+            continue
+        line_runs_list = _split_runs_by_newline(blk.runs)
+        if len(line_runs_list) < 2:
+            out.append(blk)
+            continue
+        flags = [_line_has_outline_label(lr) for lr in line_runs_list]
+        labelled_count = sum(1 for f in flags if f)
+        prev_was_list = bool(out and isinstance(out[-1], ListBlock))
+        first_txt = _runs_text(line_runs_list[0]).lstrip()
+        is_cont_into_outline = (
+            labelled_count == 1
+            and not flags[0]
+            and prev_was_list
+            and bool(first_txt)
+            and first_txt[0].islower()
+        )
+        if labelled_count < 2 and not is_cont_into_outline:
+            out.append(blk)
+            continue
+
+        first_lbl_idx = flags.index(True)
+        if first_lbl_idx > 0:
+            pre_runs: list[TextRun] = []
+            for lr in line_runs_list[:first_lbl_idx]:
+                if pre_runs:
+                    pre_runs.append(TextRun(text=" "))
+                pre_runs.extend(lr)
+            out.append(ParagraphBlock(id=f"{blk.id}-pre", page=blk.page, runs=pre_runs))
+
+        items: list[ListItem] = []
+        for lr, is_lbl in zip(line_runs_list[first_lbl_idx:], flags[first_lbl_idx:]):
+            if is_lbl or not items:
+                items.append(ListItem(indent=0, ordered=True, runs=list(lr)))
+            else:
+                _append_runs(items[-1], lr)
+        if items:
+            out.append(ListBlock(id=f"{blk.id}-lst", page=blk.page, ordered=True, items=items))
+
+    # Second pass: group consecutive single-paragraph outline items (`<p>(A) ...</p>`, `<p>(B) ...</p>`,
+    # `<p>(i) ...</p>`) into `ListBlock`s when Gemini emits each clause as its own `ParagraphBlock`.
+    grouped: list[Block] = []
+    idx = 0
+    while idx < len(out):
+        blk = out[idx]
+        if (
+            isinstance(blk, ParagraphBlock)
+            and "___" not in _runs_text(blk.runs)
+            and _line_has_outline_label(blk.runs)
+            and not _PAREN_NUM_OUTLINE_RE.match(_runs_text(blk.runs))
+        ):
+            run_end = idx + 1
+            while run_end < len(out):
+                nb = out[run_end]
+                if (
+                    isinstance(nb, ParagraphBlock)
+                    and 0 <= nb.page - out[run_end - 1].page <= 1
+                    and "___" not in _runs_text(nb.runs)
+                    and _line_has_outline_label(nb.runs)
+                    and not _PAREN_NUM_OUTLINE_RE.match(_runs_text(nb.runs))
+                ):
+                    run_end += 1
+                else:
+                    break
+            prev_blk = grouped[-1] if grouped else None
+            follows_outline_parent = isinstance(prev_blk, ListBlock) or (
+                isinstance(prev_blk, (ParagraphBlock, HeadingBlock))
+                and bool(
+                    _PAREN_NUM_OUTLINE_RE.match(
+                        prev_blk.text if isinstance(prev_blk, HeadingBlock) else _runs_text(prev_blk.runs)
+                    )
+                )
+            )
+            if (run_end - idx) >= 2 or follows_outline_parent:
+                grp_items = [
+                    ListItem(indent=0, ordered=True, runs=list(out[k].runs))
+                    for k in range(idx, run_end)  # type: ignore[union-attr]
+                ]
+                grouped.append(
+                    ListBlock(id=f"{blk.id}-olgrp", page=blk.page, ordered=True, items=grp_items)
+                )
+                idx = run_end
+                continue
+        grouped.append(blk)
+        idx += 1
+    return grouped
+
+
+def _promote_standalone_form_colon_prompts(blocks: list[Block]) -> list[Block]:
+    """
+    On pages that already contain form fields, promotes standalone colon-terminated form prompts
+    (e.g. `Date:`, `To:`, `Additional information regarding attempted service, etc.:`,
+    `You must also bring...:`) that are NOT introducing a list, table, quote, or existing field
+    into `FormFieldBlock`s so every prompt on a form gets an interactive control.
+    """
+    form_pages = {b.page for b in blocks if isinstance(b, FormFieldBlock) and not b.source_field}
+    if not form_pages:
+        return blocks
+    out: list[Block] = []
+    i = 0
+    while i < len(blocks):
+        blk = blocks[i]
+        if (
+            isinstance(blk, ParagraphBlock)
+            and blk.page in form_pages
+            and not any(r.math_latex or r.footnote_text or r.href or r.code for r in blk.runs)
+        ):
+            raw = re.sub(r"\s+", " ", _runs_text(blk.runs)).strip()
+            clean_no_blank = re.sub(r"\s*_{3,}\s*", " ", raw)
+            clean_no_blank = re.sub(r"\s+,", ",", clean_no_blank)
+            clean_no_blank = re.sub(r"\s{2,}", " ", clean_no_blank).strip()
+            nxt = blocks[i + 1] if i + 1 < len(blocks) else None
+            nxt_vis = next(
+                (b for b in blocks[i + 1 :] if not (isinstance(b, FormFieldBlock) and b.source_field)),
+                None,
+            )
+            nxt_is_structured = isinstance(
+                nxt_vis, (ListBlock, TableBlock, FormFieldBlock, QuoteBlock, CodeBlock)
+            ) and nxt_vis.page == blk.page
+            lbl = clean_no_blank.rstrip(":").strip() if clean_no_blank.endswith(":") else ""
+            low_lbl = lbl.lower()
+            scrub_lbl = _EMAIL_OR_WEB_ADDR_RE.sub("", lbl)
+            looks_like_form_prompt = bool(lbl) and (
+                low_lbl in {"to", "date", "place", "address", "signature", "phone", "email", "name", "title"}
+                or bool(_MULTILINE_PROSE_FIELD_RE.search(scrub_lbl))
+                or ("address" in scrub_lbl.lower() and len(lbl.split()) >= 5)
+            )
+            if (
+                clean_no_blank.endswith(":")
+                and 2 <= len(clean_no_blank) <= 220
+                and not nxt_is_structured
+                and looks_like_form_prompt
+            ):
+                # Merge an immediately following parenthetical sub-caption like `(Name of person...)`
+                if (
+                    nxt is not None
+                    and isinstance(nxt, ParagraphBlock)
+                    and nxt.page == blk.page
+                    and not any(r.math_latex or r.footnote_text or r.href for r in nxt.runs)
+                ):
+                    nxt_raw = _runs_text(nxt.runs).strip()
+                    if nxt_raw.startswith("(") and nxt_raw.endswith(")") and 4 <= len(nxt_raw) <= 90:
+                        lbl = f"{lbl} {nxt_raw}"
+                        i += 1
+                ftype = (
+                    "textarea"
+                    if _normalize_form_field_type(lbl, "textarea") == "textarea"
+                    else _infer_prompt_field_type(lbl)
+                )
+                slug = re.sub(r"[^a-z0-9]+", "_", lbl.lower()).strip("_")[:36] or blk.id
+                out.append(
+                    FormFieldBlock(
+                        id=f"{blk.id}-ff",
+                        page=blk.page,
+                        field_name=slug,
+                        label=lbl,
+                        field_type=ftype,  # type: ignore[arg-type]
+                        source_field=False,
+                    )
+                )
+                i += 1
+                continue
+        out.append(blk)
+        i += 1
+    return out
+
+
+_CHECKBOX_GLYPH_CHARS = "☐☑☒□■❏❐❑❒\U0001f5f3\U0001f5f4\U0001f5f5\U0001f5f6\U0001f5f7\U0001f5f8\U0001f5f9"
+_LEADING_CHECKBOX_PARA_RE = re.compile(rf"^\s*([{_CHECKBOX_GLYPH_CHARS}])\s+(.+)$", re.DOTALL)
+_LEADING_CHECKBOX_LABEL_RE = re.compile(rf"^\s*[{_CHECKBOX_GLYPH_CHARS}✓✔]+\s*")
+_SYNTHETIC_CONT_LABEL_RE = re.compile(
+    r"\b(?:continued|cont\.?|line\s*\d+|part\s*\d+)\b", re.IGNORECASE
+)
+_DANGLING_INLINE_PROMPT_RE = re.compile(
+    r"(?:[$€£¥]|(?:\bon\s*)?\(date\)|\bamount\s+of\s*[$€£¥]?|\brepresenting\s*\([^)]+\))\s*\Z",
+    re.IGNORECASE,
+)
+
+
+def _merge_continuation_and_inline_fields(blocks: list[Block]) -> list[Block]:
+    """
+    1. Collapses consecutive continuation fields (`served details continued`, back-to-back
+       `hide_label=True` blank lines under one prompt) into ONE `textarea` field.
+    2. Drops pure ruled-line `ParagraphBlock`s (`______`, `______ ______` with zero letters/digits),
+       upgrading an immediately preceding `text` `FormFieldBlock` on the same page to `textarea`,
+       and strips leading `______ ` continuation rules before `on (date) ______ ; or` after a `textarea`.
+    3. Rejoins mid-sentence inline blanks (`My fees are $` + synthetic `FormFieldBlock` +
+       `for travel and $`...) back into one flowing `ParagraphBlock` with `______` inline blanks.
+    """
+    out: list[Block] = []
+    i = 0
+    while i < len(blocks):
+        blk = blocks[i]
+        # Case 0: Pure ruled-line paragraph (`______` / `______\n______`) or leading `______ ` after textarea
+        if isinstance(blk, ParagraphBlock) and not any(
+            r.math_latex or r.footnote_text or r.href or r.code for r in blk.runs
+        ):
+            raw_p = _runs_text(blk.runs)
+            if "_" in raw_p and not re.search(r"[A-Za-z0-9]", raw_p) and re.match(r"^[\s_.,;:()\-]+$", raw_p):
+                if "___" in raw_p:
+                    for prev_b in reversed(out):
+                        if isinstance(prev_b, FormFieldBlock) and prev_b.source_field:
+                            continue
+                        if (
+                            isinstance(prev_b, FormFieldBlock)
+                            and prev_b.page == blk.page
+                            and prev_b.field_type == "text"
+                        ):
+                            prev_b.field_type = "textarea"
+                        break
+                i += 1
+                continue
+            prev_vis = next(
+                (b for b in reversed(out) if not (isinstance(b, FormFieldBlock) and b.source_field)),
+                None,
+            )
+            if (
+                isinstance(prev_vis, FormFieldBlock)
+                and prev_vis.page == blk.page
+                and prev_vis.field_type == "textarea"
+            ):
+                m_lead_rule = re.match(r"^\s*(?:_{3,}\s+)+(?=[A-Za-z(])", raw_p)
+                if m_lead_rule:
+                    blk = blk.model_copy(update={"runs": _strip_leading_chars(blk.runs, m_lead_rule.end())})
+
+        # Case A: Rejoin mid-sentence `$` / `on (date)` inline blank chopped into FormFieldBlock
+        if (
+            out
+            and isinstance(out[-1], ParagraphBlock)
+            and isinstance(blk, FormFieldBlock)
+            and not blk.source_field
+            and blk.page == out[-1].page
+            and blk.field_type in ("text", "number", "date")
+            and (blk.hide_label or _SYNTHETIC_CONT_LABEL_RE.search(blk.label) or len(blk.label.split()) <= 3)
+        ):
+            prev_p = out[-1]
+            prev_txt = _runs_text(prev_p.runs)
+            if _DANGLING_INLINE_PROMPT_RE.search(prev_txt.rstrip()):
+                sep = "" if prev_txt.endswith(" ") else " "
+                if prev_p.runs:
+                    prev_p.runs[-1] = prev_p.runs[-1].model_copy(
+                        update={"text": (prev_p.runs[-1].text or "") + f"{sep}______"}
+                    )
+                else:
+                    prev_p.runs.append(TextRun(text="______"))
+                i += 1
+                # Also absorb immediately following mid-sentence continuation paragraph (`for travel and $`)
+                if i < len(blocks) and isinstance(blocks[i], ParagraphBlock) and blocks[i].page == prev_p.page:
+                    nxt_p = blocks[i]
+                    nxt_txt = _runs_text(nxt_p.runs).lstrip()
+                    if nxt_txt and (nxt_txt[0].islower() or nxt_txt[0] in ",;."):
+                        lead_sp = "" if nxt_txt[0] in ",;." else " "
+                        prev_p.runs.append(TextRun(text=lead_sp))
+                        prev_p.runs.extend(nxt_p.runs)
+                        i += 1
+                continue
+
+        # Case B: Collapse consecutive continuation blank lines under one prompt into 1 textarea
+        if (
+            out
+            and isinstance(out[-1], FormFieldBlock)
+            and not out[-1].source_field
+            and out[-1].field_type in ("text", "textarea")
+            and isinstance(blk, FormFieldBlock)
+            and not blk.source_field
+            and blk.page == out[-1].page
+            and blk.field_type in ("text", "textarea")
+            and (blk.hide_label or _SYNTHETIC_CONT_LABEL_RE.search(blk.label))
+        ):
+            out[-1].field_type = "textarea"
+            i += 1
+            continue
+
+        out.append(blk)
+        i += 1
+    return out
+
+
+def _convert_ballot_box_paragraphs(blocks: list[Block]) -> list[Block]:
+    """
+    Converts paragraphs starting with Wingdings/Unicode ballot squares (`■`, `□`, `☐`, `☑`, `☒`)
+    into real interactive `FormFieldBlock(field_type='checkbox')` blocks (plus follow-up blank fields
+    when the statement contains `____` fill-in blanks) so screen readers never read 'black square'.
+    """
+    out: list[Block] = []
+    for blk in blocks:
+        if not isinstance(blk, ParagraphBlock) or any(
+            r.math_latex or r.footnote_text or r.href or r.code for r in blk.runs
+        ):
+            out.append(blk)
+            continue
+        raw = _runs_text(blk.runs)
+        m = _LEADING_CHECKBOX_PARA_RE.match(raw)
+        if not m:
+            out.append(blk)
+            continue
+        glyph, rest = m.group(1), re.sub(r"\s+", " ", m.group(2)).strip()
+        parts = re.split(r"_{3,}", rest)
+        first_lbl = parts[0].strip().rstrip(":").strip()
+        if not first_lbl:
+            out.append(blk)
+            continue
+        slug_base = re.sub(r"[^a-z0-9]+", "_", first_lbl.lower()).strip("_")[:36] or blk.id
+        out.append(
+            FormFieldBlock(
+                id=f"{blk.id}-chk",
+                page=blk.page,
+                field_name=f"{slug_base}_chk",
+                label=first_lbl,
+                field_type="checkbox",
+                value="yes" if glyph in ("☑", "☒") else None,
+            )
+        )
+        if len(parts) >= 2:
+            low_first = first_lbl.lower()
+            follow_lbl = (
+                "Reason (if selected)"
+                if ("because" in low_first or "reason" in low_first)
+                else "Details (if selected)"
+            )
+            follow_type = "textarea" if _MULTILINE_PROSE_FIELD_RE.search(first_lbl) else "text"
+            out.append(
+                FormFieldBlock(
+                    id=f"{blk.id}-det",
+                    page=blk.page,
+                    field_name=f"{slug_base}_details",
+                    label=follow_lbl,
+                    field_type=follow_type,  # type: ignore[arg-type]
+                    hide_label=True,
+                )
+            )
+            for k, seg in enumerate(parts[1:-1], start=1):
+                seg_lbl = seg.strip(" ,.;:").strip()
+                if seg_lbl:
+                    seg_slug = re.sub(r"[^a-z0-9]+", "_", seg_lbl.lower()).strip("_")[:32] or f"sub_{k}"
+                    out.append(
+                        FormFieldBlock(
+                            id=f"{blk.id}-sub{k}",
+                            page=blk.page,
+                            field_name=f"{slug_base}_{seg_slug}",
+                            label=seg_lbl,
+                            field_type=_infer_prompt_field_type(seg_lbl),  # type: ignore[arg-type]
+                        )
+                    )
+            rem = parts[-1].strip(" ,.:;").strip()
+            if rem:
+                out.append(ParagraphBlock(id=f"{blk.id}-rem", page=blk.page, runs=[TextRun(text=rem)]))
+    return out
+
+
+_CASE_NO_STANDALONE_RE = re.compile(
+    r"^\s*(?P<lbl>(?:Civil\s+Action|Case|Docket|File)\s+(?:No\.?|Number))\s*:?\s*(?:_{2,})?\s*$",
+    re.IGNORECASE,
+)
+_UNDERLINE_FIELD_CAPTION_RE = re.compile(
+    r"^(?:signature\b.*|.*\bsignature|printed\s+name(?:\s+and\s+title)?|name\s+and\s+title|"
+    r"(?:[a-z]+['’]s)\s+(?:signature|name|title|address|phone|telephone|e-?mail)|"
+    r"street\s+address|city,\s*state.*)$",
+    re.IGNORECASE,
+)
+_DUAL_SIG_CAPTION_RE = re.compile(
+    r"^(?P<left>.*?\bsignature(?:\s+of\s+[A-Za-z ]+?))\s+(?P<right>[A-Z][A-Za-z'’ ]*\bsignature)\s*$",
+    re.IGNORECASE,
+)
+_PAREN_NUM_OUTLINE_RE = re.compile(r"^\s*\((\d{1,2})\)\s+(\S.*)$", re.DOTALL)
+
+
+def _convert_form_caption_and_signature_blocks(blocks: list[Block]) -> list[Block]:
+    """
+    On form pages (pages with interactive `FormFieldBlock`s or multiple fill-in blanks),
+    converts court-caption party blocks (`Plaintiff v. Defendant` / `Civil Action No.`),
+    combined `Date: ______ <trailing>` lines, and italic under-line signature/name/address
+    sub-captions into clean aligned `FormFieldBlock`s.
+    """
+    blank_counts: Counter[int] = Counter()
+    form_pages: set[int] = set()
+    for b in blocks:
+        if isinstance(b, FormFieldBlock):
+            form_pages.add(b.page)
+        elif isinstance(b, ParagraphBlock):
+            blank_counts[b.page] += len(re.findall(r"_{3,}", _runs_text(b.runs)))
+    for pg, cnt in blank_counts.items():
+        if cnt >= 2:
+            form_pages.add(pg)
+    if not form_pages:
+        return blocks
+
+    def _make_ff(bid: str, page: int, lbl: str) -> FormFieldBlock:
+        clean_l = re.sub(r"\s+", " ", lbl).strip().rstrip(":").strip()
+        if clean_l.lower().startswith("civil action no"):
+            clean_l = "Civil Action No."
+        slug = re.sub(r"[^a-z0-9]+", "_", clean_l.lower()).strip("_")[:36] or bid
+        return FormFieldBlock(
+            id=bid,
+            page=page,
+            field_name=slug,
+            label=clean_l,
+            field_type=_infer_prompt_field_type(clean_l),  # type: ignore[arg-type]
+            source_field=False,
+        )
+
+    # First pass: split `Date: ______ <trailing>` and convert court captions + standalone `Civil Action No.`
+    stage1: list[Block] = []
+    i = 0
+    while i < len(blocks):
+        blk = blocks[i]
+        if blk.page not in form_pages:
+            stage1.append(blk)
+            i += 1
+            continue
+
+        if isinstance(blk, HeadingBlock):
+            m_case = _CASE_NO_STANDALONE_RE.match(blk.text or "")
+            if m_case:
+                stage1.append(_make_ff(f"{blk.id}-case", blk.page, m_case.group("lbl")))
+                i += 1
+                continue
+            # Parenthesized instructional note wrongly tagged as HeadingBlock (`(This section should not be filed...)`)
+            h_trim = (blk.text or "").strip()
+            if re.match(r"^\([^()\n]{15,}\.\)$", h_trim):
+                stage1.append(
+                    ParagraphBlock(
+                        id=f"{blk.id}-note",
+                        page=blk.page,
+                        runs=[TextRun(text=h_trim, bold=True, italic=True)],
+                    )
+                )
+                i += 1
+                continue
+            stage1.append(blk)
+            i += 1
+            continue
+
+        if isinstance(blk, ParagraphBlock) and not any(
+            r.math_latex or r.footnote_text or r.href or r.code for r in blk.runs
+        ):
+            raw = _runs_text(blk.runs)
+            # Standalone court-caption party paragraph ("Plaintiff" or "Defendant") on a form page
+            t_party = re.sub(r"[\s_)|]+", " ", raw).strip().lower().rstrip(".:")
+            if t_party in ("plaintiff", "plaintiffs", "defendant", "defendants"):
+                party_lbl = "Plaintiff" if t_party.startswith("plaintiff") else "Defendant"
+                stage1.append(_make_ff(f"{blk.id}-pty", blk.page, party_lbl))
+                i += 1
+                continue
+
+            # Single-block court caption (`Plaintiff v. [Civil Action No.] Defendant`)
+            scrub_cap = re.sub(r"[|_(),:;]+", " ", raw)
+            scrub_cap = re.sub(r"\s+", " ", scrub_cap).strip()
+            cap_low = scrub_cap.lower()
+            rem_cap = re.sub(
+                r"\b(?:plaintiffs?|defendants?|v\.?|vs\.?|civil\s+action\s+no\.?|case\s+no\.?)\b",
+                "",
+                cap_low,
+            )
+            if (
+                "plaintiff" in cap_low
+                and "defendant" in cap_low
+                and not re.search(r"[a-z0-9]", rem_cap)
+            ):
+                stage1.append(_make_ff(f"{blk.id}-pl", blk.page, "Plaintiff"))
+                stage1.append(ParagraphBlock(id=f"{blk.id}-v", page=blk.page, runs=[TextRun(text="v.")]))
+                stage1.append(_make_ff(f"{blk.id}-def", blk.page, "Defendant"))
+                if "action" in cap_low or "case" in cap_low:
+                    stage1.append(_make_ff(f"{blk.id}-case", blk.page, "Civil Action No."))
+                i += 1
+                continue
+
+            # Standalone `Civil Action No.` paragraph
+            m_case_p = _CASE_NO_STANDALONE_RE.match(raw)
+            if m_case_p:
+                stage1.append(_make_ff(f"{blk.id}-case", blk.page, m_case_p.group("lbl")))
+                i += 1
+                continue
+
+            # Combined `Date: ______ <trailing>` row (`Date: ______ CLERK OF COURT OR`, `Date: ______ Server's signature`)
+            m_date_row = re.match(r"^\s*Date\s*:\s*_{3,}\s*(?=\S)", raw, re.IGNORECASE)
+            if m_date_row:
+                stage1.append(_make_ff(f"{blk.id}-date", blk.page, "Date"))
+                rem_runs = _strip_leading_chars(blk.runs, m_date_row.end())
+                if rem_runs and _runs_text(rem_runs).strip():
+                    stage1.append(ParagraphBlock(id=f"{blk.id}-rem", page=blk.page, runs=rem_runs))
+                i += 1
+                continue
+
+        stage1.append(blk)
+        i += 1
+
+    # Second pass: convert italic under-line signature/name/address sub-captions on form pages
+    out: list[Block] = []
+    for blk in stage1:
+        if (
+            blk.page not in form_pages
+            or not isinstance(blk, ParagraphBlock)
+            or any(r.math_latex or r.footnote_text or r.href or r.code for r in blk.runs)
+        ):
+            out.append(blk)
+            continue
+
+        # Case 2A: Multi-line block alternating ruled lines `______` and italic sub-captions
+        # (`______\nSignature of Clerk...______\nAttorney's signature` or `______\nServer's signature...`)
+        line_runs = _split_runs_by_newline(blk.runs)
+        if len(line_runs) >= 2:
+            cleaned_lines: list[list[TextRun]] = []
+            for lr in line_runs:
+                stripped_lr = [
+                    r.model_copy(update={"text": re.sub(r"_+", "", r.text or "")})
+                    for r in lr
+                    if re.sub(r"[\s_]+", "", r.text or "")
+                ]
+                if stripped_lr:
+                    cleaned_lines.append(stripped_lr)
+            if cleaned_lines and all(
+                all(r.italic for r in lr if (r.text or "").strip())
+                and 3 <= len(re.sub(r"\s+", " ", _runs_text(lr)).strip()) <= 55
+                and bool(_UNDERLINE_FIELD_CAPTION_RE.match(re.sub(r"\s+", " ", _runs_text(lr)).strip()))
+                for lr in cleaned_lines
+            ):
+                for k, lr in enumerate(cleaned_lines, start=1):
+                    out.append(_make_ff(f"{blk.id}-ln{k}", blk.page, _runs_text(lr)))
+                continue
+
+        # Case 2B: Mixed prefix (`CLERK OF COURT`, `OR`) + trailing italic signature sub-caption run(s)
+        non_empty = [r for r in blk.runs if (r.text or "").strip()]
+        if not non_empty:
+            out.append(blk)
+            continue
+        if not all(r.italic for r in non_empty):
+            tail_start = len(non_empty)
+            while tail_start > 0 and non_empty[tail_start - 1].italic:
+                cand_txt = re.sub(r"[\s_]+", " ", (non_empty[tail_start - 1].text or "")).strip()
+                if (
+                    cand_txt
+                    and (
+                        bool(_UNDERLINE_FIELD_CAPTION_RE.match(cand_txt))
+                        or bool(_DUAL_SIG_CAPTION_RE.match(cand_txt))
+                    )
+                ):
+                    tail_start -= 1
+                else:
+                    break
+            if 0 < tail_start < len(non_empty):
+                prefix_runs = [
+                    r.model_copy(update={"text": re.sub(r"_+", " ", r.text or "")})
+                    for r in non_empty[:tail_start]
+                ]
+                prefix_clean = re.sub(r"\s+", " ", _runs_text(prefix_runs)).strip()
+                if prefix_clean and re.match(r"^(?:clerk\s+of\s+court|or|and|by|\s)+$", prefix_clean, re.I):
+                    out.append(ParagraphBlock(id=f"{blk.id}-pre", page=blk.page, runs=prefix_runs))
+                    for k, r in enumerate(non_empty[tail_start:], start=1):
+                        rt = re.sub(r"\s+", " ", (r.text or "")).strip()
+                        md = _DUAL_SIG_CAPTION_RE.match(rt)
+                        if md:
+                            out.append(_make_ff(f"{blk.id}-tsig{k}a", blk.page, md.group("left")))
+                            out.append(_make_ff(f"{blk.id}-tsig{k}b", blk.page, md.group("right")))
+                        else:
+                            out.append(_make_ff(f"{blk.id}-tsig{k}", blk.page, rt))
+                    continue
+            out.append(blk)
+            continue
+
+        full_txt = re.sub(r"\s+", " ", _runs_text(non_empty)).strip()
+        if not full_txt or full_txt.startswith("(") or full_txt.endswith((".", "?", "!", ";", ":")):
+            out.append(blk)
+            continue
+        # Two adjacent italic signature sub-captions on one row (`Signature of Clerk...` + `Attorney's signature`)
+        if len(non_empty) >= 2 and all(
+            3 <= len((r.text or "").strip()) <= 55
+            and bool(_UNDERLINE_FIELD_CAPTION_RE.match((r.text or "").strip()))
+            for r in non_empty
+        ):
+            for k, r in enumerate(non_empty, start=1):
+                out.append(_make_ff(f"{blk.id}-sig{k}", blk.page, (r.text or "").strip()))
+            continue
+        m_dual = _DUAL_SIG_CAPTION_RE.match(full_txt)
+        if m_dual:
+            out.append(_make_ff(f"{blk.id}-sig1", blk.page, m_dual.group("left")))
+            out.append(_make_ff(f"{blk.id}-sig2", blk.page, m_dual.group("right")))
+            continue
+        if 3 <= len(full_txt) <= 55 and _UNDERLINE_FIELD_CAPTION_RE.match(full_txt):
+            out.append(_make_ff(f"{blk.id}-sub", blk.page, full_txt))
+            continue
+        out.append(blk)
+    return out
+
+
+def _convert_parenthesized_subsection_outlines(blocks: list[Block]) -> list[Block]:
+    """
+    When a statutory/regulatory section (e.g. FRCP Rule 45 `(c)`, `(d)`, `(e)`) has `(1)`, `(2)`, `(3)`
+    subsections emitted as `HeadingBlock`s or standalone `ParagraphBlock`s alongside own-labelled
+    `(A)`/`(a)`/`(i)` sub-lists, converts those `(N)` blocks into `ListBlock(numbering='(1)')` items
+    so the entire hierarchy merges into a true nested `<L>`/`<LI>`/`<Lbl>`/`<LBody>` outline.
+    """
+    n = len(blocks)
+    convert_indices: set[int] = set()
+    sec_start = 0
+
+    def _flush_section(start: int, end: int) -> None:
+        cand_indices: list[int] = []
+        has_labelled_sublist_after_cand = False
+        has_multi_prose_under_cand = False
+        for idx in range(start, end):
+            b = blocks[idx]
+            txt = (
+                b.text
+                if isinstance(b, HeadingBlock)
+                else (_runs_text(b.runs) if isinstance(b, ParagraphBlock) and "___" not in _runs_text(b.runs) else "")
+            )
+            m = _PAREN_NUM_OUTLINE_RE.match(txt or "")
+            if m:
+                cand_indices.append(idx)
+        if not cand_indices:
+            return
+        for pos, c_idx in enumerate(cand_indices):
+            next_bound = cand_indices[pos + 1] if pos + 1 < len(cand_indices) else end
+            prose_count = 0
+            for j in range(c_idx + 1, next_bound):
+                jb = blocks[j]
+                if isinstance(jb, ListBlock) and jb.items and all(
+                    it.number is None and item_has_own_label(it) for it in jb.items
+                ):
+                    has_labelled_sublist_after_cand = True
+                elif isinstance(jb, ParagraphBlock):
+                    prose_count += 1
+            if prose_count >= 2:
+                has_multi_prose_under_cand = True
+        if has_labelled_sublist_after_cand and not has_multi_prose_under_cand:
+            convert_indices.update(cand_indices)
+
+    for idx, blk in enumerate(blocks):
+        if isinstance(blk, HeadingBlock) and not _PAREN_NUM_OUTLINE_RE.match(blk.text or ""):
+            _flush_section(sec_start, idx)
+            sec_start = idx + 1
+    _flush_section(sec_start, n)
+
+    if not convert_indices:
+        return blocks
+
+    out: list[Block] = []
+    for idx, blk in enumerate(blocks):
+        if idx not in convert_indices:
+            out.append(blk)
+            continue
+        if isinstance(blk, HeadingBlock):
+            m = _PAREN_NUM_OUTLINE_RE.match(blk.text or "")
+            assert m is not None
+            num = int(m.group(1))
+            rest = re.sub(r"\s+", " ", m.group(2)).strip()
+            m_lead = re.match(r"^([^.\n]{3,95}\.)(\s+.+)$", rest)
+            if m_lead:
+                runs = [
+                    TextRun(text=m_lead.group(1), bold=True, italic=True),
+                    TextRun(text=m_lead.group(2)),
+                ]
+            elif len(rest) <= 95:
+                runs = [TextRun(text=rest, bold=True, italic=True)]
+            else:
+                runs = [TextRun(text=rest)]
+            out.append(
+                ListBlock(
+                    id=f"{blk.id}-ol",
+                    page=blk.page,
+                    ordered=True,
+                    numbering="(1)",
+                    items=[ListItem(indent=0, ordered=True, number=num, runs=runs)],
+                )
+            )
+        elif isinstance(blk, ParagraphBlock):
+            raw_p = _runs_text(blk.runs)
+            m = _PAREN_NUM_OUTLINE_RE.match(raw_p)
+            assert m is not None
+            num = int(m.group(1))
+            lead_end = raw_p.find(m.group(2))
+            runs = _strip_leading_chars(blk.runs, lead_end) if lead_end > 0 else list(blk.runs)
+            out.append(
+                ListBlock(
+                    id=f"{blk.id}-ol",
+                    page=blk.page,
+                    ordered=True,
+                    numbering="(1)",
+                    items=[ListItem(indent=0, ordered=True, number=num, runs=runs)],
+                )
+            )
+    return out
+
+
 def repair_document_structure(blocks: list[Block]) -> list[Block]:
-    """Labels, page-break joins, form-prompt tables, and heading levels. Safe to run any number of times."""
-    blocks = _convert_form_prompt_tables(blocks)
+    """Labels, page-break joins, outline paragraphs, form-prompt tables, and heading levels. Idempotent."""
+    blocks = _convert_ballot_box_paragraphs(_convert_form_prompt_tables(blocks))
+    for blk in blocks:
+        if isinstance(blk, ParagraphBlock):
+            _strip_unbalanced_bracket_runs(blk)
+    blocks = [
+        b
+        for b in blocks
+        if not (
+            isinstance(b, ParagraphBlock)
+            and not any((r.text or "").strip() or r.math_latex or r.footnote_text for r in b.runs)
+        )
+    ]
+    blocks = _convert_form_caption_and_signature_blocks(blocks)
+    blocks = _convert_parenthesized_subsection_outlines(_split_outline_paragraphs(blocks))
     for blk in blocks:
         if isinstance(blk, ListBlock):
             _strip_bullet_glyphs(blk)
             _relevel_labelled_items(blk)
             _strip_typed_list_labels(blk)
-        elif isinstance(blk, ParagraphBlock):
-            _strip_unbalanced_bracket_runs(blk)
     merged = _merge_lists_across_pages(_drop_print_stamps(blocks))
     merged = _nest_labelled_lists(merged)
+    merged = _nest_labelled_lists(_merge_lists_across_pages(merged))
+    merged = _merge_continuation_and_inline_fields(merged)
     merged = _drop_repeated_field_labels(merged)
+    merged = _drop_repeated_field_labels(_promote_standalone_form_colon_prompts(merged))
+    merged = _merge_continuation_and_inline_fields(merged)
     _relevel_numbered_headings(merged)
     return merged
 
@@ -1126,6 +2354,27 @@ def _regularize_table(
     non_empty_rows = [row for row in block.rows if row]
     if not non_empty_rows:
         return None
+
+    # Strip purely decorative court-caption brace/pipe divider columns (e.g. `Plaintiff | )\n)\n) | Case No.`)
+    row_len = len(non_empty_rows[0])
+    if row_len >= 2 and all(
+        len(r) == row_len and all(c.colspan == 1 and c.rowspan == 1 for c in r)
+        for r in non_empty_rows
+    ):
+        keep_cols = [
+            col_i
+            for col_i in range(row_len)
+            if not (
+                any(_cell_display_text(r[col_i]).strip() for r in non_empty_rows)
+                and all(
+                    not _cell_display_text(r[col_i]).strip()
+                    or bool(re.match(r"^(?:\s*[()|│┃}]\s*)+$", _cell_display_text(r[col_i])))
+                    for r in non_empty_rows
+                )
+            )
+        ]
+        if 1 <= len(keep_cols) < row_len:
+            non_empty_rows = [[r[col_i] for col_i in keep_cols] for r in non_empty_rows]
 
     total_rows = len(non_empty_rows)
     has_row_headers = bool(block.has_row_headers)
@@ -1334,6 +2583,72 @@ def _regularize_table(
     )
 
 
+_LEADING_SECTION_NUM_RE = re.compile(
+    r"^\s*(?:(?:\d+(?:\.\d+)*|[A-Za-z]|[IVXLCDM]+)[.)]?\s+)+"
+)
+
+
+def _norm_heading_key(text: str) -> str:
+    t = re.sub(r"\s+", " ", (text or "")).strip().lower()
+    t = re.sub(r"[^a-z0-9\s]", " ", t)
+    return re.sub(r"\s+", " ", t).strip()
+
+
+_TITLE_STOPWORDS = frozenset(
+    {
+        "the", "and", "for", "with", "from", "into", "that", "this",
+        "page", "pages", "pdf", "document", "section", "part", "chapter",
+    }
+)
+_PDF_ACTION_BUTTON_LABELS = frozenset(
+    {
+        "print", "print form", "save", "save as", "reset", "reset form",
+        "clear", "clear form", "add attachment", "attach file", "submit", "submit form",
+    }
+)
+
+
+def _title_present_in_first_page_headings(title: str, blocks: list[Block], first_page: int) -> bool:
+    """
+    True when the opening page already carries the document's own primary heading (either an
+    explicit `level == 1` heading extracted from page 1, or a heading matching/overlapping
+    `title` such as '4. NASTRAN' for title 'NASTRAN' or 'SUBPOENA TO APPEAR...' for 'AO 88 ...'),
+    so the compilers promote the real opening heading to sole H1 instead of pasting a synthetic
+    duplicate `ast.title` banner above page 1.
+    """
+    t_key = _norm_heading_key(title)
+    t_bare = _norm_heading_key(_LEADING_SECTION_NUM_RE.sub("", title or ""))
+    t_words = {w for w in t_bare.split() if len(w) >= 3 and w not in _TITLE_STOPWORDS}
+
+    for blk in blocks:
+        if not isinstance(blk, HeadingBlock):
+            continue
+        if blk.page > first_page:
+            break
+        h_raw = re.sub(r"\s+", " ", sanitize_pua_and_control(blk.text or "")).strip()
+        if not h_raw:
+            continue
+        if blk.level == 1:
+            return True
+        if not t_key:
+            continue
+        h_key = _norm_heading_key(h_raw)
+        h_bare = _norm_heading_key(_LEADING_SECTION_NUM_RE.sub("", h_raw))
+        if h_key == t_key or (t_bare and h_bare == t_bare):
+            return True
+        if (
+            len(h_bare) >= 16
+            and len(h_bare.split()) >= 3
+            and (h_bare in t_key or (len(t_bare) >= 16 and t_bare in h_key))
+        ):
+            return True
+        if len(t_words) >= 2:
+            h_words = {w for w in h_bare.split() if len(w) >= 3 and w not in _TITLE_STOPWORDS}
+            if len(t_words & h_words) >= max(2, int(len(t_words) * 0.6 + 0.999)):
+                return True
+    return False
+
+
 def normalize_ast(
     ast: DocumentAST,
     repair_mode: bool = False,
@@ -1377,18 +2692,22 @@ def normalize_ast(
 
     lang = sanitize_lang(src.lang)
 
-    # Check if body contains non-duplicate H1 headings -> shift body headings +1 to preserve hierarchy
+    present_pages = [blk.page for blk in src.blocks if blk.page >= 1]
+    first_page = src.page_range_start or (min(present_pages) if present_pages else 1)
+    title_in_body = _title_present_in_first_page_headings(title, src.blocks, first_page)
+
+    # Check if body contains non-first H1 headings -> shift subsequent body headings +1 to preserve hierarchy
     body_h1_count = 0
     seen_first_h = False
     for blk in src.blocks:
         if isinstance(blk, HeadingBlock):
-            t = re.sub(r"\s+", " ", (blk.text or "")).strip()
+            t = re.sub(r"\s+", " ", sanitize_pua_and_control(blk.text or "")).strip()
             if not t:
                 continue
-            if not seen_first_h and t.lower() == title.lower():
+            if not seen_first_h:
                 seen_first_h = True
-                continue
-            seen_first_h = True
+                if title_in_body or t.lower() == title.lower():
+                    continue
             if blk.level == 1:
                 body_h1_count += 1
     heading_shift = 1 if body_h1_count >= 1 else 0
@@ -1402,11 +2721,21 @@ def normalize_ast(
             text = re.sub(r"\s+", " ", sanitize_pua_and_control(blk.text or "")).strip()
             if not text:
                 continue
-            # Hoist any inline footnote marker syntax if accidentally embedded in heading text
-            if not first_heading_seen and text.lower() == title.lower():
-                first_heading_seen = True
+            if "___" in text:
+                normalized_blocks.append(ParagraphBlock(id=blk.id, page=blk.page, runs=[TextRun(text=text)]))
                 continue
-            first_heading_seen = True
+            if not first_heading_seen:
+                first_heading_seen = True
+                if title_in_body:
+                    # Promote the document's real opening heading to sole H1 instead of injecting
+                    # a forced duplicate title banner above the document's actual first heading.
+                    prev_heading_level = 1
+                    normalized_blocks.append(
+                        HeadingBlock(id=blk.id, page=blk.page, level=1, text=text)
+                    )
+                    continue
+                if text.lower() == title.lower():
+                    continue
             desired = max(2, min(6, blk.level + heading_shift))
             clamped = min(desired, prev_heading_level + 1)
             prev_heading_level = clamped
@@ -1425,9 +2754,21 @@ def normalize_ast(
                 (r.text or "").strip() or r.math_latex or r.footnote_text for r in runs
             ):
                 continue
+            joined_para = "".join(r.text or "" for r in runs)
+            if (
+                not any(r.math_latex or r.footnote_text for r in runs)
+                and _ONLY_DECORATIVE_BORDER_RE.match(joined_para)
+            ):
+                continue
+            m_lead_punct = _ORPHAN_LEADING_CLAUSE_PUNCT_RE.match(runs[0].text or "") if runs and not runs[0].code else None
+            if m_lead_punct:
+                runs = _strip_leading_chars(runs, m_lead_punct.end())
+                if not runs:
+                    continue
             normalized_blocks.append(ParagraphBlock(id=blk.id, page=blk.page, runs=runs))
 
         elif isinstance(blk, ListBlock):
+            is_multi_outline = any(it.indent > 0 or item_has_own_label(it) for it in blk.items)
             clean_items: list[ListItem] = []
             prev_indent = -1
             for item in blk.items:
@@ -1446,6 +2787,24 @@ def normalize_ast(
                 else:
                     clamped_indent = max(0, min(4, min(item.indent, prev_indent + 1)))
                 prev_indent = clamped_indent
+                if is_multi_outline:
+                    # Keep bold/italic on short lead-in titles (`Appearance Not Required.`), never on full clause sentences
+                    seen_italic_lead = False
+                    for r_idx, r in enumerate(runs):
+                        if r.italic and len((r.text or "").strip()) <= 95:
+                            seen_italic_lead = True
+                        elif seen_italic_lead and not r.italic and r.bold and len((r.text or "").strip()) >= 20:
+                            runs[r_idx] = r.model_copy(update={"bold": False})
+                    if clamped_indent >= 2:
+                        body_after_lbl = _OWN_LABEL_RE.sub("", _runs_text(runs)).lstrip()
+                        if body_after_lbl and body_after_lbl[0].islower():
+                            for r_idx, r in enumerate(runs):
+                                if r.bold and not r.italic and not _OWN_LABEL_RE.match((r.text or "") + " x"):
+                                    runs[r_idx] = r.model_copy(update={"bold": False})
+                                elif r.bold and not r.italic and _OWN_LABEL_RE.match(r.text or ""):
+                                    m_ol = _OWN_LABEL_RE.match(r.text or "")
+                                    if m_ol and (r.text or "")[m_ol.end() :].strip():
+                                        runs[r_idx] = r.model_copy(update={"bold": False})
                 clean_items.append(
                     ListItem(
                         indent=clamped_indent,
@@ -1556,22 +2915,34 @@ def normalize_ast(
 
         elif isinstance(blk, FormFieldBlock):
             label = re.sub(r"\s+", " ", (blk.label or "")).strip()
+            if "___" in label:
+                label = re.sub(r"\s*_{3,}\s*", " ", label)
+                label = re.sub(r"\s+([,.;:])", r"\1", label)
+                label = re.sub(r"\s{2,}", " ", label).strip()
+            if not blk.source_field and _label_key(label) in _PDF_ACTION_BUTTON_LABELS:
+                continue
             fname = re.sub(r"[^A-Za-z0-9_.-]+", "_", (blk.field_name or blk.id)).strip("_") or blk.id
             if not label:
                 label = fname.replace("_", " ").title()
+            norm_ftype = _normalize_form_field_type(label, blk.field_type, source_field=blk.source_field)
+            if norm_ftype in ("checkbox", "radio"):
+                stripped_chk = _LEADING_CHECKBOX_LABEL_RE.sub("", label).strip()
+                if stripped_chk:
+                    label = stripped_chk
             normalized_blocks.append(
                 FormFieldBlock(
                     id=blk.id,
                     page=blk.page,
                     field_name=fname,
                     label=label,
-                    field_type=blk.field_type,
+                    field_type=norm_ftype,  # type: ignore[arg-type]
                     required=bool(blk.required),
                     options=[o.strip() for o in blk.options if o and o.strip()],
                     section=(blk.section or "").strip() or None,
                     help_text=(blk.help_text or "").strip() or None,
                     value=(blk.value or "").strip() or None,
                     source_field=blk.source_field,
+                    hide_label=bool(blk.hide_label),
                 )
             )
 
@@ -1657,12 +3028,35 @@ def extract_plain_text_from_blocks(blocks: list[Block]) -> str:
         elif isinstance(blk, CodeBlock):
             parts.append(blk.code)
         elif isinstance(blk, FormFieldBlock):
-            parts.append(blk.label)
-            if blk.options:
+            if not blk.hide_label and not blk.source_field:
+                parts.append(blk.label)
+            if blk.options and not blk.source_field:
                 parts.append(" ".join(blk.options))
-            if blk.value:
+            if blk.value and not blk.source_field:
                 parts.append(blk.value)
     return " ".join(parts)
+
+
+def compute_visible_label_hallucinations(native_text: str, blocks: list[Block]) -> list[str]:
+    """
+    Returns any visible `FormFieldBlock` labels (`not source_field` and `not hide_label`)
+    containing content words absent from `native_text`. Enforces zero injected fake form copy.
+    """
+    native_words = {w.lower() for w in UNICODE_WORD_RE.findall(native_text or "")}
+    if not native_words:
+        return []
+    bad: list[str] = []
+    for blk in blocks:
+        if not isinstance(blk, FormFieldBlock) or blk.source_field or blk.hide_label:
+            continue
+        words = [
+            w.lower()
+            for w in UNICODE_WORD_RE.findall(blk.label or "")
+            if len(w) >= 3 and w.lower() not in _TITLE_STOPWORDS
+        ]
+        if words and any(w not in native_words for w in words):
+            bad.append(blk.label)
+    return bad
 
 
 def compute_word_recall(native_text: str, blocks: list[Block]) -> tuple[float, int, int, list[str]]:

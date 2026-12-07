@@ -1,0 +1,135 @@
+# A11yPDF Engineering & Compliance Changelog
+
+This file is the authoritative engineering record of major architectural, accessibility-engine, UX, and infrastructure changes across `pdf-engine/` and `web/`.
+
+**Purpose for future sessions & agents:** Read this file and `docs/COMPLIANCE_GUIDELINES.md` before modifying extraction, normalization, Typst/HTML compilation, AcroForm injection, triage, or Cloudflare bindings so hard-won accessibility and reliability invariants are never regressed.
+
+---
+
+## [2026-12-07] — Zero-Hallucination Form Labels, Inline PDF/UA-1 Blanks & Statutory Outline Alignment
+
+### 1. Separation of `visibleLabel` vs. `accessibleName` (`hide_label`) & Deterministic `/Btn` Checkbox Restoration
+- **Files:** `pdf-engine/app/schemas.py`, `pdf-engine/app/source_layer.py`, `pdf-engine/app/normalizer.py`, `pdf-engine/app/compiler_typst.py`, `pdf-engine/app/compiler_html.py`, `pdf-engine/scripts/build_example.py`, `web/src/lib/a11y/ast-schema.ts`, `web/src/components/studio/paper-preview.tsx`
+- **Why:**
+  1. **Model-invented visible labels on legal forms:** When Vision extracted multi-line or inline blanks without printed captions (e.g. `AO 88` Page 2), internal/inferred names (`served details continued`, `amount`, `travel fees`, `service fees`, `total fees`) leaked into visible printed PDF/HTML text.
+  2. **Dropped ZapfDingbats/AcroForm checkboxes:** Shadowed square glyphs (`❏`, `🗹`) and native `/Btn` radio/checkbox widgets (`I served...`, `I returned...`) could be flattened by Vision or leave duplicate ballot glyphs next to `/Widget` squares.
+  3. **Shattered inline fee/date sentences & unaligned signature captions:** Mid-sentence blanks (`My fees are $ ___ for travel and $ ___ for services, for a total of $ ___.`, `on (date) ___ ; or`) were split into full-width rows, while court-caption party prompts (`Plaintiff / v. / Defendant`) and italic under-line signature prompts (`Server's signature`, `Printed name and title`, `Server's address`) needed consistent `12em` aligned columns.
+  4. **Parenthesized statutory subsection headings:** When Vision tagged `(1)`, `(2)`, `(3)` clauses in FRCP Rule 45 as `HeadingBlock`s instead of list items, multi-sentence clauses rendered in bold heading font and broke `(ii) -> (C)` column-continuation nesting.
+- **Changes Made:**
+  - Added `hide_label: bool = False` to `FormFieldBlock` across Python and TypeScript AST schemas, routing hidden/synthesized labels exclusively to PDF AcroForm `/TU` tooltips and `web-form.html` `<label>`/`aria-label` (never visible document copy), enforced by `compute_visible_label_hallucinations` in `build_example.py`.
+  - Upgraded `enrich_extracted_fields_from_widgets` (`source_layer.py`) to deterministically restore native `/Btn` checkboxes and ground visible field labels against `page_text`, plus stripped leading ballot/dingbat symbols (`❏❐❑❒☐☑☒□■🗳-🗹`) from checkbox labels.
+  - Added inline interactive PDF/UA-1 `/Widget` blanks (`inline_width_pt` in `acroform_ua1.py` + `_make_inline_blank` in `compiler_typst.py`), `12em` shared label-column alignment for short standalone labels, `#pagebreak(weak: true)` before major multi-page form sections (`PROOF OF SERVICE`, `Rule 45`), `_convert_form_caption_and_signature_blocks`, and `_convert_parenthesized_subsection_outlines`.
+- **Result:** Verified on U.S. Courts Form `AO 88` (`0` failed veraPDF checks, `18,235` passed checks, `0` PAC issues, `0` visible label hallucinations, `29` interactive PDF/UA-1 widgets, intact inline fee/date sentences, and unified 4-level Rule 45 `<L>` outlines) and locked in `test_p4_structure_fidelity.py::test_13` & `test_14`.
+
+---
+
+## [2026-12-06] — Standards-Compliant Form Controls, Title/TOC Semantics & Pre-Payment Disclosures
+
+### 1. WCAG 1.4.11 Enclosed Form Controls, Single-Box Checkboxes & Field-Type Normalization
+- **Files:** `pdf-engine/app/compiler_typst.py`, `pdf-engine/app/acroform_ua1.py`, `pdf-engine/app/compiler_html.py`, `pdf-engine/app/normalizer.py`, `web/src/components/studio/paper-preview.tsx`
+- **Why:**
+  1. **Double-stacked checkbox bug:** `compiler_typst.py` previously drew a static `0.8em` stroked `#box` containing a `1pt` marker token while `acroform_ua1.py` assumed `marker_rect.y1` was the bottom of the box (`y0 = marker_rect.y1 + 1.5 - side`). Because Typst top-aligns box content by default, the `/Widget` `/AP` square was drawn one full box-height *above* Typst's static square, producing two stacked checkboxes.
+  2. **Oversized 4-line caverns vs. bare underlines:** Vision extraction classified short single-line prompts (`Plaintiff`, `Defendant`, `To`, `Place`, `Server's address`) as `textarea` (`4.2em` tall), while single-line `text` fields used baseline-only underlines instead of enclosed WCAG 2.1 SC 1.4.11 (`>= 3:1` contrast) hit targets.
+  3. **Duplicate checkbox/prompt labels:** On court/government forms (e.g. U.S. Courts AO 88), a checkbox statement followed immediately by a multi-line explanation blank repeated the full sentence twice, and colon-ending intro paragraphs (`The name, address, e-mail address... are:`) duplicated truncated field labels right below them.
+- **Changes Made:**
+  - Updated `square()` in `compiler_typst.py` so when interactive `/Widget` markers are active, Typst emits an unstroked spacer `#box(width: 0.92em, height: 0.92em)[#place(top + left)[{anchor}]]` and ONLY `acroform_ua1.py`'s vector `/AP` stream draws the single `#475569` (`7.58:1` contrast) border, `#F8FAFC` fill, and checkmark/radio dot.
+  - Anchored all interactive form boxes via `#place(top + left, dx: -inset_x, dy: -inset_y)` and updated `_compute_widget_rect` in `acroform_ua1.py` so `(marker_rect.x0, marker_rect.y0)` maps 1:1 to the outer top-left corner of every checkbox, single-line box (`1.55em`/`1.65em`), and `textarea` (`2.85em`), with portrait/landscape right margins matching Typst's exact `0.85in`/`0.65in` page margins.
+  - Unified PDF, WCAG HTML, and Studio `PaperPreview` form fields on WCAG 1.4.11 enclosed boxes (`#475569` border = `7.58:1` against `#FFFFFF`, `#F8FAFC` fill).
+  - Added `_normalize_form_field_type` in `normalizer.py` to downgrade false-positive `textarea` fields to single-line types unless the prompt genuinely requests multi-line prose (`documents`, `describe`, `explain`, `reason`, `because`, `details`, `additional`, `information`, multi-item contact blocks, etc.).
+  - Extended `_drop_repeated_field_labels` in `normalizer.py` to deduplicate checkbox + follow-up `textarea` pairs (`Details (if selected)` / `Reason (if selected)`), merge colon-ending prefix-duplicate paragraphs into the field label, and strip orphaned leading clause punctuation (`; or` -> `or`).
+- **Result:** Verified in `test_p4_structure_fidelity.py::test_11_wcag_1_4_11_form_controls_checkbox_alignment_and_field_type_normalization` — 0 veraPDF errors, 0 PAC/WCAG errors, single aligned checkbox `/Widget` within `< 4.5pt` of label text, and compact 3-page AO 88 output.
+
+### 2. AcroForm Source Widget Hygiene, Select Options Enrichment & Legal Outline Nesting
+- **Files:** `pdf-engine/app/source_layer.py`, `pdf-engine/app/extractor.py`, `pdf-engine/app/normalizer.py`
+- **Why:**
+  - Native AcroForm PDFs often contain viewer-only pushbuttons (`Print`, `Save As...`, `Add Attachment`, `Reset`) and ReadOnly calculated `0.00` widgets that polluted Gemini Vision page renders, word/numeric recall baselines, and extracted text.
+  - `extractor.py` previously checked for `FormFieldBlock`s *before* converting degenerate form-prompt tables (`Place: | Courtroom No.:`), causing Page 1's 14 native AcroForm widgets to be dumped a second time at the bottom of Page 1.
+  - Multi-column legal rules (e.g. Fed. R. Civ. P. 45 `(d)(3)(B)(ii)` -> `(C)` across column/page splits) inverted list indentation when a split fragment began mid-outline with `(ii)`.
+- **Changes Made:**
+  - Added `prepare_page_widgets_in_memory` and `enrich_extracted_fields_from_widgets` in `source_layer.py` to strip pushbuttons and unfilled ReadOnly zero values in memory before rendering/extraction, while preserving real dropdown `options` (e.g. 94 U.S. District Courts), `required` flags, and `help_text`.
+  - Ordered `_convert_form_prompt_tables` before the `native_form_fields` fallback in `extractor.py`.
+  - Stripped decorative court-caption stacked parentheses (`)\n)\n)\n)\n)`) and decorative `)`/`|` table brace columns in `normalizer.py` so screen readers never chant `"right parenthesis"` five times.
+  - Added canonical outline rank (`I < 1 < A < a < i`) to `_relevel_labelled_items` and `_nest_labelled_lists` in `normalizer.py`.
+- **Result:** Verified in `test_p4_structure_fidelity.py::test_10_form_widget_hygiene_label_dedup_table_braces_and_split_legal_outline` — 0 duplicate widgets, preserved dropdown options, and exact `[0, 1, 2, 2, 1, 2, 2]` legal outline nesting.
+
+### 3. Document Title `H1` Deduplication & Table-of-Contents Tag-Order Fix
+- **Files:** `pdf-engine/app/normalizer.py`, `pdf-engine/app/compiler_typst.py`, `pdf-engine/app/compiler_html.py`, `pdf-engine/app/fidelity.py`, `web/src/components/studio/paper-preview.tsx`, `web/src/components/studio/block-editor-card.tsx`, `web/src/components/studio/details-tab.tsx`
+- **Why:**
+  - Compilers previously pasted a synthetic `= {ast.title}` (`<h1>`) above Page 1 even when Page 1 already had its own real opening heading (e.g. `"Biology 2361 Syllabus"` pasted above `"Biol 2361-002 Plant Form & Function..."`, or `"NASTRAN"` pasted above `"4. NASTRAN"`).
+  - When `has_body_h1=True` AND `has_toc=True` (documents with 3+ bookmarks), `compiler_typst.py` emitted `#heading(level: 2)[Table of Contents]` *before* Page 1's `H1`, triggering PAC 2026 `FIRST_HEADING_NOT_H1`.
+- **Changes Made:**
+  - Upgraded `_title_present_in_first_page_headings` in `normalizer.py` to promote Page 1's opening heading to sole `H1` whenever Page 1 already contains a `level == 1` heading or `>= 60%` content-word overlap with `ast.title` (keeping `ast.title` in PDF `/Title` metadata and HTML `<title>`).
+  - Deferred `#heading(level: 2, outlined: false)[Table of Contents]` in `compiler_typst.py` until immediately *after* the opening `H1` block when `has_body_h1=True`.
+  - Updated `recount_fidelity` and Studio `PaperPreview`, `BlockEditorCard` (`Level 1` option), and `DetailsTab` outline indentation to match.
+- **Result:** Verified in `test_p4_structure_fidelity.py::test_08` & `test_09` — sole `H1`, valid `H1 -> H2 (TOC)` tag order, 0 veraPDF/PAC errors.
+
+### 4. Nested PDF/UA-1 `<L>`/`<LI>`/`<Lbl>`/`<LBody>` Outlines with Hanging Indents (Zero Tab/Space Padding)
+- **Files:** `pdf-engine/app/normalizer.py`, `pdf-engine/app/compiler_typst.py`, `pdf-engine/app/compiler_html.py`, `web/src/components/studio/paper-preview.tsx`
+- **Why:**
+  1. **Flush-left `<p>...<br>...</p>` outline flattening:** Vision extraction frequently packs multi-level statutory/academic outlines (`(1) ... \n (A) ... \n (i) ...`) into a single `\n`-separated `ParagraphBlock`, rendering every depth slammed flush-left with wrapped lines falling underneath `(i)`.
+  2. **Empty `<Lbl>` on own-labelled list items:** `compiler_typst.py` previously rendered `(A)` and `(i)` items with `marker: ([])` and the label inside `<LBody>`, omitting hanging indents and leaving `<Lbl>` empty.
+  3. **Mid-sentence page/column splits & orphan gaps:** Continuation lines (`for an order compelling...` before `(ii)`) and column splits between `(i)` and `(ii)` broke list rhythm with extra paragraph gaps.
+- **Changes Made:**
+  - Added `_split_outline_paragraphs` in `normalizer.py` to split multi-line labelled paragraphs into real `ListBlock`s, join standalone `(1)` paragraphs onto following `(2)...` `ListBlock`s, stitch lowercase continuation fragments across page/column breaks into the preceding `ListItem`, and converge list nesting in a single idempotent pass.
+  - Added `_render_structured_list_typst` in `compiler_typst.py` using recursive Typst `#enum(numbering: ..., enum.item(n)[...])` / `#list(...)` calls (zero `\t` or space padding) so every depth (`(1)`, `(A)`, `(i)`) produces genuine PDF/UA-1 `<L>` -> `<LI>` -> `<Lbl>` + `<LBody>` tags with progressive left margins and true hanging indents.
+  - Added matching CSS gutter hanging indents (`role="list"`, `padding-left` + negative `margin-left` label span) in `compiler_html.py` and `PaperPreview`.
+  - Expanded `_convert_form_prompt_tables` and `_promote_standalone_form_colon_prompts` in `normalizer.py` to convert 0-data court-caption (`Plaintiff / v. / Defendant`) and signature layout boxes into clean `FormFieldBlock`s.
+- **Result:** Verified in `test_p4_structure_fidelity.py::test_12_multiline_outline_paragraphs_become_nested_pdfua_lists_with_hanging_indent` — 0 veraPDF/PAC errors, progressive hanging indents `x((1)) < x((A)) < x((i))`, non-empty `<Lbl>`, and unbroken sibling rhythm.
+
+### 5. Accurate Pre-Payment Form & Statutory Locked-Layout Disclaimers
+- **Files:** `pdf-engine/app/triage.py`, `pdf-engine/app/auditor.py`, `web/src/lib/a11y/browser-check.ts`, `web/src/components/check/check-report.tsx`
+- **Why:**
+  - Stale triage text still claimed forms were *"not an in-place fillable PDF AcroForm"*, whereas our engine now outputs both a reflowed, keyboard-fillable PDF/UA-1 form and a standalone HTML5 web form — AND users uploading statutory court/tax forms (`AO 88`, `Form W-9`, `Form 1040`, `OMB No.`) need an explicit upfront warning *before* payment that visual geometry is reflowed (so legally locked agency forms should not be reflowed for court/tax filing).
+- **Changes Made:**
+  - Updated `triage.py` and `auditor.py` form headlines/warnings and added `statutory_locked_form` detection for court, IRS, and OMB statutory forms.
+  - Added client-side pre-payment `notes` detection in `browser-check.ts` and rendered a clear `"Before you pay"` callout inside `CheckReport` (`check-report.tsx`) on `/fix` for forms, statutory court/tax forms, and digitally signed PDFs.
+- **Result:** Users see exact, honest disclosures on `/fix` before spending credits; all 15 tests in `test_p0_triage_and_security.py` pass.
+
+---
+
+## [2026-12-06] — Marketing Hero (`HeroWaveShowcase`) & Live Before/After Showcase
+
+- **Files:** `web/src/components/marketing/hero.tsx`, `web/src/components/marketing/hero-wave-showcase.tsx`, `web/src/components/marketing/live-showcase.tsx`, `web/src/data/examples.json`, `web/public/examples/`
+- **Why:** The landing page needed an immediate visual demonstration of remediation quality plus real, unedited before-and-after engine outputs on `#showcase` and `/examples`.
+- **Changes Made:**
+  - Built edge-to-edge `HeroWaveShowcase` (`prefers-reduced-motion` safe, `aria-hidden` decorative stage) and `LiveShowcase` side-by-side plates backed by real engine-built assets validated by `veraPDF`, `PAC`, and `axe-core` WCAG 2.2 AA.
+- **Result:** Deployed and verified (`pnpm typecheck`, `pnpm test`, `verify_generated_outputs_a11y.mjs`, `pnpm build`).
+
+---
+
+## [2026-12-06] — Cloudflare Workers Reliability Fix & Single `/fix` Upload Funnel
+
+- **Files:** `web/src/lib/cf/bindings.ts`, `web/src/lib/accounts/session.ts`, `web/src/components/app/app-dock.tsx`, `web/src/app/(app)/dashboard/page.tsx`, `web/src/components/studio/downloads-panel.tsx`, `web/src/components/studio/pdf-canvas-preview.tsx`, `web/src/components/studio/paper-preview.tsx`, `web/src/components/studio/review-studio.tsx`
+- **Why:**
+  1. **50% page transition/refresh crash (`This page couldn't load`):** Caching Cloudflare `env` bindings across requests in a module-scope `WeakMap` caused Cloudflare Workers `"Cannot perform I/O on behalf of a different request"` isolate exceptions on subsequent navigations.
+  2. **Confusing multi-upload UX & cheap-looking HTML preview:** Users saw upload triggers in three places (bottom dock, `/dashboard`, `/fix`), oversized download buttons pushing Review Studio below the fold, unclear container-rebuild costs, and unstyled HTML previews on mobile.
+- **Changes Made:**
+  - Wrapped `getBindings()` and `getCachedWallet()` in React per-request `cache()` instead of module-scope cross-request caches, resolving the Workers cross-request I/O crash permanently.
+  - Consolidated all uploads onto `/fix` only.
+  - Built compact `DownloadsPanel`, explicit free vs. PDF-rebuild editing flow, `PdfCanvasPreview` (rendering actual compiled `accessible.pdf` bytes via `pdfjs-dist`), and scaled `816px` US Letter `PaperPreview` for live pre-build edits.
+- **Result:** Zero cross-request Workers crashes, clean mobile & desktop sheet preview, 28/28 `web` unit tests passing.
+
+---
+
+## [2026-12-06] — PAC 2026, Matterhorn 1.1 & WCAG 2.1 AA Engine Hardening
+
+- **Files:** `pdf-engine/app/acroform_ua1.py`, `pdf-engine/app/column_layout.py`, `pdf-engine/app/pac_checks.py`, `pdf-engine/app/postprocess.py`, `pdf-engine/app/compiler_typst.py`, `pdf-engine/app/compiler_html.py`, `pdf-engine/app/normalizer.py`
+- **Why:** Passing `veraPDF ua1` alone is necessary but not sufficient: real screen-reader users and PAC 2026 / WCAG 2.1 AA audits also require multi-column reading order, interactive keyboard-focusable PDF `<Form>` widgets (`PDF23` / `PDF10`), W3C `H43` complex table header IDs, foreign-language run tagging (`WCAG 3.1.2`), and zero decorative underscore chanting.
+- **Changes Made:**
+  - Added `acroform_ua1.py` to inject real PDF/UA-1 `/Widget` annotations with `<Form>` structure elements, `/StructParent`, `/ParentTree`, `/TU` tooltips, `/Tabs /S`, Print flag bit 3, and vector `/AP` appearance streams.
+  - Added `column_layout.py` to detect 2- and 3-column academic/report layouts and automatically re-extract cropped column zones whenever cross-column reading-order inversion exceeds `8%`.
+  - Added `pac_checks.py` post-compile auditor & healer (verifying `/Title`, `/DisplayDocTitle`, `/Lang`, heading hierarchy, `<Figure>` `/Alt` + `/BBox`, `<Table>` `<TH>` + `<TD>`, `<Link>` `/Contents` + `/StructParent`, `<Form>` `/TU` + `/AP`, and `/Tabs /S`).
+  - Removed self-issued "compliance certificate" PDFs across engine, API, and UI — technical structural checks are reported transparently alongside a human-review reminder.
+- **Result:** 82/82 `pdf-engine` tests and 6/6 `axe-core` WCAG 2.2 AA + AXTree checks passing.
+
+---
+
+## Critical Invariants — Do Not Regress
+
+1. **Never cache Cloudflare `env` / `D1` / `R2` bindings at module scope** in `web/src/lib/cf/bindings.ts` — always resolve per-request via `getCloudflareContext({ async: true })` + React `cache()`.
+2. **Never force a duplicate `= {ast.title}` (`<h1>`)** when `_title_present_in_first_page_headings` is true, and **never emit TOC `H2` before `H1`** in `compiler_typst.py` (`FIRST_HEADING_NOT_H1`).
+3. **Never put a static Typst border stroke on interactive checkboxes/radios** when `widget_specs` is active, and always anchor markers with `#place(top + left, dx: -inset_x, dy: -inset_y)` so `acroform_ua1.py` `/Widget` rects align 1:1 with Typst boxes.
+4. **Never emit literal `____` underscore runs** in compiled PDF or HTML — always render `/Artifact` rules/boxes (`_TYPST_BLANK_BOX` / `.fill-blank`).
+5. **Never add `<input type="file">`, `browser-check`, or `/api/documents` imports to public marketing pages** (`web/src/app/(marketing)/**`, `web/src/components/marketing/**`) — enforced by `web/tests/p2_free_check.test.ts`.
+6. **Never reintroduce self-certified "compliance certificate" PDFs** — report exact `veraPDF` + fidelity counts and remind users to review alt-text, tables, and reading order before publishing.
+7. **Never print synthesized/inferred form field names visibly** — if a field label is not grounded in the source page's printed text (`compute_visible_label_hallucinations`), set `hide_label=True` so it populates only PDF `/TU` and HTML `<label>`/`aria-label`, and never use literal `\t` or space padding for list indentation.

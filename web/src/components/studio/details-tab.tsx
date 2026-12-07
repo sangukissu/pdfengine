@@ -27,6 +27,7 @@ export function DetailsTab({
   const [otherOpen, setOtherOpen] = useState(!known);
   const [otherCode, setOtherCode] = useState(known ? "" : ast.lang);
   const otherValid = /^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(otherCode.trim()) && otherCode.trim().length <= 16;
+  const minHeadingLevel = headings.length > 0 ? Math.min(...headings.map((h) => h.level)) : 2;
 
   return (
     <div className="flex flex-col gap-6">
@@ -146,7 +147,7 @@ export function DetailsTab({
         ) : (
           <ul className="mt-2 flex flex-col">
             {headings.map((h) => (
-              <li key={h.id} style={{ paddingLeft: `${Math.max(0, h.level - 2) * 16}px` }}>
+              <li key={h.id} style={{ paddingLeft: `${Math.max(0, h.level - minHeadingLevel) * 16}px` }}>
                 <button
                   type="button"
                   onClick={() => onJumpToHeading(h.id)}

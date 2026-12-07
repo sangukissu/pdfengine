@@ -23,6 +23,7 @@ from app.column_layout import (
 from app.config import settings
 from app.normalizer import (
     UNICODE_WORD_RE,
+    _convert_form_prompt_tables,
     compute_numeric_hallucinations,
     compute_numeric_recall,
     compute_word_recall,
@@ -64,9 +65,12 @@ from app.schemas import (
 from app.metering import record_gemini_failure, record_gemini_usage
 from app.fidelity import recount_fidelity
 from app.source_layer import (
+    _to_block,
     add_source_fields,
     drop_stripped_page_artifacts,
+    enrich_extracted_fields_from_widgets,
     native_form_fields,
+    prepare_page_widgets_in_memory,
     reconcile_page_links,
     restore_form_number,
     restore_list_labels,
@@ -176,7 +180,7 @@ CRITICAL RULES:
 7. Math Equations: use `type: "math"` for display equations (with `latex` AND natural spoken `spoken_alt`), or `math_latex` + `math_spoken` on a `TextRun` for inline equations.
 8. Footnotes: attach `footnote_text` to the exact `TextRun` where the footnote reference appears.
 9. Lists: use `type: "list"` with `ordered: true/false` and `items` of `{ indent: 0..4, ordered: true/false/null, runs: [...] }`.
-10. Forms: for printable/fillable form inputs, checkboxes, or signature fields, emit `type: "form_field"` with `field_name`, `label`, `field_type` ("text"|"textarea"|"checkbox"|"radio"|"select"|"date"|"signature"|"email"|"tel"|"number"), `required`, `options`, `section`.
+10. Forms: keep inline fill-in-the-blank underscores (`______`) that sit mid-sentence inside their paragraph text (e.g. `for the ______ District of ______`, `My fees are $ ______ for travel and $ ______ for services, for a total of $ ______.`, `I received this subpoena for (name of individual and title, if any) ______ on (date) ______.`, `representing (name of party) ______, who issues`). NEVER chop a sentence containing `$ ______` or mid-sentence blanks into separate `form_field` blocks, and NEVER invent synthetic field labels (such as `travel fees`, `amount`, `continued`) that are not printed verbatim on the page! For standalone form lines, boxes, checkboxes (`☐`/`□`), or signature lines, emit `type: "form_field"` using ONLY the verbatim printed prompt as `label`; when a checkbox statement has blank lines directly underneath it, emit the checkbox `form_field` followed by ONE `textarea` `form_field` (never split consecutive blank lines under one prompt into two fields). Never emit `form_field` blocks for viewer action buttons (Print, Save As, Reset, Attach, Clear).
 11. Links: preserve `http://`, `https://`, `mailto:`, `tel:`, and `#anchor` links as `href` ONLY on the exact link/email/URL `TextRun` (split into its own run; never wrap a surrounding paragraph or address block in `href`). Only emit an `href` when it appears in `NATIVE HYPERLINKS ON PAGE` or the exact URL/email/phone is visibly written in the text; never guess or invent URLs for underlined or colored phrases that have no listed hyperlink.
 12. Set `detected_rotation` to `0` if upright, or `90`/`180`/`270` if the page image itself is rotated and needs clockwise rotation to be upright.
 13. Populate `detected_title` and BCP-47 `detected_lang` (e.g., "en", "es", "fr", "zh", "ar", "he", "ja", "hi").
@@ -588,6 +592,7 @@ async def _extract_page_with_gemini(
     png_bytes: bytes,
     native_text: str | None,
     native_links: list[tuple[str, str]],
+    native_widgets: list[dict] | None = None,
     missing_words_hint: list[str] | None = None,
     missing_numbers_hint: list[str] | None = None,
     hallucinated_numbers_hint: list[str] | None = None,
@@ -819,6 +824,7 @@ async def _extract_subimage_resilient(
     native_links: list[tuple[str, str]],
     figures_dir: Path,
     *,
+    native_widgets: list[dict] | None = None,
     is_scanned_like: bool,
     est_cols: int,
     num_text_columns: int = 1,
@@ -849,6 +855,7 @@ async def _extract_subimage_resilient(
             sub_png,
             native_text if depth == 0 else None,
             native_links if depth == 0 else [],
+            native_widgets=native_widgets if depth == 0 else None,
             expected_table_cols=est_cols if depth == 0 else 0,
             num_text_columns=num_text_columns if depth == 0 else 1,
         )
@@ -1066,6 +1073,25 @@ async def extract_pdf_to_ast(
         except Exception:
             pass
 
+        # Snapshot fillable AcroForm widgets & strip viewer pushbuttons / calculated 0.00 APs in memory
+        widget_fields_by_page = prepare_page_widgets_in_memory(doc, selected_pages)
+        prompt_widgets_by_page: dict[int, list[dict]] = {}
+        seen_prompt_widget_names: set[str] = set()
+        for pnum in selected_pages:
+            unique_specs: list[dict] = []
+            ordered_pairs = sorted(
+                widget_fields_by_page.get(pnum, []),
+                key=lambda pair: (round(pair[0] / 8.0), float(pair[1]["rect"].x0)),
+            )
+            for _, sp in ordered_pairs:
+                nm = sp.get("name") or ""
+                if nm and nm in seen_prompt_widget_names:
+                    continue
+                if nm:
+                    seen_prompt_widget_names.add(nm)
+                unique_specs.append(sp)
+            prompt_widgets_by_page[pnum] = unique_specs
+
         # Pre-strip repeated headers, footers, Bates stamps & diagonal watermarks across selected pages
         cleaned_text_by_page, stripped_by_page = strip_repeated_headers_footers_and_watermarks(doc, selected_indices)
 
@@ -1121,7 +1147,12 @@ async def extract_pdf_to_ast(
                     max_table_cols_seen = est_cols
 
                 native_links = _extract_page_links(page) if is_high_trust else []
-                native_form_fields = _extract_native_form_fields(page, pnum, 0)
+                page_w_fields = widget_fields_by_page.get(pnum, [])
+                native_form_fields = [
+                    _to_block(sp, pnum, f"p{pnum}-ff{idx + 1}", source_field=False)
+                    for idx, (_, sp) in enumerate(page_w_fields)
+                ]
+                prompt_widgets = prompt_widgets_by_page.get(pnum, [])
                 col_layout = (
                     detect_native_column_zones(page)
                     if (is_high_trust and not pq.is_scanned_like)
@@ -1161,6 +1192,7 @@ async def extract_pdf_to_ast(
                         "stripped_artifacts": stripped_by_page.get(pnum, []) if is_high_trust else [],
                         "native_links": native_links,
                         "native_form_fields": native_form_fields,
+                        "prompt_widgets": prompt_widgets,
                         "est_cols": est_cols,
                         "col_layout": col_layout,
                         "col_zone_texts": col_zone_texts,
@@ -1252,6 +1284,7 @@ async def extract_pdf_to_ast(
                                         native_text if not was_two_up else None,
                                         item["native_links"] if not was_two_up else [],
                                         figures_dir,
+                                        native_widgets=(item.get("prompt_widgets") if not was_two_up else None),
                                         is_scanned_like=pq.is_scanned_like,
                                         est_cols=item["est_cols"],
                                         num_text_columns=(
@@ -1273,10 +1306,19 @@ async def extract_pdf_to_ast(
                                 hit_recitation = hit_recitation or sub_rec
                                 page_blocks.extend(sub_blocks)
 
-                            # Append native AcroForm widgets if Gemini didn't emit form_fields
-                            if item["native_form_fields"] and not any(
-                                isinstance(b, FormFieldBlock) for b in page_blocks
-                            ):
+                            # Convert prompt-only grid boxes (`Place: | Courtroom No.:`) before checking
+                            # whether the page already extracted form fields or inline blanks; only append
+                            # raw native AcroForm widgets when the page reading captured neither.
+                            page_blocks = _convert_form_prompt_tables(page_blocks)
+                            has_extracted_fields = any(
+                                isinstance(b, FormFieldBlock)
+                                or (
+                                    isinstance(b, ParagraphBlock)
+                                    and "___" in "".join(r.text or "" for r in b.runs)
+                                )
+                                for b in page_blocks
+                            )
+                            if item["native_form_fields"] and not has_extracted_fields:
                                 page_blocks.extend(item["native_form_fields"])
 
                             # ZERO-MISSING-PAGES COMPLETENESS GUARD (applies to BOTH scanned & digital pages!)
@@ -1318,6 +1360,7 @@ async def extract_pdf_to_ast(
                                                 sub_png,
                                                 native_text if not was_two_up else None,
                                                 item["native_links"] if not was_two_up else [],
+                                                native_widgets=(item.get("prompt_widgets") if not was_two_up else None),
                                                 expected_table_cols=item["est_cols"],
                                                 completeness_retry=True,
                                             )
@@ -1586,7 +1629,19 @@ async def extract_pdf_to_ast(
                         print(f"[extractor] style transfer skipped on page {pnum}: {exc}")
 
                 try:
-                    p_blocks = add_source_fields(doc[pnum - 1], pnum, p_blocks, source_field_names)
+                    p_widget_pairs = widget_fields_by_page.get(pnum, [])
+                    enrich_extracted_fields_from_widgets(
+                        p_blocks,
+                        [sp for _, sp in p_widget_pairs],
+                        page_text=b_item.get("native_text") if not b_item.get("was_two_up") else None,
+                    )
+                    p_blocks = add_source_fields(
+                        doc[pnum - 1],
+                        pnum,
+                        p_blocks,
+                        source_field_names,
+                        precomputed_fields=p_widget_pairs,
+                    )
                 except Exception as exc:  # the web form falls back to the fields the reading found
                     print(f"[extractor] source form fields skipped on page {pnum}: {exc}")
 
@@ -1655,13 +1710,19 @@ async def extract_pdf_to_ast(
         blocks=stitched_blocks,
         style=document_style,
     )
+    normalized = normalize_ast(raw_ast, repair_mode=False, keep_decorative_figures=True)
     try:
-        recount_fidelity(all_meta, all_blocks, cleaned_text_by_page, raw_ast.title, selected_pages[0])
+        recount_fidelity(
+            normalized.pages_meta,
+            normalized.blocks,
+            cleaned_text_by_page,
+            normalized.title,
+            selected_pages[0],
+        )
     except Exception as exc:  # the reading's own counts stand
         print(f"[extractor] final word count skipped: {exc}")
-    normalized = normalize_ast(raw_ast, repair_mode=False, keep_decorative_figures=True)
 
-    recalls = [m.word_recall for m in all_meta if m.word_recall is not None]
+    recalls = [m.word_recall for m in normalized.pages_meta if m.word_recall is not None]
     min_recall = min(recalls) if recalls else None
 
     return normalized, min_recall, figures_cropped

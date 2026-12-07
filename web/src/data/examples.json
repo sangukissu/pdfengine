@@ -1,36 +1,29 @@
 [
   {
-    "slug": "archives-memo",
-    "title": "Richard Nixon Presidential Library Contested Materials Collection Folder List",
-    "kind": "Scanned typewritten memo",
-    "origin": "National Archives, Nixon Presidential Library",
-    "pages": 4,
-    "scannedPages": 3,
+    "slug": "nasa-scan",
+    "title": "NASTRAN",
+    "kind": "Scanned technical report",
+    "origin": "NASA Technical Reports Server (CR-2674, 1976)",
+    "pages": 1,
+    "scannedPages": 1,
     "before": {
-      "failedChecks": 408
+      "failedChecks": 346
     },
     "after": {
       "failedChecks": 0,
-      "passedChecks": 8291
+      "passedChecks": 1982
     },
-    "fidelity": {
-      "wordsMatched": 45,
-      "wordsTotal": 49,
-      "numbersMatched": 6,
-      "numbersTotal": 8,
-      "pagesCompared": 1,
-      "pagesTotal": 4
-    },
+    "fidelity": null,
     "files": {
       "webForm": false
     },
-    "shownPage": 4
+    "shownPage": 1
   },
   {
     "slug": "subpoena-form",
     "title": "SUBPOENA TO APPEAR AND TESTIFY AT A HEARING OR TRIAL IN A CIVIL ACTION",
-    "kind": "Court form",
-    "origin": "U.S. Courts, form AO 88",
+    "kind": "Court Form",
+    "origin": "United States Courts (Form AO 88)",
     "pages": 3,
     "scannedPages": 0,
     "before": {
@@ -38,10 +31,10 @@
     },
     "after": {
       "failedChecks": 0,
-      "passedChecks": 19264
+      "passedChecks": 18306
     },
     "fidelity": {
-      "wordsMatched": 1434,
+      "wordsMatched": 1428,
       "wordsTotal": 1435,
       "numbersMatched": 29,
       "numbersTotal": 29,

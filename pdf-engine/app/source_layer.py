@@ -42,6 +42,8 @@ _STEM_RE = re.compile(r"[\s_.\-]*\d+$")
 
 _FF_MULTILINE = 1 << 12
 _FF_REQUIRED = 1 << 1
+_FF_READONLY = 1 << 0
+_CALC_ZERO_RE = re.compile(r"^\$?\s*0+(?:\.0+)?\s*$")
 
 
 def _clean(text: str | None) -> str:
@@ -182,6 +184,7 @@ def _widget_spec(w: fitz.Widget, words: list[tuple]) -> dict | None:
         "help": help_text,
         "type": ftype,
         "required": bool(flags & _FF_REQUIRED),
+        "readonly": bool(flags & _FF_READONLY),
         "options": options,
         "value": value,
         "on_state": on_state,
@@ -278,8 +281,275 @@ def native_form_fields(page: fitz.Page, page_num: int, start_idx: int = 0) -> li
     ]
 
 
+def prepare_page_widgets_in_memory(
+    doc: fitz.Document, selected_pages: list[int]
+) -> dict[int, list[tuple[float, dict]]]:
+    """
+    Snapshots real fillable AcroForm widgets on each selected page, then cleans non-content
+    widget appearance artifacts from the in-memory `doc` BEFORE text extraction and vision rendering:
+      1. Deletes pushbutton widgets (`Print`, `Save As...`, `Add Attachment`, `Reset`) so viewer UI
+         buttons never pollute `native_text`, word-recall counts, or Gemini Vision page images.
+      2. On unfilled form templates (where no input widget holds user-entered non-zero text),
+         clears ReadOnly calculated zero placeholders (`0`, `0.00` in JS auto-sum boxes) so
+         hardcoded `$0.00` defaults do not overwrite blank fillable fields.
+    Never saves `doc` back to disk.
+    """
+    raw_by_page: dict[int, list[tuple[float, dict]]] = {}
+    has_user_fill = False
+    for pnum in selected_pages:
+        page = doc[pnum - 1]
+        fields = widget_fields(page)
+        raw_by_page[pnum] = fields
+        for _, sp in fields:
+            val = sp.get("value")
+            if val and not (sp.get("readonly") and _CALC_ZERO_RE.match(val)):
+                has_user_fill = True
+
+    for pnum in selected_pages:
+        fields = raw_by_page.get(pnum, [])
+        if not has_user_fill:
+            for _, sp in fields:
+                if sp.get("readonly") and sp.get("value") and _CALC_ZERO_RE.match(sp["value"]):
+                    sp["value"] = None
+        page = doc[pnum - 1]
+        try:
+            widgets = list(page.widgets() or [])
+        except Exception:
+            widgets = []
+        for w in widgets:
+            try:
+                is_btn = w.field_type == fitz.PDF_WIDGET_TYPE_BUTTON
+                w_flags = int(getattr(w, "field_flags", 0) or 0)
+                w_val = _clean(str(getattr(w, "field_value", "") or ""))
+                is_calc_zero = (
+                    not has_user_fill
+                    and bool(w_flags & _FF_READONLY)
+                    and bool(w_val)
+                    and bool(_CALC_ZERO_RE.match(w_val))
+                )
+                if is_btn or is_calc_zero:
+                    page.delete_widget(w)
+            except Exception:
+                pass
+
+    return raw_by_page
+
+
+def _norm_match_token(text: str | None) -> str:
+    return re.sub(r"[^a-z0-9]+", " ", (text or "").lower()).strip()
+
+
+def enrich_extracted_fields_from_widgets(
+    page_blocks: list[Block],
+    widget_specs: list[dict],
+    *,
+    page_text: str | None = None,
+) -> None:
+    """
+    1. Deterministically restores any native `/Btn` checkbox/radio options (`I served...`,
+       `I returned...`) that vision extraction flattened into plain text or `textarea` blocks,
+       marking follow-up blank boxes `hide_label=True` so synthetic labels never print.
+    2. Pairs `FormFieldBlock`s with native AcroForm widget specs (`options`, `type`, `required`,
+       `help_text`).
+    3. Grounds visible `FormFieldBlock` labels against `page_text`: any non-source word invented
+       by the model (`travel fees`, `served details continued`, `amount`) sets `hide_label=True`
+       so it lives strictly in `/TU` (PDF) and `<label>`/`aria-label` (HTML web form).
+    """
+    # 1. Restore missing native `/Btn` checkboxes beside their printed statements
+    if widget_specs:
+        checkbox_captions: list[tuple[str, bool]] = []
+        for sp in widget_specs:
+            if sp.get("type") not in ("checkbox", "radio"):
+                continue
+            opts = sp.get("options") or []
+            if opts:
+                chosen_val = (sp.get("value") or "").strip().lower()
+                for opt in opts:
+                    if opt and len(opt.split()) >= 3:
+                        checkbox_captions.append((opt.strip(), opt.strip().lower() == chosen_val))
+            elif sp.get("label") and len(str(sp["label"]).split()) >= 3:
+                checkbox_captions.append((str(sp["label"]).strip(), bool(sp.get("value"))))
+
+        for cap, is_chk in checkbox_captions:
+            cap_tok = _norm_match_token(cap)
+            if not cap_tok:
+                continue
+            existing_chk_idx = next(
+                (
+                    i
+                    for i, b in enumerate(page_blocks)
+                    if isinstance(b, FormFieldBlock)
+                    and not b.source_field
+                    and b.field_type in ("checkbox", "radio")
+                    and (
+                        _norm_match_token(re.sub(r"^[^\w]+", "", b.label)) == cap_tok
+                        or any(_norm_match_token(o) == cap_tok for o in b.options)
+                    )
+                ),
+                None,
+            )
+            if existing_chk_idx is not None:
+                if ("as follows" in cap_tok or "because" in cap_tok) and any(
+                    s.get("type") == "textarea" for s in widget_specs
+                ):
+                    nxt_b = page_blocks[existing_chk_idx + 1] if existing_chk_idx + 1 < len(page_blocks) else None
+                    if not (isinstance(nxt_b, FormFieldBlock) and nxt_b.field_type in ("text", "textarea")):
+                        chk_b = page_blocks[existing_chk_idx]
+                        slug = re.sub(r"[^a-z0-9]+", "_", cap_tok)[:32] or "choice"
+                        page_blocks.insert(
+                            existing_chk_idx + 1,
+                            FormFieldBlock(
+                                id=f"{chk_b.id}-det",
+                                page=chk_b.page,
+                                field_name=f"{slug}_details",
+                                label="Reason (if selected)" if "because" in cap_tok else "Details (if selected)",
+                                field_type="textarea",
+                                hide_label=True,
+                            ),
+                        )
+                continue
+            # Look for a FormFieldBlock(text/textarea) or ParagraphBlock carrying that statement
+            for idx, blk in enumerate(list(page_blocks)):
+                if (
+                    isinstance(blk, FormFieldBlock)
+                    and not blk.source_field
+                    and blk.field_type in ("text", "textarea")
+                    and _norm_match_token(blk.label) == cap_tok
+                ):
+                    slug = re.sub(r"[^a-z0-9]+", "_", cap_tok)[:32] or "choice"
+                    chk_blk = FormFieldBlock(
+                        id=f"{blk.id}-chk",
+                        page=blk.page,
+                        field_name=f"{slug}_chk",
+                        label=cap,
+                        field_type="checkbox",
+                        value="yes" if is_chk else None,
+                    )
+                    blk.label = "Reason (if selected)" if "because" in cap_tok else "Details (if selected)"
+                    blk.field_type = "textarea"
+                    blk.hide_label = True
+                    page_blocks.insert(idx, chk_blk)
+                    break
+                if isinstance(blk, ParagraphBlock):
+                    raw_p = _clean("".join(r.text or "" for r in blk.runs))
+                    # Strip leading ZapfDingbats / Wingdings box artifacts (`’`, `❏`, `■`, `□`)
+                    stripped_p = re.sub(r"^[’'‘\"❏❐❑❒☐☑☒□■•·]+\s*", "", raw_p)
+                    if _norm_match_token(stripped_p).startswith(cap_tok):
+                        slug = re.sub(r"[^a-z0-9]+", "_", cap_tok)[:32] or "choice"
+                        parts = re.split(r"_{3,}", stripped_p)
+                        first_clause = parts[0].rstrip(": ").strip() or cap
+                        new_blks: list[Block] = [
+                            FormFieldBlock(
+                                id=f"{blk.id}-chk",
+                                page=blk.page,
+                                field_name=f"{slug}_chk",
+                                label=first_clause,
+                                field_type="checkbox",
+                                value="yes" if is_chk else None,
+                            ),
+                            FormFieldBlock(
+                                id=f"{blk.id}-det",
+                                page=blk.page,
+                                field_name=f"{slug}_details",
+                                label="Reason (if selected)" if "because" in cap_tok else "Details (if selected)",
+                                field_type="textarea",
+                                hide_label=True,
+                            ),
+                        ]
+                        tail_txt = " ______ ".join(p.strip() for p in parts[1:] if p.strip()).strip(" .")
+                        if tail_txt and re.search(r"[A-Za-z]", tail_txt):
+                            if "___" not in tail_txt and len(parts) >= 3:
+                                tail_txt = f"{parts[1].strip()} ______ {parts[2].strip()}".strip()
+                            elif len(parts) == 2 and parts[1].strip(" .;:") and re.search(r"[A-Za-z]", parts[1]):
+                                tail_txt = f"{parts[1].strip()} ______"
+                            new_blks.append(
+                                ParagraphBlock(id=f"{blk.id}-tail", page=blk.page, runs=[TextRun(text=tail_txt)])
+                            )
+                        page_blocks[idx : idx + 1] = new_blks
+                        break
+
+    # 2. Ground visible FormFieldBlock labels against printed page text (never print hallucinated labels!)
+    if page_text and page_text.strip():
+        norm_page = _norm_match_token(page_text)
+        page_word_set = set(norm_page.split())
+        for blk in page_blocks:
+            if (
+                not isinstance(blk, FormFieldBlock)
+                or blk.source_field
+                or blk.hide_label
+                or blk.field_type in ("checkbox", "radio")
+            ):
+                continue
+            lbl_norm = _norm_match_token(blk.label)
+            if not lbl_norm:
+                continue
+            lbl_words = [w for w in lbl_norm.split() if len(w) >= 3 and w not in {"the", "and", "for", "with"}]
+            # Any invented token not in native text OR multi-word phrase whose words don't appear contiguously/mostly
+            if any(w not in page_word_set for w in lbl_words):
+                blk.hide_label = True
+            elif len(lbl_words) <= 3 and lbl_norm not in norm_page:
+                blk.hide_label = True
+
+    if not widget_specs:
+        return
+    used: set[int] = set()
+    specific_types = {"select", "signature", "date", "checkbox", "radio", "textarea"}
+
+    for blk in page_blocks:
+        if not isinstance(blk, FormFieldBlock) or blk.source_field:
+            continue
+        b_name = _norm_match_token(_STEM_RE.sub("", blk.field_name or ""))
+        b_lbl = _norm_match_token(blk.label)
+        b_words = {w for w in b_lbl.split() if len(w) >= 3}
+
+        best_idx: int | None = None
+        best_score = 0.0
+        for idx, sp in enumerate(widget_specs):
+            if idx in used:
+                continue
+            s_name = _norm_match_token(_STEM_RE.sub("", sp.get("name") or ""))
+            s_lbl = _norm_match_token(sp.get("label") or "")
+            s_tip = _norm_match_token(sp.get("tooltip") or "")
+            score = 0.0
+            if b_name and s_name and b_name == s_name:
+                score = 10.0
+            elif b_lbl and (b_lbl == s_lbl or b_lbl == s_tip):
+                score = 8.0
+            elif b_words:
+                s_words = {w for w in f"{s_lbl} {s_tip} {s_name}".split() if len(w) >= 3}
+                if s_words:
+                    overlap = len(b_words & s_words) / max(1, min(len(b_words), len(s_words)))
+                    if overlap >= 0.6:
+                        score = 4.0 + overlap
+            if score > best_score:
+                best_score = score
+                best_idx = idx
+
+        if best_idx is None:
+            continue
+        used.add(best_idx)
+        sp = widget_specs[best_idx]
+        if sp.get("options") and not blk.options:
+            blk.options = list(sp["options"])
+        if sp.get("type") in specific_types and blk.field_type == "text":
+            blk.field_type = sp["type"]  # type: ignore[assignment]
+        elif sp.get("options") and sp.get("type") == "select":
+            blk.field_type = "select"
+        if sp.get("help") and not blk.help_text:
+            blk.help_text = sp["help"]
+        if sp.get("required"):
+            blk.required = True
+        if sp.get("value") and not blk.value:
+            blk.value = sp["value"]
+
+
 def add_source_fields(
-    page: fitz.Page, page_num: int, page_blocks: list[Block], seen_names: set[str]
+    page: fitz.Page,
+    page_num: int,
+    page_blocks: list[Block],
+    seen_names: set[str],
+    *,
+    precomputed_fields: list[tuple[float, dict]] | None = None,
 ) -> list[Block]:
     """
     Copies the page's own fillable fields into its blocks as `source_field` blocks: the web form
@@ -287,7 +557,8 @@ def add_source_fields(
     printed below it, so the web form groups it under the right section. A field name seen on an
     earlier page (a case number repeated on every page) is one field, kept once.
     """
-    fields = [(y, sp) for y, sp in widget_fields(page) if not sp["name"] or sp["name"] not in seen_names]
+    raw_fields = precomputed_fields if precomputed_fields is not None else widget_fields(page)
+    fields = [(y, sp) for y, sp in raw_fields if not sp["name"] or sp["name"] not in seen_names]
     if not fields:
         return page_blocks
     seen_names.update(sp["name"] for _, sp in fields if sp["name"])

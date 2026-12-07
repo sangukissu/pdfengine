@@ -540,9 +540,9 @@ def test_web_form_uses_the_source_fields_and_the_page_draws_the_read_ones(tmp_pa
     for out in (typ, page_html):
         assert "Name of Plaintiff" not in out  # source copies never print
     # A field prints its label and a blank to fill in, never its type word.
-    assert "Date #box(width: 1fr" in typ
+    assert "#box(width: 12em)[Date] #box(width: 1fr" in typ
     assert "date —" not in typ and "Date:] date" not in typ
-    assert "Date <span" in page_html and "</strong> date" not in page_html
+    assert ">Date</span> <span" in page_html and "</strong> date" not in page_html
 
 
 def test_legal_outline_keeps_its_own_labels_and_depths(tmp_path: Path) -> None:
@@ -587,11 +587,11 @@ def test_legal_outline_keeps_its_own_labels_and_depths(tmp_path: Path) -> None:
     assert not any(isinstance(b, ParagraphBlock) and "2011" in "".join(r.text for r in b.runs) for b in norm.blocks)
 
     typ = generate_typst_source(norm, tmp_path)
-    assert '#set enum(numbering: "(1)")' in typ
-    assert "#set list(marker: ([], [], [–], [•], [‣]))" in typ  # no bullet of ours on "(A)" or "(i)"
-    assert "  - (B) within the state" in typ
+    assert 'numbering: "(1)"' in typ
+    assert 'numbering: "(A)"' in typ and 'numbering: "(i)"' in typ
+    assert "enum.item(2)[within the state" in typ  # typed "(B)" promoted into real <Lbl> enum item
     page_html, _ = compile_wcag_html(ast)
-    assert "(1) For a Trial" in page_html and page_html.count("list-style: none") >= 2
+    assert ">(1)</span> For a Trial" in page_html and page_html.count("list-style: none") >= 2
 
     out_pdf, vp, repair_used, _ = asyncio.run(build_and_verify_zero_error_pdf(norm, tmp_path))
     assert vp.is_compliant is True and vp.failed_checks == 0, f"veraPDF errors: {vp}"

@@ -754,6 +754,7 @@ def triage_pdf_with_context(pdf_path: Path) -> TriageContext:
         has_flat_sig_prompt = False
         slide_aspect_pages = 0
         scanned_geom_checks = 0
+        statutory_form_hit = False
         script_counter: Counter[str] = Counter()
         has_unsupported_scripts = False
         non_blank_char_counts: list[int] = []
@@ -815,6 +816,15 @@ def triage_pdf_with_context(pdf_path: Path) -> TriageContext:
 
                 if pq.trust == "high":
                     page_text = page.get_text("text") or ""
+                    if pnum <= 2 and not statutory_form_hit:
+                        if re.search(
+                            r"\b(?:AO\s+\d{2,4}[A-Z]?|Form\s+(?:W-\d+[A-Z]?|1040[A-Z-]*|1099[A-Z-]*|I-\d+[A-Z]?|941|SS-\d+|N-\d+)|OMB\s+No\.\s*\d{4}-\d{4})\b",
+                            page_text,
+                        ) or (
+                            "UNITED STATES DISTRICT COURT" in page_text.upper()
+                            and re.search(r"\b(?:SUBPOENA|SUMMONS|WARRANT|JUDGMENT)\b", page_text, re.I)
+                        ):
+                            statutory_form_hit = True
                     hits, sig_prompt = _count_flat_form_fields(page_text)
                     flat_form_hits += hits
                     if sig_prompt:
@@ -896,12 +906,17 @@ def triage_pdf_with_context(pdf_path: Path) -> TriageContext:
         if is_acroform:
             categories.append("acroform")
             triage_warnings.append(
-                f"Interactive AcroForm ({acro_field_count} field(s)) detected: remediation generates an accessible HTML5 web form plus a readable PDF/UA-1 reference copy (not an in-place fillable PDF)."
+                f"Interactive AcroForm ({acro_field_count} field(s)) detected: remediation rebuilds a reflowed, keyboard-fillable PDF/UA-1 form plus an accessible WCAG 2.1 AA HTML5 web form."
             )
         elif is_flat_form:
             categories.append("flat_form")
             triage_warnings.append(
-                f"Printable fill-in-the-blank form (~{flat_form_hits} field(s)) detected: remediation generates an accessible HTML5 web form plus a readable PDF/UA-1 reference copy."
+                f"Printable fill-in-the-blank form (~{flat_form_hits} field(s)) detected: remediation rebuilds a reflowed, keyboard-fillable PDF/UA-1 form plus an accessible WCAG 2.1 AA HTML5 web form."
+            )
+        if statutory_form_hit and (is_acroform or is_flat_form):
+            categories.append("statutory_locked_form")
+            triage_warnings.append(
+                "Official court, tax, or statutory government form detected: visual layout is reflowed during remediation. Do not file a reflowed copy if agency rules mandate exact original form geometry; publish the HTML web form alongside the original instead."
             )
         if vector_text_page_numbers:
             categories.append("canva_vector_brochure")
@@ -1019,10 +1034,11 @@ def triage_pdf_with_context(pdf_path: Path) -> TriageContext:
                 )
             elif is_acroform or is_flat_form:
                 mode = "web_form_hybrid"
-                headline = "Form Detected — Accessible HTML5 Web Form + Readable PDF"
+                headline = "Form Detected — Reflowed Fillable PDF/UA-1 + Accessible Web Form"
                 explanation = (
-                    "Forms are converted into a script-free WCAG 2.1 AA HTML5 web form plus a readable, "
-                    "0-error PDF/UA-1 reference copy (not an in-place fillable PDF AcroForm)."
+                    "Forms are rebuilt into a reflowed, keyboard-fillable PDF/UA-1 document with tagged <Form> controls "
+                    "plus a script-free WCAG 2.1 AA HTML5 web form. Do not use a reflowed copy for court or tax filings "
+                    "whose exact visual geometry is locked by law."
                 )
             elif vector_text_page_numbers:
                 mode = "reflow_layout_notice"

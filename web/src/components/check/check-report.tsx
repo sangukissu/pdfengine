@@ -195,6 +195,18 @@ export function CheckReport({ result }: { result: BrowserCheckResult }) {
         ))}
       </ul>
 
+      {result.notes && result.notes.length > 0 && (
+        <div
+          role="note"
+          aria-label="Before you pay"
+          className="plate-corners-xs mt-4 flex flex-col gap-1.5 border border-edge/[0.08] bg-surface-2/80 px-3.5 py-3 text-[12.5px] leading-[1.5] text-ink-3"
+        >
+          {result.notes.map((note, idx) => (
+            <p key={idx}>{note}</p>
+          ))}
+        </div>
+      )}
+
       <div className="mt-5 flex flex-col gap-2 text-[13.5px] leading-[1.5] text-ink-5">
         {!scannedAll && result.wordCount > 0 && (
           <p>

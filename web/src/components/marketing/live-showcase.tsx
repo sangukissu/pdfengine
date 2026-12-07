@@ -1,35 +1,40 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import Link from "next/link";
-import { ArrowRight, Check } from "lucide-react";
-import { FOCUS, INLINE_LINK, SITE_COLUMN } from "@/components/app/ui";
+import { useEffect, useState } from "react";
+import { Check } from "lucide-react";
+import {
+  FOCUS,
+  MoreLink,
+  PLATE,
+  RAISED,
+  SEGMENT,
+  SEGMENT_OFF,
+  SEGMENT_ON,
+  SEGMENTS,
+  SITE_COLUMN,
+} from "@/components/app/ui";
+import { DitherPattern } from "./dither-pattern";
 import { SectionHead } from "./reveal";
-
-const REDUCED_QUERY = "(prefers-reduced-motion: reduce)";
-const subscribeReduced = (cb: () => void) => {
-  const q = window.matchMedia(REDUCED_QUERY);
-  q.addEventListener("change", cb);
-  return () => q.removeEventListener("change", cb);
-};
-function useReducedMotion() {
-  return useSyncExternalStore(subscribeReduced, () => window.matchMedia(REDUCED_QUERY).matches, () => false);
-}
-
-type ViewMode = "split" | "original" | "accessible";
 
 const SAMPLES = [
   {
     id: "scan",
     label: "Scanned PDF",
-    meta: "Picture-only scan · 4 pages",
-    origSrc: "/examples/archives-memo/original.png",
-    cleanSrc: "/examples/archives-memo/accessible.png",
-    beforeTag: "Original scan",
-    afterTag: "Accessible PDF",
+    kind: "Picture-only scan",
+    origSrc: "/examples/nasa-scan/original.png",
+    cleanSrc: "/examples/nasa-scan/accessible.png",
+    origHeight: 851,
+    cleanHeight: 829,
+    sheetAspect: "aspect-[640/602]",
+    beforeLabel: "Original scan",
+    beforeShort: "Untagged",
+    beforeBadge: "Picture-only · Untagged",
+    afterLabel: "Accessible PDF",
+    afterShort: "PDF/UA-1",
+    afterBadge: "PDF/UA-1 · Searchable",
     heading: "Flat scans become real, searchable text.",
     detail:
-      "Photocopied chapters, archived memos, and picture-only PDFs are rebuilt with selectable text, proper headings, natural reading order, and high contrast for screen readers.",
+      "Photocopied chapters, archived reports, and picture-only PDFs are rebuilt with selectable text, clean headings, natural reading order, and high contrast for screen readers.",
     points: [
       "Selectable, searchable text across scanned pages",
       "Clean headings and logical top-to-bottom reading order",
@@ -38,58 +43,51 @@ const SAMPLES = [
   },
   {
     id: "form",
-    label: "Form & table PDF",
-    meta: "Untagged form & table · 3 pages",
+    label: "Fillable form PDF",
+    kind: "Untagged form PDF",
     origSrc: "/examples/subpoena-form/original.png",
     cleanSrc: "/examples/subpoena-form/accessible.png",
-    beforeTag: "Untagged original",
-    afterTag: "Accessible PDF",
-    heading: "Tables and forms stay clear aloud.",
+    origHeight: 829,
+    cleanHeight: 829,
+    sheetAspect: "aspect-[640/562]",
+    beforeLabel: "Original form PDF",
+    beforeShort: "Untagged",
+    beforeBadge: "Untagged · Unlabelled fields",
+    afterLabel: "Accessible PDF",
+    afterShort: "PDF/UA-1",
+    afterBadge: "PDF/UA-1 · Fillable",
+    heading: "Forms and outlines stay clear aloud.",
     detail:
-      "Complex tables keep every column header linked to its cells, and forms come out with real keyboard-tabbable PDF fields alongside a standalone online web form.",
+      "Reflowable forms come out with high-contrast, keyboard-tabbable PDF/UA-1 fields, clean nested legal outlines, and a standalone accessible HTML5 web form.",
     points: [
-      "Table column headers spoken before every data cell",
+      "Keyboard-tabbable PDF/UA-1 fields with spoken labels and tooltips",
       "Every word, date, and number matched against your original",
-      "Interactive fillable PDF fields plus a standalone accessible web form",
+      "Includes a standalone, script-free WCAG 2.1 AA web form",
     ],
   },
 ] as const;
 
 /**
- * Real visual before-and-after PDF comparison with 100% on-topic product copy.
- * Zero off-topic dummy PDF quotes in DOM text; zero repetitive validator counter spam.
+ * Real before-and-after PDF showcase built in the site's native Plates system:
+ * - Outer squircle PLATE tray with an integrated top rail (SEGMENTS tab switcher).
+ * - Two inlaid RAISED bays holding physical document sheets rising cleanly from a dotted studio desk
+ *   (aspect 640/492 aligns natural whitespace bands across both real samples with zero mid-line clips).
+ * - Single bottom RAISED takeaway card + quiet MoreLink below the plate (matching PricingGrid).
  */
 export function LiveShowcase() {
-  const hostRef = useRef<HTMLDivElement>(null);
-  const reduced = useReducedMotion();
-  const [visible, setVisible] = useState(false);
   const [active, setActive] = useState(0);
-  const [view, setView] = useState<ViewMode>("split");
-  const [sweepStep, setSweepStep] = useState(1);
-
-  useEffect(() => {
-    const el = hostRef.current;
-    if (!el) return;
-    const io = new IntersectionObserver(([e]) => setVisible(Boolean(e?.isIntersecting)), { threshold: 0.2 });
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
-
-  useEffect(() => {
-    if (reduced || !visible || view !== "split") return;
-    const id = window.setInterval(() => setSweepStep((s) => (s + 1) % 3), 2800);
-    return () => window.clearInterval(id);
-  }, [reduced, visible, view]);
-
+  const [mobileSide, setMobileSide] = useState<"before" | "after">("after");
   const sample = SAMPLES[active];
-  const sweepPct =
-    view === "accessible"
-      ? 100
-      : view === "original"
-        ? 0
-        : reduced
-          ? 56
-          : [38, 62, 78][sweepStep];
+
+  // Preload alternate tab sheets so switching tabs never flashes the previous document over remote networks.
+  useEffect(() => {
+    for (const entry of SAMPLES) {
+      const a = new window.Image();
+      a.src = entry.origSrc;
+      const b = new window.Image();
+      b.src = entry.cleanSrc;
+    }
+  }, []);
 
   return (
     <section id="showcase" aria-labelledby="showcase-title" className={`${SITE_COLUMN} scroll-mt-24`}>
@@ -99,14 +97,10 @@ export function LiveShowcase() {
         lead="Compare an actual scanned document or untagged form side by side with the accessible PDF and clean web page your readers receive."
       />
 
-      <div
-        ref={hostRef}
-        data-ui="1"
-        className="mt-10 overflow-hidden rounded-2xl border border-edge/[0.07] bg-surface-2 sm:mt-12"
-      >
-        <div className="grid divide-y divide-edge/[0.06] lg:grid-cols-[296px_minmax(0,1fr)] lg:divide-x lg:divide-y-0">
-          {/* Left document type switcher + on-topic summary */}
-          <div className="flex flex-col divide-y divide-edge/[0.06]" role="tablist" aria-label="Real PDF examples">
+      <div data-ui="1" className={`${PLATE} mt-9 p-1.5 sm:mt-11 sm:p-2`}>
+        {/* Integrated top rail inside the plate */}
+        <div className="flex items-center justify-center gap-4 px-2 pb-2.5 pt-1.5 sm:justify-between sm:px-3 sm:pb-3 sm:pt-2">
+          <div role="tablist" aria-label="Real PDF examples" className={SEGMENTS}>
             {SAMPLES.map((entry, idx) => {
               const on = active === idx;
               return (
@@ -115,147 +109,194 @@ export function LiveShowcase() {
                   type="button"
                   role="tab"
                   aria-selected={on}
-                  onClick={() => {
-                    setActive(idx);
-                    setView("split");
-                  }}
-                  className={`flex w-full items-center justify-between gap-3 px-5 py-4 text-left transition-colors sm:py-5 ${FOCUS} ${
-                    on ? "bg-surface" : "bg-transparent hover:bg-surface/60"
-                  }`}
+                  onClick={() => setActive(idx)}
+                  className={`${SEGMENT} ${on ? SEGMENT_ON : SEGMENT_OFF}`}
                 >
-                  <div className="min-w-0">
-                    <div className={`text-[15px] font-medium tracking-[-0.015em] ${on ? "text-ink" : "text-ink-4"}`}>
-                      {entry.label}
-                    </div>
-                    <div className="mt-0.5 text-[13px] text-ink-6">{entry.meta}</div>
-                  </div>
-                  <span
-                    className={`size-2 shrink-0 rounded-full ${on ? "bg-primary" : "bg-edge/15"}`}
-                    aria-hidden="true"
-                  />
+                  {entry.label}
                 </button>
               );
             })}
-
-            <div className="hidden flex-1 flex-col justify-between px-5 py-5 lg:flex">
-              <ul className="flex flex-col gap-3 text-[13px] leading-[1.5] text-ink-4">
-                {sample.points.map((pt) => (
-                  <li key={pt} className="flex items-start gap-2">
-                    <Check className="mt-0.5 size-3.5 shrink-0 text-good" strokeWidth={2.6} aria-hidden="true" />
-                    <span>{pt}</span>
-                  </li>
-                ))}
-              </ul>
-
-              <p className="mt-6 border-t border-edge/[0.06] pt-4 text-[12px] leading-[1.55] text-ink-5">
-                <span className="block font-medium text-ink">Unedited real documents</span>
-                Inspect the full original and remediated downloads on our examples page.
-              </p>
-            </div>
           </div>
 
-          {/* Right before/after image stage */}
-          <div className="flex flex-col bg-surface">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-edge/[0.06] px-5 py-3.5 sm:px-6">
-              <span className="text-[14px] font-medium text-ink">{sample.label}</span>
+          <span className="hidden text-[13px] text-ink-6 sm:inline">
+            Unedited output · {sample.kind}
+          </span>
+        </div>
 
+        {/* Two inlaid RAISED document bays (side-by-side on md+, clean single-bar toggle on phones) */}
+        <div className="grid gap-1.5 sm:gap-2 md:grid-cols-2">
+          {/* LEFT BAY: Original PDF */}
+          <figure
+            className={`${RAISED} flex-col overflow-hidden ${mobileSide === "before" ? "flex" : "hidden md:flex"}`}
+          >
+            <figcaption className="flex items-center justify-between gap-2 border-b border-edge/[0.06] px-3.5 py-2.5 sm:px-4 sm:py-3">
+              {/* Mobile inline Original / Accessible toggle */}
               <div
                 role="tablist"
-                aria-label="Comparison view"
-                className="inline-flex max-w-full items-center gap-0.5 rounded-full border border-edge/[0.07] bg-surface-2 p-0.5"
+                aria-label="Compare original or accessible view"
+                className="inline-flex items-center gap-0.5 rounded-full bg-surface-3 p-[2px] md:hidden"
               >
-                {(
-                  [
-                    ["original", "Original"],
-                    ["split", "Split view"],
-                    ["accessible", "Accessible"],
-                  ] as const
-                ).map(([k, lbl]) => (
-                  <button
-                    key={k}
-                    type="button"
-                    role="tab"
-                    aria-selected={view === k}
-                    onClick={() => setView(k)}
-                    className={`rounded-full px-3 py-1 text-[12px] font-medium transition-colors ${FOCUS} ${
-                      view === k
-                        ? "border border-edge/[0.08] bg-surface text-ink"
-                        : "border border-transparent text-ink-5 hover:text-ink"
-                    }`}
-                  >
-                    {lbl}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="border-b border-edge/[0.06] bg-surface-2/50 p-4 sm:p-6">
-              <div
-                aria-hidden="true"
-                className="relative h-[220px] overflow-hidden rounded-xl border border-edge/[0.09] bg-white sm:h-[272px]"
-              >
-                <div className="absolute inset-0 bg-white">
-                  <img
-                    src={sample.origSrc}
-                    alt=""
-                    width={640}
-                    height={829}
-                    decoding="async"
-                    className="block size-full object-cover object-[50%_4%] brightness-[0.985] contrast-[1.04] sepia-[0.14]"
-                  />
-                </div>
-
-                <div
-                  className="absolute inset-0 bg-white transition-[clip-path] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none"
-                  style={{ clipPath: `inset(0 ${100 - sweepPct}% 0 0)` }}
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={mobileSide === "before"}
+                  onClick={() => setMobileSide("before")}
+                  className={`rounded-full border px-2.5 py-1 text-[12px] font-medium transition-colors ${FOCUS} ${
+                    mobileSide === "before" ? SEGMENT_ON : SEGMENT_OFF
+                  }`}
                 >
-                  <img
-                    src={sample.cleanSrc}
-                    alt=""
-                    width={640}
-                    height={829}
-                    decoding="async"
-                    className="block size-full object-cover object-[50%_4%]"
-                  />
-                </div>
+                  Original
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={mobileSide === "after"}
+                  onClick={() => setMobileSide("after")}
+                  className={`rounded-full border px-2.5 py-1 text-[12px] font-medium transition-colors ${FOCUS} ${
+                    mobileSide === "after" ? SEGMENT_ON : SEGMENT_OFF
+                  }`}
+                >
+                  Accessible
+                </button>
+              </div>
 
-                {view === "split" ? (
-                  <div
-                    className="absolute inset-y-0 z-[4] w-[2px] bg-primary transition-[left] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none"
-                    style={{ left: `${sweepPct}%` }}
-                  >
-                    <span className="absolute -left-[5px] top-3 size-3 rounded-full border-2 border-white bg-primary" />
-                  </div>
-                ) : null}
+              {/* Desktop label */}
+              <span className="hidden items-center gap-2 text-[13.5px] font-medium text-ink-3 md:inline-flex">
+                <span aria-hidden="true" className="size-2 rounded-full bg-bad" />
+                {sample.beforeLabel}
+              </span>
 
-                {view !== "original" ? (
-                  <span className="absolute bottom-2.5 left-2.5 z-[5] rounded-full border border-[#0b6f80]/25 bg-white/95 px-2.5 py-0.5 text-[11px] font-semibold text-[#075f6e]">
-                    {sample.afterTag}
-                  </span>
-                ) : null}
-                {view !== "accessible" ? (
-                  <span className="absolute bottom-2.5 right-2.5 z-[5] rounded-full border border-black/15 bg-white/95 px-2.5 py-0.5 text-[11px] font-semibold text-[#444]">
-                    {sample.beforeTag}
-                  </span>
-                ) : null}
+              <span className="whitespace-nowrap font-mono text-[11px] text-ink-6 sm:text-[11.5px]">
+                <span className="min-[390px]:hidden">{sample.beforeShort}</span>
+                <span className="hidden min-[390px]:inline">{sample.beforeBadge}</span>
+              </span>
+            </figcaption>
+
+            <div className="plate-dots relative flex-1 overflow-hidden bg-surface-2/65 px-3.5 pt-3.5 sm:px-5 sm:pt-5">
+              <div className={`relative ${sample.sheetAspect} w-full overflow-hidden rounded-t-[10px] border-x border-t border-edge/[0.11] bg-[#f8f7f4] shadow-[0_12px_28px_-16px_rgba(0,0,0,0.14)] dark:border-white/[0.12] dark:shadow-[0_12px_28px_-14px_rgba(0,0,0,0.45)]`}>
+                <img
+                  key={sample.origSrc}
+                  src={sample.origSrc}
+                  alt={`Original ${sample.label.toLowerCase()} before accessibility remediation`}
+                  width={640}
+                  height={sample.origHeight}
+                  decoding="async"
+                  className="block size-full object-cover object-top brightness-[0.985] contrast-[1.04] sepia-[0.06] dark:brightness-[0.91]"
+                />
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-4 bg-gradient-to-t from-[#f8f7f4] to-transparent dark:from-[#e2e1de]"
+                />
               </div>
             </div>
+          </figure>
 
-            {/* Clean on-topic explanation instead of off-topic dummy PDF quotes */}
-            <div className="px-5 py-5 sm:px-6">
-              <h3 className="text-[17px] font-medium tracking-[-0.02em] text-ink sm:text-[18px]">{sample.heading}</h3>
-              <p className="mt-1.5 text-[14.5px] leading-[1.6] text-ink-5">{sample.detail}</p>
-            </div>
+          {/* RIGHT BAY: Accessible rebuilt PDF */}
+          <figure
+            className={`${RAISED} flex-col overflow-hidden ${mobileSide === "after" ? "flex" : "hidden md:flex"}`}
+          >
+            <figcaption className="flex items-center justify-between gap-2 border-b border-edge/[0.06] px-3.5 py-2.5 sm:px-4 sm:py-3">
+              {/* Mobile inline Original / Accessible toggle */}
+              <div
+                role="tablist"
+                aria-label="Compare original or accessible view"
+                className="inline-flex items-center gap-0.5 rounded-full bg-surface-3 p-[2px] md:hidden"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={mobileSide === "before"}
+                  onClick={() => setMobileSide("before")}
+                  className={`rounded-full border px-2.5 py-1 text-[12px] font-medium transition-colors ${FOCUS} ${
+                    mobileSide === "before" ? SEGMENT_ON : SEGMENT_OFF
+                  }`}
+                >
+                  Original
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={mobileSide === "after"}
+                  onClick={() => setMobileSide("after")}
+                  className={`rounded-full border px-2.5 py-1 text-[12px] font-medium transition-colors ${FOCUS} ${
+                    mobileSide === "after" ? SEGMENT_ON : SEGMENT_OFF
+                  }`}
+                >
+                  Accessible
+                </button>
+              </div>
 
-            <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-edge/[0.06] px-5 py-3.5 text-[13px] text-ink-5 sm:px-6">
-              <span>Verified against PDF/UA-1 (ISO 14289-1) and WCAG 2.1 AA</span>
-              <Link href="/examples" className={`inline-flex items-center gap-1 ${INLINE_LINK}`}>
-                See real before and after files
-                <ArrowRight className="size-3.5" aria-hidden="true" />
-              </Link>
+              {/* Desktop label */}
+              <span className="hidden items-center gap-2 text-[13.5px] font-medium text-ink md:inline-flex">
+                <span aria-hidden="true" className="size-2 rounded-full bg-good" />
+                {sample.afterLabel}
+              </span>
+
+              <span className="inline-flex items-center gap-1 whitespace-nowrap font-mono text-[11px] font-medium text-primary-text sm:text-[11.5px]">
+                <Check className="size-3 shrink-0" strokeWidth={2.6} aria-hidden="true" />
+                <span className="min-[390px]:hidden">{sample.afterShort}</span>
+                <span className="hidden min-[390px]:inline">{sample.afterBadge}</span>
+              </span>
+            </figcaption>
+
+            <div className="plate-dots relative flex-1 overflow-hidden bg-surface-2/65 px-3.5 pt-3.5 sm:px-5 sm:pt-5">
+              {/* Whisper-subtle teal Bayer corner light echoing HowItWorks */}
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 opacity-45 dark:opacity-25 [mask-image:radial-gradient(90%_80%_at_100%_0%,#000_0%,#000_18%,transparent_68%)]"
+              >
+                <DitherPattern color="teal" direction="down" cell={3} opacity={0.65} />
+              </span>
+
+              <div className={`relative ${sample.sheetAspect} w-full overflow-hidden rounded-t-[10px] border-x border-t border-edge/[0.1] bg-white shadow-[0_12px_28px_-16px_rgba(0,0,0,0.14)] dark:border-white/[0.14] dark:shadow-[0_12px_28px_-14px_rgba(0,0,0,0.45)]`}>
+                <img
+                  key={sample.cleanSrc}
+                  src={sample.cleanSrc}
+                  alt={`Remediated accessible ${sample.label.toLowerCase()} ready for screen readers`}
+                  width={640}
+                  height={sample.cleanHeight}
+                  decoding="async"
+                  className="block size-full object-cover object-top dark:brightness-[0.94]"
+                />
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-4 bg-gradient-to-t from-white to-transparent dark:from-[#f0f0f0]"
+                />
+              </div>
             </div>
-          </div>
+          </figure>
         </div>
+
+        {/* Bottom inlaid RAISED editorial takeaway strip */}
+        <div
+          className={`${RAISED} mt-1.5 grid gap-5 p-5 sm:mt-2 sm:p-6 lg:grid-cols-12 lg:items-center lg:gap-10`}
+        >
+          <div className="lg:col-span-6">
+            <h3 className="text-[17.5px] font-medium tracking-[-0.025em] text-ink sm:text-[19px]">
+              {sample.heading}
+            </h3>
+            <p className="mt-1.5 text-[14px] leading-[1.6] text-ink-5">{sample.detail}</p>
+          </div>
+
+          <ul className="flex flex-col gap-2 text-[14px] leading-[1.55] text-ink-3 lg:col-span-6">
+            {sample.points.map((pt) => (
+              <li key={pt} className="flex items-start gap-2.5">
+                <span
+                  aria-hidden="true"
+                  className="mt-[3px] grid size-[18px] shrink-0 place-items-center rounded-full border border-edge/[0.07] bg-surface-2"
+                >
+                  <Check className="size-3 text-good" strokeWidth={2.5} />
+                </span>
+                <span>{pt}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+
+      {/* Quiet MoreLink below the plate — exact same cadence as PricingGrid */}
+      <div className="mt-4 flex justify-center">
+        <MoreLink href="/examples">See full before and after files</MoreLink>
       </div>
     </section>
   );

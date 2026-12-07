@@ -148,8 +148,6 @@ const STEPS = [
   },
 ] as const;
 
-const WORKS_WITH = ["Canvas", "Blackboard", "WordPress", "Drupal", "CivicPlus", "NVDA · JAWS · VoiceOver"];
-
 export function HowItWorks() {
   return (
     <section id="how-it-works" aria-labelledby="how-title" className={`${SITE_COLUMN} scroll-mt-24`}>
@@ -185,25 +183,6 @@ export function HowItWorks() {
           </li>
         ))}
       </ol>
-
-      <div className="mt-9 flex flex-col items-center gap-2.5 sm:mt-10">
-        <p className="text-[13px] text-ink-6">Ready for the platforms your team already publishes to</p>
-        <ul
-          aria-label="Compatible platforms"
-          className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[14px] text-ink-4"
-        >
-          {WORKS_WITH.map((name, idx) => (
-            <li key={name} className="flex items-center gap-5">
-              {idx > 0 && (
-                <span aria-hidden="true" className="text-ink-9">
-                  ·
-                </span>
-              )}
-              {name}
-            </li>
-          ))}
-        </ul>
-      </div>
     </section>
   );
 }

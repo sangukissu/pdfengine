@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from typing import Iterable, Optional
 
 from app.normalizer import extract_plain_text_from_blocks, numeric_recall_from_text, word_recall_from_text
-from app.schemas import Block, PageMeta
+from app.schemas import Block, HeadingBlock, PageMeta
 
 
 @dataclass(frozen=True)
@@ -39,12 +39,13 @@ def recount_fidelity(
     by_page: dict[int, list[Block]] = {}
     for b in blocks:
         by_page.setdefault(b.page, []).append(b)
+    has_body_h1 = any(isinstance(b, HeadingBlock) and b.level == 1 for b in blocks)
     for meta in pages_meta:
         native = native_text_by_page.get(meta.page)
         if meta.word_recall is None or not native:
             continue
         text = extract_plain_text_from_blocks(by_page.get(meta.page, []))
-        if meta.page == first_page and title:
+        if meta.page == first_page and title and not has_body_h1:
             text = f"{title}\n{text}"
         meta.word_recall, meta.native_word_count, meta.extracted_word_count, _ = word_recall_from_text(native, text)
         meta.numeric_recall, meta.native_number_count, _, _ = numeric_recall_from_text(native, text)

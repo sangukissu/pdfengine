@@ -10,7 +10,15 @@ import latex2mathml.converter
 from PIL import Image
 
 from app.latex_to_typst import latex_to_clean_unicode
-from app.normalizer import document_metadata_title, item_has_own_label, labelled_list_depths, normalize_ast
+from app.normalizer import (
+    _strip_leading_chars,
+    document_metadata_title,
+    item_has_own_label,
+    labelled_list_depths,
+    list_item_own_label_spec,
+    list_own_label_families,
+    normalize_ast,
+)
 from app.style_transfer import accessible_text_color
 from app.schemas import (
     CodeBlock,
@@ -202,43 +210,54 @@ def _render_nested_list_html(
     valid_page_anchors: set[str] | None = None,
     canvas_safe: bool = False,
 ) -> str:
-    """Renders a flat indent-based `ListBlock` as valid nested HTML5 `<ul>`/`<ol>`."""
+    """Renders a flat indent-based `ListBlock` as valid nested HTML5 `<ul>`/`<ol>` with hanging indents."""
     if not blk.items:
         return ""
 
-    # Depths whose items carry the source's own label ("(A)", "(ii)") get no marker of ours.
+    # Depths whose items carry the source's own label ("(A)", "(ii)") get a CSS hanging indent and no extra marker.
     labelled = labelled_list_depths(blk)
+    fam_map = list_own_label_families(blk)
+    hang_list_style = "list-style: none; padding-left: 2.25rem; margin: 0.35rem 0"
+    hang_lbl_style = (
+        "display: inline-block; min-width: 2.0rem; margin-left: -2.25rem; "
+        "text-align: right; padding-right: 0.2rem; font-weight: 600"
+    )
 
     def _tag_for(item: ListItem) -> str:
+        if item.number is None and item_has_own_label(item):
+            return "ol"
         is_ord = item.ordered if item.ordered is not None else blk.ordered
-        if is_ord and item.number is None and item_has_own_label(item):
-            return "ul"  # the typed label is the number; the browser must not add "1." on top
         return "ol" if is_ord else "ul"
 
-    # "(1)" has no HTML list style: print the label as written, as the PDF does.
+    # "(1)" has no native CSS list-style-type: print the label in a hanging-indent gutter, as the PDF does.
     typed_top = _typed_label(blk.numbering, 1) is not None
 
     def _open(tag: str, depth: int, lvl: int) -> str:
         if tag != "ol":
-            return '<ul style="list-style: none; padding-left: 1.25rem">' if lvl in labelled else "<ul>"
-        if typed_top and depth == 0:
-            return '<ol style="list-style: none; padding-left: 1.25rem">'
+            return f'<ul role="list" style="{hang_list_style}">' if lvl in labelled else "<ul>"
+        if (typed_top and depth == 0) or lvl in labelled:
+            return f'<ol role="list" style="{hang_list_style}">'
         list_type = _ol_type(blk.numbering, depth)
         return f'<ol type="{list_type}">' if list_type else "<ol>"
 
-    def _li(item: ListItem, content: str) -> str:
-        is_ord = item.ordered if item.ordered is not None else blk.ordered
-        if is_ord and item.number is not None:
-            label = _typed_label(blk.numbering, int(item.number)) if item.indent == 0 else None
-            if label:
-                return f'<li value="{int(item.number)}">{html.escape(label)} {content}'
-            return f'<li value="{int(item.number)}">{content}'
-        return f"<li>{content}"
+    def _li(item: ListItem) -> str | None:
+        own = list_item_own_label_spec(item, fam_map.get(id(item)))
+        if own is not None:
+            _, num_val, raw_lbl, strip_n = own
+            body_runs = _strip_leading_chars(item.runs, strip_n)
+            content = _render_runs_html(
+                body_runs,
+                footnotes_out,
+                valid_page_anchors=valid_page_anchors,
+                canvas_safe=canvas_safe,
+            )
+            if not content.strip():
+                return None
+            return (
+                f'<li value="{num_val}">'
+                f'<span style="{hang_lbl_style}">{html.escape(raw_lbl)}</span> {content}'
+            )
 
-    out: list[str] = []
-    stack: list[tuple[int, str]] = []  # (indent_level, tag_name)
-
-    for item in blk.items:
         content = _render_runs_html(
             item.runs,
             footnotes_out,
@@ -246,6 +265,24 @@ def _render_nested_list_html(
             canvas_safe=canvas_safe,
         )
         if not content.strip():
+            return None
+        is_ord = item.ordered if item.ordered is not None else blk.ordered
+        if is_ord and item.number is not None:
+            label = _typed_label(blk.numbering, int(item.number)) if item.indent == 0 else None
+            if label:
+                return (
+                    f'<li value="{int(item.number)}">'
+                    f'<span style="{hang_lbl_style}">{html.escape(label)}</span> {content}'
+                )
+            return f'<li value="{int(item.number)}">{content}'
+        return f"<li>{content}"
+
+    out: list[str] = []
+    stack: list[tuple[int, str]] = []  # (indent_level, tag_name)
+
+    for item in blk.items:
+        li_html = _li(item)
+        if li_html is None:
             continue
         lvl = max(0, min(4, item.indent))
         tag = _tag_for(item)
@@ -253,19 +290,19 @@ def _render_nested_list_html(
         if not stack:
             out.append(_open(tag, 0, lvl))
             stack.append((lvl, tag))
-            out.append(_li(item, content))
+            out.append(li_html)
         elif lvl > stack[-1][0]:
             # Open nested list inside the currently open <li>
             out.append(_open(tag, len(stack), lvl))
             stack.append((lvl, tag))
-            out.append(_li(item, content))
+            out.append(li_html)
         elif lvl == stack[-1][0]:
             if tag != stack[-1][1]:
                 out.append(f"</li></{stack[-1][1]}>{_open(tag, len(stack) - 1, lvl)}")
                 stack[-1] = (lvl, tag)
-                out.append(_li(item, content))
+                out.append(li_html)
             else:
-                out.append("</li>" + _li(item, content))
+                out.append("</li>" + li_html)
         else:
             # Close deeper lists until reaching lvl
             while len(stack) > 1 and stack[-1][0] > lvl:
@@ -274,9 +311,9 @@ def _render_nested_list_html(
             if tag != stack[-1][1]:
                 out.append(f"</li></{stack[-1][1]}>{_open(tag, len(stack) - 1, lvl)}")
                 stack[-1] = (lvl, tag)
-                out.append(_li(item, content))
+                out.append(li_html)
             else:
-                out.append("</li>" + _li(item, content))
+                out.append("</li>" + li_html)
 
     while stack:
         _, closed_tag = stack.pop()
@@ -381,8 +418,13 @@ def _render_body_blocks_html(
     present_pages.add(first_page)
     valid_page_anchors = {f"#page-{p}" for p in present_pages}
 
-    h1_id = f' id="page-{first_page}"' if not canvas_safe else ""
-    parts.append(f"<h1{h1_id}>{_escape_html_with_blanks(norm.title, canvas_safe=canvas_safe)}</h1>")
+    has_body_h1 = any(isinstance(b, HeadingBlock) and b.level == 1 for b in norm.blocks)
+    if has_body_h1:
+        if not canvas_safe:
+            parts.append(f'<span id="page-{first_page}" class="page-anchor"></span>')
+    else:
+        h1_id = f' id="page-{first_page}"' if not canvas_safe else ""
+        parts.append(f"<h1{h1_id}>{_escape_html_with_blanks(norm.title, canvas_safe=canvas_safe)}</h1>")
     emitted_pages: set[int] = {first_page}
     table_counter = 0
 
@@ -392,7 +434,7 @@ def _render_body_blocks_html(
             parts.append(f'<span id="page-{blk.page}" class="page-anchor"></span>')
 
         if isinstance(blk, HeadingBlock):
-            lvl = max(2, min(6, blk.level))
+            lvl = max(1 if has_body_h1 else 2, min(6, blk.level))
             parts.append(f"<h{lvl}>{_escape_html_with_blanks(blk.text, canvas_safe=canvas_safe)}</h{lvl}>")
 
         elif isinstance(blk, ParagraphBlock):
@@ -604,23 +646,37 @@ def _render_body_blocks_html(
     return "\n".join(parts)
 
 
-_FF_HELP = "display: block; font-size: 0.85em; color: #4b5563"
+_FF_HELP = "display: block; font-size: 0.85em; color: #4b5563; margin-top: 0.2rem"
 _FF_LINE = (
-    "display: inline-block; min-width: 14rem; width: 50%; min-height: 1.2em; "
-    "border-bottom: 1px solid #6b7280; vertical-align: bottom"
+    "display: inline-block; min-width: 14rem; width: 52%; min-height: 1.6em; "
+    "padding: 0.1rem 0.4rem; box-sizing: border-box; background: #f8fafc; "
+    "border: 1px solid #475569; border-radius: 2px; vertical-align: middle"
 )
-_FF_AREA = "display: block; min-height: 4.2em; margin-top: 0.4rem; padding: 0.25rem; border: 1px solid #6b7280; border-radius: 2px"
-_FF_BOX = "display: inline-block; width: 0.8em; height: 0.8em; border: 1px solid #374151; vertical-align: -0.05em"
+_FF_LINE_BLOCK = (
+    "display: block; width: 100%; min-height: 1.65em; margin-top: 0.3rem; "
+    "padding: 0.15rem 0.4rem; box-sizing: border-box; background: #f8fafc; "
+    "border: 1px solid #475569; border-radius: 2px"
+)
+_FF_AREA = (
+    "display: block; min-height: 2.85em; margin-top: 0.35rem; padding: 0.25rem 0.4rem; "
+    "box-sizing: border-box; background: #f8fafc; border: 1px solid #475569; border-radius: 2px"
+)
+_FF_BOX = (
+    "display: inline-block; width: 0.9em; height: 0.9em; background: #f8fafc; "
+    "border: 1px solid #475569; border-radius: 2px; vertical-align: -0.08em"
+)
 
 
 def _render_form_field_html(blk: FormFieldBlock) -> str:
-    """A field on the reading page looks like the printed form: its label, then a blank.
+    """A WCAG 1.4.11 (>= 3:1 contrast) visual form field on the reading page.
 
-    The blank is drawn, not typed, and hidden from screen readers, so the label is read
-    once and no type word ("text", "checkbox") is spoken; filling it in is the web form's
-    job. Inline styles, because the Canvas snippet carries no stylesheet.
+    The blank is drawn and hidden from screen readers (`aria-hidden="true"`), so the label is read
+    once and no type word ("text", "checkbox") is spoken; interactive HTML entry lives in `web-form.html`
+    and interactive PDF entry lives in `accessible.pdf`. Inline styles, because the Canvas snippet
+    carries no stylesheet.
     """
-    label = html.escape(blk.label.strip().rstrip(":"))
+    raw_label = blk.label.strip().rstrip(":")
+    label = html.escape(raw_label)
     if blk.required:
         label += " (required)"
     help_html = (
@@ -629,7 +685,7 @@ def _render_form_field_html(blk: FormFieldBlock) -> str:
         else ""
     )
     value = html.escape(blk.value or "")
-    wrap = "margin: 0.9rem 0; break-inside: avoid"
+    wrap = "margin: 0.7rem 0; break-inside: avoid"
     kind = blk.field_type
     if kind in ("checkbox", "radio"):
         box_style = _FF_BOX + ("; border-radius: 50%" if kind == "radio" else "")
@@ -642,7 +698,8 @@ def _render_form_field_html(blk: FormFieldBlock) -> str:
             return f'<p style="{wrap}">{label}<br>{opts}{help_html}</p>'
         return f'<p style="{wrap}">{box} {label}{help_html}</p>'
     if kind == "textarea":
-        return f'<div style="{wrap}">{label}<span style="{_FF_AREA}" aria-hidden="true">{value}</span>{help_html}</div>'
+        lbl_html = "" if blk.hide_label else label
+        return f'<div style="{wrap}">{lbl_html}<span style="{_FF_AREA}" aria-hidden="true">{value}</span>{help_html}</div>'
     if kind == "select" and blk.options and not value:
         if len(blk.options) <= 10:
             opts_summary = f"One of: {html.escape(', '.join(blk.options))}"
@@ -650,7 +707,12 @@ def _render_form_field_html(blk: FormFieldBlock) -> str:
             sample = ", ".join(blk.options[:4])
             opts_summary = f"Choose from {len(blk.options)} options (e.g., {html.escape(sample)}, …)"
         help_html = f'<span style="{_FF_HELP}">{opts_summary}</span>' + help_html
-    return f'<p style="{wrap}">{label} <span style="{_FF_LINE}" aria-hidden="true">{value}</span>{help_html}</p>'
+    if blk.hide_label:
+        return f'<div style="{wrap}"><span style="{_FF_LINE_BLOCK}" aria-hidden="true">{value}</span>{help_html}</div>'
+    if len(raw_label) > 28:
+        return f'<div style="{wrap}">{label}<span style="{_FF_LINE_BLOCK}" aria-hidden="true">{value}</span>{help_html}</div>'
+    lbl_col = f'<span style="display: inline-block; min-width: 12rem; vertical-align: middle">{label}</span>'
+    return f'<p style="{wrap}">{lbl_col} <span style="{_FF_LINE}" aria-hidden="true">{value}</span>{help_html}</p>'
 
 
 _SANS_STACK = 'Inter, "Noto Sans", "Noto Sans CJK SC", "Noto Sans Arabic", "Noto Sans Hebrew", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'

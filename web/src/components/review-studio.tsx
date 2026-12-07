@@ -1122,6 +1122,7 @@ export function ReviewStudio({
                       section: null,
                       help_text: null,
                       source_field: formFields.some((f) => f.source_field),
+                      hide_label: false,
                     },
                   ],
                 }));

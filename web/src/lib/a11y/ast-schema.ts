@@ -141,6 +141,7 @@ export const FormFieldBlockSchema = z.object({
   value: z.string().nullable().optional(),
   // Copied from the source PDF's own fillable field: feeds the web form only.
   source_field: z.boolean().default(false),
+  hide_label: z.boolean().default(false),
 });
 
 export const BlockSchema = z.discriminatedUnion("type", [

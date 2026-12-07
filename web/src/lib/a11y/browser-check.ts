@@ -3,8 +3,8 @@
  * does no work, so it can be unlimited. It reads what a screen reader depends on: tags, language,
  * title, selectable text, headings, image descriptions, table headers, bookmarks and form labels.
  *
- * It is a quick check, not veraPDF: the paid job runs the full PDF/UA validation on the server
- * and its report goes on the certificate.
+ * It is a quick pre-payment check, not veraPDF: the paid job runs full ISO 14289-1 (PDF/UA-1)
+ * and PAC/WCAG validation on the server before delivering your files.
  *
  * Browser only: import it with `await import(...)` from a client component.
  */
@@ -38,6 +38,8 @@ export interface BrowserCheckResult {
   numberCount: number;
   checks: BrowserCheckItem[];
   failing: number;
+  /** Upfront pre-payment disclosures (reflowed form layout, statutory court/tax forms, digital signatures). */
+  notes?: string[];
 }
 
 import { MAX_TOTAL_PAGES } from "./limits";
@@ -94,6 +96,9 @@ export function countImageObjects(bytes: Uint8Array): number {
   return count;
 }
 
+const STATUTORY_FORM_RE =
+  /\b(?:AO\s+\d{2,4}[A-Z]?|Form\s+(?:W-\d+[A-Z]?|1040[A-Z-]*|1099[A-Z-]*|I-\d+[A-Z]?|941|SS-\d+|N-\d+)|OMB\s+No\.\s*\d{4}-\d{4})\b/;
+const FLAT_BLANK_RE = /_{4,}|[☐☑☒]/g;
 const WORD_RE = /[\p{L}\p{N}][\p{L}\p{N}'’.,\-]*/gu;
 const NUMBER_RE = /\d/;
 
@@ -235,6 +240,9 @@ export async function checkPdfInBrowser(
     const pagesWithoutText: number[] = [];
     let wordCount = 0;
     let numberCount = 0;
+    let flatBlankCount = 0;
+    let statutoryForm = false;
+    let hasSignature = false;
     const fieldLabelled = new Map<string, boolean>();
 
     for (let n = 1; n <= pageCount; n++) {
@@ -247,6 +255,16 @@ export async function checkPdfInBrowser(
         const counted = countWords(text);
         wordCount += counted.words;
         numberCount += counted.numbers;
+        for (const _ of text.matchAll(FLAT_BLANK_RE)) flatBlankCount++;
+        if (
+          n <= 2 &&
+          !statutoryForm &&
+          (STATUTORY_FORM_RE.test(text) ||
+            (text.toUpperCase().includes("UNITED STATES DISTRICT COURT") &&
+              /\b(?:SUBPOENA|SUMMONS|WARRANT|JUDGMENT)\b/i.test(text)))
+        ) {
+          statutoryForm = true;
+        }
 
         const tree = (await page.getStructTree().catch(() => null)) as StructNode | null;
         walkStruct(tree, struct);
@@ -255,7 +273,11 @@ export async function checkPdfInBrowser(
           const annots = (await page.getAnnotations().catch(() => [])) as Array<Record<string, unknown>>;
           for (const a of annots) {
             if (a.annotationType !== pdfjs.AnnotationType.WIDGET || a.hidden === true) continue;
-            if (a.pushButton === true || a.fieldType === "Sig") continue;
+            if (a.fieldType === "Sig") {
+              hasSignature = true;
+              continue;
+            }
+            if (a.pushButton === true) continue;
             const name = typeof a.fieldName === "string" ? a.fieldName : `#${String(a.id)}`;
             const labelled = typeof a.alternativeText === "string" && a.alternativeText.trim().length > 0;
             fieldLabelled.set(name, (fieldLabelled.get(name) ?? false) || labelled);
@@ -382,9 +404,26 @@ export async function checkPdfInBrowser(
             : unlabelledFields === 0
               ? `All ${plural(fieldLabelled.size, "field")} have labels.`
               : `${plural(unlabelledFields, "field")} of ${fieldLabelled.size} ${unlabelledFields === 1 ? "has" : "have"} no label.`,
-        fix: "We label every field and make a web form people can fill in.",
+        fix: "We label every field and build both a reflowed fillable PDF/UA-1 and an accessible HTML web form.",
       },
     ];
+
+    const isAnyForm = fieldLabelled.size > 0 || flatBlankCount >= 4;
+    const notes: string[] = [];
+    if (statutoryForm && isAnyForm) {
+      notes.push(
+        "Official court, tax, or government form: our fix reflows the visual layout into a clean fillable PDF/UA-1 and HTML web form. If a court or agency requires the exact original form geometry for filing, publish the accessible web form alongside the original instead."
+      );
+    } else if (isAnyForm) {
+      notes.push(
+        "Form layout note: fields are rebuilt in a clean reflowable layout (both a fillable PDF/UA-1 and a standalone HTML web form) rather than keeping fixed original box coordinates."
+      );
+    }
+    if (hasSignature) {
+      notes.push(
+        "Digital signature note: cryptographic signatures cannot carry over into a newly rebuilt PDF/UA-1 file; re-sign after downloading if required."
+      );
+    }
 
     return {
       filename: file.name,
@@ -399,6 +438,7 @@ export async function checkPdfInBrowser(
       numberCount,
       checks,
       failing: checks.filter((c) => c.state === "fail").length,
+      ...(notes.length > 0 ? { notes } : {}),
     };
   } finally {
     void task.destroy();

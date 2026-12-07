@@ -159,7 +159,7 @@ export function BlockEditorCard({
               onChange={(e) => onChange({ ...block, level: Number(e.target.value) || 2 })}
               className={`${SELECT_SM} w-auto!`}
             >
-              {[2, 3, 4, 5, 6].map((lvl) => (
+              {[1, 2, 3, 4, 5, 6].map((lvl) => (
                 <option key={lvl} value={lvl}>
                   Level {lvl}
                 </option>

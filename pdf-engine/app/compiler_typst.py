@@ -9,10 +9,13 @@ from app.acroform_ua1 import FormWidgetSpec
 from app.config import settings
 from app.latex_to_typst import latex_to_clean_unicode, latex_to_typst_math
 from app.normalizer import (
+    _strip_leading_chars,
     document_metadata_title,
     extract_plain_text_from_blocks,
     item_has_own_label,
     labelled_list_depths,
+    list_item_own_label_spec,
+    list_own_label_families,
     normalize_ast,
 )
 from app.schemas import (
@@ -103,13 +106,39 @@ def escape_typst_markup(text: str) -> str:
     return TYPST_ESCAPE_RE.sub(r"\\\1", cleaned)
 
 
-def markup_with_line_breaks(text: str) -> str:
+def _infer_inline_blank_spec(before: str, after: str) -> tuple[float, str, str]:
+    """Returns `(width_em, field_type, tooltip)` for an inline `______` blank inside prose."""
+    b_clean = re.sub(r"\s+", " ", before).strip()
+    a_clean = re.sub(r"\s+", " ", after).strip()
+    if b_clean.endswith(("$", "€", "£", "¥")):
+        stem = b_clean[:-1].strip(" ,;:")
+        words = stem.split()[-4:] if stem else []
+        tip = (" ".join(words).strip(" ,;:") + " ($)") if words else "Amount ($)"
+        return 5.8, "text", tip[:1].upper() + tip[1:]
+    if re.search(r"\bdate\b\)?\s*:?\s*$", b_clean, re.IGNORECASE):
+        return 7.2, "date", "Date"
+    m_paren = re.search(r"\(([^()\n]{3,60})\)\s*$", b_clean)
+    if m_paren:
+        tip = m_paren.group(1).strip()
+        return 9.5, "text", tip[:1].upper() + tip[1:]
+    if a_clean.lower().startswith("district"):
+        return 8.0, "text", "Judicial district"
+    tail_words = b_clean.rstrip(": ").split()[-4:]
+    tip = " ".join(tail_words) if tail_words else "Fill-in blank"
+    return 9.0, "text", tip[:1].upper() + tip[1:]
+
+
+def markup_with_line_breaks(
+    text: str,
+    *,
+    inline_blank_fn: Any = None,
+) -> str:
     """
     Escaped markup where each newline is a real line break (a backslash and a space), as in
     the HTML version's `<br>`. Written inline, never as a raw newline: one of those would end
     a list item or start a new paragraph in Typst markup.
-    Printed fill-in underscore runs (`____`) render as clean visual horizontal rules instead of
-    literal underscores so screen readers never chant "underscore underscore underscore...".
+    Printed fill-in underscore runs (`____`) render as compact inline interactive boxes on forms
+    (or clean visual horizontal rules in non-form prose) so screen readers never chant underscores.
     """
     if not text:
         return ""
@@ -120,7 +149,12 @@ def markup_with_line_breaks(text: str) -> str:
     for m in _FILL_BLANK_RE.finditer(text):
         if m.start() > pos:
             parts.append(escape_typst_markup(text[pos : m.start()]).replace("\n", " \\ "))
-        parts.append(_TYPST_BLANK_BOX)
+        if inline_blank_fn is not None:
+            before = text[max(0, m.start() - 60) : m.start()]
+            after = text[m.end() : min(len(text), m.end() + 40)]
+            parts.append(inline_blank_fn(before, after))
+        else:
+            parts.append(_TYPST_BLANK_BOX)
         pos = m.end()
     if pos < len(text):
         parts.append(escape_typst_markup(text[pos:]).replace("\n", " \\ "))
@@ -233,6 +267,7 @@ def _render_runs_typst(
     safe_math_unicode: bool = False,
     escape_leading_ordered_num: bool = False,
     valid_page_anchors: set[str] | None = None,
+    inline_blank_fn: Any = None,
 ) -> str:
     parts: list[str] = []
     for run in runs:
@@ -248,7 +283,7 @@ def _render_runs_typst(
                 frag = f'#raw("{escaped_str}")'
                 is_code_call = True
             else:
-                frag = markup_with_line_breaks(run.text)
+                frag = markup_with_line_breaks(run.text, inline_blank_fn=inline_blank_fn)
                 if run.bold and run.italic:
                     frag = f"#strong[#emph[{frag}]]"
                     is_code_call = True
@@ -340,6 +375,119 @@ def _render_cell_content(
 _CONTENTS_HEADING_RE = re.compile(r"^(?:table\s+of\s+)?contents$", re.IGNORECASE)
 
 
+def _level_enum_pattern(numbering: str | None, depth: int) -> str | None:
+    if not numbering:
+        return None
+    tokens = re.findall(r"[\[(]?[1aAiI][.)\]]?", numbering)
+    if not tokens:
+        return numbering
+    return tokens[min(depth, len(tokens) - 1)]
+
+
+def _render_structured_list_typst(
+    blk: ListBlock,
+    *,
+    follows_heading: bool,
+    sp_fn: Any,
+    safe_math_unicode: bool,
+    valid_page_anchors: set[str] | None,
+) -> str:
+    """
+    Renders nested and/or own-labelled lists (`(1)` -> `(A)` -> `(i)`) using true Typst `#enum` / `#list`
+    constructors so Typst `--pdf-standard ua-1` emits nested `<L>` -> `<LI>` -> `<Lbl>` + `<LBody>` tags
+    with real hanging indents at every outline level (zero literal tab/space padding).
+    """
+    fam_map = list_own_label_families(blk)
+    resolved: list[tuple[int, bool, str | None, int | None, str]] = []
+    for item in blk.items:
+        lvl = max(0, min(4, item.indent))
+        own = list_item_own_label_spec(item, fam_map.get(id(item)))
+        if own is not None:
+            pat, num_val, _, strip_n = own
+            body_runs = _strip_leading_chars(item.runs, strip_n)
+            is_enum = True
+        else:
+            is_ord = item.ordered if item.ordered is not None else blk.ordered
+            body_runs = item.runs
+            if is_ord:
+                is_enum = True
+                pat = _level_enum_pattern(blk.numbering, lvl) or "1."
+                num_val = int(item.number) if item.number is not None else None
+            else:
+                is_enum = False
+                pat = None
+                num_val = None
+
+        rendered = _render_runs_typst(
+            body_runs,
+            safe_math_unicode=safe_math_unicode,
+            escape_leading_ordered_num=True,
+            valid_page_anchors=valid_page_anchors,
+        ).replace("\n", " ")
+        if rendered.strip():
+            resolved.append((lvl, is_enum, pat, num_val, rendered))
+
+    if not resolved:
+        return ""
+
+    def _emit_range(start: int, end: int, cur_lvl: int, pad: str) -> str:
+        # Partition direct items at `cur_lvl` (or minimum level in slice if skipped) with their child slices
+        min_lvl = min(r[0] for r in resolved[start:end])
+        target_lvl = max(cur_lvl, min_lvl)
+        entries: list[tuple[int, int, int]] = []  # (idx, child_start, child_end)
+        k = start
+        while k < end:
+            if resolved[k][0] == target_lvl:
+                nxt_k = k + 1
+                while nxt_k < end and resolved[nxt_k][0] > target_lvl:
+                    nxt_k += 1
+                entries.append((k, k + 1, nxt_k))
+                k = nxt_k
+            else:
+                k += 1
+
+        chunks: list[str] = []
+        g_idx = 0
+        while g_idx < len(entries):
+            i0 = entries[g_idx][0]
+            _, is_enum0, pat0, _, _ = resolved[i0]
+            g_end = g_idx + 1
+            while g_end < len(entries):
+                ik = entries[g_end][0]
+                if (resolved[ik][1], resolved[ik][2]) != (is_enum0, pat0):
+                    break
+                g_end += 1
+
+            item_lines: list[str] = []
+            for idx_item, ch_s, ch_e in entries[g_idx:g_end]:
+                _, _, _, num_v, txt = resolved[idx_item]
+                child_markup = _emit_range(ch_s, ch_e, target_lvl + 1, pad + "    ") if ch_s < ch_e else ""
+                body_inner = f"{txt}\n{child_markup}{pad}  " if child_markup else txt
+                if is_enum0:
+                    if num_v is not None:
+                        item_lines.append(f"{pad}  enum.item({num_v})[{body_inner}],\n")
+                    else:
+                        item_lines.append(f"{pad}  enum.item[{body_inner}],\n")
+                else:
+                    item_lines.append(f"{pad}  list.item[{body_inner}],\n")
+
+            if is_enum0:
+                num_arg = f'numbering: "{escape_typst_string(pat0)}",\n' if pat0 and pat0 != "1." else ""
+                chunks.append(f"{pad}#enum(\n{pad}  {num_arg}" + "".join(item_lines) + f"{pad})\n")
+            else:
+                chunks.append(f"{pad}#list(\n" + "".join(item_lines) + f"{pad})\n")
+            g_idx = g_end
+        return "".join(chunks)
+
+    tree_code = _emit_range(0, len(resolved), 0, "")
+    if follows_heading:
+        return (
+            "#[\n"
+            f"#show list: set block(above: {sp_fn(0.3)})\n"
+            f"#show enum: set block(above: {sp_fn(0.3)})\n"
+            f"{tree_code}]\n\n"
+        )
+    return f"{tree_code}\n"
 def _has_contents_heading(blocks: list[Any]) -> bool:
     for blk in blocks:
         if isinstance(blk, HeadingBlock) and _CONTENTS_HEADING_RE.match((blk.text or "").strip()):
@@ -640,33 +788,89 @@ def generate_typst_source_with_widgets(
 #show heading: set text(size: {h4}pt, weight: "bold", fill: rgb("#1E293B"))
 #show heading: set block(above: {sp(1.8)}, below: {sp(1.05)})
 #show heading.where(level: 1): set text(size: {h1}pt, fill: rgb("#0F172A"))
-#show heading.where(level: 1): set block(above: 0pt, below: {sp(1.4)})
+#show heading.where(level: 1): set block(above: {sp(1.6)}, below: {sp(1.4)})
 #show heading.where(level: 2): set text(size: {h2}pt, fill: rgb("#0F172A"))
 #show heading.where(level: 2): set block(above: {sp(2.4)}, below: {sp(1.25)})
 #show heading.where(level: 3): set text(size: {h3}pt)
 #show heading.where(level: 3): set block(above: {sp(2.0)}, below: {sp(1.15)})
 
-= {escape_typst_markup(norm.title)} <page-{first_page}>
-
 """
+
+    has_body_h1 = any(isinstance(b, HeadingBlock) and b.level == 1 for b in norm.blocks)
+    if has_body_h1:
+        header += f'#metadata("page-{first_page}") <page-{first_page}>\n\n'
+    else:
+        header += f"= {escape_typst_markup(norm.title)} <page-{first_page}>\n\n"
 
     body_parts: list[str] = [header]
 
-    # Emit #outline() TOC only when explicitly requested / bookmarks exist AND no inline Contents heading
+    # Emit #outline() TOC only when explicitly requested / bookmarks exist AND no inline Contents heading.
+    # When `has_body_h1` is True, defer emitting the H2 Table of Contents until right after the H1 block
+    # so the PDF/UA-1 tag tree never starts with H2 before H1 (`FIRST_HEADING_NOT_H1`).
     heading_count = sum(1 for b in norm.blocks if isinstance(b, HeadingBlock))
-    if norm.has_toc and heading_count >= 2 and not _has_contents_heading(norm.blocks):
-        body_parts.append(
-            "#heading(level: 2, outlined: false)[Table of Contents]\n"
-            "#outline(title: none, indent: auto)\n\n"
+    toc_markup = (
+        "#heading(level: 2, outlined: false)[Table of Contents]\n"
+        "#outline(title: none, indent: auto)\n\n"
+    )
+    want_toc = bool(norm.has_toc and heading_count >= 2 and not _has_contents_heading(norm.blocks))
+    toc_pending_after_h1 = False
+    if want_toc:
+        if has_body_h1:
+            toc_pending_after_h1 = True
+        else:
+            body_parts.append(toc_markup)
+
+    is_form_doc = norm.document_mode == "web_form" or any(
+        isinstance(b, FormFieldBlock) for b in norm.blocks
+    )
+
+    def _make_inline_blank(before: str, after: str) -> str:
+        w_em, ftype, tip = _infer_inline_blank_spec(before, after)
+        mid = f"A11YFLD{len(widget_specs)}X"
+        slug = re.sub(r"[^a-z0-9]+", "_", tip.lower()).strip("_")[:24] or "blank"
+        widget_specs.append(
+            FormWidgetSpec(
+                marker_id=mid,
+                field_name=f"inline_{slug}_{len(widget_specs) + 1}",
+                tooltip=tip,
+                field_type=ftype,
+                body_pt=body_pt,
+                label_hint=tip,
+                inline_width_pt=round(body_pt * w_em, 2),
+            )
+        )
+        anc = _artifact_anchor(mid)
+        return (
+            f"#box(width: {w_em}em, height: 1.38em, baseline: 0.28em, inset: (x: 3pt, y: 1.5pt), "
+            f"fill: {_FIELD_BG}, stroke: {_FIELD_BORDER}, radius: 2pt)"
+            f"[#place(top + left, dx: -3pt, dy: -1.5pt)[{anc}]]"
         )
 
     emitted_pages: set[int] = {first_page}
     prev_blk: Any = None
-    for blk in norm.blocks:
+    for b_idx, blk in enumerate(norm.blocks):
         follows_heading = isinstance(prev_blk, HeadingBlock)
         prev_blk = blk
         if blk.page >= 1 and blk.page not in emitted_pages:
             emitted_pages.add(blk.page)
+            # On multi-part forms, keep standalone titled declarations/appendices (`PROOF OF SERVICE`,
+            # `Federal Rule of Civil Procedure 45`) starting cleanly at the top of a new page.
+            nxt_on_pg = (
+                norm.blocks[b_idx + 1]
+                if (b_idx + 1 < len(norm.blocks) and norm.blocks[b_idx + 1].page == blk.page)
+                else None
+            )
+            page_has_fields = any(
+                isinstance(b, FormFieldBlock) and not b.source_field and b.page == blk.page
+                for b in norm.blocks
+            )
+            starts_form_section = is_form_doc and (
+                (isinstance(blk, HeadingBlock) and (blk.level <= 2 or page_has_fields))
+                or (isinstance(blk, FormFieldBlock) and isinstance(nxt_on_pg, HeadingBlock))
+            )
+            if starts_form_section:
+                body_parts.append("#pagebreak(weak: true)\n")
+                follows_heading = False
             body_parts.append(f'#metadata("page-{blk.page}") <page-{blk.page}>\n')
         body_parts.append(f"// @block:{blk.id}\n")
         block_safe_math = repair_mode or (blk.id in downgraded_math)
@@ -681,6 +885,10 @@ def generate_typst_source_with_widgets(
                 )
             else:
                 body_parts.append(f"{prefix} {escape_typst_markup(blk.text)}\n\n")
+            if toc_pending_after_h1 and blk.level == 1:
+                body_parts.append(toc_markup)
+                toc_pending_after_h1 = False
+                prev_blk = None
 
         elif isinstance(blk, ParagraphBlock):
             rendered = _render_runs_typst(
@@ -688,38 +896,30 @@ def generate_typst_source_with_widgets(
                 safe_math_unicode=block_safe_math,
                 escape_leading_ordered_num=True,
                 valid_page_anchors=valid_page_anchors,
+                inline_blank_fn=(_make_inline_blank if (is_form_doc and use_a11y_extras) else None),
             )
             if rendered.strip():
                 body_parts.append(f"{rendered}\n\n")
 
         elif isinstance(blk, ListBlock):
-            # One scope holds this list's local rules. Under a heading the list drops its own
-            # gap above so the heading's (smaller) gap below decides, the same as for a paragraph.
-            # Depths whose items carry the source's own label ("(A)", "(ii)") print no bullet of
-            # ours on top of it, so legal numbering reads exactly as written.
-            labelled = labelled_list_depths(blk)
-            item_markers: list[str] = []
-            for item in blk.items:
-                is_ordered = item.ordered if item.ordered is not None else blk.ordered
-                if is_ordered and item.number is not None:
-                    item_markers.append(f"{item.number}.")
-                elif item.indent in labelled or (is_ordered and item_has_own_label(item)):
-                    item_markers.append("-")  # the typed label is the marker; no number on top
-                else:
-                    item_markers.append("+" if is_ordered else "-")
-            # Typst picks a bullet by how many bullet lists enclose the item; a numbered item
-            # in between does not count. Bullet depths where every item has its own label stay empty.
-            bullet_depth_bare: dict[int, bool] = {}
-            ancestors: list[tuple[int, str]] = []
-            for item, marker in zip(blk.items, item_markers):
-                while ancestors and ancestors[-1][0] >= item.indent:
-                    ancestors.pop()
-                if marker == "-":
-                    d = sum(1 for _, m in ancestors if m == "-")
-                    bullet_depth_bare[d] = bullet_depth_bare.get(d, True) and item_has_own_label(item)
-                ancestors.append((item.indent, marker))
-            bare = {d for d, b in bullet_depth_bare.items() if b}
-            scoped = bool(blk.numbering) or follows_heading or bool(bare)
+            has_nested_or_own = any(
+                it.indent > 0 or (it.number is None and item_has_own_label(it))
+                for it in blk.items
+            )
+            if has_nested_or_own:
+                body_parts.append(
+                    _render_structured_list_typst(
+                        blk,
+                        follows_heading=follows_heading,
+                        sp_fn=sp,
+                        safe_math_unicode=block_safe_math,
+                        valid_page_anchors=valid_page_anchors,
+                    )
+                )
+                continue
+
+            # Simple 1-level lists (`[1]..[3]` or flat bullets): direct markup with `#set enum(numbering: ...)`
+            scoped = bool(blk.numbering) or follows_heading
             if scoped:
                 body_parts.append("#[\n")
             if follows_heading:
@@ -728,12 +928,13 @@ def generate_typst_source_with_widgets(
                 )
             if blk.numbering:
                 body_parts.append(f'#set enum(numbering: "{escape_typst_string(blk.numbering)}")\n')
-            if bare:
-                bullets = ("[•]", "[‣]", "[–]")
-                markers = ", ".join("[]" if d in bare else bullets[d % 3] for d in range(5))
-                body_parts.append(f"#set list(marker: ({markers}))\n")
-            for item, marker in zip(blk.items, item_markers):
-                indent_spaces = "  " * max(0, min(4, item.indent))
+            for item in blk.items:
+                is_ordered = item.ordered if item.ordered is not None else blk.ordered
+                marker = (
+                    f"{item.number}."
+                    if (is_ordered and item.number is not None)
+                    else ("+" if is_ordered else "-")
+                )
                 rendered = _render_runs_typst(
                     item.runs,
                     safe_math_unicode=block_safe_math,
@@ -741,7 +942,7 @@ def generate_typst_source_with_widgets(
                     valid_page_anchors=valid_page_anchors,
                 ).replace("\n", " ")
                 if rendered.strip():
-                    body_parts.append(f"{indent_spaces}{marker} {rendered}\n")
+                    body_parts.append(f"{marker} {rendered}\n")
             if scoped:
                 body_parts.append("]\n")
             body_parts.append("\n")
@@ -853,7 +1054,8 @@ def generate_typst_source(
     return typ_src
 
 
-_FIELD_LINE = 'stroke: (bottom: 0.6pt + rgb("#475569"))'
+_FIELD_BORDER = '0.65pt + rgb("#475569")'
+_FIELD_BG = 'rgb("#F8FAFC")'
 _FIELD_INK = 'rgb("#374151")'
 
 
@@ -867,11 +1069,11 @@ def _render_form_field_typst(
     widget_specs: list[FormWidgetSpec] | None = None,
     body_pt: float = 11.0,
 ) -> str:
-    """Draw a field the way a printed form does: its label, then a blank to fill in.
+    """Draw a WCAG 1.4.11 (>= 3:1 contrast) enclosed form control with its visible label.
 
     When `widget_specs` is supplied (standard PDF/UA-1 build with `a11y-extras`), places an
-    invisible `#pdf.artifact` coordinate token inside each input box so `acroform_ua1.py`
-    overlays a real interactive, keyboard-tabbable PDF/UA-1 `/Widget` + `<Form>` element.
+    invisible `#pdf.artifact` coordinate token at the exact outer top-left corner of each box
+    so `acroform_ua1.py` overlays a real keyboard-tabbable PDF/UA-1 `/Widget` + `<Form>` element.
     """
     raw_label = blk.label.strip().rstrip(":")
     label = escape_typst_markup(raw_label)
@@ -921,11 +1123,17 @@ def _render_form_field_typst(
         return _artifact_anchor(mid)
 
     def square(round_: bool, checked: bool, anchor: str = "") -> str:
-        radius = ", radius: 50%" if round_ else ""
-        # When interactive widgets are injected, the widget /AP draws the check/dot state.
-        mark = "" if anchor else ("✓" if checked else "")
-        inner_sq = f"{anchor}#align(center + horizon)[#text(size: 0.7em)[{mark}]]" if mark else anchor
-        return f"#box(width: 0.8em, height: 0.8em, baseline: 0.1em, stroke: 0.6pt + {_FIELD_INK}{radius})[{inner_sq}]"
+        if anchor:
+            # Interactive `/Widget` `/AP` draws the single crisp border, fill, and check/dot state;
+            # `#place(top + left)` keeps the 1pt marker token from wrapping or shifting the box.
+            return f"#box(width: 0.92em, height: 0.92em, baseline: 0.14em)[#place(top + left)[{anchor}]]"
+        radius = ", radius: 50%" if round_ else ", radius: 1.5pt"
+        mark = "✓" if checked else ""
+        inner_sq = f"#align(center + horizon)[#text(size: 0.7em)[{mark}]]" if mark else ""
+        return (
+            f"#box(width: 0.92em, height: 0.92em, baseline: 0.14em, "
+            f"fill: {_FIELD_BG}, stroke: {_FIELD_BORDER}{radius})[{inner_sq}]"
+        )
 
     kind = blk.field_type
     if kind in ("checkbox", "radio") and blk.options:
@@ -959,10 +1167,17 @@ def _render_form_field_typst(
             tooltip=tooltip_base,
             val=blk.value or "",
         )
-        inner = (
-            f"{label}\n#block(width: 100%, height: 4.2em, above: 0.5em, inset: 4pt, "
-            f'stroke: 0.6pt + rgb("#475569"), radius: 2pt)[{anc}{value}]'
-        )
+        anc_placed = f"#place(top + left, dx: -4pt, dy: -4pt)[{anc}]" if anc else ""
+        if blk.hide_label:
+            inner = (
+                f"#block(width: 100%, height: 2.85em, above: 0.2em, inset: 4pt, "
+                f"fill: {_FIELD_BG}, stroke: {_FIELD_BORDER}, radius: 2pt)[{anc_placed}{value}]"
+            )
+        else:
+            inner = (
+                f"{label}\n#block(width: 100%, height: 2.85em, above: 0.35em, inset: 4pt, "
+                f"fill: {_FIELD_BG}, stroke: {_FIELD_BORDER}, radius: 2pt)[{anc_placed}{value}]"
+            )
     else:
         if kind == "select" and blk.options and not value:
             if len(blk.options) <= 10:
@@ -980,10 +1195,26 @@ def _render_form_field_typst(
             options=tuple(blk.options),
             val=blk.value or "",
         )
-        sep = " \\ " if len(blk.label) > 40 else " "
-        blank = f"#box(width: 1fr, height: 0.95em, baseline: 0.2em, {_FIELD_LINE})[{anc}{value}]"
-        inner = f"{label}{sep}{blank}"
-    return f"#block(above: 0.9em, below: 0.9em, breakable: false)[{inner}{help_line}]\n\n"
+        if blk.hide_label:
+            anc_placed = f"#place(top + left, dx: -4pt, dy: -2.5pt)[{anc}]" if anc else ""
+            inner = (
+                f"#block(width: 100%, height: 1.65em, above: 0.2em, inset: (x: 4pt, y: 2.5pt), "
+                f"fill: {_FIELD_BG}, stroke: {_FIELD_BORDER}, radius: 2pt)[{anc_placed}{value}]"
+            )
+        elif len(raw_label) > 28:
+            anc_placed = f"#place(top + left, dx: -4pt, dy: -2.5pt)[{anc}]" if anc else ""
+            inner = (
+                f"{label}\n#block(width: 100%, height: 1.65em, above: 0.32em, inset: (x: 4pt, y: 2.5pt), "
+                f"fill: {_FIELD_BG}, stroke: {_FIELD_BORDER}, radius: 2pt)[{anc_placed}{value}]"
+            )
+        else:
+            anc_placed = f"#place(top + left, dx: -4pt, dy: -2pt)[{anc}]" if anc else ""
+            blank = (
+                f"#box(width: 1fr, height: 1.55em, baseline: 0.36em, inset: (x: 4pt, y: 2pt), "
+                f"fill: {_FIELD_BG}, stroke: {_FIELD_BORDER}, radius: 2pt)[{anc_placed}{value}]"
+            )
+            inner = f"#box(width: 12em)[{label}] {blank}"
+    return f"#block(above: 0.65em, below: 0.65em, breakable: false)[{inner}{help_line}]\n\n"
 
 
 async def compile_typst_to_pdf_ua1(

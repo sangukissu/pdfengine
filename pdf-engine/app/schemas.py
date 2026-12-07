@@ -161,6 +161,9 @@ class FormFieldBlock(BaseModel):
     # Copied from the source PDF's own fillable field (AcroForm). These make the fillable web
     # form complete; the rebuilt PDF and web page draw the fields the reading found instead.
     source_field: bool = False
+    # True when `label` was synthesized/inferred for `/TU` + HTML `<label>` accessibility only
+    # and does NOT exist as printed text on the original page (never rendered as visible body copy).
+    hide_label: bool = False
 
 
 Block = Annotated[

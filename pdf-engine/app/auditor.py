@@ -549,7 +549,7 @@ async def audit_pdf_file(
                 title="Hybrid XFA + AcroForm Detected",
                 message=(
                     "This form contains static XFA metadata alongside standard AcroForm fields. "
-                    "Remediation strips XFA and generates a clean 0-error PDF/UA-1 reference copy "
+                    "Remediation strips XFA and rebuilds a reflowed, keyboard-fillable PDF/UA-1 form "
                     "plus an accessible script-free HTML5 web form."
                 ),
             )
@@ -570,9 +570,9 @@ async def audit_pdf_file(
                 severity="warning",
                 title="Interactive Fillable Form Detected",
                 message=(
-                    "This PDF contains fillable AcroForm fields. Remediation generates a script-free "
-                    "WCAG 2.1 AA HTML5 web form plus a readable 0-error PDF/UA-1 reference copy "
-                    "(not an in-place fillable AcroForm PDF)."
+                    "This PDF contains fillable AcroForm fields. Remediation rebuilds a reflowed, "
+                    "keyboard-fillable PDF/UA-1 form with tagged <Form> controls plus a script-free "
+                    "WCAG 2.1 AA HTML5 web form (do not use reflowed copies where statutory filing rules lock exact form geometry)."
                 ),
             )
         )
@@ -584,7 +584,7 @@ async def audit_pdf_file(
                 title="Flat Printable Form Detected",
                 message=(
                     f"Detected approximately {triage.form_field_count_estimate} fill-in-the-blank/checkbox fields. "
-                    "Remediation generates an accessible HTML5 web form plus a readable PDF/UA-1 copy."
+                    "Remediation rebuilds a reflowed, keyboard-fillable PDF/UA-1 form plus an accessible HTML5 web form."
                 ),
             )
         )

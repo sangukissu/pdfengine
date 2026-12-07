@@ -26,7 +26,7 @@ import pymupdf as fitz  # noqa: E402
 from app.compiler_html import compile_accessible_web_form, compile_wcag_html  # noqa: E402
 from app.extractor import extract_pdf_to_ast  # noqa: E402
 from app.fidelity import fidelity_summary, recount_fidelity  # noqa: E402
-from app.normalizer import normalize_ast  # noqa: E402
+from app.normalizer import compute_visible_label_hallucinations, normalize_ast  # noqa: E402
 from app.pac_checks import audit_and_heal_pac_wcag_pdf  # noqa: E402
 from app.postprocess import build_and_verify_zero_error_pdf  # noqa: E402
 from app.schemas import DocumentAST, FigureBlock, FormFieldBlock  # noqa: E402
@@ -67,6 +67,7 @@ async def main() -> None:
         figs: dict[str, Path] = {}
         if ast_arg == "-":
             ast, _, _ = await extract_pdf_to_ast(src, work_dir=work, filename=src.name)
+            ast = normalize_ast(ast)
             for b in ast.blocks:
                 if isinstance(b, FigureBlock) and b.local_path:
                     p = Path(b.local_path)
@@ -86,6 +87,12 @@ async def main() -> None:
         try:
             page_count = src_doc.page_count
             recount(ast, src_doc)
+            cleaned_src, _ = strip_repeated_headers_footers_and_watermarks(src_doc)
+            full_src_text = "\n".join(cleaned_src.values())
+            if full_src_text.strip():
+                leaked_labels = compute_visible_label_hallucinations(full_src_text, normalize_ast(ast).blocks)
+                if leaked_labels:
+                    raise SystemExit(f"{slug}: visible form label hallucination(s) detected: {leaked_labels}")
         finally:
             src_doc.close()
         fidelity = fidelity_summary(ast.pages_meta)

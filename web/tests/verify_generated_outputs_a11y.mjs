@@ -281,6 +281,14 @@ async function main() {
     const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
     const specs = [
       {
+        label: "examples/nasa-scan/page.html",
+        file: path.join(EXAMPLES_DIR, "nasa-scan", "page.html"),
+        expectBlankImg: false,
+        expectTable: false,
+        expectFormControls: false,
+        expectMathLabel: null,
+      },
+      {
         label: "examples/archives-memo/page.html",
         file: path.join(EXAMPLES_DIR, "archives-memo", "page.html"),
         expectBlankImg: false,

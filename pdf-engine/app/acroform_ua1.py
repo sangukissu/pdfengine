@@ -59,6 +59,7 @@ class FormWidgetSpec:
     checked: bool = False
     body_pt: float = 11.0
     label_hint: str = ""
+    inline_width_pt: float | None = None
     extra_markers: tuple[str, ...] = field(default_factory=tuple)
 
 
@@ -142,7 +143,9 @@ def _make_checkbox_ap(
             f"{cx - r:.2f} {cy - k:.2f} {cx - k:.2f} {cy - r:.2f} {cx:.2f} {cy - r:.2f} c "
             f"{cx + k:.2f} {cy - r:.2f} {cx + r:.2f} {cy - k:.2f} {cx + r:.2f} {cy:.2f} c"
         )
-        off_cmd = f"q 0.65 w 0.22 0.25 0.32 RG {circle_path} S Q".encode("ascii")
+        off_cmd = (
+            f"q 0.973 0.980 0.988 rg 0.65 w 0.278 0.333 0.412 RG {circle_path} B Q"
+        ).encode("ascii")
         ir = r * 0.52
         ik = ir * 0.55228475
         dot_path = (
@@ -153,15 +156,17 @@ def _make_checkbox_ap(
             f"{cx + ik:.2f} {cy - ir:.2f} {cx + ir:.2f} {cy - ik:.2f} {cx + ir:.2f} {cy:.2f} c"
         )
         on_cmd = (
-            f"q 0.65 w 0.22 0.25 0.32 RG {circle_path} S "
+            f"q 0.973 0.980 0.988 rg 0.65 w 0.278 0.333 0.412 RG {circle_path} B "
             f"0.067 0.094 0.153 rg {dot_path} f Q"
         ).encode("ascii")
     else:
+        rw = max(1.0, w_pt - 1.0)
+        rh = max(1.0, h_pt - 1.0)
         off_cmd = (
-            f"q 0.65 w 0.22 0.25 0.32 RG 0.5 0.5 {max(1.0, w_pt - 1.0):.2f} {max(1.0, h_pt - 1.0):.2f} re S Q"
+            f"q 0.973 0.980 0.988 rg 0.65 w 0.278 0.333 0.412 RG 0.5 0.5 {rw:.2f} {rh:.2f} re B Q"
         ).encode("ascii")
         on_cmd = (
-            f"q 0.65 w 0.22 0.25 0.32 RG 0.5 0.5 {max(1.0, w_pt - 1.0):.2f} {max(1.0, h_pt - 1.0):.2f} re S "
+            f"q 0.973 0.980 0.988 rg 0.65 w 0.278 0.333 0.412 RG 0.5 0.5 {rw:.2f} {rh:.2f} re B "
             f"1.35 w 1 J 1 j 0.067 0.094 0.153 RG "
             f"{w_pt * 0.20:.2f} {h_pt * 0.50:.2f} m "
             f"{w_pt * 0.42:.2f} {h_pt * 0.24:.2f} l "
@@ -196,32 +201,46 @@ def _compute_widget_rect(
     page_w: float,
     page_h: float,
 ) -> fitz.Rect:
-    """Computes PDF-viewer-friendly widget bounds anchored at `marker_rect` (top-down fitz coords)."""
-    margin_r = 58.0
+    """
+    Computes PDF-viewer-friendly widget bounds anchored at `marker_rect` (top-down fitz coords).
+    `compiler_typst.py` places every marker via `#place(top + left, dx: -inset_x, dy: -inset_y)`,
+    so `(marker_rect.x0, marker_rect.y0)` is the exact outer top-left corner of the Typst box.
+    """
+    margin_r = 46.8 if page_w > 650.0 else 61.2
     body = max(9.0, min(14.0, spec.body_pt))
 
+    if spec.inline_width_pt is not None:
+        h = max(14.0, body * 1.38)
+        x0 = max(36.0, marker_rect.x0)
+        y0 = max(36.0, marker_rect.y0)
+        x1 = min(page_w - 36.0, x0 + spec.inline_width_pt)
+        y1 = min(page_h - 36.0, y0 + h)
+        return fitz.Rect(x0, y0, max(x0 + 24.0, x1), max(y0 + 12.0, y1))
+
     if spec.field_type in ("checkbox", "radio"):
-        side = max(9.5, min(13.0, body * 0.92))
-        x0 = max(36.0, marker_rect.x0 - 1.0)
-        y1 = min(page_h - 36.0, marker_rect.y1 + 1.5)
-        y0 = max(36.0, y1 - side)
+        side = max(9.5, min(13.5, body * 0.92))
+        x0 = max(36.0, marker_rect.x0)
+        y0 = max(36.0, marker_rect.y0)
         x1 = min(page_w - 36.0, x0 + side)
+        y1 = min(page_h - 36.0, y0 + side)
         return fitz.Rect(x0, y0, max(x0 + 9.0, x1), max(y0 + 9.0, y1))
 
     if spec.field_type == "textarea":
-        x0 = max(36.0, marker_rect.x0 - 2.0)
+        h = max(26.0, body * 2.85)
+        x0 = max(36.0, marker_rect.x0)
         x1 = max(x0 + 120.0, page_w - margin_r)
-        y0 = max(36.0, marker_rect.y0 - 3.0)
-        y1 = min(page_h - 36.0, y0 + body * 4.2)
-        return fitz.Rect(x0, y0, min(page_w - 36.0, x1), max(y0 + 24.0, y1))
+        y0 = max(36.0, marker_rect.y0)
+        y1 = min(page_h - 36.0, y0 + h)
+        return fitz.Rect(x0, y0, min(page_w - 36.0, x1), max(y0 + 22.0, y1))
 
     # Single-line text / date / email / tel / number / select / signature
-    h = max(13.5, body * 1.32)
-    x0 = max(36.0, marker_rect.x0 - 1.0)
+    em_mult = 1.65 if len(spec.label_hint) > 36 else 1.55
+    h = max(15.5, body * em_mult)
+    x0 = max(36.0, marker_rect.x0)
     x1 = max(x0 + 90.0, page_w - margin_r)
-    y1 = min(page_h - 36.0, marker_rect.y1 + 2.0)
-    y0 = max(36.0, y1 - h)
-    return fitz.Rect(x0, y0, min(page_w - 36.0, x1), max(y0 + 12.0, y1))
+    y0 = max(36.0, marker_rect.y0)
+    y1 = min(page_h - 36.0, y0 + h)
+    return fitz.Rect(x0, y0, min(page_w - 36.0, x1), max(y0 + 14.0, y1))
 
 
 def _node_page_objgen(node: pikepdf.Object) -> tuple[int, int] | None:

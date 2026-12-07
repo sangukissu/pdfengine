@@ -119,19 +119,32 @@ function BlockView({
       );
     case "list": {
       const Tag = blk.ordered ? "ol" : "ul";
+      const customParenTop = Boolean(blk.numbering && /^[(\[]/.test(blk.numbering));
       return (
         <Tag style={{ margin: "0 0 12px", paddingInlineStart: "22px", lineHeight: 1.5 }}>
           {blk.items.map((it, idx) => {
             const norm = normalizeListItem(it);
+            const joined = norm.runs.map((r) => r.text || "").join("");
+            const hasOwnLbl =
+              norm.number == null && /^\s*[(\[]?(?:\d{1,3}|[A-Za-z]{1,6})[.)\]]\s+\S/.test(joined);
+            const topCustomLbl =
+              customParenTop && norm.indent === 0 && norm.number != null && blk.numbering
+                ? blk.numbering.replace(/[1aAiI]/, String(norm.number))
+                : null;
+            const suppressMarker = hasOwnLbl || topCustomLbl !== null;
             return (
               <li
                 key={idx}
                 value={blk.ordered && norm.number != null ? norm.number : undefined}
                 style={{
                   marginBottom: "4px",
-                  marginInlineStart: norm.indent > 0 ? `${norm.indent * 18}px` : undefined,
+                  marginInlineStart: `${norm.indent * 20}px`,
+                  listStyleType: suppressMarker ? "none" : undefined,
+                  paddingInlineStart: suppressMarker ? "18px" : undefined,
+                  textIndent: suppressMarker ? "-18px" : undefined,
                 }}
               >
+                {topCustomLbl ? <strong style={{ marginInlineEnd: "5px" }}>{topCustomLbl}</strong> : null}
                 <RunsView runs={norm.runs} />
               </li>
             );
@@ -287,17 +300,19 @@ function BlockView({
       const cleanLabel = (blk.label || blk.field_name).replace(/:\s*$/, "");
       if (blk.field_type === "textarea") {
         return (
-          <div style={{ margin: "10px 0" }}>
-            <div style={{ fontSize: "13px", marginBottom: "4px" }}>
-              {cleanLabel}
-              {blk.required ? " (required)" : ""}
-            </div>
+          <div style={{ margin: "8px 0" }}>
+            {!blk.hide_label && (
+              <div style={{ fontSize: "13px", marginBottom: "4px" }}>
+                {cleanLabel}
+                {blk.required ? " (required)" : ""}
+              </div>
+            )}
             <div
               style={{
-                height: "54px",
-                border: "1px solid #64748b",
+                height: "38px",
+                border: "1px solid #475569",
                 borderRadius: "2px",
-                background: "#ffffff",
+                background: "#f8fafc",
               }}
             />
           </div>
@@ -307,17 +322,18 @@ function BlockView({
         const radius = blk.field_type === "radio" ? "50%" : "2px";
         const opts = blk.options.length > 0 ? blk.options : [cleanLabel];
         return (
-          <div style={{ margin: "10px 0", fontSize: "13px" }}>
-            {blk.options.length > 0 && <div style={{ marginBottom: "4px" }}>{cleanLabel}</div>}
+          <div style={{ margin: "8px 0", fontSize: "13px" }}>
+            {blk.options.length > 0 && !blk.hide_label && <div style={{ marginBottom: "4px" }}>{cleanLabel}</div>}
             <div style={{ display: "flex", flexWrap: "wrap", gap: "14px" }}>
               {opts.map((opt, idx) => (
                 <span key={idx} style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
                   <span
                     style={{
                       display: "inline-block",
-                      width: "11px",
-                      height: "11px",
-                      border: "1px solid #374151",
+                      width: "12px",
+                      height: "12px",
+                      border: "1px solid #475569",
+                      background: "#f8fafc",
                       borderRadius: radius,
                     }}
                   />
@@ -328,13 +344,41 @@ function BlockView({
           </div>
         );
       }
+      if (blk.hide_label || cleanLabel.length > 28) {
+        return (
+          <div style={{ margin: "8px 0", fontSize: "13px" }}>
+            {!blk.hide_label && (
+              <div style={{ marginBottom: "4px" }}>
+                {cleanLabel}
+                {blk.required ? " (required)" : ""}
+              </div>
+            )}
+            <div
+              style={{
+                height: "22px",
+                border: "1px solid #475569",
+                borderRadius: "2px",
+                background: "#f8fafc",
+              }}
+            />
+          </div>
+        );
+      }
       return (
-        <div style={{ display: "flex", alignItems: "flex-end", gap: "8px", margin: "10px 0", fontSize: "13px" }}>
-          <span style={{ whiteSpace: "nowrap" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "8px", margin: "8px 0", fontSize: "13px" }}>
+          <span style={{ minWidth: "152px" }}>
             {cleanLabel}
             {blk.required ? " (required)" : ""}
           </span>
-          <span style={{ flex: 1, borderBottom: "1px solid #475569", height: "14px" }} />
+          <span
+            style={{
+              flex: 1,
+              border: "1px solid #475569",
+              borderRadius: "2px",
+              background: "#f8fafc",
+              height: "21px",
+            }}
+          />
         </div>
       );
     }
@@ -377,6 +421,7 @@ export function PaperPreview({
 
   const blocks = ast.blocks.filter((b) => b.page === pageNumber);
   const firstPage = Math.min(...ast.blocks.map((b) => b.page || 1), 1);
+  const hasBodyH1 = ast.blocks.some((b) => b.type === "heading" && b.level === 1);
 
   useEffect(() => {
     const sheet = sheetRef.current;
@@ -429,7 +474,7 @@ export function PaperPreview({
               position: "relative",
             }}
           >
-            {pageNumber === firstPage && (
+            {pageNumber === firstPage && !hasBodyH1 && (
               <div
                 style={{
                   fontSize: "23px",
