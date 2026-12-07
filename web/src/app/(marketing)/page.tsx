@@ -25,8 +25,6 @@ import {
   SITE_COLUMN,
 } from "@/components/app/ui";
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
   ...buildSeoMetadata({
     path: "/",
@@ -44,15 +42,15 @@ const HANDLES_WELL = [
 ];
 
 const WORKFLOW_LINKS = [
+  { href: "/research/2026-public-pdf-accessibility-study", title: "2026 Public PDF Study", note: "99 of 100 real public PDFs failed — open CSV" },
   { href: "/free-pdf-accessibility-checker", title: "PDF accessibility checker", note: "Full ISO 14289-1 audit in plain English" },
   { href: "/canvas-ally-pdf-fixer", title: "Fix red Canvas Ally scores", note: "Turn failing course PDFs green" },
   { href: "/pdf-to-accessible-html", title: "PDF to accessible web page", note: "Clean WCAG 2.1 AA HTML you own" },
   { href: "/accessible-pdf-forms", title: "Accessible PDF & web forms", note: "Fillable PDF/UA-1 + script-free HTML forms" },
-  { href: "/pdf-remediation-cost-calculator", title: "PDF remediation cost calculator", note: "Compare A11yPDF vs. agencies & Acrobat" },
-  { href: "/guides/ada-title-ii-april-2027-checklist", title: "ADA Title II 2027 checklist", note: "Deadlines, exceptions & backlog triage" },
-  { href: "/guides", title: "All 16 accessibility guides", note: "Section 508, EAA, AODA, LMS & CMS" },
+  { href: "/pdf-remediation-cost-calculator", title: "PDF remediation cost calculator", note: "Compare PDFtoUA vs. agencies & Acrobat" },
+  { href: "/guides", title: "All 26 accessibility guides", note: "Word, Docs, InDesign, ADA Title II & state laws" },
   { href: "/alternatives", title: "Compare remediation tools", note: "Equidox, CommonLook, Acrobat & DocAccess" },
-  { href: "/errors", title: "PDF/UA & PAC error reference", note: "Fix the 10 most common ISO 14289-1 errors" },
+  { href: "/errors", title: "30 PDF accessibility error fixes", note: "Plain-English PAC 2024, Acrobat & Ally fixes" },
 ];
 
 const HOME_FAQS: FaqItem[] = [

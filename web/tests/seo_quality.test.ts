@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 
 import {
   ALTERNATIVE_LIST,
@@ -7,9 +9,15 @@ import {
   GUIDE_LIST,
   PDF_ERROR_LIST,
 } from "../src/data/seo-pages.ts";
+import { AUDIT_STUDY_2026, STUDY_2026_CSV_PATH, STUDY_2026_PATH } from "../src/data/research/study-2026.ts";
+import { SITE_NAME, SITE_URL, SUPPORT_EMAIL } from "../src/data/site.ts";
 import sitemap from "../src/app/sitemap.ts";
 import robots from "../src/app/robots.ts";
-import { buildFaqSchema, buildSoftwareApplicationSchema } from "../src/lib/seo/schema.ts";
+import {
+  buildDatasetSchema,
+  buildFaqSchema,
+  buildSoftwareApplicationSchema,
+} from "../src/lib/seo/schema.ts";
 
 const FORBIDDEN_PUBLIC_TERMS = [
   /\bverapdf\b/i,
@@ -23,16 +31,96 @@ const FORBIDDEN_PUBLIC_TERMS = [
   /\bconformance certificate\b/i,
 ];
 
-test("SEO catalog contains 36 deep programmatic pages + 8 core/hub routes = 44 sitemap URLs", () => {
+const RAW_PDF_DICT_KEYS = [
+  /\/ViewerPreferences/,
+  /\/StructTreeRoot/,
+  /\/CIDToGIDMap/,
+  /\/ParentTree/,
+  /\/MarkInfo/,
+  /\/DisplayDocTitle/,
+  /\/ToUnicode/,
+  /\/BBox\b/,
+  /\/Tabs\b/,
+];
+
+function walkFiles(dir: string, exts: readonly string[]): string[] {
+  const results: string[] = [];
+  if (!fs.existsSync(dir)) return results;
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      results.push(...walkFiles(full, exts));
+    } else if (exts.some((ext) => entry.name.endsWith(ext))) {
+      results.push(full);
+    }
+  }
+  return results;
+}
+
+function wordTrigrams(text: string): Set<string> {
+  const words = text
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, " ")
+    .split(/\s+/)
+    .filter((w) => w.length > 2);
+  const grams = new Set<string>();
+  for (let i = 0; i + 2 < words.length; i++) {
+    grams.add(`${words[i]} ${words[i + 1]} ${words[i + 2]}`);
+  }
+  return grams;
+}
+
+function jaccardSimilarity(a: Set<string>, b: Set<string>): number {
+  if (a.size === 0 || b.size === 0) return 0;
+  let intersection = 0;
+  const [small, big] = a.size <= b.size ? [a, b] : [b, a];
+  for (const g of small) {
+    if (big.has(g)) intersection++;
+  }
+  return intersection / (a.size + b.size - intersection);
+}
+
+test("Brand is cleanly rebranded to PDFtoUA (https://pdftoua.com) with zero A11yPDF leaks", () => {
+  assert.equal(SITE_NAME, "PDFtoUA");
+  assert.equal(SITE_URL, "https://pdftoua.com");
+  assert.equal(SUPPORT_EMAIL, "support@pdftoua.com");
+
+  const scanTargets = [
+    ...walkFiles(path.resolve("src/app/(marketing)"), [".ts", ".tsx"]),
+    ...walkFiles(path.resolve("src/components/seo"), [".ts", ".tsx"]),
+    ...walkFiles(path.resolve("src/data/seo"), [".ts", ".tsx"]),
+    ...walkFiles(path.resolve("src/data/research"), [".ts", ".json"]),
+    ...walkFiles(path.resolve("src/lib/seo"), [".ts", ".tsx"]),
+    path.resolve("src/data/site.ts"),
+    path.resolve("src/components/site-footer.tsx"),
+    path.resolve("src/components/site-header-client.tsx"),
+    path.resolve("public/llms.txt"),
+    path.resolve("public/research/public-pdf-accessibility-study-2026.csv"),
+  ];
+
+  for (const file of scanTargets) {
+    const content = fs.readFileSync(file, "utf8");
+    assert.equal(
+      /a11ypdf/i.test(content),
+      false,
+      `Found legacy 'a11ypdf' leak in public file: ${path.relative(process.cwd(), file)}`
+    );
+  }
+});
+
+test("SEO catalog contains 66 deep programmatic pages + 9 core/hub/research routes = 75 sitemap URLs", () => {
   assert.equal(CORE_TOOL_LIST.length, 4);
   assert.equal(ALTERNATIVE_LIST.length, 6);
-  assert.equal(GUIDE_LIST.length, 16);
-  assert.equal(PDF_ERROR_LIST.length, 10);
+  assert.equal(GUIDE_LIST.length, 26);
+  assert.equal(PDF_ERROR_LIST.length, 30);
 
   const entries = sitemap();
-  assert.equal(entries.length, 44);
+  assert.equal(entries.length, 75);
   const uniqueUrls = new Set(entries.map((e) => e.url));
   assert.equal(uniqueUrls.size, entries.length, "Sitemap must not contain duplicate URLs");
+  for (const entry of entries) {
+    assert.ok(entry.url.startsWith("https://pdftoua.com/"), `Sitemap URL must use pdftoua.com: ${entry.url}`);
+  }
 });
 
 test("Every SEO page has sufficient unique FAQs with zero cross-page copy-paste duplication", () => {
@@ -82,7 +170,7 @@ test("All SEO titles and meta descriptions are unique, clean, and well-sized", (
     descriptions.add(page.metaDescription);
 
     assert.ok(
-      !page.metaTitle.includes("| A11yPDF") && !page.metaTitle.includes("| PDF Accessibility Fixer"),
+      !page.metaTitle.includes("| PDFtoUA") && !page.metaTitle.includes("| PDF Accessibility Fixer"),
       `${page.path} metaTitle should not duplicate brand suffix: ${page.metaTitle}`
     );
     assert.ok(
@@ -92,19 +180,123 @@ test("All SEO titles and meta descriptions are unique, clean, and well-sized", (
   }
 });
 
-test("Zero forbidden internal stack names or removed certificate claims leak into public SEO data", () => {
+test("Plain-English error-lead guard: error H1 and BLUF never dump raw PDF dictionary keys", () => {
+  for (const err of PDF_ERROR_LIST) {
+    assert.ok(err.exactMessages && err.exactMessages.length >= 2, `${err.path} must include verbatim exactMessages`);
+    assert.ok(err.screenReaderBefore && err.screenReaderBefore.length >= 30, `${err.path} needs screenReaderBefore`);
+    assert.ok(err.screenReaderAfter && err.screenReaderAfter.length >= 30, `${err.path} needs screenReaderAfter`);
+
+    const leadText = `${err.h1} ${err.h1Aside ?? ""} ${err.bluf}`;
+    for (const keyPattern of RAW_PDF_DICT_KEYS) {
+      assert.equal(
+        keyPattern.test(leadText),
+        false,
+        `${err.path} leaks raw PDF dictionary syntax (${keyPattern}) in H1/BLUF — keep plain English first!`
+      );
+    }
+  }
+});
+
+test("Anti-cannibalization uniqueness gate: no two guides or error pages share boilerplate copy", () => {
+  const checkUniqueness = (
+    items: ReadonlyArray<{ path: string; body: string }>,
+    maxJaccard: number
+  ) => {
+    const sets = items.map((item) => ({ path: item.path, grams: wordTrigrams(item.body) }));
+    for (let i = 0; i < sets.length; i++) {
+      for (let j = i + 1; j < sets.length; j++) {
+        const sim = jaccardSimilarity(sets[i]!.grams, sets[j]!.grams);
+        assert.ok(
+          sim < maxJaccard,
+          `Potential doorway/boilerplate duplication between ${sets[i]!.path} and ${sets[j]!.path} (Jaccard=${sim.toFixed(3)})`
+        );
+      }
+    }
+  };
+
+  checkUniqueness(
+    GUIDE_LIST.map((g) => ({
+      path: g.path,
+      body: [
+        g.h1,
+        g.intro,
+        ...g.takeaways,
+        ...g.sections.map((s) => `${s.heading} ${s.summary} ${(s.paragraphs ?? []).join(" ")} ${(s.bullets ?? []).join(" ")}`),
+      ].join(" "),
+    })),
+    0.25
+  );
+
+  checkUniqueness(
+    PDF_ERROR_LIST.map((e) => ({
+      path: e.path,
+      body: [
+        e.h1,
+        e.bluf,
+        e.screenReaderImpact,
+        e.screenReaderBefore ?? "",
+        e.screenReaderAfter ?? "",
+        ...e.rootCauses,
+        ...e.manualFixSourceSteps.map((s) => `${s.title} ${s.detail}`),
+        ...e.manualFixAcrobatSteps.map((s) => `${s.title} ${s.detail}`),
+      ].join(" "),
+    })),
+    0.25
+  );
+});
+
+test("Zero forbidden internal stack names or removed certificate claims leak into public SEO or study data", () => {
+  const csvContent = fs.readFileSync(
+    path.resolve("public/research/public-pdf-accessibility-study-2026.csv"),
+    "utf8"
+  );
   const serialized = JSON.stringify({
     core: CORE_TOOL_LIST,
     alternatives: ALTERNATIVE_LIST,
     guides: GUIDE_LIST,
     errors: PDF_ERROR_LIST,
+    study: AUDIT_STUDY_2026,
+    csv: csvContent,
   });
 
   for (const pattern of FORBIDDEN_PUBLIC_TERMS) {
     assert.equal(
       pattern.test(serialized),
       false,
-      `Forbidden internal/removed term matched in public SEO content: ${pattern}`
+      `Forbidden internal/removed term matched in public SEO/study content: ${pattern}`
+    );
+  }
+});
+
+test("2026 Public PDF Study JSON and downloadable CSV are 100% consistent with 100 unique SHA-256 PDFs", () => {
+  const docs = AUDIT_STUDY_2026.documents;
+  assert.equal(docs.length, 100);
+  assert.equal(AUDIT_STUDY_2026.summary.totalDocuments, 100);
+
+  const uniqueSha = new Set(docs.map((d) => d.sha256));
+  assert.equal(uniqueSha.size, 100, "All 100 study PDFs must have unique SHA-256 hashes");
+
+  const computedPages = docs.reduce((acc, d) => acc + d.pages, 0);
+  const computedFailing = docs.filter((d) => !d.isoCompliant).length;
+  const computedPassing = docs.filter((d) => d.isoCompliant).length;
+  const computedTagged = docs.filter((d) => d.isTagged).length;
+  const computedTaggedFail = docs.filter((d) => d.isTagged && !d.isoCompliant).length;
+
+  assert.equal(AUDIT_STUDY_2026.summary.totalPages, computedPages);
+  assert.equal(AUDIT_STUDY_2026.summary.failingDocuments, computedFailing);
+  assert.equal(AUDIT_STUDY_2026.summary.passingDocuments, computedPassing);
+  assert.equal(AUDIT_STUDY_2026.summary.taggedDocuments, computedTagged);
+  assert.equal(AUDIT_STUDY_2026.summary.taggedButFailing, computedTaggedFail);
+
+  // Check downloadable CSV has header + exactly 100 matching SHA-256 rows
+  const csvPath = path.resolve("public", STUDY_2026_CSV_PATH.replace(/^\//, ""));
+  assert.ok(fs.existsSync(csvPath), "Downloadable CSV must exist in public/research/");
+  const csvLines = fs.readFileSync(csvPath, "utf8").trim().split(/\r?\n/);
+  assert.equal(csvLines.length, 101, "CSV must contain 1 header row + 100 data rows");
+  for (const doc of docs) {
+    assert.ok(
+      csvLines.some((line) => line.includes(doc.sha256)),
+      `CSV missing SHA-256 for document #${doc.rank} (${doc.id})`
     );
   }
 });
@@ -136,7 +328,7 @@ test("Every relatedLinks target resolves to a valid route in the sitemap", () =>
 
 test("Robots.txt disallows private app routes and exposes sitemap, and JSON-LD builders emit valid schemas", () => {
   const r = robots();
-  assert.ok(typeof r.sitemap === "string" && r.sitemap.endsWith("/sitemap.xml"));
+  assert.ok(typeof r.sitemap === "string" && r.sitemap === "https://pdftoua.com/sitemap.xml");
   const rules = Array.isArray(r.rules) ? r.rules[0] : r.rules;
   assert.ok(rules && Array.isArray(rules.disallow));
   for (const blocked of ["/dashboard", "/documents/", "/fix", "/credits", "/sign-in", "/api/"]) {
@@ -150,4 +342,38 @@ test("Robots.txt disallows private app routes and exposes sitemap, and JSON-LD b
   const faqSchema = buildFaqSchema([{ q: "Test question?", a: "Test answer." }]);
   assert.equal(faqSchema["@type"], "FAQPage");
   assert.equal(faqSchema.mainEntity.length, 1);
+
+  const datasetSchema = buildDatasetSchema({
+    path: STUDY_2026_PATH,
+    name: "2026 Public PDF Study",
+    description: "Empirical audit of 100 real public PDFs",
+    datePublished: "2026-12-07",
+    dateModified: "2026-12-07",
+    csvPath: STUDY_2026_CSV_PATH,
+    keywords: ["PDF accessibility"],
+    variableMeasured: ["ISO 14289-1 compliance"],
+  });
+  assert.equal(datasetSchema["@type"], "Dataset");
+  assert.equal(datasetSchema.distribution[0]?.contentUrl, `https://pdftoua.com${STUDY_2026_CSV_PATH}`);
+});
+
+test("Public marketing & SEO routes stay 100% static (zero getSession, headers, cookies, D1, or force-dynamic)", () => {
+  const staticTargets = [
+    ...walkFiles(path.resolve("src/app/(marketing)"), [".ts", ".tsx"]),
+    path.resolve("src/components/site-header.tsx"),
+    path.resolve("src/components/site-footer.tsx"),
+    path.resolve("src/app/layout.tsx"),
+  ];
+
+  const dynamicLeakPattern =
+    /\b(getSession|getCachedWallet|ensureWallet|getBindings)\b|from\s+["']next\/headers["']|dynamic\s*=\s*["']force-dynamic["']/;
+
+  for (const file of staticTargets) {
+    const content = fs.readFileSync(file, "utf8");
+    assert.equal(
+      dynamicLeakPattern.test(content),
+      false,
+      `Public marketing/SEO file triggers dynamic Worker SSR or auth/D1: ${path.relative(process.cwd(), file)}`
+    );
+  }
 });

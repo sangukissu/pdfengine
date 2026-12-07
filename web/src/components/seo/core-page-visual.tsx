@@ -158,7 +158,7 @@ export function CorePageVisual({ kind }: { kind: CoreVisualKind }) {
         <div className={`${RAISED} overflow-hidden`}>
           <div className="border-b border-edge/[0.08] bg-surface-2 px-5 py-3.5">
             <p className="text-[14px] font-medium text-ink">
-              Every Canvas &amp; Blackboard Ally PDF error mapped to A11yPDF
+              Every Canvas &amp; Blackboard Ally PDF error mapped to PDFtoUA
             </p>
           </div>
           <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Ally PDF errors comparison">
@@ -167,7 +167,7 @@ export function CorePageVisual({ kind }: { kind: CoreVisualKind }) {
                 <tr className="border-b border-edge/[0.08] bg-surface-2/50">
                   <th scope="col" className="px-5 py-3 font-medium text-ink">Ally gauge flag</th>
                   <th scope="col" className="px-5 py-3 font-medium text-ink">Why inline Quick Fix stalls</th>
-                  <th scope="col" className="px-5 py-3 font-medium text-ink">What A11yPDF rebuilds</th>
+                  <th scope="col" className="px-5 py-3 font-medium text-ink">What PDFtoUA rebuilds</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-edge/[0.06]">

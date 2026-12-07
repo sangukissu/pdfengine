@@ -91,13 +91,13 @@ export interface CorePageSpec {
 export interface ComparisonRow {
   criterion: string;
   competitor: string;
-  a11ypdf: string;
+  pdftoua: string;
 }
 
 export interface CostScenario {
   scenario: string;
   competitorCost: string;
-  a11ypdfCost: string;
+  pdftouaCost: string;
   note: string;
 }
 
@@ -119,7 +119,7 @@ export interface AlternativePageSpec {
   comparisonRows: readonly ComparisonRow[];
   costScenarios: readonly CostScenario[];
   chooseCompetitorWhen: readonly string[];
-  chooseA11yPdfWhen: readonly string[];
+  choosePdftouaWhen: readonly string[];
   sections: readonly SeoSection[];
   faqs: readonly SeoFaq[];
   relatedLinks: readonly SeoLink[];
@@ -127,8 +127,10 @@ export interface AlternativePageSpec {
 
 export type GuideCategory =
   | "Compliance & Regulations"
+  | "State Laws & Verticals"
   | "Higher Ed & LMS"
   | "Local Government & CMS"
+  | "Authoring Tools & Formats"
   | "Document Formats";
 
 export interface GuidePageSpec {
@@ -166,6 +168,8 @@ export interface PdfErrorPageSpec {
   path: string;
   category: ErrorCategory;
   errorLabel: string;
+  /** Exact verbatim error strings users copy-paste from PAC 2024, Acrobat, or Ally. */
+  exactMessages?: readonly string[];
   metaTitle: string;
   metaDescription: string;
   keywords: readonly string[];
@@ -178,6 +182,9 @@ export interface PdfErrorPageSpec {
   wcagCriterion: string;
   flaggedBy: readonly string[];
   screenReaderImpact: string;
+  /** Plain-English example of what NVDA/JAWS/VoiceOver announces before vs. after fixing. */
+  screenReaderBefore?: string;
+  screenReaderAfter?: string;
   rootCauses: readonly string[];
   manualFixSourceSteps: readonly SeoStep[];
   manualFixAcrobatSteps: readonly SeoStep[];

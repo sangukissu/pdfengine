@@ -24,7 +24,7 @@ export interface PendingFile {
   savedAt: number;
 }
 
-const DB_NAME = "a11ypdf";
+const DB_NAME = "pdftoua";
 const STORE = "pending";
 const KEY = "file";
 /** A file left waiting this long is dropped. */

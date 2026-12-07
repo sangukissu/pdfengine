@@ -4,6 +4,8 @@ import { PDF_ERROR_PAGES } from "@/data/seo-pages";
 import { buildSeoMetadata } from "@/lib/seo/metadata";
 import { ErrorPageTemplate } from "@/components/seo/error-page-template";
 
+export const dynamicParams = false;
+
 export function generateStaticParams() {
   return Object.keys(PDF_ERROR_PAGES).map((slug) => ({ slug }));
 }

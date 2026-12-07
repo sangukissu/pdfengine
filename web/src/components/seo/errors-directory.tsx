@@ -1,0 +1,233 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import Link from "next/link";
+import { ArrowRightIcon, SearchIcon, XIcon } from "@/components/icons";
+import { BODY, FOCUS, H2, H3, PLATE, RAISED } from "@/components/app/ui";
+import type { ErrorCategory } from "@/data/seo/types";
+
+export interface ErrorDirectoryItem {
+  slug: string;
+  path: string;
+  category: ErrorCategory;
+  errorLabel: string;
+  bluf: string;
+  isoClause: string;
+  flaggedBy: readonly string[];
+  exactMessages: readonly string[];
+  prevalenceDocs: number | null;
+}
+
+const CATEGORIES: readonly ("All" | ErrorCategory)[] = [
+  "All",
+  "Structure & Metadata",
+  "Headings & Reading Order",
+  "Tables & Figures",
+  "Fonts, Links & Forms",
+];
+
+const CHECKERS: readonly { id: string; label: string; match: string }[] = [
+  { id: "all", label: "All checkers", match: "" },
+  { id: "pac", label: "PAC 2024", match: "pac" },
+  { id: "acrobat", label: "Adobe Acrobat", match: "acrobat" },
+  { id: "ally", label: "Canvas / Blackboard Ally", match: "ally" },
+];
+
+export function ErrorsDirectory({ items }: { items: readonly ErrorDirectoryItem[] }) {
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState<"All" | ErrorCategory>("All");
+  const [checker, setChecker] = useState<string>("all");
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const checkerMatch = CHECKERS.find((c) => c.id === checker)?.match ?? "";
+
+    return items.filter((item) => {
+      if (category !== "All" && item.category !== category) return false;
+      if (checkerMatch) {
+        const hitChecker = item.flaggedBy.some((f) => f.toLowerCase().includes(checkerMatch));
+        if (!hitChecker) return false;
+      }
+      if (!q) return true;
+      const haystack = [
+        item.errorLabel,
+        item.bluf,
+        item.category,
+        item.isoClause,
+        ...item.flaggedBy,
+        ...item.exactMessages,
+      ]
+        .join(" ")
+        .toLowerCase();
+      return haystack.includes(q);
+    });
+  }, [items, query, category, checker]);
+
+  const grouped = useMemo(() => {
+    const activeCategories =
+      category === "All" ? (CATEGORIES.slice(1) as ErrorCategory[]) : [category];
+    return activeCategories
+      .map((cat) => ({
+        category: cat,
+        rows: filtered.filter((item) => item.category === cat),
+      }))
+      .filter((g) => g.rows.length > 0);
+  }, [filtered, category]);
+
+  return (
+    <div className="flex flex-col gap-10">
+      {/* Search + Filter control bar */}
+      <div className={`${PLATE} p-1.5 sm:p-2`}>
+        <div className={`${RAISED} flex flex-col gap-4 p-4 sm:p-5`}>
+          <div className="relative">
+            <label htmlFor="error-search-input" className="sr-only">
+              Search PDF error messages
+            </label>
+            <SearchIcon
+              size={16}
+              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-6"
+            />
+            <input
+              id="error-search-input"
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Paste your exact error (e.g., 'Tagged PDF', 'bounding box', 'Please wait', 'Tab order', 'Scope')…"
+              className={`w-full rounded-xl border border-edge/[0.12] bg-surface-2 py-2.5 pl-10 pr-10 text-[14.5px] text-ink placeholder:text-ink-6 ${FOCUS}`}
+            />
+            {query && (
+              <button
+                type="button"
+                onClick={() => setQuery("")}
+                aria-label="Clear search"
+                className={`absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-ink-6 hover:text-ink ${FOCUS}`}
+              >
+                <XIcon size={14} />
+              </button>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            {/* Category filter pills */}
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter by error topic">
+              {CATEGORIES.map((cat) => {
+                const active = category === cat;
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setCategory(cat)}
+                    aria-pressed={active}
+                    className={`rounded-full px-3 py-1.5 text-[12.5px] font-medium transition-colors ${FOCUS} ${
+                      active
+                        ? "bg-primary text-primary-ink"
+                        : "border border-edge/[0.1] bg-surface-2 text-ink-4 hover:text-ink"
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Checker filter pills */}
+            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by accessibility checker">
+              {CHECKERS.map((c) => {
+                const active = checker === c.id;
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => setChecker(c.id)}
+                    aria-pressed={active}
+                    className={`rounded-full px-2.5 py-1 text-[12px] transition-colors ${FOCUS} ${
+                      active
+                        ? "border border-primary/40 bg-primary/10 font-medium text-primary-text"
+                        : "border border-edge/[0.08] text-ink-5 hover:text-ink"
+                    }`}
+                  >
+                    {c.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <p className="text-[12.5px] text-ink-6">
+            Showing <strong className="font-medium text-ink-3">{filtered.length}</strong> of {items.length} PDF
+            accessibility error guides
+          </p>
+        </div>
+      </div>
+
+      {/* Results */}
+      {grouped.length === 0 ? (
+        <div className={`${PLATE} p-1.5 sm:p-2`}>
+          <div className={`${RAISED} p-8 text-center`}>
+            <p className="text-[15px] font-medium text-ink">No matching error guide found.</p>
+            <p className="mt-1.5 text-[14px] text-ink-5">
+              Try searching a shorter keyword like &ldquo;table&rdquo;, &ldquo;heading&rdquo;, &ldquo;font&rdquo;, or
+              clear your filters.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setQuery("");
+                setCategory("All");
+                setChecker("all");
+              }}
+              className={`mt-4 rounded-full border border-edge/[0.14] px-4 py-1.5 text-[13px] font-medium text-ink hover:bg-surface-2 ${FOCUS}`}
+            >
+              Reset filters
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-14">
+          {grouped.map((group) => (
+            <section key={group.category} aria-labelledby={`err-cat-${group.category}`}>
+              <div className="flex items-baseline justify-between gap-4">
+                <h2 id={`err-cat-${group.category}`} className={H2}>
+                  {group.category}
+                </h2>
+                <span className="text-[13px] text-ink-6">
+                  {group.rows.length} {group.rows.length === 1 ? "error" : "errors"}
+                </span>
+              </div>
+              <div className={`${PLATE} mt-5 p-1.5 sm:p-2`}>
+                <ul className="grid gap-1.5 sm:grid-cols-2 sm:gap-2">
+                  {group.rows.map((err) => (
+                    <li key={err.slug}>
+                      <Link
+                        href={err.path}
+                        className={`${RAISED} group flex h-full flex-col p-5 transition-colors hover:bg-surface-2 sm:p-6 ${FOCUS}`}
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-ink-6">
+                          <span>{err.flaggedBy.slice(0, 3).join(" · ")}</span>
+                          {err.prevalenceDocs !== null && (
+                            <span className="rounded-full border border-primary/20 bg-primary/10 px-2 py-0.5 font-medium text-primary-text">
+                              {err.prevalenceDocs}% of audited PDFs
+                            </span>
+                          )}
+                        </div>
+                        <h3 className={`mt-2.5 ${H3}`}>{err.errorLabel}</h3>
+                        <p className={`mt-2 flex-1 ${BODY}`}>{err.bluf}</p>
+                        <span className="mt-4 inline-flex items-center gap-1.5 text-[13.5px] font-medium text-primary-text">
+                          See plain-English fix
+                          <ArrowRightIcon
+                            size={14}
+                            className="transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none"
+                          />
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </section>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

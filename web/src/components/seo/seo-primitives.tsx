@@ -266,7 +266,7 @@ export function OnThisPageToc({
 
 export function ConversionBand({ spec }: { spec: ConversionBannerSpec }) {
   return (
-    <section aria-label="Get started with A11yPDF" className={SITE_COLUMN}>
+    <section aria-label="Get started with PDFtoUA" className={SITE_COLUMN}>
       <div className={`${PLATE} p-1.5 sm:p-2`}>
         <div className={`${RAISED} flex flex-col items-start justify-between gap-6 p-6 sm:p-8 lg:flex-row lg:items-center`}>
           <div className="max-w-[38rem]">

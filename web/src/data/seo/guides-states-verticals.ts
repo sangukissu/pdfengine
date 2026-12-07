@@ -1,0 +1,731 @@
+import { SEO_LAST_UPDATED, type GuidePageSpec } from "./types";
+
+export const STATE_VERTICAL_GUIDES: Record<string, GuidePageSpec> = {
+  "colorado-hb21-1110-pdf-compliance": {
+    slug: "colorado-hb21-1110-pdf-compliance",
+    path: "/guides/colorado-hb21-1110-pdf-compliance",
+    category: "State Laws & Verticals",
+    readingTime: "7 min read",
+    standards: ["Colorado HB21-1110", "HB24-1454", "8 CCR 1501-11", "WCAG 2.1 AA"],
+    title: "Colorado HB21-1110 PDF Accessibility Guide (Penalties, Rules & Workflows)",
+    metaTitle: "Colorado HB21-1110 PDF Compliance Guide ($3,500 Penalties & Fixes)",
+    metaDescription:
+      "Colorado HB21-1110 is ALREADY enforced—years ahead of federal ADA Title II. Learn OIT 8 CCR 1501-11 PDF rules, $3,500 statutory fines, and how CO agencies fix PDFs fast.",
+    keywords: [
+      "colorado hb21-1110 pdf accessibility",
+      "hb 21 1110 pdf compliance",
+      "colorado oit 8 ccr 1501-11 pdf",
+      "hb24-1454 accessibility extension colorado",
+      "colorado $3500 accessibility penalty",
+    ],
+    eyebrow: "State law · Colorado HB21-1110",
+    h1: "Colorado HB21-1110 PDF accessibility.",
+    h1Aside: "Already enforced—with $3,500 statutory penalties per violation.",
+    intro:
+      "Unlike most states waiting for the federal ADA Title II deadlines in April 2027 and April 2028, Colorado public entities have been legally bound by House Bill 21-1110 since July 2024 (with HB24-1454's one-year good-faith safe harbor expiring July 1, 2025). Every Colorado state agency, city, county, school district, library district, special district, and public university must keep active public PDFs compliant with WCAG 2.1 Level AA under OIT's 8 CCR 1501-11 rules—or face a $3,500 statutory fine per violation.",
+    updatedAt: SEO_LAST_UPDATED,
+    takeaways: [
+      "HB21-1110 applies to ALL Colorado government entities regardless of size—including small towns, water & sanitation special districts, library boards, and K-12 school districts.",
+      "Under C.R.S. § 24-34-802, a covered entity that violates HB21-1110 faces either actual monetary damages or a statutory fine of $3,500 per violation payable to each affected resident.",
+      "Colorado OIT rules (8 CCR 1501-11) mandate WCAG 2.1 Level AA for digital documents—and our 2026 audit of Colorado HCPF's 103-page Compliance Review Report proved state agencies are pushing hard (92/100 score, 100% tagged), yet 7 technical ISO 14289-1 checks still failed.",
+      "Converting active forms, notices, and board packets to WCAG 2.1 AA HTML + verified PDF/UA-1 lets small Colorado districts stay compliant on a $89–$349 P-card budget without hiring full-time remediation staff.",
+    ],
+    sections: [
+      {
+        id: "hb21-1110-vs-federal",
+        heading: "How Colorado HB21-1110 goes further than federal ADA Title II",
+        summary:
+          "Colorado's law kicked in years earlier than the DOJ rule, adds explicit state statutory monetary penalties, and covers special districts of every size.",
+        table: {
+          caption: "Colorado HB21-1110 vs. Federal ADA Title II (DOJ Rule)",
+          headers: ["Requirement", "Colorado HB21-1110 / 8 CCR 1501-11", "Federal ADA Title II (28 CFR Part 35)"],
+          rows: [
+            ["Enforcement start", "July 1, 2024 (HB24-1454 good-faith immunity ended July 1, 2025)", "April 26, 2027 (50,000+) / April 26, 2028 (<50,000 & special districts)"],
+            ["Technical standard", "WCAG 2.1 Level AA (OIT 8 CCR 1501-11)", "WCAG 2.1 Level AA"],
+            ["Small towns & special districts", "Covered right now (metro, fire, water, library, school districts)", "Covered April 26, 2028"],
+            ["Monetary penalty", "Actual damages OR $3,500 statutory penalty per violation per plaintiff", "DOJ enforcement, injunctive relief, federal funding risk"],
+            ["Accessibility statement", "Public accessibility statement + clear accommodation request process required", "Recommended alongside compliance workflow"],
+          ],
+        },
+      },
+      {
+        id: "colorado-real-audit",
+        heading: "What we saw auditing real Colorado public documents",
+        summary:
+          "Statewide enforcement visibly raises quality—Colorado state agency PDFs are vastly cleaner than the national average—yet minor technical errors still slip past standard office exports.",
+        paragraphs: [
+          "Across our 2026 audit of 100 real public PDFs, State Agencies in Colorado, California, and Texas achieved 100% tagging and an 84.5/100 average score (compared to 48.1/100 overall). Colorado's Department of Health Care Policy & Financing (HCPF) 103-page Compliance Review Report was tagged end-to-end and scored 92/100—yet still failed 7 strict ISO 14289-1 checks because standard Microsoft Word exports omit PDF/UA metadata and minor structure rules.",
+          "Meanwhile, small Colorado towns, fire protection districts, and school boards typically don't have dedicated accessibility officers—their risk concentrates in three places: active fillable permit/application PDFs, monthly board packets with scanned attachments, and older Word/Canva flyers still linked from navigation menus.",
+        ],
+      },
+      {
+        id: "colorado-triage-plan",
+        heading: "Practical HB21-1110 PDF triage for Colorado cities & special districts",
+        summary:
+          "Delete obsolete PDFs, replace simple notices with HTML web pages, remediate active public PDFs to zero errors, and clearly label true archives.",
+        steps: [
+          {
+            title: "1. Audit every PDF linked on your website (and unpublish dead files)",
+            detail: "Every 2019 holiday flyer or expired RFP still sitting live on your site expands legal surface area. Unpublish expired documents and move true historical records into a clearly labeled Archive section.",
+          },
+          {
+            title: "2. Fix active forms, permits, budgets, and weekly board packets first",
+            detail: "Any PDF a resident currently uses to apply for services, attend a board meeting, pay a utility bill, or follow school policies is 'active use' and cannot hide behind archive exceptions.",
+          },
+          {
+            title: "3. Publish WCAG 2.1 AA HTML alongside verified PDF/UA-1",
+            detail: "Colorado OIT strongly favors accessible HTML web content over PDFs whenever feasible. PDFtoUA gives you BOTH a verified zero-error PDF/UA-1 download and a clean WCAG 2.1 AA web page from the exact same upload.",
+          },
+          {
+            title: "4. Document your progress & rapid-accommodation workflow",
+            detail: "Keep a clear Accessibility Statement on your homepage with an email/phone contact that delivers accessible alternative formats promptly upon request—and keep a non-expiring PDFtoUA page pack ready so staff can turn around any resident request in 5 minutes.",
+          },
+        ],
+      },
+    ],
+    conversion: {
+      eyebrow: "Built for Colorado towns, districts & agencies",
+      heading: "Stay HB21-1110 compliant without $15,000 agency retainers.",
+      headingAside: "Packs start at $24.",
+      body: "Turn weekly board packets, active forms, and resident notices into zero-error PDF/UA-1 and WCAG 2.1 AA web pages in minutes—no annual contract.",
+      primaryLabel: "Get started",
+      secondaryHref: "/pdf-remediation-cost-calculator",
+      secondaryLabel: "Estimate your district's budget",
+    },
+    faqs: [
+      {
+        q: "Did Colorado HB24-1454 permanently delay HB21-1110 enforcement?",
+        a: "No. HB24-1454 only granted a one-year good-faith safe harbor from liability through July 1, 2025 for entities actively publishing progress reports and accommodation processes. That grace period has already ended—full HB21-1110 compliance is active right now.",
+      },
+      {
+        q: "Do small Colorado metro, water, fire, and library special districts have to comply with HB21-1110?",
+        a: "Yes. Unlike federal ADA Title II (which gave populations under 50,000 and special districts until April 26, 2028), Colorado HB21-1110 covers every Colorado local government and special district today.",
+      },
+      {
+        q: "Can a Colorado agency rely on an AI accessibility widget overlay to satisfy HB21-1110?",
+        a: "No. Colorado OIT and disability advocates explicitly warn that JavaScript overlay widgets do not fix underlying inaccessible PDFs, untagged board packets, or broken forms—and do not shield agencies from HB21-1110 claims.",
+      },
+      {
+        q: "Are historical Colorado meeting minutes from 2018 exempt under OIT rules?",
+        a: "True archived content kept strictly for reference and not actively updated may qualify for archival treatment under Colorado OIT and DOJ rules, provided it is clearly identified as archived and you still supply an accessible copy promptly if a resident requests it.",
+      },
+      {
+        q: "How does a small Colorado district pay for PDFtoUA without an RFP?",
+        a: "Our prepaid page packs ($24 for 60 pages, $89 for 300 pages, $349 for 1,500 pages, $1,200 for 6,000 pages, $4,800 for 30,000 pages) never expire and fit easily under standard municipal P-card micro-purchase thresholds.",
+      },
+      {
+        q: "Does PDFtoUA provide both PDF/UA-1 and HTML to match Colorado OIT best practices?",
+        a: "Yes—every document run includes both a verified zero-error PDF/UA-1 download and a clean, standalone WCAG 2.1 AA HTML page (plus an HTML web form on fillable forms).",
+      },
+    ],
+    relatedLinks: [
+      { href: "/guides/ada-title-ii-april-2027-checklist", label: "Federal ADA Title II checklist", note: "How HB21-1110 aligns with 28 CFR Part 35" },
+      { href: "/guides/municipal-board-agendas", label: "Weekly board agenda packets", note: "10-minute clerk publishing workflow" },
+      { href: "/guides/k12-school-district-pdfs", label: "K-12 school district PDFs", note: "Handbooks, calendars & family forms" },
+      { href: "/research/2026-public-pdf-accessibility-study", label: "2026 Public PDF Study", note: "Real CO/CA/TX state agency audit results" },
+    ],
+  },
+
+  "california-ab-434-pdf-compliance": {
+    slug: "california-ab-434-pdf-compliance",
+    path: "/guides/california-ab-434-pdf-compliance",
+    category: "State Laws & Verticals",
+    readingTime: "7 min read",
+    standards: ["California AB 434", "Gov. Code § 7405 & § 11135", "WCAG 2.1 AA"],
+    title: "California AB 434 & Gov. Code § 7405 PDF Accessibility Guide",
+    metaTitle: "California AB 434 PDF Accessibility Guide (Biennial Certification)",
+    metaDescription:
+      "Plain-English guide to California AB 434 biennial Director/CIO website accessibility certifications, Gov. Code § 7405 & § 11135 PDF rules, and real CA agency audit findings.",
+    keywords: [
+      "california ab 434 pdf accessibility",
+      "california website accessibility certification pdf",
+      "california gov code 7405 pdf",
+      "california gov code 11135 accessibility",
+      "california state agency pdf compliance",
+    ],
+    eyebrow: "State law · California AB 434",
+    h1: "California AB 434 & Gov. Code § 7405 PDFs.",
+    h1Aside: "What your Director and CIO actually sign every two years.",
+    intro:
+      "California Assembly Bill 434 (Gov. Code § 11546.7) is unique in the nation: every two years, the Director AND Chief Information Officer of every California state agency and state entity must physically sign a public Website Accessibility Certification and post it directly on the agency's homepage—attesting that the site and its downloadable PDFs meet WCAG 2.0/2.1 Level AA and Gov. Code § 7405 (Section 508). Meanwhile, Gov. Code § 11135 extends accessibility obligations to local agencies and nonprofits receiving California state funds.",
+    updatedAt: SEO_LAST_UPDATED,
+    takeaways: [
+      "AB 434 requires a signed biennial Website Accessibility Certification posted on every California state agency homepage—turning broken PDFs into a direct executive sign-off risk.",
+      "In our 2026 audit of live California public PDFs, state agencies tagged 100% of sampled files (CA FTB Form 3519 hit 98/100 with just 1 failed check!), while larger handbooks (CA DMV Driver Handbook: 374 failed checks; CA SOS Form LLC-12: 340 failed checks) and municipal packets still failed strict ISO 14289-1.",
+      "California Gov. Code § 11135 covers cities, counties, community colleges, CSU campuses, and state-funded nonprofits—aligning with federal ADA Title II (April 26, 2027 for 50,000+ populations; April 26, 2028 for smaller cities and districts).",
+      "Publishing clean WCAG 2.1 AA web pages alongside verified zero-error PDF/UA-1 downloads eliminates the #1 blocker during biennial AB 434 audits.",
+    ],
+    sections: [
+      {
+        id: "ca-legal-framework",
+        heading: "How California's four accessibility laws fit together for PDFs",
+        summary:
+          "California agencies, campuses, cities, and contractors navigate an overlapping stack of state statutes that all converge on WCAG 2.1 Level AA and ISO 14289-1.",
+        table: {
+          caption: "California PDF accessibility mandates by organization type",
+          headers: ["Law / Policy", "Who it covers", "Core PDF requirement"],
+          rows: [
+            ["AB 434 (Gov. Code § 11546.7)", "California state agencies & departments", "Biennial Director + CIO signed Website Accessibility Certification on homepage"],
+            ["Gov. Code § 7405", "California state government entities", "Incorporates Federal Section 508 (WCAG 2.0/2.1 AA + PDF/UA)"],
+            ["Gov. Code § 11135", "Local agencies, school districts, and nonprofits receiving CA state funding", "Prohibits disability discrimination in state-funded programs and digital documents"],
+            ["Federal ADA Title II (28 CFR Part 35)", "All CA cities, counties, special districts, K-12, CCC, CSU, UC", "Binding WCAG 2.1 AA by April 26, 2027 (50,000+) or April 26, 2028 (<50,000)"],
+          ],
+        },
+      },
+      {
+        id: "ca-real-audit-data",
+        heading: "What we found auditing real California state & local PDFs in 2026",
+        summary:
+          "California's AB 434 certification pressure clearly forces agencies to tag PDFs—yet even well-resourced state departments and libraries still trip on complex layouts, forms, and long handbooks.",
+        table: {
+          caption: "Live California public PDFs audited in our 2026 empirical study",
+          headers: ["California public document", "Pages", "Tagged?", "ISO 14289-1 failed checks", "Ally-style score"],
+          rows: [
+            ["CA FTB Form 3519 (Payment Extension)", "2", "Yes", "1", "98 / 100"],
+            ["CA FTB Form 540-ES (Estimated Tax)", "2", "Yes", "10", "92 / 100"],
+            ["CA SOS Form LLC-1 (Articles of Org.)", "2", "Yes", "13", "92 / 100"],
+            ["Town of Discovery Bay Board Agenda", "20", "Yes", "148 (→ 0 after rebuild)", "62 / 100"],
+            ["CA SOS Form LLC-12 (Statement of Info)", "8", "Yes", "340", "62 / 100"],
+            ["CA DMV Driver Handbook", "92", "Yes", "374", "77 / 100"],
+            ["Zero Waste Sonoma Agenda Packet", "102", "Yes", "434 (→ 0 after rebuild)", "62 / 100"],
+            ["Elk Grove USD Student Handbook", "77", "Yes", "1,478", "55 / 100"],
+            ["City of Long Beach FY27 Budget Summary", "22", "No", "5,230", "12 / 100"],
+          ],
+        },
+      },
+      {
+        id: "ca-certification-workflow",
+        heading: "How California teams clear PDF backlogs before AB 434 sign-off",
+        summary:
+          "Stop treating 1,000 legacy PDFs equally: classify active forms, Brown Act agendas, and handbooks, convert what belongs on the web to HTML, and rebuild remaining active PDFs to zero errors.",
+        bullets: [
+          "Brown Act meeting agendas (72-hour posting rule): Cities and special districts (like Discovery Bay and Zero Waste Sonoma) cannot wait 5 days for manual vendors before posting a Brown Act packet. Automated zero-error rebuilds finish 20- to 102-page packets in minutes.",
+          "High-traffic public forms & booklets: State departments can close the last 10–374 technical failures on forms, notices, and handbooks without waiting for an external remediation contract.",
+          "State-funded nonprofits & K-12 districts: Elk Grove USD's 77-page Google Docs handbook (1,478 failures) illustrates how ordinary school PDFs silently fail even when tagged—prepaid non-expiring packs let small teams clean active handbooks for under $40.",
+        ],
+      },
+    ],
+    conversion: {
+      eyebrow: "Preparing for AB 434 sign-off or Brown Act deadlines?",
+      heading: "Clear California PDF backlogs to zero ISO 14289-1 errors.",
+      headingAside: "$0.50 a page (packs down to $0.16).",
+      body: "Rebuild tagged-but-failing state forms, handbooks, and Brown Act agenda packets into verified PDF/UA-1 and WCAG 2.1 AA HTML in minutes.",
+      primaryLabel: "Get started",
+      secondaryHref: "/research/2026-public-pdf-accessibility-study",
+      secondaryLabel: "Inspect the full California audit rows",
+    },
+    faqs: [
+      {
+        q: "Does California AB 434 require PDFs to meet WCAG 2.0 AA or WCAG 2.1 AA?",
+        a: "AB 434 originally referenced WCAG 2.0 AA via Gov. Code § 7405, and California Department of Technology (CDT) guidance alongside the binding federal ADA Title II rule now aligns public entities to WCAG 2.1 Level AA (and ISO 14289-1 for PDFs).",
+      },
+      {
+        q: "Does AB 434 apply to California cities, counties, and K-12 school districts?",
+        a: "AB 434's biennial homepage certification applies specifically to California state agencies and state entities. Cities, counties, special districts, K-12 schools, and public colleges are instead bound by California Gov. Code § 11135 (if state-funded) and federal ADA Title II.",
+      },
+      {
+        q: "How do California cities handle 72-hour Brown Act agenda posting windows with accessible PDFs?",
+        a: "Instead of outsourcing agenda packets to 5-day manual remediation shops, clerks run their assembled PDF (up to 150 pages) through PDFtoUA the afternoon before posting—remediating a 20- to 102-page packet in minutes with zero missed Brown Act deadlines.",
+      },
+      {
+        q: "Why did California Franchise Tax Board forms score 92–98/100 yet still fail strict ISO 14289-1?",
+        a: "In our 2026 audit, CA FTB's InDesign forms were carefully tagged and almost completely clean, missing just 1 to 10 granular ISO 14289-1 font/metadata rules—showing how strict PDF/UA-1 catches tiny details even strong internal teams overlook.",
+      },
+      {
+        q: "Does PDFtoUA issue a compliance certificate for AB 434 audits?",
+        a: "No—we never sell fake compliance badges or legal guarantees. Instead, PDFtoUA validates every rebuilt PDF to 0 failed ISO 14289-1 machine checks and gives your team Review Studio to complete the human alt-text and reading-order sign-off AB 434 expects.",
+      },
+      {
+        q: "Can California departments buy PDFtoUA on a Cal-Card / P-card without a formal RFP?",
+        a: "Yes. Prepaid non-expiring packs range from $24 (60 pages) to $4,800 (30,000 pages)—fitting under standard $5,000 state and municipal micro-purchase P-card caps with instant downloadable receipts.",
+      },
+    ],
+    relatedLinks: [
+      { href: "/guides/municipal-board-agendas", label: "Municipal board agendas", note: "Meeting 72-hour Brown Act posting windows" },
+      { href: "/guides/ada-title-ii-april-2027-checklist", label: "ADA Title II 2027 checklist", note: "Federal rules for CA cities & districts" },
+      { href: "/procurement", label: "Procurement & P-card guide", note: "Receipts, data retention & security" },
+      { href: "/research/2026-public-pdf-accessibility-study", label: "2026 Public PDF Study", note: "Full audit of CA, CO & TX public PDFs" },
+    ],
+  },
+
+  "texas-1-tac-206-213-pdf-compliance": {
+    slug: "texas-1-tac-206-213-pdf-compliance",
+    path: "/guides/texas-1-tac-206-213-pdf-compliance",
+    category: "State Laws & Verticals",
+    readingTime: "7 min read",
+    standards: ["Texas 1 TAC 206", "Texas 1 TAC 213", "Texas HB 5195", "WCAG 2.1 AA"],
+    title: "Texas 1 TAC Chapters 206 & 213 PDF Accessibility Guide (DIR & HB 5195)",
+    metaTitle: "Texas 1 TAC 206 & 213 PDF Compliance Guide (DIR, EIRAC & HB 5195)",
+    metaDescription:
+      "Plain-English guide to Texas DIR accessibility rules (1 TAC 206 & 213), HB 5195 digital form modernization, EIRAC audits, and real Texas agency & ISD PDF audit results.",
+    keywords: [
+      "texas 1 tac 206 pdf accessibility",
+      "texas 1 tac 213 pdf compliance",
+      "texas dir accessibility pdf",
+      "texas hb 5195 digital forms accessibility",
+      "texas eirac pdf remediation",
+    ],
+    eyebrow: "State law · Texas 1 TAC 206 & 213",
+    h1: "Texas 1 TAC 206 & 213 PDF compliance.",
+    h1Aside: "DIR website rules, HB 5195 forms, and real Texas audit data.",
+    intro:
+      "Texas state agencies and public institutions of higher education operate under two binding Texas Department of Information Resources (DIR) rules: 1 TAC Chapter 206 (State Web Sites) and 1 TAC Chapter 213 (Electronic and Information Resources / EIR), overseen by each organization's designated EIR Accessibility Coordinator (EIRAC). Together with Texas HB 5195 (pushing agencies to modernize paper/PDF public forms into accessible digital formats) and federal ADA Title II, Texas agencies, universities, and ISDs face growing pressure to fix public PDFs and forms.",
+    updatedAt: SEO_LAST_UPDATED,
+    takeaways: [
+      "1 TAC 206 and 1 TAC 213 incorporate federal Section 508 technical standards (WCAG 2.0/2.1 Level AA and PDF/UA) for all Texas state agencies and public universities.",
+      "Texas HB 5195 accelerates the shift away from broken legacy PDF forms toward modern, mobile-friendly accessible digital forms—making dual PDF/UA-1 + HTML web-form output especially valuable.",
+      "In our 2026 study of live Texas public PDFs, Texas Comptroller tax permits were 100% tagged (AP-201 hit 92/100 with 15 failed checks), whereas longer handbooks (Texas Property Tax Basics: 903 failures) and Texas ISD calendars (Austin ISD, NEISD, Northwest ISD: up to 10,031 failures!) failed heavily.",
+      "Texas local cities and ISDs (Austin ISD, Dallas ISD, Houston ISD, etc.) with 50,000+ residents face the federal ADA Title II deadline on April 26, 2027 (smaller Texas ISDs and towns: April 26, 2028).",
+    ],
+    sections: [
+      {
+        id: "texas-rules-breakdown",
+        heading: "Breaking down Texas 1 TAC 206, 1 TAC 213, and HB 5195",
+        summary:
+          "Texas combines website/document rules, procurement VPAT requirements, and form modernization into one statewide accessibility framework.",
+        table: {
+          caption: "Key Texas digital document & form accessibility mandates",
+          headers: ["Texas rule / law", "Who it applies to", "What it requires for PDFs & forms"],
+          rows: [
+            ["1 TAC Chapter 206", "Texas state agencies & public universities", "Public web pages and linked PDFs must conform to Section 508 / WCAG AA; requires an agency Accessibility Policy link"],
+            ["1 TAC Chapter 213", "Texas state agencies & public higher ed", "Requires a designated EIRAC, accessibility procurement checks (VPAT/ACR), and exception governance"],
+            ["Texas HB 5195", "Texas state agencies", "Pushes agencies to inventory public PDF forms and modernize active public forms into accessible digital/web formats"],
+            ["Federal ADA Title II", "All Texas cities, counties, ISDs, MUDs, and public colleges", "WCAG 2.1 AA by April 26, 2027 (50,000+) or April 26, 2028 (<50,000 & special districts)"],
+          ],
+        },
+      },
+      {
+        id: "texas-real-audit-data",
+        heading: "What we saw auditing live Texas agency, university, and ISD PDFs",
+        summary:
+          "Our 2026 public PDF study included over a dozen live Texas documents—revealing a massive gap between state tax agencies and local school district or university exports.",
+        table: {
+          caption: "Live Texas PDFs audited in our 2026 empirical study",
+          headers: ["Texas public document", "Pages", "Tagged?", "ISO 14289-1 failed checks", "Ally-style score"],
+          rows: [
+            ["TX Comptroller Sales Tax Permit (AP-201)", "5", "Yes", "15", "92 / 100"],
+            ["TX Comptroller Exemption Cert. (01-339)", "2", "Yes", "38", "85 / 100"],
+            ["Stephen F. Austin State Univ. Syllabus", "5", "No", "524", "35 / 100"],
+            ["TX Comptroller Property Tax Basics", "49", "Yes", "903", "70 / 100"],
+            ["Northwest ISD Academic Calendar", "1", "Yes", "3,750", "76 / 100"],
+            ["North East ISD Instructional Calendar", "2", "No", "4,043", "35 / 100"],
+            ["Austin ISD ADSY Calendar", "2", "No", "10,031", "20 / 100"],
+          ],
+        },
+        paragraphs: [
+          "Notice the eye-opening pattern across Texas ISDs and higher education: a single 2-page visual school calendar exported from Google Docs or InDesign generated over 10,000 untagged border/path failures! Publishing clean accessible web calendars + zero-error PDFs eliminates thousands of violations in minutes.",
+        ],
+      },
+      {
+        id: "texas-eirac-workflow",
+        heading: "Practical playbook for Texas EIRACs, agencies, and ISD webmasters",
+        summary:
+          "Pair dual PDF/UA-1 + HTML web-form outputs with transparent procurement documentation so your team moves fast without getting stalled in multi-month enterprise contracts.",
+        bullets: [
+          "Modernize active public forms in one pass: Uploading a standard flat or fillable application PDF to PDFtoUA produces BOTH a zero-error fillable AcroForm PDF/UA-1 AND a responsive WCAG 2.1 AA HTML web form (`web-form.html`)—directly supporting HB 5195 digital form goals.",
+          "Stop outsourcing routine notices and calendars: A single 1,500-page pack ($349) or 6,000-page pack ($1,200) covers an entire year of ISD calendars, handbooks, faculty syllabi, or agency publications on a departmental P-card.",
+          "Eliminate legacy LiveCycle XFA forms: PDFtoUA detects deprecated Dynamic XFA forms on your device upfront at $0 so your agency knows immediately which legacy forms must be rebuilt as native web forms.",
+        ],
+      },
+    ],
+    conversion: {
+      eyebrow: "Built for Texas EIRACs, ISDs & public universities",
+      heading: "Turn Texas agency PDFs and forms into PDF/UA-1 + web pages.",
+      headingAside: "Packs fit on a state P-card.",
+      body: "Get zero-error PDF/UA-1 files, WCAG 2.1 AA HTML pages, and accessible web forms from one upload—no annual license or vendor lock-in.",
+      primaryLabel: "Get started",
+      secondaryHref: "/accessible-pdf-forms",
+      secondaryLabel: "How PDFtoUA modernizes PDF forms",
+    },
+    faqs: [
+      {
+        q: "Does Texas 1 TAC 206 apply to Texas cities and K-12 Independent School Districts (ISDs)?",
+        a: "1 TAC Chapters 206 and 213 govern Texas state agencies and public institutions of higher education under DIR oversight. Texas cities, counties, MUDs, and K-12 ISDs are governed by federal ADA Title II (WCAG 2.1 AA by April 26, 2027 or April 26, 2028) and Section 504.",
+      },
+      {
+        q: "How does PDFtoUA help Texas agencies respond to HB 5195 form modernization?",
+        a: "When you upload a standard flat or fillable application PDF, PDFtoUA generates BOTH a verified fillable PDF/UA-1 file AND a standalone responsive WCAG 2.1 AA HTML5 web form (`web-form.html`) you can publish directly to your agency site.",
+      },
+      {
+        q: "Why did 1-page and 2-page Texas ISD school calendars trigger 3,750 to 10,031 failed checks?",
+        a: "Color-coded school calendars built with dozens of mini-tables, colored day boxes, and shape legends export thousands of untagged vector paths and broken table cells. Publishing a clean WCAG 2.1 AA HTML schedule alongside a rebuilt PDF/UA-1 fixes it completely.",
+      },
+      {
+        q: "Can a Texas university or agency buy PDFtoUA without a lengthy DIR contract?",
+        a: "Yes. Prepaid page packs ($24 to $4,800) fit cleanly under Texas micro-purchase and departmental P-card limits, require zero software installation on agency servers, and include instant receipts.",
+      },
+      {
+        q: "Does PDFtoUA store confidential constituent or student data?",
+        a: "Uploaded documents and outputs are used strictly to process and deliver your remediation job and follow documented deletion controls—see our /procurement page for data handling and privacy details.",
+      },
+      {
+        q: "Do Texas higher-ed Canvas and Blackboard courses fall under both 1 TAC 206 and ADA Title II?",
+        a: "Yes—Texas public universities and community colleges must meet both DIR 1 TAC 206/213 standards and the April 26, 2027 federal ADA Title II deadline for active course PDFs, syllabi, and readings.",
+      },
+    ],
+    relatedLinks: [
+      { href: "/guides/k12-school-district-pdfs", label: "K-12 school district PDFs", note: "Fixing ISD calendars, handbooks & forms" },
+      { href: "/accessible-pdf-forms", label: "Accessible PDF Forms", note: "Fillable PDF/UA-1 + HTML5 web forms" },
+      { href: "/guides/ada-title-ii-april-2027-checklist", label: "ADA Title II 2027 checklist", note: "Federal timeline for Texas cities & ISDs" },
+      { href: "/research/2026-public-pdf-accessibility-study", label: "2026 Public PDF Study", note: "Inspect all live Texas audit rows" },
+    ],
+  },
+
+  "k12-school-district-pdfs": {
+    slug: "k12-school-district-pdfs",
+    path: "/guides/k12-school-district-pdfs",
+    category: "State Laws & Verticals",
+    readingTime: "7 min read",
+    standards: ["ADA Title II (2027/2028)", "Section 504 / OCR", "WCAG 2.1 AA"],
+    title: "K-12 School District PDF Accessibility Guide (Handbooks, Calendars & Flyers)",
+    metaTitle: "K-12 School District PDF Accessibility Guide (ADA Title II & OCR)",
+    metaDescription:
+      "Plain-English ADA Title II & OCR playbook for K-12 communications and IT teams: fixing student handbooks, calendars, school board packets, and Spanish parent forms.",
+    keywords: [
+      "k12 school district pdf accessibility",
+      "school website ada compliance pdf",
+      "accessible student handbook pdf",
+      "school district calendar pdf accessibility",
+      "ocr section 504 school pdf compliance",
+    ],
+    eyebrow: "Education · K-12 School Districts",
+    h1: "K-12 school district PDF accessibility.",
+    h1Aside: "Handbooks, calendars, board packets, and parent forms—without a big agency budget.",
+    intro:
+      "K-12 school districts publish hundreds of family-facing PDFs every year—student handbooks, academic calendars, bus routes, lunch menus, Title I notices, athletic flyers, board packets, and translated enrollment forms—usually on tiny communications budgets. In our 2026 audit of 10 real public K-12 district PDFs (392 pages), 9 of 10 failed strict ISO 14289-1 with a median of 652 failed checks—yet one district (Virginia Beach City Public Schools) proved perfection IS possible by scoring 100/100 with zero errors!",
+    updatedAt: SEO_LAST_UPDATED,
+    takeaways: [
+      "School districts serving 50,000+ residents must meet WCAG 2.1 Level AA under ADA Title II by April 26, 2027; districts under 50,000 residents have until April 26, 2028—and U.S. Dept. of Education OCR investigates Section 504 complaints right now.",
+      "Our 2026 K-12 audit proved a dramatic gap: Virginia Beach City Public Schools' 16-page Word handbook passed 67,160 of 67,160 checks (0 failures!), while Google Docs/InDesign calendars at Austin ISD, NEISD, and Northwest ISD racked up 3,750 to 10,031 failures each.",
+      "Do NOT try to remediate 220-page mega-handbooks in one giant PDF (like Ohio Virtual Academy's 220-page file)—split long handbooks into clean web chapters or <=150-page sections.",
+      "One $349 (1,500-page) or $1,200 (6,000-page) non-expiring PDFtoUA pack typically covers an entire small-to-midsize school district for a full school year.",
+    ],
+    sections: [
+      {
+        id: "k12-audit-findings",
+        heading: "What we found auditing 10 real K-12 school district PDFs",
+        summary:
+          "Almost every K-12 accessibility failure comes from four everyday document types—and every single one has a straightforward fix.",
+        table: {
+          caption: "Real K-12 public school district PDFs audited in our 2026 study",
+          headers: ["School district document", "Pages", "Authoring tool", "Failed ISO checks", "Result"],
+          rows: [
+            ["Virginia Beach CPS Middle School Handbook (VA)", "16", "Microsoft Word 365", "0", "PASS (100/100)"],
+            ["Austin ISD 2026-27 Calendar (TX)", "2", "Google Docs / Chrome", "16", "FAIL (77/100)"],
+            ["Wake County Excused Absence Form — Spanish (NC)", "1", "Microsoft Word", "549", "FAIL (35/100)"],
+            ["Chardon Local Schools Parent Handbook (OH)", "70", "Google Docs / Chrome", "755", "FAIL (47/100)"],
+            ["Elk Grove USD Student Handbook (CA)", "77", "Google Docs / Chrome", "1,478", "FAIL (55/100)"],
+            ["North East ISD Instructional Calendar (TX)", "2", "Adobe InDesign", "4,043", "FAIL (35/100)"],
+            ["Austin ISD ADSY Calendar (TX)", "2", "Google Docs / Chrome", "10,031", "FAIL (20/100)"],
+            ["Ohio Virtual Academy Handbook & Calendar (OH)", "220", "Microsoft Word", "Blocked >150p", "Split first ($0 block)"],
+          ],
+        },
+      },
+      {
+        id: "k12-priority-order",
+        heading: "The 4 K-12 document types to fix first (and what to turn into HTML)",
+        summary:
+          "Prioritize high-impact family documents that parents open on smartphones every week—don't waste budget fixing five-year-old PTA flyers.",
+        bullets: [
+          "1. Academic calendars & bell schedules: Visual color-coded calendar grids are the #1 failure trap for school districts (and unreadable on phones!). Publish dates as a clean WCAG 2.1 AA HTML page plus a verified PDF/UA-1 printable calendar.",
+          "2. Parent-Student Handbooks & Codes of Conduct: Follow Virginia Beach's model—author cleanly in Microsoft Word with Headings 1–3, keep chapters readable, and run a zero-error PDF/UA-1 + HTML build before back-to-school.",
+          "3. Multilingual family forms (Spanish, Vietnamese, Arabic, Chinese): Translated absence notes, free-lunch forms, and field-trip slips are frequently saved via Print-to-PDF or scanned—remember to set the correct document language (`es`, `zh`, `ar`) so screen readers pronounce words properly!",
+          "4. School Board agendas & monthly packets: Clerks can remediate 20- to 150-page board packets in minutes before posting to BoardDocs, Finalsite, Apptegy, or CivicPlus.",
+        ],
+      },
+      {
+        id: "k12-cms-tips",
+        heading: "Working with Finalsite, Apptegy, ParentSquare, and BoardDocs",
+        summary:
+          "Your school CMS doesn't automatically make uploaded PDFs accessible—even if the website theme itself passes WCAG 2.1 AA.",
+        paragraphs: [
+          "Most K-12 website vendors (Finalsite, Apptegy, Thrillshare, SchoolMessenger, Blackboard Web Community Manager) certify their web templates, yet the moment a principal uploads an untagged Canva flyer or scanned permission slip, the school website fails an OCR complaint.",
+          "Give school secretaries and communications staff a simple two-rule habit: (1) if it's a short announcement or school supply list, paste it straight into the CMS page instead of uploading a PDF; (2) if families need a downloadable PDF (handbook, form, calendar, board packet), run it through PDFtoUA first and upload both the verified PDF/UA-1 and HTML companion.",
+        ],
+      },
+    ],
+    conversion: {
+      eyebrow: "Built for K-12 communications & IT teams",
+      heading: "Fix back-to-school handbooks, calendars & board packets.",
+      headingAside: "$89 for 300 pages · $349 for 1,500.",
+      body: "No per-seat contracts or multi-week vendor queues. Get zero-error PDF/UA-1 files, responsive HTML web pages, and accessible parent web forms from one upload.",
+      primaryLabel: "Get started",
+      secondaryHref: "/pdf-remediation-cost-calculator",
+      secondaryLabel: "Calculate your district's cost",
+    },
+    faqs: [
+      {
+        q: "Does ADA Title II apply to public K-12 school districts and charter schools?",
+        a: "Yes. Public school districts and public charter schools are Title II local government entities and must meet WCAG 2.1 Level AA for public websites, parent portals, and active PDFs by April 26, 2027 (50,000+ district population) or April 26, 2028 (<50,000).",
+      },
+      {
+        q: "Are PDFs inside password-protected parent portals (like PowerSchool, Infinite Campus, or Google Classroom) covered?",
+        a: "Yes! Active digital materials shared with parents and students inside school portals—not just the public homepage—must be accessible to blind and low-vision parents and students under ADA Title II and Section 504.",
+      },
+      {
+        q: "How did Virginia Beach City Public Schools get a 0-error passing handbook in your study?",
+        a: "Their 16-page Middle School Student Handbook was authored cleanly in Microsoft 365 Word with proper headings, document title, language, clean tables, and exported natively as a tagged PDF—proving that clean authoring works when enforced consistently.",
+      },
+      {
+        q: "What should we do with our 200-page district handbook that exceeds PDFtoUA's 150-page single-file cap?",
+        a: "Split it cleanly into logical sections (e.g., Part 1: Student Rights & Attendance, Part 2: Code of Conduct & Discipline) before uploading—or better yet, publish each section as a fast, searchable HTML web page on your district site.",
+      },
+      {
+        q: "What about translated Spanish or Arabic parent permission forms?",
+        a: "PDFtoUA handles multilingual documents (including Spanish, Arabic, Chinese, and Cyrillic) and sets the proper language code so screen readers use the right accent and voice instead of trying to read Spanish with an English voice.",
+      },
+      {
+        q: "Do school cafeteria lunch menus uploaded as Canva PDFs need to be accessible?",
+        a: "Yes—active monthly lunch menus are frequently cited in K-12 OCR complaints because they use tiny pastel text inside decorative Canva shapes. Publish lunch menus as plain web text/HTML or rebuild the PDF cleanly.",
+      },
+    ],
+    relatedLinks: [
+      { href: "/guides/canva-pdf-accessibility", label: "Canva PDF accessibility guide", note: "Fixing school flyers & lunch menus" },
+      { href: "/guides/google-docs-to-accessible-pdf", label: "Google Docs to accessible PDF", note: "Fixing Google Docs handbooks & calendars" },
+      { href: "/guides/municipal-board-agendas", label: "School board agenda packets", note: "Weekly BoardDocs & agenda PDFs" },
+      { href: "/research/2026-public-pdf-accessibility-study", label: "2026 Public PDF Study", note: "Inspect all 10 K-12 district audit rows" },
+    ],
+  },
+
+  "nonprofit-grant-pdf-accessibility": {
+    slug: "nonprofit-grant-pdf-accessibility",
+    path: "/guides/nonprofit-grant-pdf-accessibility",
+    category: "State Laws & Verticals",
+    readingTime: "6 min read",
+    standards: ["Section 504", "ADA Title III", "WCAG 2.1 AA", "PDF/UA-1 (ISO 14289-1)"],
+    title: "Nonprofit & Grant-Funded PDF Accessibility Guide (Annual Reports & Forms)",
+    metaTitle: "Nonprofit PDF Accessibility Guide: Grants, Section 504 & Reports",
+    metaDescription:
+      "Plain-English accessibility guide for nonprofits, foundations, and Section 504 grant recipients fixing annual impact reports, donor packets, and grant PDFs on a lean budget.",
+    keywords: [
+      "nonprofit pdf accessibility",
+      "section 504 nonprofit pdf compliance",
+      "accessible annual report pdf nonprofit",
+      "grant funded organization pdf accessibility",
+      "ada title iii pdf compliance nonprofit",
+    ],
+    eyebrow: "Nonprofits · Grants & Reports",
+    h1: "Nonprofit & grant-funded PDF accessibility.",
+    h1Aside: "Annual reports, grant packets, and client forms—on a nonprofit budget.",
+    intro:
+      "Nonprofits rarely have $10,000 a year for enterprise accessibility platforms or manual agencies charging $12 a page—yet federal grants (HHS, HUD, NEA, NSF, DOJ under Section 504), state contracts (like California Gov. Code § 11135), foundation RFPs, and ADA Title III lawsuits increasingly require public annual reports, resource toolkits, and intake forms to meet WCAG 2.1 Level AA. Here is how lean nonprofit teams make their PDFs accessible for pennies per page.",
+    updatedAt: SEO_LAST_UPDATED,
+    takeaways: [
+      "Any 501(c)(3) receiving federal grant funding or sub-awards is legally bound by Section 504 of the Rehabilitation Act to provide accessible public program documents and forms.",
+      "Photo-heavy annual impact reports designed in Adobe InDesign or Canva fail screen readers at a 100% rate in our 2026 public audit—mostly due to untagged decorative graphics, missing chart alt text, and scrambled multi-column reading order.",
+      "Non-expiring pay-as-you-go pricing lets a small nonprofit remediate a 24-page annual report for $12 ($0.50/page) or cover an entire year of reports and forms with a single $24 (60-page) or $89 (300-page) pack.",
+      "Publishing the included WCAG 2.1 AA web page alongside your downloadable PDF also makes your impact report searchable in Google and easy for donors to read on smartphones.",
+    ],
+    sections: [
+      {
+        id: "when-nonprofits-must-comply",
+        heading: "When PDF accessibility becomes mandatory for a nonprofit",
+        summary:
+          "Beyond mission alignment—making services usable by the disabled community you serve—four concrete triggers put PDF accessibility on a nonprofit's desk.",
+        bullets: [
+          "Federal grants & sub-awards (Section 504): Receiving HHS, HUD, USDA, NEA, or DOJ funding requires program handbooks, client intake forms, and public reports to be accessible.",
+          "State & municipal contracts: Contracting with states like Colorado (HB21-1110), California (Gov. Code § 11135), or Texas requires deliverable PDFs and partner portals to meet WCAG 2.1 AA.",
+          "Private foundation expectations: Major philanthropic foundations now ask grantees to publish accessible research toolkits, white papers, and evaluation reports.",
+          "ADA Title III & state demand letters: Public-facing healthcare clinics, housing counselors, museums, legal aid orgs, and community centers increasingly face website and PDF accessibility demand letters.",
+        ],
+      },
+      {
+        id: "nonprofit-doc-types",
+        heading: "The 4 nonprofit PDFs that matter most—and what they cost to fix",
+        summary:
+          "Focus on public-facing client forms, current annual reports, and active resource guides rather than five-year-old event flyers.",
+        table: {
+          caption: "Typical nonprofit PDF remediation costs: PDFtoUA vs. manual agencies",
+          headers: ["Nonprofit document", "Typical length", "PDFtoUA cost", "Manual agency ($8–$15/p)"],
+          rows: [
+            ["Client intake / scholarship form", "3 pages", "$3.00 (6p minimum)", "$45 – $90 (plus form fees)"],
+            ["Annual Impact Report (InDesign/Canva)", "24 pages", "$12.00 ($0.50/p)", "$192 – $360"],
+            ["Grant toolkit or community resource guide", "40 pages", "$20.00 (or $16 on 60p pack)", "$320 – $600"],
+            ["Full year of reports, board packets & forms", "250 pages / yr", "$89 (300p pack, never expires)", "$2,000 – $3,750 / yr"],
+          ],
+        },
+      },
+      {
+        id: "nonprofit-workflow",
+        heading: "Simple 3-step workflow for a 1-person communications team",
+        summary:
+          "You don't need an Adobe Acrobat Pro certification or a monthly SaaS subscription to ship spotless public reports.",
+        steps: [
+          {
+            title: "1. Design freely in Canva, InDesign, or Word—just watch color contrast",
+            detail: "Use legible 4.5:1 text contrast on colored banners and avoid embedding essential paragraphs inside flat photos. Export a clean PDF.",
+          },
+          {
+            title: "2. Run through PDFtoUA and polish chart alt text in Review Studio",
+            detail: "PDFtoUA rebuilds the reading order, headings, tables, and links to 0 failed ISO 14289-1 checks and drafts alt text for every chart and photo—then Review Studio lets your program lead approve every image description side by side with free rebuilds.",
+          },
+          {
+            title: "3. Post both the accessible PDF and the responsive HTML impact report",
+            detail: "Upload the verified PDF/UA-1 file for printing/board sharing AND publish the included WCAG 2.1 AA web page so donors, journalists, and screen-reader users get an instant mobile experience.",
+          },
+        ],
+      },
+    ],
+    conversion: {
+      eyebrow: "Zero monthly subscriptions. Zero contracts.",
+      heading: "Fix your annual report or grant packet today.",
+      headingAside: "$0.50/page ($3 min) · $24 for 60 pages.",
+      body: "Get a verified zero-error PDF/UA-1 document and a mobile-ready WCAG 2.1 AA web page in minutes—your first full audit is included free.",
+      primaryLabel: "Get started",
+      secondaryHref: "/pdf-to-accessible-html",
+      secondaryLabel: "See the HTML report output",
+    },
+    faqs: [
+      {
+        q: "Does a small nonprofit need a monthly subscription to use PDFtoUA?",
+        a: "No! You can pay per document ($0.50/page, $3 minimum) for a single annual report, or grab a non-expiring 60-page ($24) or 300-page ($89) pack whenever you need it—zero recurring charges.",
+      },
+      {
+        q: "Can we include PDF remediation costs directly inside a federal or foundation grant budget?",
+        a: "Yes. Communications and accessibility compliance costs (document remediation, translation, accessible web publishing) are routinely allowable direct program expenses under federal Section 504 and foundation grants—and PDFtoUA provides clean itemized receipts.",
+      },
+      {
+        q: "Our annual report was designed in Canva by a volunteer—can PDFtoUA really fix it?",
+        a: "Yes. Canva PDFs are infamous for untagged shapes, scrambled text boxes, and missing headings. PDFtoUA extracts the content cleanly, rebuilds proper headings, lists, and alt text, and validates to 0 failed ISO 14289-1 checks.",
+      },
+      {
+        q: "What about our Form 990 PDF posted on our website?",
+        a: "IRS Form 990 is a statutory federal tax layout with dense financial tables. While many nonprofits link to GuideStar/Candid or provide an accessible HTML financial summary alongside the Form 990, note that PDFtoUA discloses statutory tax-form layout rules upfront before payment.",
+      },
+      {
+        q: "Why does publishing the HTML version of our annual report help fundraising too?",
+        a: "Donors opening your newsletter link on an iPhone rarely pinch-and-zoom through a 24-page multi-column PDF. The WCAG 2.1 AA HTML page included with every PDFtoUA run reads effortlessly on phones and ranks far better in Google search.",
+      },
+      {
+        q: "Are churches and religious organizations required to make PDFs accessible?",
+        a: "Religious entities have specific exemptions under federal ADA Title III, though any nonprofit operating secular public programs or accepting federal/state grant funds may still carry Section 504 or state accessibility obligations—and accessible bulletins welcome older and low-vision congregation members regardless.",
+      },
+    ],
+    relatedLinks: [
+      { href: "/guides/canva-pdf-accessibility", label: "Canva PDF accessibility guide", note: "Fixing volunteer-designed Canva reports" },
+      { href: "/guides/indesign-to-accessible-pdf", label: "InDesign to accessible PDF", note: "Prepping agency-designed annual reports" },
+      { href: "/guides/wordpress", label: "WordPress PDF workflow", note: "Publishing PDFs + HTML on nonprofit sites" },
+      { href: "/pdf-remediation-cost-calculator", label: "PDF Remediation Cost Calculator", note: "Estimate grant budget line items" },
+    ],
+  },
+
+  "court-legal-pdf-accessibility": {
+    slug: "court-legal-pdf-accessibility",
+    path: "/guides/court-legal-pdf-accessibility",
+    category: "State Laws & Verticals",
+    readingTime: "7 min read",
+    standards: ["ADA Title II (Judicial Branch)", "WCAG 2.1 AA", "ISO 14289-1 (PDF/UA-1)"],
+    title: "Court, Judicial & Legal PDF Accessibility Guide (Forms, Rules & Scope Limits)",
+    metaTitle: "Court & Legal PDF Accessibility Guide (ADA Title II, Forms & Limits)",
+    metaDescription:
+      "Honest guide to ADA Title II accessibility for state courts, legal-aid packets, pro se instructions, and judicial forms—including statutory form and signature disclosures.",
+    keywords: [
+      "court pdf accessibility ada title ii",
+      "accessible legal pdf forms",
+      "state court website accessibility pdf",
+      "pro se packet pdf accessibility",
+      "us courts ao 88 pdf accessibility",
+    ],
+    eyebrow: "Public sector · Courts & Legal",
+    h1: "Court, judicial & legal PDF accessibility.",
+    h1Aside: "Pro se packets, local rules, and honest rules on statutory forms.",
+    intro:
+      "State and municipal judicial branches are covered directly by ADA Title II (WCAG 2.1 Level AA by April 26, 2027 or April 26, 2028)—covering local court rules, self-help/pro se instructions, juror handbooks, administrative orders, and public court forms. In our 2026 audit of live U.S. Courts fillable PDF forms (AO 88 Subpoena, AO 440 Summons, AO 399 Waiver, AO 240 Fee Waiver), 100% failed strict ISO 14289-1 with 211 to 859 failed checks each because of missing tags, broken form-field descriptions, and unembedded fonts. Here is what courts and legal teams can automate cleanly—and where statutory limits require extra care.",
+    updatedAt: SEO_LAST_UPDATED,
+    takeaways: [
+      "Judicial branches, clerk offices, and administrative law tribunals must make public court rules, self-help packets, juror guides, and active public forms accessible under ADA Title II.",
+      "Across 4 live federal U.S. Courts AcroForm PDFs in our 2026 study (AO 88, AO 440, AO 399, AO 240), 0 of 4 were tagged and all 4 scored just 35/100—proving even official fillable forms fail blind litigants.",
+      "In our downloadable /examples benchmark, U.S. Courts Form AO 88 (Subpoena) went from 859 failed checks down to 0 failed ISO 14289-1 checks (18,306 passed checks, 29 of 29 numbers matched) with fillable AcroForm fields AND an HTML5 web form.",
+      "Honest legal-scope disclosure: PDFtoUA flags statutory court/tax forms, cryptographic digital signatures, and deprecated Dynamic XFA forms upfront BEFORE payment so clerks never accidentally break a court seal or mandated form geometry.",
+    ],
+    sections: [
+      {
+        id: "court-audit-data",
+        heading: "What broke on real U.S. Courts PDF forms in our 2026 audit",
+        summary:
+          "Adding fillable text boxes in Adobe Acrobat does NOT make a court form accessible—every single sampled federal court form was completely untagged.",
+        table: {
+          caption: "Live U.S. Courts AcroForms audited in our 2026 empirical study",
+          headers: ["U.S. Courts form", "Pages", "Tagged?", "ISO 14289-1 failed checks", "Ally-style score"],
+          rows: [
+            ["Form AO 399 (Waiver of Service of Summons)", "1", "No", "211", "35 / 100"],
+            ["Form AO 440 (Summons in a Civil Action)", "2", "No", "308", "35 / 100"],
+            ["Form AO 240 (Fee Waiver Application)", "2", "No", "347", "35 / 100"],
+            ["Form AO 88 (Subpoena — Civil Action)", "3", "No", "859 (→ 0 in /examples rebuild)", "35 / 100"],
+          ],
+        },
+        paragraphs: [
+          "All four court forms shared the exact same three failures: zero tag structure (ISO 14289-1 Clause 7.1), dozens of fillable fields missing proper tags and spoken Tooltips (Clause 7.18.4), and unembedded Standard 14 fonts (Clause 7.21.4.1). A blind self-represented litigant trying to request a fee waiver (AO 240) hears unlabeled blank boxes with no reading structure.",
+        ],
+      },
+      {
+        id: "what-automates-vs-disclosures",
+        heading: "What legal PDFs automate cleanly vs. what requires legal review",
+        summary:
+          "Be sharp about the line between narrative court publications (which rebuild cleanly) and legally frozen filings or statutory templates.",
+        table: {
+          caption: "Court & legal PDF triage matrix",
+          headers: ["Legal document type", "Recommended path", "Important note"],
+          rows: [
+            ["Local court rules, juror handbooks, pro se guides, legal-aid brochures", "Full automated rebuild → PDF/UA-1 + WCAG 2.1 AA HTML", "Clean narrative & tables; ideal for fast zero-error rebuilds + mobile web guides"],
+            ["Court administrative orders & scanned memos (no cryptographic seal)", "Automated OCR + PDF/UA-1 rebuild + Review Studio check", "Verify exact case citations, dates, and numeric references in Review Studio"],
+            ["Statutory court forms (fixed box geometry by Judicial Council rule)", "Pre-payment disclosure: rebuild as companion fillable PDF/UA-1 + HTML web form, OR tag in-place", "PDFtoUA warns upfront that rebuilding reflows layout; confirm whether exact pixel coordinates are mandated for filing"],
+            ["Cryptographically signed orders / Dynamic XFA court forms", "Re-sign AFTER remediation (or replace XFA with HTML/AcroForm)", "Rebuilding strips cryptographic seals; Dynamic XFA forms are blocked upfront at $0"],
+          ],
+        },
+      },
+      {
+        id: "legal-aid-self-help",
+        heading: "Why self-help & legal-aid packets get the biggest win from HTML + PDF",
+        summary:
+          "Over half of self-represented litigants read eviction, family-law, and small-claims instructions on a smartphone—where fixed 8.5×11 court PDFs are miserable.",
+        bullets: [
+          "Publish the WCAG 2.1 AA HTML output directly on your court self-help portal so low-income and blind litigants can read instructions cleanly on a phone at 200% zoom.",
+          "Keep the zero-error PDF/UA-1 alongside it for printing, filing, or courtroom reference.",
+          "Strip Bates stamps, fax headers, and repeated footer numbers cleanly as decorative Artifacts so screen readers never read 'PAGE 4 OF 19 — CONFIDENTIAL FAX' in the middle of a legal statute.",
+        ],
+      },
+    ],
+    conversion: {
+      eyebrow: "See our real U.S. Courts AO 88 benchmark",
+      heading: "Remediate court guides, orders & forms with honest upfront triage.",
+      headingAside: "$0.50 a page · $0 upfront blocks.",
+      body: "PDFtoUA tells you upfront before payment when a file is a statutory form, signed order, or XFA form—and rebuilds supported guides and forms to zero ISO 14289-1 errors.",
+      primaryLabel: "Get started",
+      secondaryHref: "/examples",
+      secondaryLabel: "Download the fixed AO 88 example",
+    },
+    faqs: [
+      {
+        q: "Are state and municipal courts covered by the federal ADA Title II April 2027/2028 deadlines?",
+        a: "Yes. State court systems, county courts, municipal courts, and administrative tribunals are public Title II entities required to make public websites, self-help portals, and active court PDFs meet WCAG 2.1 Level AA.",
+      },
+      {
+        q: "Are third-party attorney filings in a public docket covered by ADA Title II?",
+        a: "Under the DOJ's ADA Title II rule, content posted by independent third parties (not acting under contract or license for the court) generally falls under the third-party exception—though court-authored rules, orders, opinions, self-help packets, and official court forms ARE directly covered.",
+      },
+      {
+        q: "Will rebuilding a court form with PDFtoUA preserve exact Judicial Council box coordinates?",
+        a: "No—PDFtoUA compiles a fresh clean PDF/UA-1 layout rather than patching pixel-locked boxes, and we disclose that explicitly BEFORE payment whenever a statutory court or tax form is detected. Use it for companion accessible fillable forms, web forms, and flexible intake forms—or tag pixel-locked filing templates in place if exact millimeter margins are legally required.",
+      },
+      {
+        q: "What happens if I upload a cryptographically signed court order?",
+        a: "PDFtoUA flags cryptographic signatures upfront before payment so you aren't surprised. Modifying or rebuilding a cryptographically signed PDF always invalidates the digital seal—always remediate the order BEFORE applying the clerk or judge's final digital signature.",
+      },
+      {
+        q: "How does PDFtoUA handle legacy LiveCycle XFA court forms?",
+        a: "PDFtoUA detects Dynamic XFA on your device immediately and blocks it upfront at $0. Deprecated XFA forms cannot meet PDF/UA-1 and break in Chrome, Edge, Safari, and mobile browsers—they should be replaced with standard AcroForms or WCAG 2.1 AA HTML web forms.",
+      },
+      {
+        q: "Does PDFtoUA preserve exact statutory citations, dollar amounts, and case numbers?",
+        a: "Yes. On digital legal PDFs, PDFtoUA verifies every number against the original text layer (achieving 29 of 29 numbers matched on our U.S. Courts AO 88 benchmark) and surfaces word/number verification right inside Review Studio.",
+      },
+    ],
+    relatedLinks: [
+      { href: "/accessible-pdf-forms", label: "Accessible PDF Forms", note: "How PDFtoUA triages AcroForm, XFA & statutory forms" },
+      { href: "/errors/dynamic-xfa-form-not-accessible", label: "Dynamic XFA form error", note: "Why legacy LiveCycle court forms fail" },
+      { href: "/errors/security-settings-block-screen-readers", label: "PDF security blocking readers", note: "Fixing locked legal PDFs cleanly" },
+      { href: "/examples", label: "Downloadable before/after examples", note: "Inspect the fixed U.S. Courts AO 88 Subpoena" },
+    ],
+  },
+};

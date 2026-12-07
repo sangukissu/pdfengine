@@ -17,6 +17,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: "/examples", changeFrequency: "weekly", priority: 0.9 },
     { path: "/procurement", changeFrequency: "monthly", priority: 0.85 },
     { path: "/pdf-remediation-cost-calculator", changeFrequency: "weekly", priority: 0.95 },
+    { path: "/research/2026-public-pdf-accessibility-study", changeFrequency: "weekly", priority: 0.95 },
     { path: "/alternatives", changeFrequency: "weekly", priority: 0.9 },
     { path: "/guides", changeFrequency: "weekly", priority: 0.9 },
     { path: "/errors", changeFrequency: "weekly", priority: 0.9 },

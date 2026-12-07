@@ -4,6 +4,8 @@ import { ALTERNATIVE_PAGES } from "@/data/seo-pages";
 import { buildSeoMetadata } from "@/lib/seo/metadata";
 import { AlternativePageTemplate } from "@/components/seo/alternative-page-template";
 
+export const dynamicParams = false;
+
 export function generateStaticParams() {
   return Object.keys(ALTERNATIVE_PAGES).map((slug) => ({ slug }));
 }

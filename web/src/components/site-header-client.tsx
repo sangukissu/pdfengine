@@ -22,7 +22,11 @@ const NAV_LINKS = [
   {
     href: "/guides",
     label: "Guides",
-    match: (p: string) => p.startsWith("/guides") || p.startsWith("/errors") || p.startsWith("/alternatives"),
+    match: (p: string) =>
+      p.startsWith("/guides") ||
+      p.startsWith("/errors") ||
+      p.startsWith("/alternatives") ||
+      p.startsWith("/research"),
   },
   { href: "/examples", label: "Examples", match: (p: string) => p.startsWith("/examples") },
   { href: "/pricing", label: "Pricing", match: (p: string) => p.startsWith("/pricing") || p.startsWith("/pdf-remediation-cost-calculator") },

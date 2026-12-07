@@ -53,7 +53,7 @@ export function CorePageTemplate({ page }: { page: CorePageSpec }) {
       <JsonLd data={buildBreadcrumbSchema(breadcrumbs)} />
       <JsonLd
         data={buildSoftwareApplicationSchema({
-          name: `A11yPDF — ${page.title}`,
+          name: `PDFtoUA — ${page.title}`,
           description: page.metaDescription,
           path: page.path,
         })}
@@ -141,7 +141,7 @@ export function CorePageTemplate({ page }: { page: CorePageSpec }) {
                   leftTitle="What we tell you upfront"
                   leftItems={page.scopeDisclosure.upfrontLimits}
                   leftTone="warn"
-                  rightTitle="What A11yPDF handles well"
+                  rightTitle="What PDFtoUA handles well"
                   rightItems={page.scopeDisclosure.handlesWell}
                   rightTone="good"
                 />

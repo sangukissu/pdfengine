@@ -4,6 +4,8 @@ import { GUIDE_PAGES } from "@/data/seo-pages";
 import { buildSeoMetadata } from "@/lib/seo/metadata";
 import { GuidePageTemplate } from "@/components/seo/guide-page-template";
 
+export const dynamicParams = false;
+
 export function generateStaticParams() {
   return Object.keys(GUIDE_PAGES).map((slug) => ({ slug }));
 }

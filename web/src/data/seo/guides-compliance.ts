@@ -89,7 +89,7 @@ export const COMPLIANCE_GUIDES: Record<string, GuidePageSpec> = {
           },
           {
             title: "Tier 3: Batch-Rebuild Core Backlogs with Self-Serve Tools",
-            detail: "Process syllabi, meeting packets, budgets, handbooks, and scanned readings through A11yPDF ($0.16–$0.50/page), spot-checking cropped image alt text and reading order in Review Studio.",
+            detail: "Process syllabi, meeting packets, budgets, handbooks, and scanned readings through PDFtoUA ($0.16–$0.50/page), spot-checking cropped image alt text and reading order in Review Studio.",
           },
           {
             title: "Tier 4: Reserve Manual Vendors for Special Artifacts",
@@ -128,7 +128,7 @@ export const COMPLIANCE_GUIDES: Record<string, GuidePageSpec> = {
       },
       {
         title: "Audit and remediate active backlogs",
-        detail: "Run active PDFs through A11yPDF to produce zero-error PDF/UA-1 and WCAG 2.1 AA HTML files simultaneously, reviewing images and reading order in Review Studio.",
+        detail: "Run active PDFs through PDFtoUA to produce zero-error PDF/UA-1 and WCAG 2.1 AA HTML files simultaneously, reviewing images and reading order in Review Studio.",
       },
       {
         title: "Set up an upstream publishing workflow",
@@ -155,7 +155,7 @@ export const COMPLIANCE_GUIDES: Record<string, GuidePageSpec> = {
       },
       {
         q: "Does ADA Title II require PDF/UA-1 specifically, or WCAG 2.1 Level AA?",
-        a: "The legal technical standard named in the rule is WCAG 2.1 Level AA. In practice, making a PDF reliably satisfy WCAG 2.1 AA across screen readers requires valid ISO 14289-1 (PDF/UA-1) structure—and publishing a matching WCAG 2.1 AA HTML web page guarantees mobile reflow (1.4.10). A11yPDF delivers both together.",
+        a: "The legal technical standard named in the rule is WCAG 2.1 Level AA. In practice, making a PDF reliably satisfy WCAG 2.1 AA across screen readers requires valid ISO 14289-1 (PDF/UA-1) structure—and publishing a matching WCAG 2.1 AA HTML web page guarantees mobile reflow (1.4.10). PDFtoUA delivers both together.",
       },
       {
         q: "What if we have 10,000 old PDFs on our city website—do we really have to fix every single one?",
@@ -166,16 +166,16 @@ export const COMPLIANCE_GUIDES: Record<string, GuidePageSpec> = {
         a: "Only if the third party posted the content independently without a contractual, licensing, or other arrangement with your public entity. A PDF created by a hired engineering firm, contractor, or vendor on behalf of your city or university is NOT exempt.",
       },
       {
-        q: "Can a public department buy A11yPDF without going through a formal RFP?",
+        q: "Can a public department buy PDFtoUA without going through a formal RFP?",
         a: "Yes. Every pack—from $24 (60 pages) up to $4,800 (30,000 pages)—stays below typical $5,000 purchasing-card micro-purchase thresholds and requires no annual contract. Invoices, POs, and W-9 forms are also available on our procurement page.",
       },
       {
         q: "Is automated PDF remediation legally sufficient on its own for ADA Title II?",
-        a: "No automated tool alone can guarantee legal compliance because contextual alt text, scanned OCR accuracy, and complex reading order require human verification. A11yPDF enforces zero failed automated ISO 14289-1 structural checks and includes Review Studio so staff can verify images and read-aloud order before publishing.",
+        a: "No automated tool alone can guarantee legal compliance because contextual alt text, scanned OCR accuracy, and complex reading order require human verification. PDFtoUA enforces zero failed automated ISO 14289-1 structural checks and includes Review Studio so staff can verify images and read-aloud order before publishing.",
       },
     ],
     relatedLinks: [
-      { href: "/pdf-remediation-cost-calculator", label: "ADA Title II budget calculator", note: "Estimate A11yPDF vs. agency costs" },
+      { href: "/pdf-remediation-cost-calculator", label: "ADA Title II budget calculator", note: "Estimate PDFtoUA vs. agency costs" },
       { href: "/guides/municipal-board-agendas", label: "Municipal board agendas workflow", note: "Weekly council & school board packets" },
       { href: "/guides/canvas-lms", label: "Canvas LMS ADA Title II guide", note: "Faculty & instructional designer playbook" },
       { href: "/guides/pdf-ua-vs-wcag", label: "PDF/UA-1 vs. WCAG 2.1 AA", note: "How both standards fit together" },
@@ -231,7 +231,7 @@ export const COMPLIANCE_GUIDES: Record<string, GuidePageSpec> = {
           "Federal 508 coordinators evaluate PDFs across structure, reading order, visual contrast, tables, alt text, metadata, links, and keyboard-operable forms—closely tracking ISO 14289-1 and Matterhorn Protocol 1.1.",
         table: {
           caption: "Section 508 PDF verification checkpoints",
-          headers: ["508 / WCAG Requirement", "ISO 14289-1 / Matterhorn rule", "How A11yPDF handles it"],
+          headers: ["508 / WCAG Requirement", "ISO 14289-1 / Matterhorn rule", "How PDFtoUA handles it"],
           rows: [
             ["1.1.1 Non-text Content", "Clause 7.3 / CP 13 (<Figure> /Alt & /BBox)", "AI-drafted alt text + bulk human Review Studio + decorative /Artifact marking"],
             ["1.3.1 Info & Relationships", "Clauses 7.4–7.6 / CP 14–16", "Strict H1–H6 nesting, <Table>/<TH> /Scope, and recursive <L>/<LI> lists"],
@@ -247,14 +247,14 @@ export const COMPLIANCE_GUIDES: Record<string, GuidePageSpec> = {
         id: "contractor-handoff-workflow",
         heading: "Fast 508 handoff workflow for federal contractors and consultants",
         summary:
-          "Consultancies and research contractors often lose days at the end of a project waiting on $15/page remediation subcontractors—running final deliverables through A11yPDF cuts handoff turnaround to minutes while preserving 100% word and number fidelity on digital PDFs.",
+          "Consultancies and research contractors often lose days at the end of a project waiting on $15/page remediation subcontractors—running final deliverables through PDFtoUA cuts handoff turnaround to minutes while preserving 100% word and number fidelity on digital PDFs.",
         paragraphs: [
           "For every digital text PDF, Review Studio reports exact original-to-rebuilt word and number match counts before you deliver to the agency's Contracting Officer's Representative (COR), catching any dropped footnote or budget figure before handoff. And because every job also exports a clean WCAG 2.1 AA HTML5 page, contractors can hand agencies both web-ready HTML and zero-error PDF/UA-1 files at $0.50 a page (or $0.23/page with a 1,500-page consultant pack).",
         ],
         callout: {
           tone: "warn",
           title: "Security & CUI/classified boundary",
-          body: "A11yPDF is designed for public-facing and standard unclassified documents. Do not upload classified, ITAR, HIPAA PHI, or FedRAMP-restricted Controlled Unclassified Information (CUI) files—our service runs on commercial cloud infrastructure with 30-day automatic deletion (or immediate manual delete) and Google paid API no-training terms.",
+          body: "PDFtoUA is designed for public-facing and standard unclassified documents. Do not upload classified, ITAR, HIPAA PHI, or FedRAMP-restricted Controlled Unclassified Information (CUI) files—our service runs on commercial cloud infrastructure with 30-day automatic deletion (or immediate manual delete) and Google paid API no-training terms.",
         },
       },
     ],
@@ -273,7 +273,7 @@ export const COMPLIANCE_GUIDES: Record<string, GuidePageSpec> = {
         a: "Revised Section 508 legally incorporates WCAG 2.0 Level AA, while many agencies (and DOJ ADA Title II for state/local partners) now standardize on WCAG 2.1 Level AA and enforce ISO 14289-1 (PDF/UA-1) via PAC 2024 as the structural verification standard for PDFs. Meeting WCAG 2.1 AA + zero-error PDF/UA-1 satisfies WCAG 2.0 AA as a strict superset.",
       },
       {
-        q: "Does A11yPDF help with HHS, GSA, or DHS Section 508 PDF checklists?",
+        q: "Does PDFtoUA help with HHS, GSA, or DHS Section 508 PDF checklists?",
         a: "Yes. All federal agency PDF checklists evaluate the same core technical foundation: complete tag trees, artifacted headers/footers/borders, sequential headings, table header scope, figure alt text, bookmarks on long docs, document title/language, readable contrast, and tagged form fields with structure tab order—all verified automatically before download.",
       },
       {
@@ -281,8 +281,8 @@ export const COMPLIANCE_GUIDES: Record<string, GuidePageSpec> = {
         a: "Agency 508 teams frequently validate deliverables in PAC 2024 and test with JAWS or NVDA. Acrobat's built-in checker ignores untagged vector paths, missing PDF/UA identifiers, broken Unicode font CMaps, and incomplete table header scopes that cause immediate rejection.",
       },
       {
-        q: "Can federal contractors use A11yPDF for statutory agency forms like OMB or SF forms?",
-        a: "Only as a companion accessible HTML web form—never submit a reflowed PDF if an agency mandates exact millimeter box coordinates or barcode alignment for official filing. A11yPDF flags statutory OMB/court/tax forms automatically before payment.",
+        q: "Can federal contractors use PDFtoUA for statutory agency forms like OMB or SF forms?",
+        a: "Only as a companion accessible HTML web form—never submit a reflowed PDF if an agency mandates exact millimeter box coordinates or barcode alignment for official filing. PDFtoUA flags statutory OMB/court/tax forms automatically before payment.",
       },
       {
         q: "How are federal contractor documents handled for privacy and data retention?",
@@ -389,8 +389,8 @@ export const COMPLIANCE_GUIDES: Record<string, GuidePageSpec> = {
         a: "Yes. Jurisdiction follows the consumer, not company headquarters. Any non-EU business providing covered e-commerce, banking, software, transport, or digital services to consumers inside the EU must comply with EAA and EN 301 549 requirements.",
       },
       {
-        q: "Does A11yPDF support European languages with accents, Cyrillic, or Greek scripts?",
-        a: "Yes. A11yPDF preserves UTF-8 Unicode across all European Latin languages (French, German, Spanish, Italian, Polish, Nordic, Baltic, Central European), Greek, and Cyrillic, sets accurate BCP-47 document and inline language tags, and embeds complete Unicode fonts.",
+        q: "Does PDFtoUA support European languages with accents, Cyrillic, or Greek scripts?",
+        a: "Yes. PDFtoUA preserves UTF-8 Unicode across all European Latin languages (French, German, Spanish, Italian, Polish, Nordic, Baltic, Central European), Greek, and Cyrillic, sets accurate BCP-47 document and inline language tags, and embeds complete Unicode fonts.",
       },
       {
         q: "What is the relationship between EN 301 549, WCAG 2.1 AA, and PDF/UA-1?",
@@ -398,7 +398,7 @@ export const COMPLIANCE_GUIDES: Record<string, GuidePageSpec> = {
       },
       {
         q: "Should EU e-commerce companies convert product manuals to HTML or fix the PDF?",
-        a: "Doing both is ideal: publish the WCAG 2.1 AA HTML page on your site for mobile shoppers and search engines, and offer the zero-error PDF/UA-1 download for customers who print or save manuals offline. A11yPDF outputs both from one $0.50/page job.",
+        a: "Doing both is ideal: publish the WCAG 2.1 AA HTML page on your site for mobile shoppers and search engines, and offer the zero-error PDF/UA-1 download for customers who print or save manuals offline. PDFtoUA outputs both from one $0.50/page job.",
       },
       {
         q: "Are PDFs published before June 28, 2025 exempt under the EAA?",
@@ -469,7 +469,7 @@ export const COMPLIANCE_GUIDES: Record<string, GuidePageSpec> = {
         summary:
           "Ontario agencies frequently publish bilingual notices, municipal budgets, and accessibility reports where unmarked French passages get butchered by English screen-reader voices.",
         paragraphs: [
-          "A11yPDF sets the primary document language (en-CA / fr-CA) cleanly and lets you verify bilingual reading flow in Review Studio before exporting both a verified ISO 14289-1 PDF and a standalone WCAG 2.1 AA HTML page. For long council packets or school-board reports, automatic heading bookmarks and regular table header scopes satisfy both WCAG 2.0 AA and strict PDF/UA-1 auditors.",
+          "PDFtoUA sets the primary document language (en-CA / fr-CA) cleanly and lets you verify bilingual reading flow in Review Studio before exporting both a verified ISO 14289-1 PDF and a standalone WCAG 2.1 AA HTML page. For long council packets or school-board reports, automatic heading bookmarks and regular table header scopes satisfy both WCAG 2.0 AA and strict PDF/UA-1 auditors.",
         ],
       },
       {
@@ -508,18 +508,18 @@ export const COMPLIANCE_GUIDES: Record<string, GuidePageSpec> = {
       },
       {
         q: "Is converting a PDF to an accessible HTML web page accepted under AODA?",
-        a: "Yes. Publishing clean, WCAG-conformant HTML is often preferred by Ontario accessibility reviewers because it works seamlessly across mobile devices and assistive technologies. A11yPDF exports both the WCAG HTML page and a verified PDF/UA-1 together.",
+        a: "Yes. Publishing clean, WCAG-conformant HTML is often preferred by Ontario accessibility reviewers because it works seamlessly across mobile devices and assistive technologies. PDFtoUA exports both the WCAG HTML page and a verified PDF/UA-1 together.",
       },
       {
         q: "Can Ontario municipalities, school boards, or nonprofits pay by invoice or PO?",
         a: "Yes. Pay directly by corporate card (every pack up to 30,000 pages / $4,800 USD stays under typical P-card limits) or request an invoice/PO on our procurement page.",
       },
       {
-        q: "How does A11yPDF handle annual reports and municipal budgets with wide tables?",
-        a: "A11yPDF regularizes multi-column and multi-page tables, applies explicit column/row header scopes, wraps HTML tables in keyboard-scrollable containers so mobile zoom never breaks, and matches original-to-rebuilt numbers on digital pages so financial figures are never silently altered.",
+        q: "How does PDFtoUA handle annual reports and municipal budgets with wide tables?",
+        a: "PDFtoUA regularizes multi-column and multi-page tables, applies explicit column/row header scopes, wraps HTML tables in keyboard-scrollable containers so mobile zoom never breaks, and matches original-to-rebuilt numbers on digital pages so financial figures are never silently altered.",
       },
       {
-        q: "Does A11yPDF work for Canadian federal ACA (Accessible Canada Act) PDFs too?",
+        q: "Does PDFtoUA work for Canadian federal ACA (Accessible Canada Act) PDFs too?",
         a: "Yes. Federal entities under the Accessible Canada Act align with CAN/ASC - EN 301 549, which points directly to WCAG 2.1 Level AA and PDF/UA structure.",
       },
     ],
@@ -595,10 +595,10 @@ export const COMPLIANCE_GUIDES: Record<string, GuidePageSpec> = {
         ],
       },
       {
-        id: "how-a11ypdf-satisfies-both",
-        heading: "How A11yPDF enforces both ISO 14289-1 and WCAG 2.1 AA simultaneously",
+        id: "how-pdftoua-satisfies-both",
+        heading: "How PDFtoUA enforces both ISO 14289-1 and WCAG 2.1 AA simultaneously",
         summary:
-          "Every A11yPDF rebuild applies WCAG 2.1 AA visual/semantic rules during compilation AND blocks download until the output PDF passes ISO 14289-1 with zero failed checks—while also exporting a responsive WCAG 2.1 AA HTML5 page.",
+          "Every PDFtoUA rebuild applies WCAG 2.1 AA visual/semantic rules during compilation AND blocks download until the output PDF passes ISO 14289-1 with zero failed checks—while also exporting a responsive WCAG 2.1 AA HTML5 page.",
         bullets: [
           "Enforces >= 17.7:1 body text contrast, >= 6.7:1 underlined links, >= 7.2:1 form control borders, and bold weight alongside colored emphasis (WCAG 1.4.1, 1.4.3, 1.4.11).",
           "Compiles complete embedded Unicode fonts with zero PUA glyphs, strict H1–H6 nesting, /Scope table headers, /Artifact headers/footers, and Clause 7.18 AcroForm widgets (ISO 14289-1).",
@@ -627,15 +627,15 @@ export const COMPLIANCE_GUIDES: Record<string, GuidePageSpec> = {
       },
       {
         q: "What about PDF/UA-2 (ISO 14289-2)?",
-        a: "PDF/UA-2 (published in 2024) aligns with PDF 2.0 and introduces newer structure elements like native MathML inside PDF 2.0. Today, nearly all government procurement portals, LMS platforms (Anthology Ally), and desktop screen readers still standardize on PDF/UA-1 (ISO 14289-1) paired with WCAG 2.1 AA HTML—which is why A11yPDF outputs verified PDF/UA-1 plus native W3C MathML HTML.",
+        a: "PDF/UA-2 (published in 2024) aligns with PDF 2.0 and introduces newer structure elements like native MathML inside PDF 2.0. Today, nearly all government procurement portals, LMS platforms (Anthology Ally), and desktop screen readers still standardize on PDF/UA-1 (ISO 14289-1) paired with WCAG 2.1 AA HTML—which is why PDFtoUA outputs verified PDF/UA-1 plus native W3C MathML HTML.",
       },
       {
         q: "Can a PDF ever satisfy WCAG 2.1 SC 1.4.10 (Reflow at 320px)?",
-        a: "Fixed-layout PDFs struggle to reflow cleanly across every mobile PDF viewer. Publishing a companion responsive WCAG 2.1 AA HTML5 page (included automatically in every A11yPDF job) solves SC 1.4.10 completely.",
+        a: "Fixed-layout PDFs struggle to reflow cleanly across every mobile PDF viewer. Publishing a companion responsive WCAG 2.1 AA HTML5 page (included automatically in every PDFtoUA job) solves SC 1.4.10 completely.",
       },
       {
         q: "Why does PAC 2024 report errors that Adobe Acrobat's Accessibility Checker ignores?",
-        a: "Adobe Acrobat's built-in checker uses simplified WCAG heuristics and skips many ISO 14289-1 rules such as XMP PDF/UA identifiers, untagged path objects, font /ToUnicode CMaps, and strict heading nesting—all of which PAC 2024 and A11yPDF validate.",
+        a: "Adobe Acrobat's built-in checker uses simplified WCAG heuristics and skips many ISO 14289-1 rules such as XMP PDF/UA identifiers, untagged path objects, font /ToUnicode CMaps, and strict heading nesting—all of which PAC 2024 and PDFtoUA validate.",
       },
       {
         q: "If my PDF passes automated PDF/UA-1 validation with zero errors, am I done?",

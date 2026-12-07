@@ -25,26 +25,26 @@ const ALTERNATIVES = [
 ];
 
 const GUIDES = [
-  { href: "/guides", label: "All 16 accessibility guides" },
+  { href: "/guides", label: "All 26 accessibility guides" },
+  { href: "/research/2026-public-pdf-accessibility-study", label: "2026 Public PDF Study (100 PDFs)" },
   { href: "/guides/ada-title-ii-april-2027-checklist", label: "ADA Title II 2027 checklist" },
-  { href: "/guides/section-508-pdf-compliance", label: "Section 508 PDF guide" },
-  { href: "/guides/eu-eaa-pdf-compliance", label: "European Accessibility Act" },
-  { href: "/guides/aoda-pdf-compliance", label: "AODA Ontario PDF guide" },
-  { href: "/guides/pdf-ua-vs-wcag", label: "PDF/UA-1 vs. WCAG 2.1 AA" },
-  { href: "/guides/scanned-course-syllabi", label: "Scanned course syllabi" },
+  { href: "/guides/microsoft-word-to-accessible-pdf", label: "Word to accessible PDF" },
+  { href: "/guides/google-docs-to-accessible-pdf", label: "Google Docs to accessible PDF" },
+  { href: "/guides/indesign-to-accessible-pdf", label: "InDesign to accessible PDF" },
+  { href: "/guides/colorado-hb21-1110-pdf-compliance", label: "Colorado HB21-1110 guide" },
+  { href: "/guides/k12-school-district-pdfs", label: "K-12 school district PDFs" },
   { href: "/guides/municipal-board-agendas", label: "Board agendas & minutes" },
-  { href: "/guides/canva-pdf-accessibility", label: "Canva PDF accessibility" },
 ];
 
 const ERRORS = [
-  { href: "/errors", label: "All 10 PDF/UA errors" },
-  { href: "/errors/pdf-ua-identifier-missing", label: "PDF/UA identifier missing" },
+  { href: "/errors", label: "All 30 PDF error fixes" },
   { href: "/errors/tagged-pdf-failed", label: "Tagged PDF — Failed" },
-  { href: "/errors/path-or-text-object-not-tagged", label: "Path object not tagged" },
-  { href: "/errors/table-headers-missing-scope", label: "Table headers / Scope" },
-  { href: "/errors/heading-nesting-skipped-level", label: "Heading nesting skipped" },
+  { href: "/errors/path-or-text-object-not-tagged", label: "Untagged shapes & text" },
+  { href: "/errors/table-headers-missing-scope", label: "Table headers & Scope" },
+  { href: "/errors/heading-nesting-skipped-level", label: "Skipped heading levels" },
   { href: "/errors/figure-missing-alt-text-or-bbox", label: "Figure alt text & BBox" },
-  { href: "/errors/untagged-link-or-form-annotation", label: "Untagged links & forms" },
+  { href: "/errors/scanned-image-only-pdf-failed", label: "Scanned image-only PDF" },
+  { href: "/errors/dynamic-xfa-form-not-accessible", label: "Dynamic XFA ('Please wait...')" },
 ];
 
 function FooterColumn({ title, links }: { title: string; links: readonly { href: string; label: string }[] }) {

@@ -20,7 +20,7 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
     h1: "Check any PDF against ISO 14289-1.",
     h1Aside: "Every failure explained in plain words.",
     intro:
-      "Most quick checkers miss broken tag trees, untagged vector paths, missing font mappings, and unlabeled form widgets. A11yPDF runs a two-stage diagnostic—an instant 9-point pre-check on your device followed by a full server-side PDF/UA-1 validation across every page—so you see exactly what blocks screen readers before paying a dollar.",
+      "Most quick checkers miss broken tag trees, untagged vector paths, missing font mappings, and unlabeled form widgets. PDFtoUA runs a two-stage diagnostic—an instant 9-point pre-check on your device followed by a full server-side PDF/UA-1 validation across every page—so you see exactly what blocks screen readers before paying a dollar.",
     updatedAt: SEO_LAST_UPDATED,
     keyFacts: [
       {
@@ -48,12 +48,12 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
     sections: [
       {
         id: "two-stage-check",
-        heading: "How A11yPDF checks a PDF in two stages",
+        heading: "How PDFtoUA checks a PDF in two stages",
         summary:
-          "A11yPDF separates instant structural screening from full ISO 14289-1 conformance testing so you get an immediate page count and plain-English triage without waiting for a server queue.",
+          "PDFtoUA separates instant structural screening from full ISO 14289-1 conformance testing so you get an immediate page count and plain-English triage without waiting for a server queue.",
         paragraphs: [
           "The moment you add a file inside your account, the on-device pre-check reads the file locally—nothing is uploaded yet. In seconds it inspects nine core screen-reader prerequisites: selectable text per page (flagging image-only scans), structure tag presence, document language, display title, marked headings, figure descriptions, table headers, navigation bookmarks on 10+ page documents, and interactive form field tooltips.",
-          "It also screens upfront for files that cannot be remediated automatically—password-locked PDFs, dynamic Adobe LiveCycle XFA forms, PDF portfolios, and files over 150 pages—so you never waste money on a blocked document. When you trigger your included full PDF/UA-1 check, A11yPDF validates every page, font CMap, tag tree node, annotation, and XMP metadata dictionary against ISO 14289-1.",
+          "It also screens upfront for files that cannot be remediated automatically—password-locked PDFs, dynamic Adobe LiveCycle XFA forms, PDF portfolios, and files over 150 pages—so you never waste money on a blocked document. When you trigger your included full PDF/UA-1 check, PDFtoUA validates every page, font CMap, tag tree node, annotation, and XMP metadata dictionary against ISO 14289-1.",
         ],
         table: {
           caption: "What the 9-point device pre-check catches vs. the full PDF/UA-1 audit",
@@ -104,11 +104,11 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
           "Adobe Acrobat Pro's built-in Accessibility Checker tests roughly 32 high-level heuristics and skips dozens of ISO 14289-1 structural, font-encoding, and annotation-nesting rules that PAC 2024, Canvas Ally, and government auditors reject.",
         paragraphs: [
           "Teams routinely send out a PDF with all green checkmarks in Acrobat, only to have a university LMS, state agency, or PAC 2024 validator return hundreds of red errors. Acrobat does not strictly enforce the XMP PDF/UA identifier, often overlooks untagged vector lines and table borders (path objects not marked as /Artifact), skips deep font CMap and Private Use Area glyph checks, and allows mismatched /StructParent references on links and form widgets.",
-          "Conversely, every document rebuilt by A11yPDF is tested against the complete ISO 14289-1 rule set before download is unlocked—and if your original PDF already passes with zero errors when you click Fix, every page credit returns automatically to your account.",
+          "Conversely, every document rebuilt by PDFtoUA is tested against the complete ISO 14289-1 rule set before download is unlocked—and if your original PDF already passes with zero errors when you click Fix, every page credit returns automatically to your account.",
         ],
         table: {
-          caption: "Adobe Acrobat Built-in Checker vs. PAC 2024 vs. A11yPDF",
-          headers: ["Capability", "Adobe Acrobat Checker", "PAC 2024 (Desktop)", "A11yPDF"],
+          caption: "Adobe Acrobat Built-in Checker vs. PAC 2024 vs. PDFtoUA",
+          headers: ["Capability", "Adobe Acrobat Checker", "PAC 2024 (Desktop)", "PDFtoUA"],
           rows: [
             ["Operating system", "Windows / macOS (paid license)", "Windows desktop only", "Any browser (Mac, Windows, Chromebook)"],
             ["Tests full ISO 14289-1 (PDF/UA-1)", "Partial (~32 heuristic checks)", "Yes (strict Matterhorn rules)", "Yes (full rule set, plain English)"],
@@ -126,7 +126,7 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
           "Under the Matterhorn Protocol 1.1, 89 checkpoints are machine-verifiable technical rules and 47 require human judgment—so no automated checker alone can certify legal compliance.",
         paragraphs: [
           "An automated validator can prove with 100% mathematical certainty that every font has a valid Unicode mapping, every heading nests without skipping levels, every figure carries an /Alt string, every table header declares /Scope, and every interactive widget sits inside a tagged <Form> element with tab order set to document structure.",
-          "What software cannot judge is meaning: whether an AI-drafted chart description actually explains the key trend for a biology exam, whether a decorative university crest was properly artifacted, or whether a noisy 1976 photocopy misread a footnote number. That is why every A11yPDF job includes our side-by-side Review Studio (with unlimited free rebuilds) and flags uncertain figures automatically for human sign-off.",
+          "What software cannot judge is meaning: whether an AI-drafted chart description actually explains the key trend for a biology exam, whether a decorative university crest was properly artifacted, or whether a noisy 1976 photocopy misread a footnote number. That is why every PDFtoUA job includes our side-by-side Review Studio (with unlimited free rebuilds) and flags uncertain figures automatically for human sign-off.",
         ],
         callout: {
           tone: "neutral",
@@ -138,7 +138,7 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
         id: "real-benchmark-examples",
         heading: "Real public PDFs audited and verified to zero failed checks",
         summary:
-          "Every benchmark shown on A11yPDF is a real public-domain government, court, or university document processed through the exact same pipeline paid accounts run—with zero hand-touchups.",
+          "Every benchmark shown on PDFtoUA is a real public-domain government, court, or university document processed through the exact same pipeline paid accounts run—with zero hand-touchups.",
         bullets: [
           "U.S. Courts Subpoena Form (AO 88, 3 pages): 859 failed ISO 14289-1 checks reduced to 0 failed checks (18,306 passed checks), with 1,428 of 1,435 words and 29 of 29 numbers matched plus interactive fillable PDF fields and a WCAG 2.1 AA web form.",
           "NASA Technical Report CR-2674 (1976 image-only scan): 346 failed ISO 14289-1 checks reduced to 0 failed checks (1,982 passed checks) with full Vision OCR, restored reading order, and side-by-side review.",
@@ -157,7 +157,7 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
       upfrontLimits: [
         "Password-locked PDFs, dynamic Adobe LiveCycle XFA forms, PDF portfolios, and oversized CAD maps/blueprints are flagged and blocked upfront at $0.",
         "Files over 150 pages must be split before uploading; 51–150 page packets are split automatically into 50-page jobs.",
-        "A11yPDF uses semantic reflow rather than millimeter-locked in-place tagging—do not use reflowed PDFs for statutory court or tax filings whose official box coordinates are mandated by law.",
+        "PDFtoUA uses semantic reflow rather than millimeter-locked in-place tagging—do not use reflowed PDFs for statutory court or tax filings whose official box coordinates are mandated by law.",
       ],
     },
     howToTitle: "How to audit a PDF for ISO 14289-1 and WCAG 2.1 AA compliance",
@@ -182,7 +182,7 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
     faqs: [
       {
         q: "Why did my PDF pass Adobe Acrobat's accessibility checker but still fail PAC 2024 or Canvas Ally?",
-        a: "Adobe Acrobat's built-in checker only evaluates a small subset of WCAG heuristics and skips strict ISO 14289-1 syntax rules—such as missing pdfuaid:part=1 XMP metadata, untagged path objects (lines/borders), invalid font /ToUnicode CMaps, and unnested link or form annotations. A11yPDF audits the full ISO 14289-1 specification so there are no surprises when an auditor or LMS inspects the file.",
+        a: "Adobe Acrobat's built-in checker only evaluates a small subset of WCAG heuristics and skips strict ISO 14289-1 syntax rules—such as missing pdfuaid:part=1 XMP metadata, untagged path objects (lines/borders), invalid font /ToUnicode CMaps, and unnested link or form annotations. PDFtoUA audits the full ISO 14289-1 specification so there are no surprises when an auditor or LMS inspects the file.",
       },
       {
         q: "Does the accessibility checker cost anything to try?",
@@ -198,11 +198,11 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
       },
       {
         q: "Can this checker test scanned PDFs where I cannot highlight text?",
-        a: "Yes. Both the local pre-check and full audit detect exactly which pages contain images of text with no selectable Unicode text layer (for example, '12 of 18 pages are pictures of text'). When you remediate, A11yPDF runs Vision OCR, straightens rotated scans, splits two-page textbook spreads, and rebuilds real selectable text.",
+        a: "Yes. Both the local pre-check and full audit detect exactly which pages contain images of text with no selectable Unicode text layer (for example, '12 of 18 pages are pictures of text'). When you remediate, PDFtoUA runs Vision OCR, straightens rotated scans, splits two-page textbook spreads, and rebuilds real selectable text.",
       },
       {
         q: "Does checking a PDF work on Mac, Chromebook, or Linux without Windows PAC 2024?",
-        a: "Yes. PAC 2024 is a Windows-only desktop application, and CommonLook requires Windows Adobe Acrobat plugins. A11yPDF runs entirely in Chrome, Safari, Firefox, or Edge on macOS, Windows, Linux, and Chromebook.",
+        a: "Yes. PAC 2024 is a Windows-only desktop application, and CommonLook requires Windows Adobe Acrobat plugins. PDFtoUA runs entirely in Chrome, Safari, Firefox, or Edge on macOS, Windows, Linux, and Chromebook.",
       },
       {
         q: "Does passing automated PDF/UA-1 checks mean my PDF is legally ADA Title II or Section 508 compliant?",
@@ -210,14 +210,14 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
       },
       {
         q: "What is the maximum file size and page count the checker supports?",
-        a: "A11yPDF checks and remediates files up to 50 MB and 150 pages. Documents between 51 and 150 pages are automatically processed in 50-page ranges so validation remains fast and reliable.",
+        a: "PDFtoUA checks and remediates files up to 50 MB and 150 pages. Documents between 51 and 150 pages are automatically processed in 50-page ranges so validation remains fast and reliable.",
       },
     ],
     relatedLinks: [
       { href: "/errors", label: "PDF/UA & PAC 2024 error encyclopedia", note: "Plain-English fixes for the 10 most common failures" },
       { href: "/guides/pdf-ua-vs-wcag", label: "PDF/UA-1 vs. WCAG 2.1 AA", note: "How the two standards overlap and differ" },
       { href: "/examples", label: "Real before and after files", note: "Inspect raw Form AO 88 and NASA CR-2674 outputs" },
-      { href: "/pdf-remediation-cost-calculator", label: "PDF remediation cost calculator", note: "Compare A11yPDF vs. agencies and Acrobat hours" },
+      { href: "/pdf-remediation-cost-calculator", label: "PDF remediation cost calculator", note: "Compare PDFtoUA vs. agencies and Acrobat hours" },
       { href: "/alternatives/adobe-acrobat-accessibility", label: "Without Adobe Acrobat Pro", note: "Why rebuilding beats manual tag-tree repairs" },
     ],
   },
@@ -241,7 +241,7 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
     h1: "Turn any PDF into a WCAG 2.1 AA web page.",
     h1Aside: "Clean HTML you host and own forever.",
     intro:
-      "Publishing real HTML instead of a rigid PDF is the single highest-impact accessibility upgrade for mobile readers and assistive technology—and the DOJ explicitly highlights HTML as a primary path for ADA Title II compliance. Every A11yPDF job delivers a standalone WCAG 2.1 AA HTML5 page, a CMS/Canvas paste snippet, and a zero-error PDF/UA-1 file together.",
+      "Publishing real HTML instead of a rigid PDF is the single highest-impact accessibility upgrade for mobile readers and assistive technology—and the DOJ explicitly highlights HTML as a primary path for ADA Title II compliance. Every PDFtoUA job delivers a standalone WCAG 2.1 AA HTML5 page, a CMS/Canvas paste snippet, and a zero-error PDF/UA-1 file together.",
     updatedAt: SEO_LAST_UPDATED,
     keyFacts: [
       {
@@ -274,7 +274,7 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
           "Convert a PDF to HTML whenever residents, students, or customers read the document on phones, fill out information online, or navigate long policies—and keep a downloadable PDF/UA-1 alongside it when printing or archiving is required.",
         paragraphs: [
           "Even a perfectly tagged PDF/UA-1 document suffers from fixed paper geometry on smartphones: readers must pinch and zoom horizontally across multi-column layouts, and WCAG 2.1 Success Criterion 1.4.10 (Reflow at 320 CSS pixels) is notoriously difficult to satisfy inside mobile PDF viewers.",
-          "Native HTML solves reflow, browser zoom to 200%, custom user stylesheets, dark/high-contrast OS modes, instant search engine indexing, and built-in browser translation in one stroke. Because A11yPDF generates both the standalone HTML5 web page and the verified PDF/UA-1 from the same normalized document structure, your team never has to maintain two separate copies by hand.",
+          "Native HTML solves reflow, browser zoom to 200%, custom user stylesheets, dark/high-contrast OS modes, instant search engine indexing, and built-in browser translation in one stroke. Because PDFtoUA generates both the standalone HTML5 web page and the verified PDF/UA-1 from the same normalized document structure, your team never has to maintain two separate copies by hand.",
         ],
         table: {
           caption: "Decision matrix: Publishing Accessible HTML vs. Remediated PDF/UA-1 vs. Both",
@@ -290,7 +290,7 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
       },
       {
         id: "inside-the-html-output",
-        heading: "What is inside the HTML5 file A11yPDF exports?",
+        heading: "What is inside the HTML5 file PDFtoUA exports?",
         summary:
           "Every exported page.html is a self-contained, script-free WCAG 2.1 AA document built around W3C landmarks, strict heading hierarchy, accessible data tables, native MathML equations, and guaranteed contrast ratios.",
         bullets: [
@@ -306,11 +306,11 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
         id: "platform-paste-workflows",
         heading: "How to publish converted HTML in Canvas, WordPress, Drupal, and CivicPlus",
         summary:
-          "Every A11yPDF job includes both a full standalone page.html (for direct web hosting) and a stripped body-only canvas.html snippet designed to paste cleanly into any CMS or LMS rich-text code editor.",
+          "Every PDFtoUA job includes both a full standalone page.html (for direct web hosting) and a stripped body-only canvas.html snippet designed to paste cleanly into any CMS or LMS rich-text code editor.",
         steps: [
           {
             title: "Canvas & Blackboard LMS",
-            detail: "Click Copy for Canvas in A11yPDF, open your Canvas Page, switch to the HTML Editor (</>), and paste. Canvas preserves headings, lists, tables, and links cleanly—for image-heavy PDFs where Canvas strips pasted inline images, upload the matching PDF/UA-1 file or attach the cropped PNGs from the ZIP bundle.",
+            detail: "Click Copy for Canvas in PDFtoUA, open your Canvas Page, switch to the HTML Editor (</>), and paste. Canvas preserves headings, lists, tables, and links cleanly—for image-heavy PDFs where Canvas strips pasted inline images, upload the matching PDF/UA-1 file or attach the cropped PNGs from the ZIP bundle.",
           },
           {
             title: "WordPress (Gutenberg / Classic)",
@@ -326,7 +326,7 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
         id: "owned-html-vs-hosted-viewers",
         heading: "Owned HTML files vs. hosted JavaScript PDF viewers",
         summary:
-          "Hosted PDF overlay viewers inject a third-party script that stops working the day you cancel your annual contract; A11yPDF exports real HTML and PDF/UA-1 files you host on your own domain permanently.",
+          "Hosted PDF overlay viewers inject a third-party script that stops working the day you cancel your annual contract; PDFtoUA exports real HTML and PDF/UA-1 files you host on your own domain permanently.",
         paragraphs: [
           "Several municipal vendors sell JavaScript snippets that intercept PDF links on your site and render a remote transcript viewer on their servers. While convenient to toggle on, that architecture leaves your original PDFs unfixed, creates permanent subscription lock-in, breaks if someone shares a direct PDF link or downloads the file for offline reading, and fails when third-party scripts are blocked.",
           "Downloading clean HTML5 and a verified PDF/UA-1 file gives you permanent digital assets: Google indexes the HTML under your own domain URL, residents get fast native mobile pages, and your compliance investment never expires.",
@@ -354,7 +354,7 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
       },
       {
         title: "Extract structure, tables, equations, and cropped figures",
-        detail: "A11yPDF reads both the embedded text layer and visual layout, fixes multi-column order, rotates sideways scans, stitches split tables, and drafts alt text.",
+        detail: "PDFtoUA reads both the embedded text layer and visual layout, fixes multi-column order, rotates sideways scans, stitches split tables, and drafts alt text.",
       },
       {
         title: "Review and refine in Review Studio",
@@ -368,10 +368,10 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
     faqs: [
       {
         q: "Is converting a PDF to HTML better than remediating a PDF for ADA Title II?",
-        a: "For most text-heavy policies, syllabi, guides, and forms, HTML is easier to read on mobile phones, naturally satisfies WCAG 2.1 AA reflow (1.4.10), and improves site search. Because A11yPDF includes both a standalone WCAG 2.1 AA web page and a zero-error PDF/UA-1 in every $0.50/page job, you can publish HTML as the primary page and offer the accessible PDF for printing.",
+        a: "For most text-heavy policies, syllabi, guides, and forms, HTML is easier to read on mobile phones, naturally satisfies WCAG 2.1 AA reflow (1.4.10), and improves site search. Because PDFtoUA includes both a standalone WCAG 2.1 AA web page and a zero-error PDF/UA-1 in every $0.50/page job, you can publish HTML as the primary page and offer the accessible PDF for printing.",
       },
       {
-        q: "Do my exported HTML pages stop working if I stop using A11yPDF?",
+        q: "Do my exported HTML pages stop working if I stop using PDFtoUA?",
         a: "Never. Every HTML file is completely self-contained with inline semantic CSS and zero third-party scripts, API calls, or hosted viewers. Once downloaded, you own the files permanently with no recurring fees.",
       },
       {
@@ -391,12 +391,12 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
         a: "Informative charts, diagrams, and photos are cropped cleanly from the source PDF and bundled with your reviewed alt text. Purely decorative borders, watermarks, and repeated headers/footers are stripped automatically, and you can toggle any image to decorative in Review Studio.",
       },
       {
-        q: "Does A11yPDF preserve HTML accessibility for right-to-left and multilingual PDFs?",
+        q: "Does PDFtoUA preserve HTML accessibility for right-to-left and multilingual PDFs?",
         a: "Yes. The HTML compiler sets the document lang attribute (WCAG 3.1.1), adds inline lang spans for foreign-script phrases (WCAG 3.1.2), and applies proper dir='rtl' directionality for Arabic and Hebrew content.",
       },
     ],
     relatedLinks: [
-      { href: "/alternatives/docaccess", label: "A11yPDF vs. DocAccess", note: "Owned HTML & PDFs vs. hosted viewer lock-in" },
+      { href: "/alternatives/docaccess", label: "PDFtoUA vs. DocAccess", note: "Owned HTML & PDFs vs. hosted viewer lock-in" },
       { href: "/guides/wordpress", label: "WordPress PDF accessibility guide", note: "Replacing broken media-library PDFs cleanly" },
       { href: "/guides/drupal", label: "Drupal PDF accessibility workflow", note: "HTML-first publishing for universities & states" },
       { href: "/accessible-pdf-forms", label: "Accessible PDF & HTML web forms", note: "Script-free WCAG 2.1 AA web forms from PDFs" },
@@ -423,7 +423,7 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
     h1: "Turn red Canvas Ally PDF dials green.",
     h1Aside: "Without fighting Adobe Acrobat tag trees.",
     intro:
-      "Every Canvas Ally red gauge on a scanned chapter, syllabus, or STEM handout means students using screen readers cannot navigate headings, read tables, or even select text. A11yPDF rebuilds failing course PDFs into zero-error PDF/UA-1 documents and paste-ready Canvas Pages in minutes—for $0.50 a page or $89 for an entire 300-page semester.",
+      "Every Canvas Ally red gauge on a scanned chapter, syllabus, or STEM handout means students using screen readers cannot navigate headings, read tables, or even select text. PDFtoUA rebuilds failing course PDFs into zero-error PDF/UA-1 documents and paste-ready Canvas Pages in minutes—for $0.50 a page or $89 for an entire 300-page semester.",
     updatedAt: SEO_LAST_UPDATED,
     keyFacts: [
       {
@@ -456,7 +456,7 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
           "Anthology Ally scores PDFs from 0% to 100% across eight structural checks; while Ally's built-in Quick Fix handles simple titles or basic OCR, it cannot repair missing table headers, broken reading order, multi-column scans, or STEM equations.",
         paragraphs: [
           "University instructional designers hear the same complaint every term: faculty click the red Ally dial, add a title or run basic OCR, and the score stays stuck in orange or red because the underlying PDF is still untagged, has skipped heading levels, lacks table header scope, or has low-contrast scanned ink.",
-          "When you no longer have the original Word document—or when the reading is a 1990s scanned book chapter, a publisher PDF, or a LaTeX math handout—fixing tags manually inside Adobe Acrobat Pro takes 15 to 45 minutes per file. A11yPDF extracts every visual block and text span, rebuilds a clean ISO 14289-1 tag tree from scratch, enforces >= 4.5:1 text contrast, and gives you a side-by-side Review Studio to confirm image descriptions in seconds.",
+          "When you no longer have the original Word document—or when the reading is a 1990s scanned book chapter, a publisher PDF, or a LaTeX math handout—fixing tags manually inside Adobe Acrobat Pro takes 15 to 45 minutes per file. PDFtoUA extracts every visual block and text span, rebuilds a clean ISO 14289-1 tag tree from scratch, enforces >= 4.5:1 text contrast, and gives you a side-by-side Review Studio to confirm image descriptions in seconds.",
         ],
       },
       {
@@ -485,7 +485,7 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
         id: "stem-and-library-scans",
         heading: "Built for real course reserves: crooked book scans, JSTOR stamps, and STEM math",
         summary:
-          "Course readings are rarely clean Word exports—A11yPDF automatically straightens sideways photocopies, splits two-page textbook spreads, strips repeated library watermarks, and converts equations into spoken screen-reader descriptions.",
+          "Course readings are rarely clean Word exports—PDFtoUA automatically straightens sideways photocopies, splits two-page textbook spreads, strips repeated library watermarks, and converts equations into spoken screen-reader descriptions.",
         bullets: [
           "Two-page book spreads split automatically left-to-right so screen readers never read line 1 of page 14 straight into line 1 of page 15.",
           "Repeated JSTOR, ERIC, ProQuest, and 'CONFIDENTIAL / DRAFT' watermarks and running page headers are marked as decorative artifacts so assistive technology stops announcing them mid-sentence.",
@@ -497,10 +497,10 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
         id: "department-budget-math",
         heading: "What fixing a full Canvas course costs on a department P-card",
         summary:
-          "A typical 15-week course has 120 to 300 pages of failing PDFs—costing $45 to $89 in A11yPDF compared to $600–$3,000 through a manual remediation vendor or 20+ hours of faculty labor in Acrobat.",
+          "A typical 15-week course has 120 to 300 pages of failing PDFs—costing $45 to $89 in PDFtoUA compared to $600–$3,000 through a manual remediation vendor or 20+ hours of faculty labor in Acrobat.",
         table: {
           caption: "Real course remediation budget examples (no annual contract)",
-          headers: ["Higher-ed use case", "Typical pages", "A11yPDF cost", "Manual vendor ($5–$15/p)"],
+          headers: ["Higher-ed use case", "Typical pages", "PDFtoUA cost", "Manual vendor ($5–$15/p)"],
           rows: [
             ["Single syllabus + 3 handouts", "20 pages", "$10 ($0.50/p)", "$100 – $300"],
             ["One faculty member's full course", "300 pages", "$89 ($0.30/p pack)", "$1,500 – $4,500"],
@@ -531,8 +531,8 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
         detail: "In your Canvas course, click the red or orange Ally indicator next to the PDF (or open Files) and download the original PDF.",
       },
       {
-        title: "Run the instant pre-check and rebuild in A11yPDF",
-        detail: "Drop the PDF into /fix. You see the exact page count and price ($0.50/page or your pack credits) before starting. A11yPDF rebuilds and verifies zero ISO 14289-1 errors.",
+        title: "Run the instant pre-check and rebuild in PDFtoUA",
+        detail: "Drop the PDF into /fix. You see the exact page count and price ($0.50/page or your pack credits) before starting. PDFtoUA rebuilds and verifies zero ISO 14289-1 errors.",
       },
       {
         title: "Spot-check figures and reading order in Review Studio",
@@ -550,7 +550,7 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
       },
       {
         q: "Why does a 0% scanned PDF stay orange even after I run OCR in Adobe Acrobat?",
-        a: "Running OCR only adds invisible text behind the scanned image—it does not add structural tags (<H1>, <P>, <Table>, <TH>), fix skipped heading levels, add alt text to figures, set document language/title, or guarantee text contrast. A11yPDF rebuilds the entire tagged document cleanly in one pass.",
+        a: "Running OCR only adds invisible text behind the scanned image—it does not add structural tags (<H1>, <P>, <Table>, <TH>), fix skipped heading levels, add alt text to figures, set document language/title, or guarantee text contrast. PDFtoUA rebuilds the entire tagged document cleanly in one pass.",
       },
       {
         q: "Will a rebuilt PDF reach 100% green in Canvas Ally?",
@@ -582,7 +582,7 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
       { href: "/guides/scanned-course-syllabi", label: "Fixing scanned syllabi & chapters", note: "Handling two-page spreads, OCR & library stamps" },
       { href: "/guides/stem-math-pdfs", label: "Accessible STEM & math PDFs", note: "Spoken equations, MathML & scientific diagrams" },
       { href: "/guides/blackboard-ally", label: "Blackboard Ally PDF guide", note: "Clearing red scores in Blackboard Learn" },
-      { href: "/alternatives/adobe-acrobat-accessibility", label: "A11yPDF vs. Adobe Acrobat Pro", note: "Why faculty skip manual tag-tree editing" },
+      { href: "/alternatives/adobe-acrobat-accessibility", label: "PDFtoUA vs. Adobe Acrobat Pro", note: "Why faculty skip manual tag-tree editing" },
     ],
   },
 
@@ -605,7 +605,7 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
     h1: "Turn flat or untagged PDFs into accessible forms.",
     h1Aside: "Fillable PDF/UA-1 and WCAG HTML together.",
     intro:
-      "Forms are the hardest documents to remediate by hand: every text box, checkbox, and radio group needs a <Form> structure tag, /StructParent link, /TU screen-reader tooltip, >= 3:1 border contrast, and structural tab order (/Tabs /S). A11yPDF rebuilds both a keyboard-fillable PDF/UA-1 form and a standalone script-free WCAG 2.1 AA HTML5 web form from one upload.",
+      "Forms are the hardest documents to remediate by hand: every text box, checkbox, and radio group needs a <Form> structure tag, /StructParent link, /TU screen-reader tooltip, >= 3:1 border contrast, and structural tab order (/Tabs /S). PDFtoUA rebuilds both a keyboard-fillable PDF/UA-1 form and a standalone script-free WCAG 2.1 AA HTML5 web form from one upload.",
     updatedAt: SEO_LAST_UPDATED,
     keyFacts: [
       {
@@ -638,12 +638,12 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
           "PDF forms fail accessibility audits for two completely different reasons: either they are flat printed blanks (underscores and box characters with zero interactive fields) or they contain untagged Acrobat widgets missing /TU tooltips and structure-order tabbing.",
         paragraphs: [
           "When a blind keyboard user tabs through a flat PDF form made of typed underscores (Name: ____________), the cursor lands on nothing—they cannot type a single character. Even when an author adds interactive boxes in Adobe Acrobat, Acrobat frequently leaves widgets outside the tag tree, omits /TU accessible tooltips (so screen readers announce 'Text14' instead of 'Applicant Mailing Address'), uses faint 1.5:1 border lines that fail WCAG 1.4.11, or tabs visually left-to-right across unrelated columns.",
-          "Human remediation agencies charge $50 to $150+ per form page because wiring /StructParent entries, /ParentTree maps, appearance streams (/AP), and tab order manually is brutally slow. A11yPDF automates both ISO 14289-1 Clause 7.18 AcroForm wiring and native HTML5 <label>/<fieldset> generation in one pass.",
+          "Human remediation agencies charge $50 to $150+ per form page because wiring /StructParent entries, /ParentTree maps, appearance streams (/AP), and tab order manually is brutally slow. PDFtoUA automates both ISO 14289-1 Clause 7.18 AcroForm wiring and native HTML5 <label>/<fieldset> generation in one pass.",
         ],
       },
       {
-        id: "what-a11ypdf-builds-for-forms",
-        heading: "What A11yPDF delivers for every form PDF",
+        id: "what-pdftoua-builds-for-forms",
+        heading: "What PDFtoUA delivers for every form PDF",
         summary:
           "Every form job produces two synchronized, keyboard-operable deliverables—a tagged fillable PDF/UA-1 and a standalone WCAG 2.1 AA HTML5 web form—so you can publish web-first while still serving downloadable PDF workflows.",
         bullets: [
@@ -657,10 +657,10 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
         id: "honest-form-boundaries",
         heading: "Critical upfront rules: statutory court/tax forms, XFA forms, and JavaScript calculations",
         summary:
-          "Because A11yPDF rebuilds forms into a clean, single-column reflowable layout, we disclose exact technical and legal boundaries before you spend a single page credit.",
+          "Because PDFtoUA rebuilds forms into a clean, single-column reflowable layout, we disclose exact technical and legal boundaries before you spend a single page credit.",
         table: {
           caption: "Form type compatibility and recommended handling",
-          headers: ["Form category", "A11yPDF handling", "What to do"],
+          headers: ["Form category", "PDFtoUA handling", "What to do"],
           rows: [
             [
               "Internal university, school, municipal & HR forms (intake, consent, registration, permits)",
@@ -712,7 +712,7 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
       },
       {
         title: "Rebuild interactive PDF/UA-1 widgets and HTML5 markup",
-        detail: "A11yPDF maps every prompt to a real keyboard-operable control with /TU tooltips, <Form> tag nesting, /Tabs /S order, and matching native HTML5 controls.",
+        detail: "PDFtoUA maps every prompt to a real keyboard-operable control with /TU tooltips, <Form> tag nesting, /Tabs /S order, and matching native HTML5 controls.",
       },
       {
         title: "Inspect every control in the Studio Form tab",
@@ -725,15 +725,15 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
     ],
     faqs: [
       {
-        q: "Can A11yPDF turn a flat, scanned, or non-fillable PDF into an interactive fillable form?",
-        a: "Yes. When a PDF contains printed fill-in lines (like Name: ______) or drawn checkboxes instead of interactive widgets, A11yPDF detects the form prompts and builds both keyboard-fillable PDF/UA-1 fields and a standalone WCAG 2.1 AA HTML5 web form.",
+        q: "Can PDFtoUA turn a flat, scanned, or non-fillable PDF into an interactive fillable form?",
+        a: "Yes. When a PDF contains printed fill-in lines (like Name: ______) or drawn checkboxes instead of interactive widgets, PDFtoUA detects the form prompts and builds both keyboard-fillable PDF/UA-1 fields and a standalone WCAG 2.1 AA HTML5 web form.",
       },
       {
         q: "What is the difference between a reflowed fillable PDF/UA-1 and an in-place tagged form?",
-        a: "In-place tagging keeps every original box at its exact millimeter (x, y) coordinate on the source page, which is essential for statutory government/court filing forms with optical scanners or fixed barcodes. A11yPDF rebuilds your form into a clean, high-contrast reflowable layout that guarantees >= 7.2:1 control contrast, proper tab order, and zero PDF/UA-1 errors at $0.50/page instead of $100+/page.",
+        a: "In-place tagging keeps every original box at its exact millimeter (x, y) coordinate on the source page, which is essential for statutory government/court filing forms with optical scanners or fixed barcodes. PDFtoUA rebuilds your form into a clean, high-contrast reflowable layout that guarantees >= 7.2:1 control contrast, proper tab order, and zero PDF/UA-1 errors at $0.50/page instead of $100+/page.",
       },
       {
-        q: "Why does A11yPDF block dynamic Adobe LiveCycle XFA forms?",
+        q: "Why does PDFtoUA block dynamic Adobe LiveCycle XFA forms?",
         a: "Dynamic XFA forms embed proprietary XML templates that were deprecated in PDF 2.0, fail PDF/UA-1 validation, and cannot even open in Chrome, Safari, Firefox, or mobile viewers. We block them upfront at $0 and guide you to print them to a standard flat PDF first.",
       },
       {
@@ -750,7 +750,7 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
       },
       {
         q: "What happens if my original PDF form had Acrobat JavaScript sum calculations?",
-        a: "Proprietary Acrobat JavaScript (such as AFSimple_Calculate and viewer-only Reset/Print buttons) does not run consistently across assistive technologies or browser PDF viewers. A11yPDF strips non-portable viewer scripts cleanly while keeping all static labels and fillable fields intact.",
+        a: "Proprietary Acrobat JavaScript (such as AFSimple_Calculate and viewer-only Reset/Print buttons) does not run consistently across assistive technologies or browser PDF viewers. PDFtoUA strips non-portable viewer scripts cleanly while keeping all static labels and fillable fields intact.",
       },
     ],
     relatedLinks: [

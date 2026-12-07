@@ -13,7 +13,7 @@ export interface BuildSeoMetadataInput {
 
 /**
  * Generates consistent canonical, OpenGraph, and Twitter metadata for every public SEO route.
- * Titles are automatically suffixed with `| A11yPDF` by the root layout template — callers
+ * Titles are automatically suffixed with `| PDFtoUA` by the root layout template — callers
  * should never append a duplicate brand suffix.
  */
 export function buildSeoMetadata({

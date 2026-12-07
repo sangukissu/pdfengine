@@ -35,7 +35,7 @@ export const metadata: Metadata = buildSeoMetadata({
   path: PATH,
   title: "PDF Accessibility Remediation Software Compared (2026)",
   description:
-    "Honest side-by-side comparisons of A11yPDF vs. Equidox, CommonLook, Adobe Acrobat Pro, DocAccess, GrackleDocs, and manual remediation agencies ($5–$25/page).",
+    "Honest side-by-side comparisons of PDFtoUA vs. Equidox, CommonLook, Adobe Acrobat Pro, DocAccess, GrackleDocs, and manual remediation agencies ($5–$25/page).",
   keywords: [
     "pdf accessibility software comparison",
     "best pdf remediation software 2026",
@@ -48,19 +48,19 @@ export const metadata: Metadata = buildSeoMetadata({
 const HUB_FAQS = [
   {
     q: "What is the best PDF accessibility remediation software for small teams and public departments?",
-    a: "For everyday syllabi, agendas, policies, scanned chapters, and standard forms, A11yPDF offers the fastest self-serve path: $0.50 a page (or non-expiring packs from $24 to $4,800), zero desktop plugins, automated zero-error ISO 14289-1 validation, and matching WCAG 2.1 AA HTML. For glossy print brochures or statutory locked-geometry court/tax forms, pair it with an in-place tool (Equidox or CommonLook) or a specialist manual agency.",
+    a: "For everyday syllabi, agendas, policies, scanned chapters, and standard forms, PDFtoUA offers the fastest self-serve path: $0.50 a page (or non-expiring packs from $24 to $4,800), zero desktop plugins, automated zero-error ISO 14289-1 validation, and matching WCAG 2.1 AA HTML. For glossy print brochures or statutory locked-geometry court/tax forms, pair it with an in-place tool (Equidox or CommonLook) or a specialist manual agency.",
   },
   {
     q: "Which PDF accessibility tools run on Mac and Chromebook without Windows Adobe Acrobat?",
-    a: "A11yPDF, Equidox, and DocAccess run in web browsers across macOS, Windows, and Chromebook. CommonLook PDF and PAC 2024 require Windows desktop setups, while Adobe Acrobat Pro requires desktop licensing on macOS or Windows.",
+    a: "PDFtoUA, Equidox, and DocAccess run in web browsers across macOS, Windows, and Chromebook. CommonLook PDF and PAC 2024 require Windows desktop setups, while Adobe Acrobat Pro requires desktop licensing on macOS or Windows.",
   },
   {
     q: "Why do organizations combine automated remediation with manual vendors?",
-    a: "Roughly 85% of public websites and LMS backlogs consist of standard text documents, agendas, syllabi, and scans where paying $10–$25/page to a manual agency wastes budget. Handling that 85% at $0.16–$0.50/page in A11yPDF reserves your specialist budget for the remaining 10–15% graphic posters, dense maps, and statutory forms.",
+    a: "Roughly 85% of public websites and LMS backlogs consist of standard text documents, agendas, syllabi, and scans where paying $10–$25/page to a manual agency wastes budget. Handling that 85% at $0.16–$0.50/page in PDFtoUA reserves your specialist budget for the remaining 10–15% graphic posters, dense maps, and statutory forms.",
   },
   {
     q: "Are website PDF overlay viewers like DocAccess the same as fixing the PDF file?",
-    a: "No. Hosted viewers intercept links on your website via JavaScript to display a remote accessible transcript while leaving the underlying PDF file unfixed—and accessibility stops if you cancel the annual contract. Remediating the file with A11yPDF gives you permanent owned PDF/UA-1 and WCAG 2.1 AA HTML files.",
+    a: "No. Hosted viewers intercept links on your website via JavaScript to display a remote accessible transcript while leaving the underlying PDF file unfixed—and accessibility stops if you cancel the annual contract. Remediating the file with PDFtoUA gives you permanent owned PDF/UA-1 and WCAG 2.1 AA HTML files.",
   },
   {
     q: "Can Google Docs add-ons like GrackleDocs remediate PDFs we already have?",
@@ -90,7 +90,7 @@ export default function AlternativesHubPage() {
           </h1>
           <p className={`mt-5 max-w-[43rem] ${LEAD}`}>
             Every PDF remediation tool makes a different trade-off between price, speed, layout preservation, and
-            vendor lock-in. Compare A11yPDF against Equidox, CommonLook, Adobe Acrobat Pro, DocAccess, GrackleDocs, and
+            vendor lock-in. Compare PDFtoUA against Equidox, CommonLook, Adobe Acrobat Pro, DocAccess, GrackleDocs, and
             manual remediation agencies before committing budget.
           </p>
           <div className="mt-7 flex flex-col gap-2.5 sm:flex-row">
@@ -151,7 +151,7 @@ export default function AlternativesHubPage() {
                   <p className="text-[12px] font-medium uppercase tracking-[0.08em] text-ink-6">
                     {alt.competitorCategory}
                   </p>
-                  <h3 className={`mt-2 ${H3}`}>A11yPDF vs. {alt.competitorName}</h3>
+                  <h3 className={`mt-2 ${H3}`}>PDFtoUA vs. {alt.competitorName}</h3>
                   <p className="mt-2.5 flex-1 text-[14px] leading-[1.55] text-ink-5">{alt.metaDescription}</p>
                   <span className="mt-4 inline-flex items-center gap-1.5 text-[13.5px] font-medium text-primary-text">
                     Read comparison

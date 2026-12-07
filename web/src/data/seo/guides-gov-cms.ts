@@ -27,8 +27,8 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
     takeaways: [
       "Meeting agendas and minutes posted on or after your ADA Title II deadline (April 26, 2027 for 50,000+; April 26, 2028 for <50,000 & special districts) must meet WCAG 2.1 Level AA on day one.",
       "Merged board packets fail accessibility primarily because they combine Word memos, scanned vendor quotes, emailed letters, and PDF invoices into one untagged file.",
-      "A11yPDF handles single packets up to 150 pages (automatically splitting 51–150 page packets into 50-page ranges) in minutes—proven on real 20-page and 102-page municipal packets.",
-      "Publishing a 40-page weekly packet costs $8–$20 in A11yPDF (vs. $200–$600 with a manual vendor) and never misses a public-notice posting window.",
+      "PDFtoUA handles single packets up to 150 pages (automatically splitting 51–150 page packets into 50-page ranges) in minutes—proven on real 20-page and 102-page municipal packets.",
+      "Publishing a 40-page weekly packet costs $8–$20 in PDFtoUA (vs. $200–$600 with a manual vendor) and never misses a public-notice posting window.",
     ],
     sections: [
       {
@@ -46,14 +46,14 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
         id: "weekly-clerk-workflow",
         heading: "The 10-minute weekly agenda publishing workflow",
         summary:
-          "Separate oversized architectural plans from the text packet, rebuild the packet in A11yPDF, spot-check scanned attachments, and post both the PDF/UA-1 and web page before your notice deadline.",
+          "Separate oversized architectural plans from the text packet, rebuild the packet in PDFtoUA, spot-check scanned attachments, and post both the PDF/UA-1 and web page before your notice deadline.",
         steps: [
           {
             title: "Keep oversized zoning maps or CAD drawings as separate attachments",
             detail: "Oversized 24×36\" engineering drawings and parcel maps cannot be meaningfully reflowed—link them separately with a plain-English summary note so the main agenda packet processes cleanly.",
           },
           {
-            title: "Run the agenda packet through A11yPDF (up to 150 pages)",
+            title: "Run the agenda packet through PDFtoUA (up to 150 pages)",
             detail: "On real municipal benchmarks, a 20-page Discovery Bay agenda packet went from 148 failed ISO 14289-1 checks to 0 failed checks in under a minute, and a 102-page Sonoma packet went from 434 failures to 0 failures.",
           },
           {
@@ -73,7 +73,7 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
           "One non-expiring 1,500-page ($349) or 6,000-page ($1,200) pack typically covers an entire year of weekly council agendas, minutes, and ordinances on a single clerk P-card.",
         table: {
           caption: "Estimated annual cost for weekly council/board packets (50 meetings/year)",
-          headers: ["Average packet size", "Annual pages", "A11yPDF pack cost", "Manual vendor ($6–$12/p)"],
+          headers: ["Average packet size", "Annual pages", "PDFtoUA pack cost", "Manual vendor ($6–$12/p)"],
           rows: [
             ["15 pages / meeting", "750 pages / yr", "$223–$349 (300p or 1,500p pack)", "$4,500 – $9,000 / yr"],
             ["30 pages / meeting", "1,500 pages / yr", "$349 (1,500-page pack)", "$9,000 – $18,000 / yr"],
@@ -97,20 +97,20 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
         a: "Historical meeting minutes posted before your compliance date (April 26, 2027 or April 26, 2028) that are kept untouched strictly for historical reference may qualify under the DOJ's preexisting document exception—though you must still provide an accessible copy if a resident requests one. New agendas and minutes posted on or after your deadline must be accessible from day one.",
       },
       {
-        q: "How does A11yPDF handle 100-page or 150-page council agenda packets?",
-        a: "A11yPDF accepts files up to 150 pages and automatically splits documents between 51 and 150 pages into clean 50-page ranges during processing so speed and reliability stay high. For packets over 150 pages, split by agenda section (e.g., Consent Calendar, Public Hearings, Staff Reports) before uploading.",
+        q: "How does PDFtoUA handle 100-page or 150-page council agenda packets?",
+        a: "PDFtoUA accepts files up to 150 pages and automatically splits documents between 51 and 150 pages into clean 50-page ranges during processing so speed and reliability stay high. For packets over 150 pages, split by agenda section (e.g., Consent Calendar, Public Hearings, Staff Reports) before uploading.",
       },
       {
         q: "What if a council packet contains a signed resolution with a wet ink or cryptographic signature?",
-        a: "Wet-ink scans are read via OCR with the signature block preserved visually or noted cleanly. If a PDF carries an electronic cryptographic digital signature (/Sig), A11yPDF displays a pre-payment note explaining that rebuilding creates a new file without the original cryptographic seal—re-sign after remediation if a PKI certificate is required.",
+        a: "Wet-ink scans are read via OCR with the signature block preserved visually or noted cleanly. If a PDF carries an electronic cryptographic digital signature (/Sig), PDFtoUA displays a pre-payment note explaining that rebuilding creates a new file without the original cryptographic seal—re-sign after remediation if a PKI certificate is required.",
       },
       {
-        q: "Does A11yPDF work with Granicus, BoardDocs, CivicPlus, and Municode?",
-        a: "Yes. Because A11yPDF exports standard, verified ISO 14289-1 PDF files and standalone WCAG 2.1 AA HTML pages, you upload the fixed PDF directly into any agenda-management platform without plugins or integrations.",
+        q: "Does PDFtoUA work with Granicus, BoardDocs, CivicPlus, and Municode?",
+        a: "Yes. Because PDFtoUA exports standard, verified ISO 14289-1 PDF files and standalone WCAG 2.1 AA HTML pages, you upload the fixed PDF directly into any agenda-management platform without plugins or integrations.",
       },
       {
         q: "Will budget tables and dollar figures in staff reports stay accurate?",
-        a: "Yes. On every digital page, A11yPDF automatically verifies rebuilt numbers against the original text layer and reports exact word and number match counts in Review Studio so a transposed dollar amount never slips through silently.",
+        a: "Yes. On every digital page, PDFtoUA automatically verifies rebuilt numbers against the original text layer and reports exact word and number match counts in Review Studio so a transposed dollar amount never slips through silently.",
       },
       {
         q: "Can a small town or special district buy just one 300-page pack for the year?",
@@ -121,7 +121,7 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
       { href: "/guides/civicplus", label: "CivicPlus municipal PDF workflow", note: "Avoid recurring hosted-viewer add-ons" },
       { href: "/guides/ada-title-ii-april-2027-checklist", label: "ADA Title II 2027 & 2028 checklist", note: "Small-town & special district timelines" },
       { href: "/accessible-pdf-forms", label: "Accessible permit & public forms", note: "Fillable PDF/UA-1 + HTML web forms" },
-      { href: "/alternatives/docaccess", label: "A11yPDF vs. DocAccess", note: "Owned PDFs & HTML vs. hosted viewer" },
+      { href: "/alternatives/docaccess", label: "PDFtoUA vs. DocAccess", note: "Owned PDFs & HTML vs. hosted viewer" },
       { href: "/pdf-remediation-cost-calculator", label: "Municipal cost calculator", note: "Estimate annual clerk remediation savings" },
     ],
   },
@@ -152,18 +152,18 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
     takeaways: [
       "CivicPlus Document Center and Agenda Center host whatever PDF you upload—replacing a failing file with a verified PDF/UA-1 makes the file accessible everywhere (web, email, offline, mobile).",
       "Converting frequently updated public notices, ordinances, and FAQs into native CivicPlus HTML pages eliminates recurring PDF maintenance altogether.",
-      "Every A11yPDF page pack up to 30,000 pages ($4,800) stays under typical $5,000 municipal P-card caps and never locks you into an annual renewal.",
+      "Every PDFtoUA page pack up to 30,000 pages ($4,800) stays under typical $5,000 municipal P-card caps and never locks you into an annual renewal.",
       "Zero third-party scripts or overlays need to be installed on your CivicPlus portal.",
     ],
     sections: [
       {
         id: "civicplus-publishing-options",
-        heading: "Two ways to publish A11yPDF outputs inside CivicPlus",
+        heading: "Two ways to publish PDFtoUA outputs inside CivicPlus",
         summary:
           "Use CivicPlus's built-in Document Center overwrite for required downloadable records, and paste clean semantic HTML into CivicPlus Editor widgets for policies and resident guides.",
         table: {
-          caption: "CivicPlus module workflows with A11yPDF outputs",
-          headers: ["CivicPlus module", "A11yPDF file to use", "Publishing steps"],
+          caption: "CivicPlus module workflows with PDFtoUA outputs",
+          headers: ["CivicPlus module", "PDFtoUA file to use", "Publishing steps"],
           rows: [
             ["Document Center", "accessible.pdf (PDF/UA-1)", "Open the existing document item → Replace File → upload accessible.pdf to preserve existing municipal URLs."],
             ["Agenda Center", "accessible.pdf (PDF/UA-1)", "Upload rebuilt meeting agendas & minutes directly; heading bookmarks stay intact for residents."],
@@ -176,7 +176,7 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
         id: "pcard-budget-math",
         heading: "Owned compliance vs. recurring portal add-on fees",
         summary:
-          "When you fix a town ordinance, fee schedule, or handbook once in A11yPDF, your cost is finished—it never generates another annual subscription invoice next fiscal year.",
+          "When you fix a town ordinance, fee schedule, or handbook once in PDFtoUA, your cost is finished—it never generates another annual subscription invoice next fiscal year.",
         paragraphs: [
           "Small towns (<50,000 population) and special districts (water, fire, library, park districts) have until April 26, 2028 under ADA Title II, while larger CivicPlus municipalities (50,000+) face April 26, 2027. Starting now with a $349 (1,500-page) or $1,200 (6,000-page) non-expiring pack lets departments clean up active Document Center folders steadily across budget years without rushing into multi-year vendor contracts.",
         ],
@@ -193,32 +193,32 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
     },
     faqs: [
       {
-        q: "Does A11yPDF require IT access or a custom integration inside CivicPlus?",
-        a: "No. You never install a script or grant admin API tokens to your CivicPlus site. Download your verified PDF/UA-1 or clean HTML snippet from A11yPDF and upload/paste straight through the normal CivicPlus Document Center or Page Editor.",
+        q: "Does PDFtoUA require IT access or a custom integration inside CivicPlus?",
+        a: "No. You never install a script or grant admin API tokens to your CivicPlus site. Download your verified PDF/UA-1 or clean HTML snippet from PDFtoUA and upload/paste straight through the normal CivicPlus Document Center or Page Editor.",
       },
       {
         q: "Will replacing a PDF in CivicPlus Document Center break links from Google or other city pages?",
         a: "No—use CivicPlus Document Center's Modify / Replace File option on the existing document record so the public `/DocumentCenter/View/...` URL stays identical while serving the newly accessible PDF.",
       },
       {
-        q: "How does A11yPDF compare to CivicPlus's DocAccess / AudioEye PDF add-ons?",
-        a: "Hosted viewer add-ons keep your original PDF unfixed behind a recurring annual JavaScript subscription. A11yPDF permanently fixes the PDF itself (passing ISO 14289-1 with zero errors) AND gives you clean WCAG 2.1 AA HTML you own forever with zero recurring cost.",
+        q: "How does PDFtoUA compare to CivicPlus's DocAccess / AudioEye PDF add-ons?",
+        a: "Hosted viewer add-ons keep your original PDF unfixed behind a recurring annual JavaScript subscription. PDFtoUA permanently fixes the PDF itself (passing ISO 14289-1 with zero errors) AND gives you clean WCAG 2.1 AA HTML you own forever with zero recurring cost.",
       },
       {
-        q: "Can multiple departments in our city share one A11yPDF pack?",
+        q: "Can multiple departments in our city share one PDFtoUA pack?",
         a: "Yes. Communications, City Clerk, Parks, and Planning staff can work from a shared account pack (1,500, 6,000, or 30,000 pages), and pages never expire across fiscal years.",
       },
       {
-        q: "Does A11yPDF provide W-9 forms and accept municipal Purchase Orders?",
+        q: "Does PDFtoUA provide W-9 forms and accept municipal Purchase Orders?",
         a: "Yes. Submit a PO or invoice request on our procurement page—we reply with an invoice payable by card or bank transfer and supply vendor registration / W-9 paperwork on request.",
       },
       {
         q: "What about CivicPlus zoning maps and 24×36 architectural blueprints?",
-        a: "A11yPDF detects and blocks oversized CAD blueprints and dense GIS maps upfront at $0. For those files, publish a plain-English written summary or contact number alongside the map in CivicPlus.",
+        a: "PDFtoUA detects and blocks oversized CAD blueprints and dense GIS maps upfront at $0. For those files, publish a plain-English written summary or contact number alongside the map in CivicPlus.",
       },
     ],
     relatedLinks: [
-      { href: "/alternatives/docaccess", label: "A11yPDF vs. DocAccess", note: "Hosted viewer lock-in vs. owned files" },
+      { href: "/alternatives/docaccess", label: "PDFtoUA vs. DocAccess", note: "Hosted viewer lock-in vs. owned files" },
       { href: "/guides/municipal-board-agendas", label: "Council & board agendas guide", note: "Weekly packet workflow for clerks" },
       { href: "/guides/ada-title-ii-april-2027-checklist", label: "ADA Title II 2027 & 2028 checklist", note: "Deadlines & active-use triage" },
       { href: "/accessible-pdf-forms", label: "Accessible municipal forms", note: "Permit, records & intake forms" },
@@ -247,7 +247,7 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
     h1: "Accessible guides for public libraries.",
     h1Aside: "Priced for real library budgets.",
     intro:
-      "Public libraries are built around equal access for every patron, yet library directors rarely have $10,000 to spend on enterprise PDF software or $15-a-page agencies. Whether your library is a municipal department (April 26, 2027 for 50,000+ cities) or an independent special library district (April 26, 2028), A11yPDF makes patron policies, reading lists, forms, and board packets accessible for $0.50 a page—or $24 for 60 pages that never expire.",
+      "Public libraries are built around equal access for every patron, yet library directors rarely have $10,000 to spend on enterprise PDF software or $15-a-page agencies. Whether your library is a municipal department (April 26, 2027 for 50,000+ cities) or an independent special library district (April 26, 2028), PDFtoUA makes patron policies, reading lists, forms, and board packets accessible for $0.50 a page—or $24 for 60 pages that never expire.",
     updatedAt: SEO_LAST_UPDATED,
     takeaways: [
       "Municipal libraries follow their city/county ADA Title II deadline (April 26, 2027 for 50,000+ population; April 26, 2028 under 50,000); independent special library districts have until April 26, 2028.",
@@ -277,7 +277,7 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
         id: "multilingual-patron-guides",
         heading: "Serving multilingual library communities cleanly",
         summary:
-          "Many public libraries publish welcome guides and library-card instructions in Spanish, Arabic, Chinese, Vietnamese, Russian, or Hindi—A11yPDF preserves UTF-8 scripts, right-to-left directionality, and proper BCP-47 language tags automatically.",
+          "Many public libraries publish welcome guides and library-card instructions in Spanish, Arabic, Chinese, Vietnamese, Russian, or Hindi—PDFtoUA preserves UTF-8 scripts, right-to-left directionality, and proper BCP-47 language tags automatically.",
         paragraphs: [
           "Because every job delivers both a zero-error PDF/UA-1 and a mobile-friendly WCAG 2.1 AA HTML page, patrons reading on smartphones never have to zoom around tiny multi-column library brochures.",
         ],
@@ -299,15 +299,15 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
       },
       {
         q: "Our librarians design flyers in Canva—why do they fail accessibility checks?",
-        a: "Canva exports often outline text as untagged vector graphics, omit reading order, miss heading tags, and place text over low-contrast backgrounds. For public events, put all text directly in your website calendar HTML, and use A11yPDF to rebuild printable multi-page program guides into high-contrast PDF/UA-1 + HTML.",
+        a: "Canva exports often outline text as untagged vector graphics, omit reading order, miss heading tags, and place text over low-contrast backgrounds. For public events, put all text directly in your website calendar HTML, and use PDFtoUA to rebuild printable multi-page program guides into high-contrast PDF/UA-1 + HTML.",
       },
       {
         q: "Are digitized local-history genealogy PDFs exempt under ADA Title II?",
         a: "Historical archives posted before your deadline strictly for research/reference—and not used for active library services—may qualify under the preexisting archive exception, though libraries must still provide accessible alternatives when requested by a patron.",
       },
       {
-        q: "Does A11yPDF require a library IT administrator or Windows software?",
-        a: "No. Librarians can use A11yPDF in any web browser on circulation or staff computers without installing desktop software or plugins.",
+        q: "Does PDFtoUA require a library IT administrator or Windows software?",
+        a: "No. Librarians can use PDFtoUA in any web browser on circulation or staff computers without installing desktop software or plugins.",
       },
       {
         q: "Can a library pay by purchase order or check/bank transfer instead of a credit card?",
@@ -353,7 +353,7 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
     takeaways: [
       "WordPress accessibility plugins only scan HTML pages—they cannot remediate uploaded `.pdf` files in your Media Library.",
       "Never install a third-party accessibility overlay widget to 'fix' PDFs; replace the actual PDF file (keeping the exact URL) or convert text PDFs into native WordPress pages.",
-      "Every A11yPDF fix gives you both a zero-error PDF/UA-1 file for your Media Library and clean semantic HTML ready for a Gutenberg Custom HTML block.",
+      "Every PDFtoUA fix gives you both a zero-error PDF/UA-1 file for your Media Library and clean semantic HTML ready for a Gutenberg Custom HTML block.",
       "Agencies serving multiple clients can buy a single non-expiring 1,500-page ($349, $0.23/page) or 6,000-page ($1,200, $0.20/page) pack and bill remediation transparently.",
     ],
     sections: [
@@ -373,7 +373,7 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
           "Use WordPress's standard file-replacement workflow (such as Enable Media Replace) to overwrite the exact `/wp-content/uploads/YYYY/MM/file.pdf` path with your verified PDF/UA-1—preserving SEO equity and every internal link.",
         steps: [
           {
-            title: "Rebuild the failing PDF in A11yPDF",
+            title: "Rebuild the failing PDF in PDFtoUA",
             detail: "Upload the original Media Library PDF into /fix. Review headings, alt text, and tables in Review Studio and download accessible.pdf plus the clean HTML snippet.",
           },
           {
@@ -382,7 +382,7 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
           },
           {
             title: "Convert high-traffic guides into native WordPress Pages",
-            detail: "For policies, service guides, and menus, create a native WordPress page using A11yPDF's clean semantic HTML snippet so the content ranks directly in Google Search and reflows effortlessly on mobile—then offer the fixed PDF as a secondary download link.",
+            detail: "For policies, service guides, and menus, create a native WordPress page using PDFtoUA's clean semantic HTML snippet so the content ranks directly in Google Search and reflows effortlessly on mobile—then offer the fixed PDF as a secondary download link.",
           },
         ],
       },
@@ -392,7 +392,7 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
         summary:
           "Instead of turning away ADA Title II or EAA PDF remediation requests—or losing margin to $10/page subcontractors—WordPress agencies can fulfill client PDF cleanups in hours at $0.16–$0.30/page.",
         paragraphs: [
-          "Because A11yPDF outputs owned, script-free files with zero vendor branding and zero recurring subscription per client site, agencies keep complete control over client deliverables and maintenance retainers.",
+          "Because PDFtoUA outputs owned, script-free files with zero vendor branding and zero recurring subscription per client site, agencies keep complete control over client deliverables and maintenance retainers.",
         ],
       },
     ],
@@ -411,7 +411,7 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
         a: "No. WordPress plugins can flag links pointing to PDFs and audit HTML pages inside WordPress, but they cannot rewrite the internal binary tag tree, font CMaps, or OCR layer of a PDF file. You must remediate the PDF itself or convert it to a native WordPress HTML page.",
       },
       {
-        q: "Will pasting A11yPDF's HTML snippet into Gutenberg clash with Elementor, Bricks, or our theme CSS?",
+        q: "Will pasting PDFtoUA's HTML snippet into Gutenberg clash with Elementor, Bricks, or our theme CSS?",
         a: "No. The paste snippet outputs pure semantic HTML tags (<h2>, <p>, <ul>, <table>, <figure>) without rigid pixel widths or inline font hacks, so it inherits your active WordPress theme typography cleanly.",
       },
       {
@@ -419,15 +419,15 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
         a: "Make the WordPress HTML page the primary indexable page and, if appropriate, send an `X-Robots-Tag: noindex` HTTP header on the companion downloadable PDF—or link the PDF clearly as 'Download printable accessible PDF (PDF/UA-1)' so Google indexes your fast HTML page.",
       },
       {
-        q: "Can a WordPress agency use one A11yPDF credit pack across multiple client websites?",
+        q: "Can a WordPress agency use one PDFtoUA credit pack across multiple client websites?",
         a: "Yes. Packs are tied to your account—not locked to a single domain—and unused pages never expire.",
       },
       {
         q: "How should WordPress sites handle embedded PDF viewers (iframe / PDF Embedder)?",
-        a: "Embedded PDF iframes create keyboard traps and tiny scrollboxes on mobile devices. Either publish A11yPDF's clean HTML directly as a native WordPress page or provide a descriptive link to the verified PDF/UA-1 file with file type and size noted.",
+        a: "Embedded PDF iframes create keyboard traps and tiny scrollboxes on mobile devices. Either publish PDFtoUA's clean HTML directly as a native WordPress page or provide a descriptive link to the verified PDF/UA-1 file with file type and size noted.",
       },
       {
-        q: "Does A11yPDF fix WordPress PDFs for European Accessibility Act (EAA) clients too?",
+        q: "Does PDFtoUA fix WordPress PDFs for European Accessibility Act (EAA) clients too?",
         a: "Yes. Rebuilt files pass ISO 14289-1 and export WCAG 2.1 AA HTML aligned with EN 301 549 across European languages.",
       },
     ],
@@ -465,7 +465,7 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
     updatedAt: SEO_LAST_UPDATED,
     takeaways: [
       "Export a Drupal View of all Media entities of bundle 'Document' (`application/pdf`) sorted by download analytics or last-updated date to focus remediation on active public files.",
-      "Migrate text-only policies, handbooks, and FAQs into native Drupal Basic Page / Article nodes using A11yPDF's clean semantic HTML snippet.",
+      "Migrate text-only policies, handbooks, and FAQs into native Drupal Basic Page / Article nodes using PDFtoUA's clean semantic HTML snippet.",
       "When a downloadable PDF must stay (board packets, research reports, printable forms), replace the file inside the existing Drupal Media entity with accessible.pdf so every Entity Reference and `/sites/default/files/` link stays intact.",
       "Zero Drupal modules, external scripts, or security-review hurdles—every output is pure standards-compliant PDF/UA-1 and semantic HTML5.",
     ],
@@ -483,12 +483,12 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
       },
       {
         id: "ckeditor-and-media-replace",
-        heading: "Publishing A11yPDF files in Drupal 10 / 11 cleanly",
+        heading: "Publishing PDFtoUA files in Drupal 10 / 11 cleanly",
         summary:
-          "Drupal's CKEditor 5 Source view accepts A11yPDF's clean semantic markup cleanly—preserving headings, tables with `<th scope>`, and lists without injecting custom inline styles.",
+          "Drupal's CKEditor 5 Source view accepts PDFtoUA's clean semantic markup cleanly—preserving headings, tables with `<th scope>`, and lists without injecting custom inline styles.",
         steps: [
           {
-            title: "Rebuild the legacy Drupal PDF in A11yPDF",
+            title: "Rebuild the legacy Drupal PDF in PDFtoUA",
             detail: "Process files up to 150 pages in minutes, inspect word/number fidelity counts and cropped figure alt text in Review Studio, and download the bundle.",
           },
           {
@@ -513,11 +513,11 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
     },
     faqs: [
       {
-        q: "Does A11yPDF require installing a contributed Drupal module or external JavaScript?",
-        a: "No. A11yPDF produces pure, self-contained ISO 14289-1 PDF files and clean semantic HTML5 that upload directly into Drupal's native Media Library and CKEditor 5 with zero external scripts or security surface area.",
+        q: "Does PDFtoUA require installing a contributed Drupal module or external JavaScript?",
+        a: "No. PDFtoUA produces pure, self-contained ISO 14289-1 PDF files and clean semantic HTML5 that upload directly into Drupal's native Media Library and CKEditor 5 with zero external scripts or security surface area.",
       },
       {
-        q: "Will CKEditor 5 strip tags from A11yPDF's HTML snippet?",
+        q: "Will CKEditor 5 strip tags from PDFtoUA's HTML snippet?",
         a: "Standard semantic tags (<h2>–<h6>, <p>, <ul>, <ol>, <table>, <thead>, <th>, <td>, <blockquote>, <a>) are natively supported by Drupal's Basic HTML and Full HTML text formats. Use Full HTML (or add MathML tags to allowed elements) when pasting STEM documents with equations.",
       },
       {
@@ -525,12 +525,12 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
         a: "Buy a central 6,000-page ($1,200) or 30,000-page ($4,800) pack for your central web/accessibility office (or let individual colleges buy $349 / 1,500-page packs on department cards) and standardize on an HTML-first policy for new pages.",
       },
       {
-        q: "Can Drupal Webform replace PDF intake forms using A11yPDF?",
-        a: "Yes. Uploading a legacy intake PDF to A11yPDF extracts every form prompt, field type, required flag, and option list into a clean script-free web-form.html blueprint plus a fillable PDF/UA-1—dramatically speeding up Drupal Webform migration.",
+        q: "Can Drupal Webform replace PDF intake forms using PDFtoUA?",
+        a: "Yes. Uploading a legacy intake PDF to PDFtoUA extracts every form prompt, field type, required flag, and option list into a clean script-free web-form.html blueprint plus a fillable PDF/UA-1—dramatically speeding up Drupal Webform migration.",
       },
       {
-        q: "Does A11yPDF support Drupal's automated accessibility scanners like Editoria11y?",
-        a: "Editoria11y flags links to PDFs inside Drupal nodes to remind authors to verify document accessibility. Replacing linked files with A11yPDF's zero-error PDF/UA-1 or migrating them into clean Drupal nodes resolves those warnings permanently.",
+        q: "Does PDFtoUA support Drupal's automated accessibility scanners like Editoria11y?",
+        a: "Editoria11y flags links to PDFs inside Drupal nodes to remind authors to verify document accessibility. Replacing linked files with PDFtoUA's zero-error PDF/UA-1 or migrating them into clean Drupal nodes resolves those warnings permanently.",
       },
       {
         q: "Are uploaded state or university documents kept private and deleted promptly?",
@@ -549,7 +549,7 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
   "powerpoint-to-pdf": {
     slug: "powerpoint-to-pdf",
     path: "/guides/powerpoint-to-pdf",
-    category: "Document Formats",
+    category: "Authoring Tools & Formats",
     readingTime: "6 min read",
     standards: ["PDF/UA-1 (ISO 14289-1)", "WCAG 2.1 AA"],
     title: "How to Make Exported PowerPoint PDFs Accessible (and Why Print-to-PDF Fails)",
@@ -572,7 +572,7 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
     takeaways: [
       "Never use 'Print to PDF' (Windows or macOS) for slides: it strips 100% of structure tags, alt text, and reading order.",
       "If you still have the `.pptx` file, use built-in Slide Layouts, check Reading Order Pane, add alt text to every figure, and export via Save As → PDF with 'Document structure tags for accessibility' checked (on macOS, choose 'Best for electronic distribution and accessibility').",
-      "When you only have the exported PDF (or a multi-slide handout PDF printed 2–6 slides per page), A11yPDF rebuilds clean slide headings, bullet lists, tables, and cropped diagram alt text into a verified PDF/UA-1 and web page.",
+      "When you only have the exported PDF (or a multi-slide handout PDF printed 2–6 slides per page), PDFtoUA rebuilds clean slide headings, bullet lists, tables, and cropped diagram alt text into a verified PDF/UA-1 and web page.",
     ],
     sections: [
       {
@@ -605,8 +605,8 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
         summary:
           "Guest speaker decks, historical training handouts, and multi-slide-per-page lecture PDFs rarely come with an editable `.pptx`—and even native PowerPoint exports often fail strict ISO 14289-1 checks on grouped SmartArt, vector borders, and embedded charts.",
         table: {
-          caption: "Common exported PowerPoint PDF failures vs. A11yPDF remediation",
-          headers: ["Exported slide PDF failure", "What breaks for screen readers", "How A11yPDF fixes it"],
+          caption: "Common exported PowerPoint PDF failures vs. PDFtoUA remediation",
+          headers: ["Exported slide PDF failure", "What breaks for screen readers", "How PDFtoUA fixes it"],
           rows: [
             ["Printed via Print-to-PDF", "Completely untagged; zero slide titles or lists", "Reconstructs slide headings, nested bullet lists & logical flow"],
             ["SmartArt / grouped vector diagrams", "Read as 40 scrambled shapes or skipped completely", "Crops meaningful diagrams cleanly with editable alt text in Review Studio"],
@@ -636,16 +636,16 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
         a: "On macOS, choosing File → Print → Save as PDF (or 'Best for printing' in Save As) generates an untagged print PDF. You must select 'Best for electronic distribution and accessibility' in the Save As dialog, which uses Microsoft's cloud accessibility converter.",
       },
       {
-        q: "Can A11yPDF fix a PDF that has 2, 4, or 6 PowerPoint slides printed per page?",
+        q: "Can PDFtoUA fix a PDF that has 2, 4, or 6 PowerPoint slides printed per page?",
         a: "Yes. Multi-slide handout PDFs are extracted in logical reading order into clean headings, lists, and cropped visuals—though if you have the full-slide PDF, uploading full slides yields sharper diagram crops.",
       },
       {
-        q: "Does A11yPDF preserve exact slide background graphics and animations?",
-        a: "No—PDFs do not carry PowerPoint animations, and A11yPDF rebuilds slide content into a clean, high-contrast reflowable PDF/UA-1 and WCAG 2.1 AA HTML reading document so low-vision and screen-reader users get maximum legibility.",
+        q: "Does PDFtoUA preserve exact slide background graphics and animations?",
+        a: "No—PDFs do not carry PowerPoint animations, and PDFtoUA rebuilds slide content into a clean, high-contrast reflowable PDF/UA-1 and WCAG 2.1 AA HTML reading document so low-vision and screen-reader users get maximum legibility.",
       },
       {
         q: "Should faculty upload accessible .pptx files or accessible PDFs into Canvas?",
-        a: "If your `.pptx` passes PowerPoint's Accessibility Checker cleanly, uploading the native `.pptx` or properly exported PDF works well. When you only have a broken/legacy PDF or want a consistent zero-error PDF/UA-1 + Canvas Page, rebuild the PDF in A11yPDF.",
+        a: "If your `.pptx` passes PowerPoint's Accessibility Checker cleanly, uploading the native `.pptx` or properly exported PDF works well. When you only have a broken/legacy PDF or want a consistent zero-error PDF/UA-1 + Canvas Page, rebuild the PDF in PDFtoUA.",
       },
       {
         q: "How are charts copied from Excel into PowerPoint slides handled?",
@@ -664,7 +664,7 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
   "canva-pdf-accessibility": {
     slug: "canva-pdf-accessibility",
     path: "/guides/canva-pdf-accessibility",
-    category: "Document Formats",
+    category: "Authoring Tools & Formats",
     readingTime: "6 min read",
     standards: ["WCAG 2.1 AA", "PDF/UA-1 (ISO 14289-1)", "ADA Title II & EAA"],
     title: "How to Make a Canva PDF Accessible (Honest Limits & Real Fixes)",
@@ -687,7 +687,7 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
     takeaways: [
       "Canva's 'PDF Print' and 'Flatten PDF' exports turn text into vector outlines or flat images—completely invisible to screen readers.",
       "Even 'PDF Standard' exports from Canva lack strict ISO 14289-1 structure: no PDF/UA identifier, frequent reading-order jumps across text boxes, untagged decorative paths, and missing table headers.",
-      "Honest trade-off: A11yPDF extracts all text, headings, lists, and visuals from Canva PDFs into a clean, high-contrast reflowable PDF/UA-1 and WCAG 2.1 AA HTML page—it does NOT keep decorative poster backgrounds intact.",
+      "Honest trade-off: PDFtoUA extracts all text, headings, lists, and visuals from Canva PDFs into a clean, high-contrast reflowable PDF/UA-1 and WCAG 2.1 AA HTML page—it does NOT keep decorative poster backgrounds intact.",
       "For single-page event flyers, the best ADA Title II practice is publishing all event details directly as native HTML text on your webpage rather than uploading a flyer PDF at all.",
     ],
     sections: [
@@ -724,7 +724,7 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
           },
           {
             title: "Publish a clean accessible alternative",
-            detail: "For multi-page Canva newsletters, guides, and syllabi, run the exported PDF through A11yPDF to produce both a clean high-contrast PDF/UA-1 and a mobile-ready WCAG 2.1 AA HTML web page.",
+            detail: "For multi-page Canva newsletters, guides, and syllabi, run the exported PDF through PDFtoUA to produce both a clean high-contrast PDF/UA-1 and a mobile-ready WCAG 2.1 AA HTML web page.",
           },
         ],
       },
@@ -732,11 +732,11 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
         id: "honest-reflow-disclosure",
         heading: "Honest expectation check: graphic poster layout vs. clean accessible reflow",
         summary:
-          "A11yPDF detects Canva vector-outlined flyers upfront and warns you before payment that decorative poster backgrounds will be replaced with a clean, high-contrast reading layout.",
+          "PDFtoUA detects Canva vector-outlined flyers upfront and warns you before payment that decorative poster backgrounds will be replaced with a clean, high-contrast reading layout.",
         callout: {
           tone: "warn",
           title: "Keep print posters for print; publish clean HTML + PDF/UA-1 online",
-          body: "If your organization insists that a glossy visual Canva poster stay pixel-identical online, you must tag it manually in Adobe Acrobat Pro or InDesign/CommonLook. For websites and courses, publishing A11yPDF's clean WCAG 2.1 AA HTML page alongside the high-contrast reflowed PDF/UA-1 is faster, cheaper ($0.50/page), and far easier to read on phones.",
+          body: "If your organization insists that a glossy visual Canva poster stay pixel-identical online, you must tag it manually in Adobe Acrobat Pro or InDesign/CommonLook. For websites and courses, publishing PDFtoUA's clean WCAG 2.1 AA HTML page alongside the high-contrast reflowed PDF/UA-1 is faster, cheaper ($0.50/page), and far easier to read on phones.",
         },
       },
     ],
@@ -755,11 +755,11 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
         a: "No. While Canva has added basic alt-text and contrast checking tools, Canva PDF exports still lack full ISO 14289-1 compliance—commonly failing PAC 2024 on PDF/UA metadata, untagged decorative vector paths, skipped headings, table headers, and reading order.",
       },
       {
-        q: "Can A11yPDF read text from a Canva PDF where the text was outlined or flattened into an image?",
-        a: "Yes. A11yPDF detects outlined vector artwork and flattened pages automatically, extracts every heading, paragraph, date, URL, and table via Vision OCR, and rebuilds clean high-contrast Unicode text—then lets you review side by side in Review Studio.",
+        q: "Can PDFtoUA read text from a Canva PDF where the text was outlined or flattened into an image?",
+        a: "Yes. PDFtoUA detects outlined vector artwork and flattened pages automatically, extracts every heading, paragraph, date, URL, and table via Vision OCR, and rebuilds clean high-contrast Unicode text—then lets you review side by side in Review Studio.",
       },
       {
-        q: "Will A11yPDF keep my Canva background gradients, fonts, and decorative stickers?",
+        q: "Will PDFtoUA keep my Canva background gradients, fonts, and decorative stickers?",
         a: "No—and we disclose that upfront before you pay. Decorative poster backgrounds and low-contrast overlays are replaced with a clean, high-contrast (>= 17.7:1) accessible layout while informative images are cropped cleanly with editable alt text.",
       },
       {
@@ -768,7 +768,7 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
       },
       {
         q: "Should I switch from Canva to Microsoft Word or Adobe InDesign for long accessible reports?",
-        a: "Yes, whenever possible. For long public reports, handbooks, and syllabi, authoring in Microsoft Word (with built-in Heading styles and Table Headers) or InDesign yields much cleaner source structure than Canva. Use A11yPDF to remediate Canva files you already have.",
+        a: "Yes, whenever possible. For long public reports, handbooks, and syllabi, authoring in Microsoft Word (with built-in Heading styles and Table Headers) or InDesign yields much cleaner source structure than Canva. Use PDFtoUA to remediate Canva files you already have.",
       },
       {
         q: "How much does it cost to fix a 6-page Canva newsletter or guide?",
@@ -780,7 +780,7 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
       { href: "/guides/public-library-pdfs", label: "Public library PDF guide", note: "Library flyers & program calendars" },
       { href: "/guides/powerpoint-to-pdf", label: "PowerPoint to accessible PDF", note: "Fixing exported presentations" },
       { href: "/errors/path-or-text-object-not-tagged", label: "Fix 'Path object not tagged'", note: "Why Canva shapes trigger hundreds of PAC errors" },
-      { href: "/alternatives/grackledocs", label: "A11yPDF vs. GrackleDocs", note: "Fixing files outside Google Workspace" },
+      { href: "/alternatives/grackledocs", label: "PDFtoUA vs. GrackleDocs", note: "Fixing files outside Google Workspace" },
     ],
   },
 };

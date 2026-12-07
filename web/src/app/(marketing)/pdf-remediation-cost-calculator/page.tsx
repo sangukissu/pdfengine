@@ -33,7 +33,7 @@ export const metadata: Metadata = buildSeoMetadata({
   path: PATH,
   title: "PDF Remediation Cost Calculator (2026 Pricing Benchmarks)",
   description:
-    "Calculate what PDF accessibility remediation costs per page across manual agencies ($5–$25/p), Adobe Acrobat Pro staff hours, enterprise software, and A11yPDF ($0.16–$0.50/p).",
+    "Calculate what PDF accessibility remediation costs per page across manual agencies ($5–$25/p), Adobe Acrobat Pro staff hours, enterprise software, and PDFtoUA ($0.16–$0.50/p).",
   keywords: [
     "pdf remediation cost",
     "pdf remediation cost per page",
@@ -46,7 +46,7 @@ export const metadata: Metadata = buildSeoMetadata({
 const CALCULATOR_FAQS = [
   {
     q: "How much does PDF accessibility remediation cost per page in 2026?",
-    a: "Outsourced human remediation agencies typically charge $3 to $10 per page for simple digital text documents, $10 to $25+ per page for scanned PDFs, complex data tables, or STEM math, and $50 to $150+ per page for interactive fillable PDF forms. Automated semantic remediation in A11yPDF is a flat $0.50 per page ($3 minimum), dropping to $0.16–$0.40 per page with non-expiring packs.",
+    a: "Outsourced human remediation agencies typically charge $3 to $10 per page for simple digital text documents, $10 to $25+ per page for scanned PDFs, complex data tables, or STEM math, and $50 to $150+ per page for interactive fillable PDF forms. Automated semantic remediation in PDFtoUA is a flat $0.50 per page ($3 minimum), dropping to $0.16–$0.40 per page with non-expiring packs.",
   },
   {
     q: "Why is manual remediation in Adobe Acrobat Pro so expensive when we already own the license?",
@@ -54,14 +54,14 @@ const CALCULATOR_FAQS = [
   },
   {
     q: "How much should a city or university budget for ADA Title II PDF remediation?",
-    a: "First prune obsolete files (usually 30–40% of a legacy website) and separate genuinely exempt historical archives. For the remaining active backlog of 1,500 to 30,000 pages, an 85/15 hybrid approach—using A11yPDF ($349 to $4,800) for standard documents, scans, agendas, and syllabi while outsourcing only the 5–10% glossy brochures or statutory forms—typically cuts total Title II remediation cost by 85–95%.",
+    a: "First prune obsolete files (usually 30–40% of a legacy website) and separate genuinely exempt historical archives. For the remaining active backlog of 1,500 to 30,000 pages, an 85/15 hybrid approach—using PDFtoUA ($349 to $4,800) for standard documents, scans, agendas, and syllabi while outsourcing only the 5–10% glossy brochures or statutory forms—typically cuts total Title II remediation cost by 85–95%.",
   },
   {
-    q: "Why does A11yPDF cap its largest self-serve pack at $4,800?",
+    q: "Why does PDFtoUA cap its largest self-serve pack at $4,800?",
     a: "Most U.S. universities, school districts, libraries, and cities enforce a $5,000 single-transaction purchasing card (P-card) micro-purchase threshold. Pricing 30,000 pages at $4,800 ($0.16/page) lets institutions buy an entire college or city backlog on a card without waiting months for formal RFP procurement—and invoices/POs are available if needed.",
   },
   {
-    q: "Does A11yPDF charge extra for scanned PDFs, complex tables, math equations, or forms?",
+    q: "Does PDFtoUA charge extra for scanned PDFs, complex tables, math equations, or forms?",
     a: "No. Every page costs the exact same flat price whether it is plain digital text, a crooked 1970s photocopy, a calculus exam, or a fillable intake form.",
   },
   {
@@ -85,9 +85,9 @@ export default function PdfCostCalculatorPage() {
       <JsonLd data={buildBreadcrumbSchema(breadcrumbs)} />
       <JsonLd
         data={buildSoftwareApplicationSchema({
-          name: "A11yPDF Remediation Cost Calculator",
+          name: "PDFtoUA Remediation Cost Calculator",
           description:
-            "Interactive calculator comparing PDF accessibility remediation pricing across A11yPDF, manual remediation agencies, Adobe Acrobat Pro labor, and enterprise software.",
+            "Interactive calculator comparing PDF accessibility remediation pricing across PDFtoUA, manual remediation agencies, Adobe Acrobat Pro labor, and enterprise software.",
           path: PATH,
         })}
       />
@@ -104,7 +104,7 @@ export default function PdfCostCalculatorPage() {
           </h1>
           <p className={`mt-5 max-w-[43rem] ${LEAD}`}>
             Enter your page count, document complexity, and staff hourly rate to compare outsourced manual agencies
-            ($5–$45/page), in-house Adobe Acrobat labor, enterprise annual suites, and A11yPDF&apos;s exact pay-per-doc
+            ($5–$45/page), in-house Adobe Acrobat labor, enterprise annual suites, and PDFtoUA&apos;s exact pay-per-doc
             or optimal non-expiring pack.
           </p>
         </div>
@@ -133,7 +133,7 @@ export default function PdfCostCalculatorPage() {
             headers: ["Remediation method", "Typical cost", "Turnaround", "Outputs & trade-offs"],
             rows: [
               [
-                "A11yPDF (self-serve semantic rebuild)",
+                "PDFtoUA (self-serve semantic rebuild)",
                 "$0.50/page ($3 min) or $0.16–$0.40/p packs",
                 "~1 min rebuild + quick Studio review",
                 "Zero-error PDF/UA-1 + WCAG 2.1 AA HTML + Canvas HTML + Web Form. Reflowed layout.",

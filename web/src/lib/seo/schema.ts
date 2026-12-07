@@ -198,3 +198,38 @@ export function buildHowToSchema(input: {
     })),
   };
 }
+
+export function buildDatasetSchema(input: {
+  path: string;
+  name: string;
+  description: string;
+  datePublished: string;
+  dateModified: string;
+  csvPath: string;
+  keywords: readonly string[];
+  variableMeasured: readonly string[];
+}) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "Dataset",
+    name: input.name,
+    description: input.description,
+    url: absoluteUrl(input.path),
+    datePublished: input.datePublished,
+    dateModified: input.dateModified,
+    license: "https://creativecommons.org/licenses/by/4.0/",
+    isAccessibleForFree: true,
+    creator: { "@id": `${SITE_URL}/#organization` },
+    publisher: { "@id": `${SITE_URL}/#organization` },
+    keywords: [...input.keywords],
+    variableMeasured: [...input.variableMeasured],
+    distribution: [
+      {
+        "@type": "DataDownload",
+        encodingFormat: "text/csv",
+        contentUrl: absoluteUrl(input.csvPath),
+        name: "2026 Public PDF Accessibility Study (100-Document Audit CSV)",
+      },
+    ],
+  };
+}

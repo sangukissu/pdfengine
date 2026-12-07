@@ -7,7 +7,7 @@ import { useCallback, useEffect, useLayoutEffect, useState, useSyncExternalStore
  * Shared seamlessly across both marketing pages and the signed-in app.
  */
 export type ThemeChoice = "system" | "light" | "dark";
-export const THEME_KEY = "a11ypdf-theme";
+export const THEME_KEY = "pdftoua-theme";
 
 /** Runs before paint on a full page load, so a dark choice never flashes white. */
 export const THEME_SCRIPT = `(function(){try{var c=localStorage.getItem("${THEME_KEY}");var d=c==="dark"||((c!=="light")&&window.matchMedia("(prefers-color-scheme: dark)").matches);var r=document.documentElement;r.classList.toggle("dark",d);r.style.colorScheme=d?"dark":"light";}catch(e){}})();`;

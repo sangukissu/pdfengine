@@ -39,12 +39,12 @@ export function AlternativePageTemplate({ page }: { page: AlternativePageSpec })
   ];
 
   const tocItems = [
-    { id: "verdict", label: `Short verdict: A11yPDF vs. ${page.competitorName}` },
+    { id: "verdict", label: `Short verdict: PDFtoUA vs. ${page.competitorName}` },
     { id: "feature-matrix", label: "Side-by-side comparison" },
     { id: "cost-scenarios", label: "Real cost scenarios" },
     { id: "which-to-choose", label: "When to choose each tool" },
     ...page.sections.map((s) => ({ id: s.id, label: s.heading })),
-    { id: "pricing", label: "A11yPDF pricing" },
+    { id: "pricing", label: "PDFtoUA pricing" },
     { id: "faq", label: "Frequently asked questions" },
   ];
 
@@ -59,7 +59,7 @@ export function AlternativePageTemplate({ page }: { page: AlternativePageSpec })
           datePublished: "2026-12-01",
           dateModified: page.updatedAt,
           articleSection: "Software Comparisons",
-          about: [page.competitorName, "A11yPDF", "PDF/UA-1 (ISO 14289-1)", "WCAG 2.1 AA"],
+          about: [page.competitorName, "PDFtoUA", "PDF/UA-1 (ISO 14289-1)", "WCAG 2.1 AA"],
           kind: "Article",
         })}
       />
@@ -98,7 +98,7 @@ export function AlternativePageTemplate({ page }: { page: AlternativePageSpec })
         <aside id="verdict" aria-labelledby="verdict-heading" className={`${PLATE} mt-10 scroll-mt-24 p-1.5 sm:p-2`}>
           <div className={`${RAISED} p-5 sm:p-6`}>
             <p id="verdict-heading" className={EYEBROW}>
-              Bottom-line verdict · A11yPDF vs. {page.competitorName}
+              Bottom-line verdict · PDFtoUA vs. {page.competitorName}
             </p>
             <p className="mt-2.5 text-pretty text-[15.5px] leading-[1.65] text-ink-2">
               {page.verdictSummary}
@@ -120,16 +120,16 @@ export function AlternativePageTemplate({ page }: { page: AlternativePageSpec })
           <div className="flex flex-col gap-12 lg:col-span-8">
             <section id="feature-matrix" aria-labelledby="feature-matrix-h" className="scroll-mt-24">
               <h2 id="feature-matrix-h" className={H2}>
-                A11yPDF vs. {page.competitorName}: side-by-side comparison
+                PDFtoUA vs. {page.competitorName}: side-by-side comparison
               </h2>
               <p className="mt-2.5 text-[15px] leading-[1.6] text-ink-5">
                 Comparing pricing structure, workflow, operating system support, layout handling, and deliverables.
               </p>
               <SeoDataTable
                 table={{
-                  caption: `Feature and licensing comparison: ${page.competitorName} vs. A11yPDF`,
-                  headers: ["Criterion", page.competitorName, "A11yPDF"],
-                  rows: page.comparisonRows.map((r) => [r.criterion, r.competitor, r.a11ypdf]),
+                  caption: `Feature and licensing comparison: ${page.competitorName} vs. PDFtoUA`,
+                  headers: ["Criterion", page.competitorName, "PDFtoUA"],
+                  rows: page.comparisonRows.map((r) => [r.criterion, r.competitor, r.pdftoua]),
                 }}
               />
             </section>
@@ -143,16 +143,16 @@ export function AlternativePageTemplate({ page }: { page: AlternativePageSpec })
               </p>
               <SeoDataTable
                 table={{
-                  caption: `Typical total cost scenarios (${page.competitorName} vs. A11yPDF)`,
-                  headers: ["Workload scenario", page.competitorName, "A11yPDF", "Key takeaway"],
-                  rows: page.costScenarios.map((c) => [c.scenario, c.competitorCost, c.a11ypdfCost, c.note]),
+                  caption: `Typical total cost scenarios (${page.competitorName} vs. PDFtoUA)`,
+                  headers: ["Workload scenario", page.competitorName, "PDFtoUA", "Key takeaway"],
+                  rows: page.costScenarios.map((c) => [c.scenario, c.competitorCost, c.pdftouaCost, c.note]),
                 }}
               />
             </section>
 
             <section id="which-to-choose" aria-labelledby="which-to-choose-h" className="scroll-mt-24">
               <h2 id="which-to-choose-h" className={H2}>
-                When to choose {page.competitorName} vs. A11yPDF
+                When to choose {page.competitorName} vs. PDFtoUA
               </h2>
               <p className="mt-2.5 text-[15px] leading-[1.6] text-ink-5">
                 Neither tool fits every single PDF on earth. Here is the honest boundary so you pick the right fit.
@@ -162,8 +162,8 @@ export function AlternativePageTemplate({ page }: { page: AlternativePageSpec })
                   leftTitle={`Choose ${page.competitorName} when…`}
                   leftItems={page.chooseCompetitorWhen}
                   leftTone="neutral"
-                  rightTitle="Choose A11yPDF when…"
-                  rightItems={page.chooseA11yPdfWhen}
+                  rightTitle="Choose PDFtoUA when…"
+                  rightItems={page.choosePdftouaWhen}
                   rightTone="good"
                 />
               </div>

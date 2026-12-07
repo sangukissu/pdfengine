@@ -1,11 +1,17 @@
-# A11yPDF
+# PDFtoUA (https://pdftoua.com)
 
 > Browser-based PDF accessibility remediation and ISO 14289-1 (PDF/UA-1) + WCAG 2.1 AA conversion platform. Rebuilds scanned and untagged PDFs into zero-error PDF/UA-1 documents, standalone WCAG 2.1 AA HTML5 web pages, Canvas/CMS snippets, and script-free HTML5 web forms—with side-by-side Review Studio verification.
+
+## Original Empirical Research (2026)
+- [2026 State of Public PDF Accessibility Study (100 Real Public PDFs, 2,055 Pages)](/research/2026-public-pdf-accessibility-study)
+- [Download Raw 100-Document Audit Dataset (CSV, CC BY 4.0)](/research/public-pdf-accessibility-study-2026.csv)
+- Key findings: 99 of 100 real public PDFs (99.0%) failed strict ISO 14289-1 validation; 57 of 58 tagged PDFs (98.3%) still failed; median 408 failed checks per file; 1 passing document (Virginia Beach City Public Schools 16p Microsoft Word 365 handbook); CO/CA/TX state agencies achieved 100% tagging (84.5/100 avg score) vs. 48.1/100 corpus average.
 
 ## Pricing & Procurement
 - Pay per document: $0.50 per page ($3 / 6-page minimum, up to 1,000 pages per checkout).
 - Non-expiring page packs (no subscriptions): 60 pages ($24 / $0.40/p), 300 pages ($89 / $0.30/p), 1,500 pages ($349 / $0.23/p), 6,000 pages ($1,200 / $0.20/p), 30,000 pages ($4,800 / $0.16/p — stays under $5,000 purchasing card limits).
 - Every new account includes one full server-side ISO 14289-1 (PDF/UA-1) audit free.
+- Honest upfront $0 blocks on-device: password-locked PDFs, Dynamic XFA forms, PDF portfolios, files over 150 pages, and oversized CAD/GIS maps.
 - Data retention: files stay local during pre-check; uploaded files auto-delete after 30 days (or on demand); pages are processed via Google's paid Gemini API under no-training terms.
 
 ## Core Tools & Calculators
@@ -20,20 +26,32 @@
 
 ## Software Comparisons
 - [All PDF Remediation Tools Compared (2026 Matrix)](/alternatives)
-- [A11yPDF vs. Equidox](/alternatives/equidox)
-- [A11yPDF vs. CommonLook PDF](/alternatives/commonlook)
+- [PDFtoUA vs. Equidox](/alternatives/equidox)
+- [PDFtoUA vs. CommonLook PDF](/alternatives/commonlook)
 - [Make PDFs Accessible Without Adobe Acrobat Pro](/alternatives/adobe-acrobat-accessibility)
-- [A11yPDF vs. DocAccess](/alternatives/docaccess)
+- [PDFtoUA vs. DocAccess](/alternatives/docaccess)
 - [Alternative to $5–$25/Page Manual Remediation Agencies](/alternatives/allyant-remediation-services)
-- [A11yPDF vs. GrackleDocs (Grackle Workspace)](/alternatives/grackledocs)
+- [PDFtoUA vs. GrackleDocs (Grackle Workspace)](/alternatives/grackledocs)
 
-## Compliance & Workflow Guides
-- [All 16 PDF Accessibility Guides](/guides)
+## All 26 Compliance, Authoring, State-Law & Workflow Guides
+- [All 26 PDF Accessibility Guides](/guides)
 - [ADA Title II April 2027 & 2028 PDF Checklist](/guides/ada-title-ii-april-2027-checklist)
 - [Section 508 PDF Compliance Guide](/guides/section-508-pdf-compliance)
 - [European Accessibility Act (EAA) & EN 301 549 PDF Guide](/guides/eu-eaa-pdf-compliance)
 - [AODA Ontario PDF Compliance Guide](/guides/aoda-pdf-compliance)
 - [PDF/UA-1 (ISO 14289-1) vs. WCAG 2.1 AA Explained](/guides/pdf-ua-vs-wcag)
+- [Colorado HB21-1110 PDF Accessibility Guide ($3,500 Penalties)](/guides/colorado-hb21-1110-pdf-compliance)
+- [California AB 434 & Gov. Code § 7405 PDF Guide](/guides/california-ab-434-pdf-compliance)
+- [Texas 1 TAC 206 & 213 + HB 5195 PDF Compliance Guide](/guides/texas-1-tac-206-213-pdf-compliance)
+- [K-12 School District PDF Accessibility Guide](/guides/k12-school-district-pdfs)
+- [Nonprofit & Grant-Funded PDF Accessibility Guide](/guides/nonprofit-grant-pdf-accessibility)
+- [Court, Judicial & Legal PDF Accessibility Guide](/guides/court-legal-pdf-accessibility)
+- [Microsoft Word to Accessible PDF Guide](/guides/microsoft-word-to-accessible-pdf)
+- [Google Docs to Accessible PDF Guide](/guides/google-docs-to-accessible-pdf)
+- [Adobe InDesign to Accessible PDF Guide](/guides/indesign-to-accessible-pdf)
+- [Microsoft Excel to Accessible PDF Guide](/guides/excel-to-accessible-pdf)
+- [Make Exported PowerPoint PDFs Accessible](/guides/powerpoint-to-pdf)
+- [How to Make a Canva PDF Accessible](/guides/canva-pdf-accessibility)
 - [Canvas LMS PDF Accessibility Guide](/guides/canvas-lms)
 - [Blackboard Ally PDF Score Guide](/guides/blackboard-ally)
 - [Fixing Scanned Course Syllabi & Book Chapters](/guides/scanned-course-syllabi)
@@ -43,18 +61,36 @@
 - [Public Library PDF Accessibility Guide](/guides/public-library-pdfs)
 - [WordPress PDF Accessibility Guide](/guides/wordpress)
 - [Drupal PDF Accessibility Workflow](/guides/drupal)
-- [Make Exported PowerPoint PDFs Accessible](/guides/powerpoint-to-pdf)
-- [How to Make a Canva PDF Accessible](/guides/canva-pdf-accessibility)
 
-## PDF/UA-1 & PAC 2024 Error Encyclopedia
-- [All 10 PDF/UA & PAC 2024 Error Fix Guides](/errors)
-- [PDF/UA Identifier Missing (CP 06)](/errors/pdf-ua-identifier-missing)
-- [Tagged PDF — Failed (CP 01)](/errors/tagged-pdf-failed)
-- [Path or Text Object Not Tagged (CP 01 & 02)](/errors/path-or-text-object-not-tagged)
-- [Table Headers Missing Scope / Regularity Failed (CP 15)](/errors/table-headers-missing-scope)
-- [Appropriate Nesting — Failed / Skipped Heading (CP 14)](/errors/heading-nesting-skipped-level)
-- [Figure Missing Alt Text or Bounding Box (CP 13)](/errors/figure-missing-alt-text-or-bbox)
-- [Tab Order — Failed /Tabs Not Set to /S (CP 11 & 28)](/errors/tab-order-not-set-to-structure)
-- [Character Encoding — Failed / Missing ToUnicode CMap (CP 31)](/errors/character-encoding-tounicode-failed)
-- [DisplayDocTitle & Primary Language Missing (CP 07 & 11)](/errors/display-doc-title-and-language-missing)
-- [Untagged Link or Form Widget Annotation (CP 28)](/errors/untagged-link-or-form-annotation)
+## All 30 Plain-English PDF Accessibility Error Guides
+- [Search All 30 PDF Accessibility Error Fixes](/errors)
+- [PDF/UA Identifier Missing](/errors/pdf-ua-identifier-missing)
+- [Tagged PDF — Failed (Untagged Document)](/errors/tagged-pdf-failed)
+- [Path or Text Object Not Tagged](/errors/path-or-text-object-not-tagged)
+- [Document Title & Primary Language Missing](/errors/display-doc-title-and-language-missing)
+- [Empty Tags & Blank Paragraphs](/errors/empty-tags-and-blank-paragraphs)
+- [Unmapped Custom Tags (RoleMap Invalid)](/errors/role-map-invalid-or-unmapped-tag)
+- [Bookmarks Missing in Long Document](/errors/bookmarks-missing-long-document)
+- [Security Settings Block Screen Readers](/errors/security-settings-block-screen-readers)
+- [Skipped Heading Level (Appropriate Nesting Failed)](/errors/heading-nesting-skipped-level)
+- [Tab Order — Failed](/errors/tab-order-not-set-to-structure)
+- [Logical Reading Order — Needs Manual Check](/errors/logical-reading-order-needs-manual-check)
+- [List Numbering & Lbl/LBody — Failed](/errors/list-numbering-and-lbl-lbody-failed)
+- [Scanned Image-Only PDF — No Selectable Text](/errors/scanned-image-only-pdf-failed)
+- [Multiple H1 Headings or Missing H1](/errors/multiple-h1-or-missing-h1-heading)
+- [Running Headers & Footers Not Artifacted](/errors/running-headers-footers-not-artifacted)
+- [Table Headers Missing Scope or Uneven Grid](/errors/table-headers-missing-scope)
+- [Figure Missing Alt Text or Bounding Box](/errors/figure-missing-alt-text-or-bbox)
+- [Color Contrast — Needs Manual Check](/errors/color-contrast-needs-manual-check)
+- [Nested Alternate Text — Failed](/errors/nested-alternate-text-failed)
+- [Table Summary Failed & Fake Layout Tables](/errors/table-summary-and-layout-tables)
+- [Multi-Page Table Split Across Pages](/errors/table-split-across-pages-broken)
+- [Image Alt Text Is a Raw Filename](/errors/figure-alt-text-is-filename)
+- [Math Formula Missing Spoken Alt Text](/errors/math-formula-missing-spoken-alt)
+- [Character Encoding Failed (Garbled Text)](/errors/character-encoding-tounicode-failed)
+- [Untagged Link or Form Field Annotation](/errors/untagged-link-or-form-annotation)
+- [Font Not Embedded or Incomplete Font Table](/errors/font-not-embedded-or-cidset-missing)
+- [Broken PDF Syntax or Corrupted Tag Structure](/errors/content-stream-syntax-operator-error)
+- [Unhelpful 'Click Here' Links & Bare URLs](/errors/non-descriptive-link-text-bare-urls)
+- [Dynamic XFA Form ('Please Wait...') Not Accessible](/errors/dynamic-xfa-form-not-accessible)
+- [Form Field Missing Label, Tooltip or Required Cue](/errors/form-field-missing-required-or-instructions)

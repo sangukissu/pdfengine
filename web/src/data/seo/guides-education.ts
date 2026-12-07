@@ -28,7 +28,7 @@ export const EDUCATION_GUIDES: Record<string, GuidePageSpec> = {
       "Canvas course materials for currently enrolled students at public institutions are covered under ADA Title II—password login does not exempt active course PDFs.",
       "Audit Canvas Files first: delete unused files from previous semesters before spending a minute remediating.",
       "Replace text-only syllabi and rubrics with native Canvas Pages (pasting clean HTML), and swap scanned chapters, STEM handouts, and image-heavy readings with verified PDF/UA-1 files via the Ally gauge.",
-      "A 300-page course pack costs $89 in A11yPDF ($0.30/page) and fits straight onto a department purchasing card with zero IT setup.",
+      "A 300-page course pack costs $89 in PDFtoUA ($0.30/page) and fits straight onto a department purchasing card with zero IT setup.",
     ],
     sections: [
       {
@@ -49,7 +49,7 @@ export const EDUCATION_GUIDES: Record<string, GuidePageSpec> = {
           caption: "Canvas LMS publishing decision guide",
           headers: ["Course asset", "Best format in Canvas", "Key tip"],
           rows: [
-            ["Course syllabus & weekly schedule", "Native Canvas Page + PDF/UA-1 link", "Paste A11yPDF's Canvas snippet into HTML Editor (</>) for instant headings & tables."],
+            ["Course syllabus & weekly schedule", "Native Canvas Page + PDF/UA-1 link", "Paste PDFtoUA's Canvas snippet into HTML Editor (</>) for instant headings & tables."],
             ["Scanned journal articles & book chapters", "Verified PDF/UA-1 uploaded via Ally dial", "Replaces the file in place across every Canvas Module without breaking links."],
             ["Lab manuals, charts & diagram handouts", "Verified PDF/UA-1 (or Canvas Page + uploaded PNGs)", "Canvas strips pasted inline base64 images—keep diagrams inside the rebuilt PDF or upload ZIP images to Files."],
             ["STEM problem sets & math formulas", "Verified PDF/UA-1 with spoken <Formula> tags", "Screen readers hear clear spoken math descriptions alongside crisp rendered notation."],
@@ -64,8 +64,8 @@ export const EDUCATION_GUIDES: Record<string, GuidePageSpec> = {
           "Never delete a PDF in Canvas Files and re-upload under a new filename—use either the Ally feedback upload box or exact-filename replacement so Module links stay intact.",
         steps: [
           {
-            title: "Download and rebuild in A11yPDF",
-            detail: "Upload the failing PDF inside /fix. A11yPDF extracts text, splits two-page scans, strips JSTOR/ERIC library stamps, normalizes headings and table headers, and validates to 0 ISO 14289-1 errors.",
+            title: "Download and rebuild in PDFtoUA",
+            detail: "Upload the failing PDF inside /fix. PDFtoUA extracts text, splits two-page scans, strips JSTOR/ERIC library stamps, normalizes headings and table headers, and validates to 0 ISO 14289-1 errors.",
           },
           {
             title: "Review images and Read-aloud script in Review Studio",
@@ -90,7 +90,7 @@ export const EDUCATION_GUIDES: Record<string, GuidePageSpec> = {
     faqs: [
       {
         q: "Does Canvas's built-in Accessibility Checker check uploaded PDFs?",
-        a: "No. Canvas's native Rich Content Editor Accessibility Checker only inspects content written inside Canvas Pages, Assignments, and Discussions. Checking uploaded PDFs requires Anthology Ally, UDOIT (with PDF add-ons), or an external ISO 14289-1 checker like A11yPDF.",
+        a: "No. Canvas's native Rich Content Editor Accessibility Checker only inspects content written inside Canvas Pages, Assignments, and Discussions. Checking uploaded PDFs requires Anthology Ally, UDOIT (with PDF add-ons), or an external ISO 14289-1 checker like PDFtoUA.",
       },
       {
         q: "Why does Canvas strip images when I paste HTML into the Canvas HTML Editor?",
@@ -102,7 +102,7 @@ export const EDUCATION_GUIDES: Record<string, GuidePageSpec> = {
       },
       {
         q: "How many pages does a typical university course need to remediate?",
-        a: "Most humanities and social science courses have 100 to 300 pages of failing PDFs (syllabi + scanned readings), while STEM courses average 60 to 200 pages of handouts and problem sets—fitting comfortably inside A11yPDF's $24 (60-page) or $89 (300-page) packs.",
+        a: "Most humanities and social science courses have 100 to 300 pages of failing PDFs (syllabi + scanned readings), while STEM courses average 60 to 200 pages of handouts and problem sets—fitting comfortably inside PDFtoUA's $24 (60-page) or $89 (300-page) packs.",
       },
       {
         q: "Can our disability services or instructional design team share one page pack across courses?",
@@ -148,7 +148,7 @@ export const EDUCATION_GUIDES: Record<string, GuidePageSpec> = {
     takeaways: [
       "Red gauges (0–33%) almost always mean an image-only scan or completely untagged PDF with zero headings or alt text.",
       "Orange gauges (34–66%) usually stem from partial tagging, missing table header cells (<TH>), skipped heading levels, missing image descriptions, or low contrast.",
-      "If you still have the original Word document, fix it in Word and re-export; when you only have the PDF (scans, publisher handouts, legacy syllabi), rebuild it cleanly in A11yPDF.",
+      "If you still have the original Word document, fix it in Word and re-export; when you only have the PDF (scans, publisher handouts, legacy syllabi), rebuild it cleanly in PDFtoUA.",
       "Uploading the rebuilt PDF directly inside Blackboard Ally's Instructor Feedback Panel updates the score automatically in seconds.",
     ],
     sections: [
@@ -161,7 +161,7 @@ export const EDUCATION_GUIDES: Record<string, GuidePageSpec> = {
           caption: "Blackboard Ally PDF gauge levels and root causes",
           headers: ["Ally gauge", "Score range", "Most common PDF causes", "Fastest path to green"],
           rows: [
-            ["Low (Red)", "0% – 33%", "Image-only scan (0%), completely untagged PDF, missing language/title/headings", "Rebuild in A11yPDF (OCR + full ISO 14289-1 tag tree in one pass)"],
+            ["Low (Red)", "0% – 33%", "Image-only scan (0%), completely untagged PDF, missing language/title/headings", "Rebuild in PDFtoUA (OCR + full ISO 14289-1 tag tree in one pass)"],
             ["Medium (Orange)", "34% – 66%", "Tables missing <TH> headers, images without alt text, poor contrast, broken heading order", "Fix in original Word file if available, or rebuild & verify alt text in Review Studio"],
             ["High (Light Green)", "67% – 99%", "Minor remaining image alt text, small contrast gap, or heading skip", "Inspect specific flagged item in Ally panel or rebuild cleanly"],
             ["Perfect (Dark Green)", "100%", "All automated structural, metadata, contrast & alt-text checks clear", "Spot-check reading order and alt-text quality for students"],
@@ -179,8 +179,8 @@ export const EDUCATION_GUIDES: Record<string, GuidePageSpec> = {
             detail: "In Blackboard Learn (Ultra or Original), click the red or orange gauge next to the PDF to see which checks Ally flagged, then download the original PDF.",
           },
           {
-            title: "Rebuild the file in A11yPDF",
-            detail: "Drop the PDF into /fix. A11yPDF reads scanned and digital pages, restores headings, table headers, spoken math, contrast (>= 4.5:1), language, title, and cropped figures, and validates to 0 ISO 14289-1 errors.",
+            title: "Rebuild the file in PDFtoUA",
+            detail: "Drop the PDF into /fix. PDFtoUA reads scanned and digital pages, restores headings, table headers, spoken math, contrast (>= 4.5:1), language, title, and cropped figures, and validates to 0 ISO 14289-1 errors.",
           },
           {
             title: "Confirm figure descriptions in Review Studio",
@@ -194,11 +194,11 @@ export const EDUCATION_GUIDES: Record<string, GuidePageSpec> = {
       },
       {
         id: "blackboard-ultra-documents",
-        heading: "Using A11yPDF's HTML output inside Blackboard Ultra Documents",
+        heading: "Using PDFtoUA's HTML output inside Blackboard Ultra Documents",
         summary:
           "For text-heavy syllabi and assignment briefs in Blackboard Learn Ultra, pasting clean semantic HTML directly into an Ultra Document often gives students better mobile readability than any PDF.",
         paragraphs: [
-          "Every A11yPDF fix includes both accessible.pdf and clean semantic HTML, so Blackboard faculty can choose per reading whether to overwrite the PDF in Ally or paste clean structured text directly into a Blackboard Ultra Document.",
+          "Every PDFtoUA fix includes both accessible.pdf and clean semantic HTML, so Blackboard faculty can choose per reading whether to overwrite the PDF in Ally or paste clean structured text directly into a Blackboard Ultra Document.",
         ],
       },
     ],
@@ -214,7 +214,7 @@ export const EDUCATION_GUIDES: Record<string, GuidePageSpec> = {
     faqs: [
       {
         q: "Why does Blackboard Ally say 'This PDF is scanned' with a 0% score?",
-        a: "A 0% scanned score means the PDF consists purely of flat page pictures with no selectable text layer, so screen readers read nothing at all. A11yPDF runs Vision OCR, straightens rotated pages, splits two-page book scans, and rebuilds full structural tags.",
+        a: "A 0% scanned score means the PDF consists purely of flat page pictures with no selectable text layer, so screen readers read nothing at all. PDFtoUA runs Vision OCR, straightens rotated pages, splits two-page book scans, and rebuilds full structural tags.",
       },
       {
         q: "Does Blackboard Ally's Alternative Formats feature make my original PDF compliant?",
@@ -234,7 +234,7 @@ export const EDUCATION_GUIDES: Record<string, GuidePageSpec> = {
       },
       {
         q: "What if a Blackboard course PDF is over 50 pages long?",
-        a: "A11yPDF supports files up to 150 pages and automatically processes 51–150 page files in clean 50-page ranges—or you can split multi-chapter course packets by week so students download smaller accessible files.",
+        a: "PDFtoUA supports files up to 150 pages and automatically processes 51–150 page files in clean 50-page ranges—or you can split multi-chapter course packets by week so students download smaller accessible files.",
       },
     ],
     relatedLinks: [
@@ -272,7 +272,7 @@ export const EDUCATION_GUIDES: Record<string, GuidePageSpec> = {
     takeaways: [
       "Plain OCR only embeds invisible text behind a low-contrast photocopy—it still fails tagging, heading hierarchy, reading order, table headers, and contrast checks.",
       "Two-page textbook spreads photographed side by side cause screen readers to merge left-page lines directly into right-page lines unless split before extraction.",
-      "A11yPDF automatically detects sideways/upside-down scans, splits two-page spreads left to right, strips repeated JSTOR/ERIC library stamps, and rebuilds high-contrast text.",
+      "PDFtoUA automatically detects sideways/upside-down scans, splits two-page spreads left to right, strips repeated JSTOR/ERIC library stamps, and rebuilds high-contrast text.",
       "Because scanned pages have no original text layer to count against, side-by-side inspection in Review Studio is essential to spot-check names, dates, and numbers.",
     ],
     sections: [
@@ -283,7 +283,7 @@ export const EDUCATION_GUIDES: Record<string, GuidePageSpec> = {
           "Standard 'Recognize Text' OCR layers hidden characters underneath the blurry scanned picture—meaning low-vision readers still see crooked grey ink, screen readers hear no headings or table structure, and footnotes interrupt paragraphs mid-sentence.",
         table: {
           caption: "Basic OCR vs. full semantic remediation on scanned course readings",
-          headers: ["Scan problem", "Basic Acrobat / Ally OCR", "A11yPDF semantic rebuild"],
+          headers: ["Scan problem", "Basic Acrobat / Ally OCR", "PDFtoUA semantic rebuild"],
           rows: [
             ["Two-page textbook photocopy spread", "Reads straight across the gutter from left page to right page", "Automatically splits two-up spreads left to right before reading"],
             ["Sideways or upside-down pages", "Often produces garbled characters or unreadable rotation", "Detects orientation and rotates pages upright automatically"],
@@ -298,15 +298,15 @@ export const EDUCATION_GUIDES: Record<string, GuidePageSpec> = {
         id: "quality-check-for-scans",
         heading: "How to review a remediated scan accurately in under 3 minutes",
         summary:
-          "Every scanned page carries inherent OCR risk on faded numerals, diacritics, or handwritten margin marks—A11yPDF explicitly flags scanned pages in Review Studio so you verify only what needs human eyes.",
+          "Every scanned page carries inherent OCR risk on faded numerals, diacritics, or handwritten margin marks—PDFtoUA explicitly flags scanned pages in Review Studio so you verify only what needs human eyes.",
         steps: [
           {
             title: "Check if a born-digital library version exists first",
             detail: "Before scanning or fixing a photocopy, check if your university library already licenses a born-digital HTML or accessible EPUB/PDF edition—always prefer clean publisher sources when available.",
           },
           {
-            title: "Rebuild the scan in A11yPDF",
-            detail: "Upload your scanned PDF (up to 150 pages; split full books by chapter). On our 1976 NASA CR-2674 benchmark scan, A11yPDF took 346 failed ISO 14289-1 checks down to 0 failed checks.",
+            title: "Rebuild the scan in PDFtoUA",
+            detail: "Upload your scanned PDF (up to 150 pages; split full books by chapter). On our 1976 NASA CR-2674 benchmark scan, PDFtoUA took 346 failed ISO 14289-1 checks down to 0 failed checks.",
           },
           {
             title: "Use Side-by-Side Review Studio on flagged scanned pages",
@@ -330,19 +330,19 @@ export const EDUCATION_GUIDES: Record<string, GuidePageSpec> = {
     },
     faqs: [
       {
-        q: "Does A11yPDF charge extra per page for scanned PDFs that require OCR?",
+        q: "Does PDFtoUA charge extra per page for scanned PDFs that require OCR?",
         a: "No. Every page is the exact same flat price—$0.50 per page ($3 minimum), or $0.16 to $0.40 per page with a pack—whether it is clean digital text or a crooked 1970s photocopy.",
       },
       {
-        q: "How does A11yPDF handle two-page textbook scans where two book pages appear on one landscape sheet?",
+        q: "How does PDFtoUA handle two-page textbook scans where two book pages appear on one landscape sheet?",
         a: "Our preprocessor detects two-page spreads automatically and splits each sheet left-to-right before reading, so paragraphs, columns, and page order stay intact instead of merging across the center binding.",
       },
       {
-        q: "Why doesn't A11yPDF show word-match counts on scanned pages?",
-        a: "Word and number match verification compares rebuilt text against the original PDF's embedded digital text layer. Because an image-only scan has no reliable original text layer (or only broken invisible OCR), A11yPDF honestly excludes scanned pages from automated word matching and flags them for quick side-by-side eye review in Studio.",
+        q: "Why doesn't PDFtoUA show word-match counts on scanned pages?",
+        a: "Word and number match verification compares rebuilt text against the original PDF's embedded digital text layer. Because an image-only scan has no reliable original text layer (or only broken invisible OCR), PDFtoUA honestly excludes scanned pages from automated word matching and flags them for quick side-by-side eye review in Studio.",
       },
       {
-        q: "Can A11yPDF fix scans that have faded grey text or dark photocopier shadows around the edges?",
+        q: "Can PDFtoUA fix scans that have faded grey text or dark photocopier shadows around the edges?",
         a: "Yes. Vision OCR reads through photocopy margins, dark binder shadows, and skew, then compiles clean black-on-white high-contrast Unicode text (>= 17.7:1 contrast).",
       },
       {
@@ -351,7 +351,7 @@ export const EDUCATION_GUIDES: Record<string, GuidePageSpec> = {
       },
       {
         q: "Should I upload a 350-page scanned textbook as one PDF?",
-        a: "No—split textbooks by assigned chapter (under 150 pages each, ideally under 50 pages per chapter). Smaller per-chapter PDFs load faster for students, stay within A11yPDF's 150-page limit, and align neatly with weekly LMS modules.",
+        a: "No—split textbooks by assigned chapter (under 150 pages each, ideally under 50 pages per chapter). Smaller per-chapter PDFs load faster for students, stay within PDFtoUA's 150-page limit, and align neatly with weekly LMS modules.",
       },
     ],
     relatedLinks: [
@@ -384,13 +384,13 @@ export const EDUCATION_GUIDES: Record<string, GuidePageSpec> = {
     h1: "Accessible STEM and math PDFs.",
     h1Aside: "Equations spoken clearly and diagrams cropped cleanly.",
     intro:
-      "Standard PDF accessibility tools fall apart on STEM documents: fractions split into meaningless vertical numbers, Greek symbols read as gibberish Private Use Area characters, matrices break into scattered text boxes, and LaTeX exports ship completely untagged. A11yPDF tags every equation with spoken descriptions in PDF/UA-1 and native W3C MathML in HTML, while cropping every chart for fast faculty alt-text review.",
+      "Standard PDF accessibility tools fall apart on STEM documents: fractions split into meaningless vertical numbers, Greek symbols read as gibberish Private Use Area characters, matrices break into scattered text boxes, and LaTeX exports ship completely untagged. PDFtoUA tags every equation with spoken descriptions in PDF/UA-1 and native W3C MathML in HTML, while cropping every chart for fast faculty alt-text review.",
     updatedAt: SEO_LAST_UPDATED,
     takeaways: [
       "Default LaTeX (pdflatex / xelatex) produces untagged PDFs with custom math font encodings that screen readers cannot pronounce accurately.",
       "Under ISO 14289-1 Clause 7.7 (Matterhorn CP 19), equations in PDF/UA-1 must be tagged inside <Formula> elements carrying natural spoken /Alt text.",
       "In HTML, native W3C <math> (MathML) paired with aria-label lets students step term-by-term through equations with JAWS, NVDA, VoiceOver, and Braille displays.",
-      "Scientific charts, free-body diagrams, circuits, and chemical structures need concise domain-accurate alt text—A11yPDF crops every figure into Review Studio so faculty approve or refine them in seconds.",
+      "Scientific charts, free-body diagrams, circuits, and chemical structures need concise domain-accurate alt text—PDFtoUA crops every figure into Review Studio so faculty approve or refine them in seconds.",
     ],
     sections: [
       {
@@ -409,9 +409,9 @@ export const EDUCATION_GUIDES: Record<string, GuidePageSpec> = {
         id: "dual-math-output",
         heading: "Spoken <Formula> in PDF/UA-1 + native W3C MathML in HTML",
         summary:
-          "Because PDF/UA-1 readers rely on <Formula> spoken text while modern browsers and assistive tech excel at interactive MathML, A11yPDF delivers both from one upload.",
+          "Because PDF/UA-1 readers rely on <Formula> spoken text while modern browsers and assistive tech excel at interactive MathML, PDFtoUA delivers both from one upload.",
         table: {
-          caption: "How STEM elements are rebuilt across A11yPDF deliverables",
+          caption: "How STEM elements are rebuilt across PDFtoUA deliverables",
           headers: ["STEM element", "In accessible.pdf (PDF/UA-1)", "In page.html (WCAG 2.1 AA)"],
           rows: [
             ["Inline & display equations", "Crisp rendered math tagged <Formula> with spoken /Alt text", "Native W3C <math> MathML + spoken aria-label"],
@@ -446,27 +446,27 @@ export const EDUCATION_GUIDES: Record<string, GuidePageSpec> = {
     },
     faqs: [
       {
-        q: "Can A11yPDF make an existing LaTeX-compiled PDF accessible without editing my .tex source?",
-        a: "Yes. While the LaTeX Project's experimental tagpdf workflows require modern engines and careful package compatibility, A11yPDF works directly on your compiled PDF—extracting equations, headings, multi-column text, tables, footnotes, and cropped figures into a verified PDF/UA-1 and MathML HTML page.",
+        q: "Can PDFtoUA make an existing LaTeX-compiled PDF accessible without editing my .tex source?",
+        a: "Yes. While the LaTeX Project's experimental tagpdf workflows require modern engines and careful package compatibility, PDFtoUA works directly on your compiled PDF—extracting equations, headings, multi-column text, tables, footnotes, and cropped figures into a verified PDF/UA-1 and MathML HTML page.",
       },
       {
         q: "Can I edit the spoken math description if an equation uses specialized notation?",
         a: "Yes. Inside Review Studio you can inspect the exact Read-aloud script and edit spoken descriptions (for example, clarifying whether 'v' means velocity or volume, or reading a physics notation in your course's exact convention) and rebuild for free.",
       },
       {
-        q: "Does A11yPDF charge a higher rate for STEM math PDFs?",
-        a: "No. While manual remediation vendors often charge $15 to $30+ per page for math and science PDFs, A11yPDF charges the same flat $0.50/page ($0.16–$0.40/page with packs).",
+        q: "Does PDFtoUA charge a higher rate for STEM math PDFs?",
+        a: "No. While manual remediation vendors often charge $15 to $30+ per page for math and science PDFs, PDFtoUA charges the same flat $0.50/page ($0.16–$0.40/page with packs).",
       },
       {
         q: "Which format should I give blind STEM students: the PDF/UA-1 or the MathML HTML page?",
         a: "Give students both whenever possible. Most blind STEM students using NVDA + MathCAT, JAWS, or VoiceOver prefer native MathML in HTML because they can navigate inside fractions, matrices, and exponents term by term—while the PDF/UA-1 keeps offline and LMS downloads compliant.",
       },
       {
-        q: "How does A11yPDF handle two-column arXiv or IEEE papers?",
+        q: "How does PDFtoUA handle two-column arXiv or IEEE papers?",
         a: "Our column-zone detector separates multi-column pages into clean sequential reading order before tagging, ensuring figures, equations, and references stay in the right flow.",
       },
       {
-        q: "Does A11yPDF preserve chemical formulas and superscripts/subscripts?",
+        q: "Does PDFtoUA preserve chemical formulas and superscripts/subscripts?",
         a: "Yes. Inline superscripts, subscripts, Greek letters, and mathematical expressions are extracted into proper Unicode and math structures rather than flattened plain text.",
       },
     ],

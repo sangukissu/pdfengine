@@ -1,12 +1,12 @@
 export const SITE_NAME =
-  process.env.NEXT_PUBLIC_BRAND_NAME?.trim() || "A11yPDF";
+  process.env.NEXT_PUBLIC_BRAND_NAME?.trim() || "PDFtoUA";
 
 export const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL?.trim() || "http://localhost:3000"
+  process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://pdftoua.com"
 ).replace(/\/+$/, "");
 
 export const SUPPORT_EMAIL =
-  process.env.NEXT_PUBLIC_SUPPORT_EMAIL?.trim() || "support@a11ypdf.app";
+  process.env.NEXT_PUBLIC_SUPPORT_EMAIL?.trim() || "support@pdftoua.com";
 
 export const SITE_TAGLINE =
   "Accessible PDFs and web pages, ready to review";

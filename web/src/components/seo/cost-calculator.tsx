@@ -62,7 +62,7 @@ const COMPLEXITY_META: Record<
 
 const PRESET_PAGES = [20, 60, 300, 1500, 6000, 30000] as const;
 
-function computeBestA11yPdfOption(pages: number): {
+function computeBestPdftouaOption(pages: number): {
   label: string;
   cost: number;
   effectivePerPage: number;
@@ -115,7 +115,7 @@ export function PdfCostCalculator() {
     const safeRate = Math.max(15, Math.min(150, Number.isFinite(hourlyRate) ? hourlyRate : 45));
     const meta = COMPLEXITY_META[complexity];
 
-    const ours = computeBestA11yPdfOption(safePages);
+    const ours = computeBestPdftouaOption(safePages);
     const agencyLow = safePages * meta.agencyLow;
     const agencyHigh = safePages * meta.agencyHigh;
     const agencyMid = Math.round((agencyLow + agencyHigh) / 2);
@@ -233,7 +233,7 @@ export function PdfCostCalculator() {
           </div>
 
           <div className="mt-auto rounded-xl border border-edge/[0.07] bg-surface-2 p-4 text-[13px] leading-[1.55] text-ink-5">
-            <p className="font-medium text-ink">Every A11yPDF page costs the same flat rate</p>
+            <p className="font-medium text-ink">Every PDFtoUA page costs the same flat rate</p>
             <p className="mt-1">
               Scans, tables, STEM math, and fillable forms carry zero complexity surcharges—and every job includes
               PDF/UA-1, WCAG 2.1 AA HTML, Canvas HTML, and Review Studio.
@@ -245,7 +245,7 @@ export function PdfCostCalculator() {
         <div className={`${RAISED} flex flex-col gap-4 p-5 sm:p-6`} aria-live="polite">
           <div className="rounded-2xl border border-primary/25 bg-surface-2 p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-[13px] font-medium text-primary-text">Recommended A11yPDF option</p>
+              <p className="text-[13px] font-medium text-primary-text">Recommended PDFtoUA option</p>
               {calc.ours.underPcard && (
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-surface px-2.5 py-0.5 text-[12px] font-medium text-ink-3 shadow-[var(--plate-ring)]">
                   <CircleCheckIcon size={13} className="text-good" />

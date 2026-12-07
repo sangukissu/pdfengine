@@ -1,7 +1,15 @@
 import Link from "next/link";
-import { AlertIcon, CircleCheckIcon, ShieldCheckIcon } from "@/components/icons";
+import {
+  AlertIcon,
+  ArrowRightIcon,
+  CircleCheckIcon,
+  InfoIcon,
+  ShieldCheckIcon,
+  VolumeIcon,
+} from "@/components/icons";
 import { GET_STARTED_HREF } from "@/data/site";
 import { SEO_UPDATED_LABEL, type PdfErrorPageSpec } from "@/data/seo/types";
+import { getErrorPrevalence, STUDY_2026_PATH } from "@/data/research/study-2026";
 import {
   buildArticleSchema,
   buildBreadcrumbSchema,
@@ -14,8 +22,10 @@ import {
   ArrowChip,
   BODY,
   EYEBROW,
+  FOCUS,
   H1_DISPLAY,
   H2,
+  INLINE_LINK,
   LEAD,
   PLATE,
   PRIMARY,
@@ -33,20 +43,22 @@ import {
 } from "./seo-primitives";
 
 export function ErrorPageTemplate({ page }: { page: PdfErrorPageSpec }) {
+  const prevalence = getErrorPrevalence(page.slug);
   const breadcrumbs = [
     { name: "Home", path: "/" },
-    { name: "Error Reference", path: "/errors" },
+    { name: "PDF Error Guide", path: "/errors" },
     { name: page.errorLabel, path: page.path },
   ];
 
   const tocItems = [
-    { id: "what-it-means", label: "What this error breaks" },
-    { id: "root-causes", label: "Common root causes" },
-    { id: "manual-fix-source", label: "Fix in source file (Word / InDesign)" },
-    { id: "manual-fix-acrobat", label: "Fix manually in Adobe Acrobat Pro" },
-    { id: "automated-rebuild", label: "Automated zero-error rebuild" },
-    { id: "verify-fix", label: "Verification checklist" },
-    { id: "faq", label: "Technical FAQs" },
+    { id: "what-it-means", label: "What a blind reader experiences" },
+    { id: "root-causes", label: "Why this error happens" },
+    { id: "manual-fix-source", label: "Fix in Word, Docs, or InDesign" },
+    { id: "manual-fix-acrobat", label: "Fix in Adobe Acrobat Pro" },
+    { id: "automated-rebuild", label: "Fix automatically with PDFtoUA" },
+    { id: "verify-fix", label: "How to verify it passed" },
+    { id: "standard-reference", label: "Standard reference (auditors)" },
+    { id: "faq", label: "Common questions" },
   ];
 
   return (
@@ -59,7 +71,7 @@ export function ErrorPageTemplate({ page }: { page: PdfErrorPageSpec }) {
           description: page.metaDescription,
           datePublished: "2026-12-01",
           dateModified: page.updatedAt,
-          articleSection: `PDF/UA Error Reference — ${page.category}`,
+          articleSection: `PDF Accessibility Error Guide — ${page.category}`,
           about: [page.isoClause, page.matterhornCheckpoint, page.wcagCriterion],
           kind: "TechArticle",
         })}
@@ -73,12 +85,12 @@ export function ErrorPageTemplate({ page }: { page: PdfErrorPageSpec }) {
       />
       <JsonLd data={buildFaqSchema(page.faqs)} />
 
-      {/* Technical Header */}
+      {/* Plain-English Hero */}
       <section className={SITE_COLUMN}>
         <Breadcrumbs items={breadcrumbs} />
         <div className="mt-8 max-w-[48rem]">
           <p className={EYEBROW}>
-            PDF/UA Error Reference · {page.category} · {SEO_UPDATED_LABEL}
+            PDF Error Guide · {page.category} · {SEO_UPDATED_LABEL}
           </p>
           <h1 className={`mt-3.5 ${H1_DISPLAY}`}>
             {page.h1}
@@ -86,41 +98,68 @@ export function ErrorPageTemplate({ page }: { page: PdfErrorPageSpec }) {
           </h1>
           <p className={`mt-5 max-w-[43rem] ${LEAD}`}>{page.bluf}</p>
 
+          {/* Real empirical corpus prevalence badge (100% from 2026 study) */}
+          {prevalence && (
+            <div className="mt-5">
+              <Link
+                href={STUDY_2026_PATH}
+                className={`inline-flex flex-wrap items-center gap-2 rounded-full border border-primary/25 bg-surface-2 px-3.5 py-1.5 text-[13px] text-ink-3 transition-colors hover:border-primary/45 hover:text-ink ${FOCUS}`}
+              >
+                <span className="size-1.5 rounded-full bg-primary" aria-hidden="true" />
+                <span>
+                  Found in <strong className="font-semibold text-ink">{prevalence.docsAffected} of 100</strong> real
+                  public PDFs we audited ({prevalence.pctOfCorpus}%)
+                </span>
+                <span className="inline-flex items-center gap-1 font-medium text-primary-text">
+                  View 2026 study
+                  <ArrowRightIcon size={12} />
+                </span>
+              </Link>
+            </div>
+          )}
+
           <div className="mt-7 flex flex-col gap-2.5 sm:flex-row sm:items-center">
             <Link href={GET_STARTED_HREF} className={PRIMARY}>
               Fix this PDF automatically
               <ArrowChip />
             </Link>
             <Link href="/errors" className={SECONDARY}>
-              All 10 PDF/UA errors
+              Browse all 30 PDF errors
             </Link>
           </div>
+          <p className="mt-3 text-[13px] text-ink-6">
+            Your first full ISO 14289-1 audit is on us.
+          </p>
         </div>
 
-        {/* Diagnostic Specification Strip */}
-        <div className={`${PLATE} mt-10 p-1.5 sm:p-2`}>
-          <dl className="grid gap-1.5 sm:grid-cols-2 sm:gap-2 lg:grid-cols-4">
-            <div className={`${RAISED} p-4 sm:p-5`}>
-              <dt className="text-[12.5px] text-ink-6">ISO Standard Clause</dt>
-              <dd className="mt-1.5 text-[15px] font-medium text-ink">{page.isoClause}</dd>
+        {/* Verbatim checker messages box — confirms user is on the exact right page */}
+        {page.exactMessages && page.exactMessages.length > 0 && (
+          <div className={`${PLATE} mt-10 p-1.5 sm:p-2`}>
+            <div className={`${RAISED} p-5 sm:p-6`}>
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <p className="text-[12.5px] font-medium uppercase tracking-[0.09em] text-ink-6">
+                  Exact error messages this page solves
+                </p>
+                <p className="text-[12.5px] text-ink-6">
+                  Flagged by {page.flaggedBy.join(" · ")}
+                </p>
+              </div>
+              <ul className="mt-3 flex flex-wrap gap-2">
+                {page.exactMessages.map((msg) => (
+                  <li
+                    key={msg}
+                    className="rounded-lg border border-edge/[0.1] bg-surface-2 px-3 py-1.5 text-[13px] text-ink-2"
+                  >
+                    &ldquo;{msg}&rdquo;
+                  </li>
+                ))}
+              </ul>
             </div>
-            <div className={`${RAISED} p-4 sm:p-5`}>
-              <dt className="text-[12.5px] text-ink-6">Matterhorn Protocol 1.1</dt>
-              <dd className="mt-1.5 text-[15px] font-medium text-ink">{page.matterhornCheckpoint}</dd>
-            </div>
-            <div className={`${RAISED} p-4 sm:p-5`}>
-              <dt className="text-[12.5px] text-ink-6">WCAG 2.1 Mapping</dt>
-              <dd className="mt-1.5 text-[15px] font-medium text-ink">{page.wcagCriterion}</dd>
-            </div>
-            <div className={`${RAISED} p-4 sm:p-5`}>
-              <dt className="text-[12.5px] text-ink-6">Flagged by</dt>
-              <dd className="mt-1.5 text-[14px] font-medium text-ink">{page.flaggedBy.join(" · ")}</dd>
-            </div>
-          </dl>
-        </div>
+          </div>
+        )}
       </section>
 
-      {/* Deep Technical Body + Sticky TOC */}
+      {/* Plain-English Body + Sticky TOC */}
       <div className={SITE_COLUMN}>
         <div className="grid gap-12 lg:grid-cols-12 lg:gap-14">
           <div className="hidden lg:col-span-4 lg:block">
@@ -133,17 +172,42 @@ export function ErrorPageTemplate({ page }: { page: PdfErrorPageSpec }) {
           <article className="flex flex-col gap-12 lg:col-span-8">
             <section id="what-it-means" aria-labelledby="what-it-means-h" className="scroll-mt-24">
               <h2 id="what-it-means-h" className={H2}>
-                What this error breaks for screen-reader users
+                What a blind or keyboard reader actually experiences
               </h2>
               <div className="mt-4 flex items-start gap-3 rounded-2xl border border-edge/[0.08] bg-surface-2 p-5 sm:p-6">
                 <AlertIcon size={16} className="mt-0.5 shrink-0 text-warn" />
                 <p className={BODY}>{page.screenReaderImpact}</p>
               </div>
+
+              {page.screenReaderBefore && page.screenReaderAfter && (
+                <div className={`${PLATE} mt-4 p-1.5 sm:p-2`}>
+                  <div className="grid gap-1.5 sm:grid-cols-2 sm:gap-2">
+                    <div className={`${RAISED} p-4 sm:p-5`}>
+                      <div className="flex items-center gap-2 text-[12px] font-medium uppercase tracking-[0.09em] text-warn">
+                        <VolumeIcon size={14} />
+                        Before fixing
+                      </div>
+                      <p className="mt-2.5 text-[14px] leading-[1.6] text-ink-3">
+                        {page.screenReaderBefore}
+                      </p>
+                    </div>
+                    <div className={`${RAISED} p-4 sm:p-5`}>
+                      <div className="flex items-center gap-2 text-[12px] font-medium uppercase tracking-[0.09em] text-good">
+                        <VolumeIcon size={14} />
+                        After fixing
+                      </div>
+                      <p className="mt-2.5 text-[14px] leading-[1.6] text-ink-3">
+                        {page.screenReaderAfter}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
             </section>
 
             <section id="root-causes" aria-labelledby="root-causes-h" className="scroll-mt-24">
               <h2 id="root-causes-h" className={H2}>
-                Why this error happens
+                Why this happens in everyday documents
               </h2>
               <ul className="mt-4 flex flex-col gap-3 text-[14.5px] leading-[1.6] text-ink-4">
                 {page.rootCauses.map((cause) => (
@@ -157,20 +221,22 @@ export function ErrorPageTemplate({ page }: { page: PdfErrorPageSpec }) {
 
             <section id="manual-fix-source" aria-labelledby="manual-fix-source-h" className="scroll-mt-24">
               <h2 id="manual-fix-source-h" className={H2}>
-                Option 1: Fix upstream in your source file (Word / InDesign)
+                Option 1: Fix it in Word, Google Docs, or InDesign
               </h2>
               <p className={`mt-2.5 ${BODY}`}>
-                Whenever you still have the original editable document, fixing the issue upstream avoids repeating manual PDF work on every revision.
+                If you still have the editable original file, fixing the problem before saving as PDF saves you from
+                re-fixing it every time the document gets updated.
               </p>
               <StepList steps={page.manualFixSourceSteps} />
             </section>
 
             <section id="manual-fix-acrobat" aria-labelledby="manual-fix-acrobat-h" className="scroll-mt-24">
               <h2 id="manual-fix-acrobat-h" className={H2}>
-                Option 2: Fix manually in Adobe Acrobat Pro
+                Option 2: Fix the exported PDF in Adobe Acrobat Pro
               </h2>
               <p className={`mt-2.5 ${BODY}`}>
-                When you only have the exported PDF and already own Adobe Acrobat Pro, follow these steps carefully (save a backup copy before modifying tags).
+                If you only have the PDF and already have Adobe Acrobat Pro, save a backup copy first and walk through
+                these steps carefully.
               </p>
               <StepList steps={page.manualFixAcrobatSteps} />
             </section>
@@ -179,10 +245,10 @@ export function ErrorPageTemplate({ page }: { page: PdfErrorPageSpec }) {
               <div className="rounded-2xl border border-primary/25 bg-surface-2 p-6 sm:p-7">
                 <div className="flex items-center gap-2 text-primary-text">
                   <ShieldCheckIcon size={16} />
-                  <p className="text-[12.5px] font-medium uppercase tracking-[0.1em]">Option 3 · Automated rebuild</p>
+                  <p className="text-[12.5px] font-medium uppercase tracking-[0.1em]">Option 3 · Automated fix</p>
                 </div>
                 <h2 id="automated-rebuild-h" className={`mt-2 ${H2}`}>
-                  How A11yPDF eliminates this error automatically
+                  How PDFtoUA fixes this automatically
                 </h2>
                 <p className={`mt-3 ${BODY}`}>{page.automatedRebuildDetail}</p>
               </div>
@@ -190,7 +256,7 @@ export function ErrorPageTemplate({ page }: { page: PdfErrorPageSpec }) {
 
             <section id="verify-fix" aria-labelledby="verify-fix-h" className="scroll-mt-24">
               <h2 id="verify-fix-h" className={H2}>
-                How to verify the fix succeeded
+                How to verify the fix actually worked
               </h2>
               <ul className="mt-4 flex flex-col gap-3 rounded-2xl border border-edge/[0.08] bg-surface-2 p-5 sm:p-6">
                 {page.verificationChecklist.map((item) => (
@@ -200,6 +266,44 @@ export function ErrorPageTemplate({ page }: { page: PdfErrorPageSpec }) {
                   </li>
                 ))}
               </ul>
+            </section>
+
+            {/* Quiet secondary Standard Reference block for compliance officers & auditors */}
+            <section id="standard-reference" aria-labelledby="standard-reference-h" className="scroll-mt-24">
+              <div className={`${PLATE} p-1.5 sm:p-2`}>
+                <div className={`${RAISED} p-5 sm:p-6`}>
+                  <div className="flex items-center gap-2 text-ink-5">
+                    <InfoIcon size={15} />
+                    <h2
+                      id="standard-reference-h"
+                      className="text-[13px] font-medium uppercase tracking-[0.09em] text-ink-5"
+                    >
+                      Standard reference (for compliance officers &amp; auditors)
+                    </h2>
+                  </div>
+                  <dl className="mt-4 grid gap-4 sm:grid-cols-3">
+                    <div>
+                      <dt className="text-[12px] text-ink-6">PDF/UA-1 (ISO 14289-1)</dt>
+                      <dd className="mt-1 text-[14px] font-medium text-ink">{page.isoClause}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-[12px] text-ink-6">Matterhorn Protocol 1.1</dt>
+                      <dd className="mt-1 text-[14px] font-medium text-ink">{page.matterhornCheckpoint}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-[12px] text-ink-6">WCAG 2.1 Level AA</dt>
+                      <dd className="mt-1 text-[14px] font-medium text-ink">{page.wcagCriterion}</dd>
+                    </div>
+                  </dl>
+                  <p className="mt-4 text-[13px] text-ink-6">
+                    Want to see how PDF/UA-1 maps to ADA Title II and WCAG 2.1 AA?{" "}
+                    <Link href="/guides/pdf-ua-vs-wcag" className={INLINE_LINK}>
+                      Read our plain-English standards guide
+                    </Link>
+                    .
+                  </p>
+                </div>
+              </div>
             </section>
           </article>
         </div>
@@ -215,8 +319,8 @@ export function ErrorPageTemplate({ page }: { page: PdfErrorPageSpec }) {
               <SectionHead
                 id="err-faq"
                 align="left"
-                title={["Technical questions,", "answered."]}
-                lead={`Common follow-ups about ${page.errorLabel.toLowerCase()}.`}
+                title={["Common questions,", "answered."]}
+                lead={`Quick answers about ${page.errorLabel.toLowerCase()}.`}
               />
             </div>
           </div>
@@ -226,7 +330,7 @@ export function ErrorPageTemplate({ page }: { page: PdfErrorPageSpec }) {
         </div>
       </section>
 
-      <RelatedResourcesGrid title="Related PDF/UA errors & guides" links={page.relatedLinks} />
+      <RelatedResourcesGrid title="Related PDF errors & guides" links={page.relatedLinks} />
     </div>
   );
 }
