@@ -3,7 +3,7 @@ import { SiteFooter } from "@/components/site-footer";
 
 export default function MarketingLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="room-light flex min-h-dvh flex-col bg-surface text-ink-4">
+    <div className="flex min-h-dvh flex-col bg-surface text-ink-4">
       <a href="#main-content" className="skip-link">
         Skip to content
       </a>

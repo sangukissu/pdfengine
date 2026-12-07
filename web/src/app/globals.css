@@ -102,20 +102,6 @@
   --font-app: var(--font-inrond), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
-/* The room's light: a soft pool of the accent falling from above into the top of the page.
-   It lights the page itself, never a control (no halos on buttons or cards). */
-.room-light {
-  background-image:
-    radial-gradient(ellipse 62% 440px at 50% -80px, color-mix(in srgb, var(--room-light) 13%, transparent), transparent 78%),
-    radial-gradient(ellipse 95% 720px at 50% -160px, color-mix(in srgb, var(--room-light) 6%, transparent), transparent 80%);
-  background-repeat: no-repeat;
-}
-.dark .room-light {
-  background-image:
-    radial-gradient(ellipse 62% 460px at 50% -80px, color-mix(in srgb, var(--room-light) 30%, transparent), transparent 78%),
-    radial-gradient(ellipse 95% 760px at 50% -160px, color-mix(in srgb, var(--room-light) 12%, transparent), transparent 80%);
-}
-
 /* The site header. At the top it's a full-width, see-through bar. Once the page scrolls it squeezes
    into a floating frosted pill sized to its own links (--nav-pill, measured in px so every browser
    animates it). On phones the pill grows down into a solid menu card and the links arrive one by one;
