@@ -1,6 +1,10 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRightIcon, CheckIcon, FileCheckIcon, InfoIcon } from "@/components/icons";
-import { GET_STARTED_HREF, SITE_NAME, SUPPORT_EMAIL } from "@/data/site";
+import { GET_STARTED_HREF, SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SUPPORT_EMAIL } from "@/data/site";
+import { buildSeoMetadata } from "@/lib/seo/metadata";
+import { buildFaqSchema, buildSoftwareApplicationSchema } from "@/lib/seo/schema";
+import { JsonLd } from "@/components/seo/seo-primitives";
 import { PricingGrid } from "@/components/pricing-grid";
 import { LiveShowcase } from "@/components/marketing/live-showcase";
 import { HowItWorks } from "@/components/marketing/how-it-works";
@@ -23,6 +27,15 @@ import {
 
 export const dynamic = "force-dynamic";
 
+export const metadata: Metadata = {
+  ...buildSeoMetadata({
+    path: "/",
+    title: `${SITE_NAME} — ${SITE_TAGLINE}`,
+    description: SITE_DESCRIPTION,
+  }),
+  title: { absolute: `${SITE_NAME} — ${SITE_TAGLINE}` },
+};
+
 const HANDLES_WELL = [
   "Course syllabi, scanned book chapters, readings and STEM handouts",
   "City council agendas, school board minutes, public notices and policies",
@@ -31,12 +44,15 @@ const HANDLES_WELL = [
 ];
 
 const WORKFLOW_LINKS = [
+  { href: "/free-pdf-accessibility-checker", title: "PDF accessibility checker", note: "Full ISO 14289-1 audit in plain English" },
   { href: "/canvas-ally-pdf-fixer", title: "Fix red Canvas Ally scores", note: "Turn failing course PDFs green" },
-  { href: "/pdf-to-accessible-html", title: "PDF to accessible web page", note: "Clean HTML for Canvas and WordPress" },
-  { href: "/guides/scanned-course-syllabi", title: "Scanned syllabi & chapters", note: "Turn picture-only scans into real text" },
-  { href: "/guides/municipal-board-agendas", title: "Municipal board agendas", note: "Fast weekly packets for clerks" },
-  { href: "/alternatives/equidox", title: "Equidox alternative", note: "Self-serve packs with no sales calls" },
-  { href: "/alternatives/adobe-acrobat-accessibility", title: "Without Adobe Acrobat", note: "Skip manual tag-tree repairs" },
+  { href: "/pdf-to-accessible-html", title: "PDF to accessible web page", note: "Clean WCAG 2.1 AA HTML you own" },
+  { href: "/accessible-pdf-forms", title: "Accessible PDF & web forms", note: "Fillable PDF/UA-1 + script-free HTML forms" },
+  { href: "/pdf-remediation-cost-calculator", title: "PDF remediation cost calculator", note: "Compare A11yPDF vs. agencies & Acrobat" },
+  { href: "/guides/ada-title-ii-april-2027-checklist", title: "ADA Title II 2027 checklist", note: "Deadlines, exceptions & backlog triage" },
+  { href: "/guides", title: "All 16 accessibility guides", note: "Section 508, EAA, AODA, LMS & CMS" },
+  { href: "/alternatives", title: "Compare remediation tools", note: "Equidox, CommonLook, Acrobat & DocAccess" },
+  { href: "/errors", title: "PDF/UA & PAC error reference", note: "Fix the 10 most common ISO 14289-1 errors" },
 ];
 
 const HOME_FAQS: FaqItem[] = [
@@ -79,8 +95,14 @@ const HOME_FAQS: FaqItem[] = [
 ];
 
 export default function HomePage() {
+  const faqSchema = buildFaqSchema(
+    HOME_FAQS.map((item) => ({ q: item.q, a: typeof item.a === "string" ? item.a : "" }))
+  );
+
   return (
     <div className="flex flex-col gap-24 pb-10 sm:gap-36">
+      <JsonLd data={buildSoftwareApplicationSchema({ path: "/" })} />
+      <JsonLd data={faqSchema} />
       {/* Hero: crisp headline stack seated above full-bleed sculpted scan-to-accessible showcase */}
       <section className="relative isolate flex min-h-[calc(100svh-56px)] flex-col justify-between overflow-clip">
         <div className={`${SITE_COLUMN} relative z-[2] pt-14 sm:pt-[clamp(34px,5.4vh,64px)]`}>

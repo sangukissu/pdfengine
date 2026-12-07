@@ -18,9 +18,14 @@ const PILL_ROOM = 64;
 
 const NAV_LINKS = [
   { href: "/canvas-ally-pdf-fixer", label: "Canvas", match: (p: string) => p.startsWith("/canvas-ally-pdf-fixer") },
-  { href: "/pdf-to-accessible-html", label: "PDF to web page", match: (p: string) => p.startsWith("/pdf-to-accessible-html") },
+  { href: "/pdf-to-accessible-html", label: "PDF to HTML", match: (p: string) => p.startsWith("/pdf-to-accessible-html") },
+  {
+    href: "/guides",
+    label: "Guides",
+    match: (p: string) => p.startsWith("/guides") || p.startsWith("/errors") || p.startsWith("/alternatives"),
+  },
   { href: "/examples", label: "Examples", match: (p: string) => p.startsWith("/examples") },
-  { href: "/pricing", label: "Pricing", match: (p: string) => p.startsWith("/pricing") },
+  { href: "/pricing", label: "Pricing", match: (p: string) => p.startsWith("/pricing") || p.startsWith("/pdf-remediation-cost-calculator") },
   { href: "/procurement", label: "Procurement", match: (p: string) => p.startsWith("/procurement") },
 ];
 

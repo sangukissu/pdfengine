@@ -1,0 +1,200 @@
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL, SUPPORT_EMAIL, absoluteUrl } from "@/data/site";
+import { PACKS, PAGE_PRICE_USD } from "@/data/plans";
+
+export interface BreadcrumbItem {
+  name: string;
+  path: string;
+}
+
+export interface FaqSchemaItem {
+  q: string;
+  a: string;
+}
+
+export interface HowToSchemaStep {
+  name: string;
+  text: string;
+}
+
+export function serializeJsonLd(data: unknown): string {
+  return JSON.stringify(data).replace(/</g, "\\u003c");
+}
+
+export function buildOrganizationSchema() {
+  return {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "@id": `${SITE_URL}/#organization`,
+    name: SITE_NAME,
+    url: SITE_URL,
+    description: SITE_DESCRIPTION,
+    email: SUPPORT_EMAIL,
+    contactPoint: [
+      {
+        "@type": "ContactPoint",
+        contactType: "customer support",
+        email: SUPPORT_EMAIL,
+        availableLanguage: ["English"],
+      },
+    ],
+  };
+}
+
+export function buildWebsiteSchema() {
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "@id": `${SITE_URL}/#website`,
+    name: SITE_NAME,
+    url: SITE_URL,
+    description: SITE_DESCRIPTION,
+    publisher: { "@id": `${SITE_URL}/#organization` },
+  };
+}
+
+export function buildSoftwareApplicationSchema(options?: {
+  name?: string;
+  description?: string;
+  path?: string;
+  featureList?: readonly string[];
+}) {
+  const lowestPack = PACKS[0];
+  const highestPack = PACKS[PACKS.length - 1];
+  return {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    name: options?.name ?? SITE_NAME,
+    applicationCategory: "BusinessApplication",
+    applicationSubCategory: "PDF Accessibility Remediation Software",
+    operatingSystem: "Web (Chrome, Safari, Firefox, Edge on macOS, Windows, Chromebook)",
+    url: absoluteUrl(options?.path ?? "/"),
+    description: options?.description ?? SITE_DESCRIPTION,
+    provider: { "@id": `${SITE_URL}/#organization` },
+    offers: {
+      "@type": "AggregateOffer",
+      priceCurrency: "USD",
+      lowPrice: String(PAGE_PRICE_USD),
+      highPrice: String(highestPack?.priceUsd ?? 4800),
+      offerCount: PACKS.length + 1,
+      offers: [
+        {
+          "@type": "Offer",
+          name: "Pay per document ($0.50 per page, 6-page minimum)",
+          price: String(PAGE_PRICE_USD),
+          priceCurrency: "USD",
+          url: absoluteUrl("/pricing"),
+        },
+        ...(lowestPack
+          ? [
+              {
+                "@type": "Offer",
+                name: `${lowestPack.pages}-page pack (never expires)`,
+                price: String(lowestPack.priceUsd),
+                priceCurrency: "USD",
+                url: absoluteUrl("/pricing"),
+              },
+            ]
+          : []),
+      ],
+    },
+    ...(options?.featureList && options.featureList.length > 0
+      ? { featureList: [...options.featureList] }
+      : {
+          featureList: [
+            "ISO 14289-1 (PDF/UA-1) automated structural rebuild and zero-error verification",
+            "Standalone WCAG 2.1 AA responsive HTML5 web page export",
+            "Canvas, Blackboard, WordPress, Drupal, and CivicPlus paste-ready HTML",
+            "Fillable PDF/UA-1 form fields and script-free WCAG 2.1 AA HTML5 web forms",
+            "Vision OCR for scanned PDFs with two-page spread splitting and deskewing",
+            "Side-by-side Review Studio for alt text, headings, tables, and screen-reader script",
+          ],
+        }),
+  };
+}
+
+export function buildBreadcrumbSchema(items: readonly BreadcrumbItem[]) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: items.map((item, idx) => ({
+      "@type": "ListItem",
+      position: idx + 1,
+      name: item.name,
+      item: absoluteUrl(item.path),
+    })),
+  };
+}
+
+export function buildFaqSchema(faqs: readonly FaqSchemaItem[]) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: faqs.map((f) => ({
+      "@type": "Question",
+      name: f.q,
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: f.a,
+      },
+    })),
+  };
+}
+
+export function buildArticleSchema(input: {
+  path: string;
+  headline: string;
+  description: string;
+  datePublished: string;
+  dateModified: string;
+  articleSection?: string;
+  about?: readonly string[];
+  kind?: "Article" | "TechArticle";
+}) {
+  return {
+    "@context": "https://schema.org",
+    "@type": input.kind ?? "TechArticle",
+    headline: input.headline,
+    description: input.description,
+    url: absoluteUrl(input.path),
+    mainEntityOfPage: {
+      "@type": "WebPage",
+      "@id": absoluteUrl(input.path),
+    },
+    datePublished: input.datePublished,
+    dateModified: input.dateModified,
+    author: {
+      "@type": "Organization",
+      name: `${SITE_NAME} Accessibility Engineering`,
+      url: SITE_URL,
+    },
+    publisher: { "@id": `${SITE_URL}/#organization` },
+    ...(input.articleSection ? { articleSection: input.articleSection } : {}),
+    ...(input.about && input.about.length > 0
+      ? {
+          about: input.about.map((topic) => ({
+            "@type": "Thing",
+            name: topic,
+          })),
+        }
+      : {}),
+  };
+}
+
+export function buildHowToSchema(input: {
+  name: string;
+  description: string;
+  steps: readonly HowToSchemaStep[];
+}) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "HowTo",
+    name: input.name,
+    description: input.description,
+    step: input.steps.map((step, idx) => ({
+      "@type": "HowToStep",
+      position: idx + 1,
+      name: step.name,
+      text: step.text,
+    })),
+  };
+}

@@ -48,7 +48,7 @@ test("The free check needs a session, skips the wallet only for purpose 'check',
   const publicFiles = [
     ...listTsx(path.resolve("src/app/(marketing)")),
     ...listTsx(path.resolve("src/components/marketing")),
-    path.resolve("src/components/seo-landing-template.tsx"),
+    ...listTsx(path.resolve("src/components/seo")),
     path.resolve("src/components/pricing-grid.tsx"),
   ];
   for (const file of publicFiles) {

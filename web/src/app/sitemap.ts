@@ -1,23 +1,57 @@
 import type { MetadataRoute } from "next";
 import { SITE_URL } from "@/data/site";
-import { ALTERNATIVE_PAGES, CORE_TOOL_PAGES, GUIDE_PAGES } from "@/data/seo-pages";
+import {
+  ALTERNATIVE_LIST,
+  CORE_TOOL_LIST,
+  GUIDE_LIST,
+  PDF_ERROR_LIST,
+  SEO_LAST_UPDATED,
+} from "@/data/seo-pages";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const now = new Date();
-  const urls: string[] = [
-    "/",
-    "/pricing",
-    "/procurement",
-    "/examples",
-    ...Object.keys(CORE_TOOL_PAGES).map((s) => `/${s}`),
-    ...Object.keys(ALTERNATIVE_PAGES).map((s) => `/alternatives/${s}`),
-    ...Object.keys(GUIDE_PAGES).map((s) => `/guides/${s}`),
+  const updated = new Date(SEO_LAST_UPDATED);
+
+  const staticPages: Array<{ path: string; changeFrequency: "weekly" | "monthly"; priority: number }> = [
+    { path: "/", changeFrequency: "weekly", priority: 1.0 },
+    { path: "/pricing", changeFrequency: "weekly", priority: 0.95 },
+    { path: "/examples", changeFrequency: "weekly", priority: 0.9 },
+    { path: "/procurement", changeFrequency: "monthly", priority: 0.85 },
+    { path: "/pdf-remediation-cost-calculator", changeFrequency: "weekly", priority: 0.95 },
+    { path: "/alternatives", changeFrequency: "weekly", priority: 0.9 },
+    { path: "/guides", changeFrequency: "weekly", priority: 0.9 },
+    { path: "/errors", changeFrequency: "weekly", priority: 0.9 },
   ];
 
-  return urls.map((path) => ({
-    url: `${SITE_URL}${path}`,
-    lastModified: now,
-    changeFrequency: path === "/" ? "daily" : "weekly",
-    priority: path === "/" ? 1.0 : path.startsWith("/guides/") ? 0.75 : 0.9,
-  }));
+  return [
+    ...staticPages.map((p) => ({
+      url: `${SITE_URL}${p.path}`,
+      lastModified: updated,
+      changeFrequency: p.changeFrequency,
+      priority: p.priority,
+    })),
+    ...CORE_TOOL_LIST.map((p) => ({
+      url: `${SITE_URL}${p.path}`,
+      lastModified: new Date(p.updatedAt),
+      changeFrequency: "weekly" as const,
+      priority: 0.95,
+    })),
+    ...ALTERNATIVE_LIST.map((p) => ({
+      url: `${SITE_URL}${p.path}`,
+      lastModified: new Date(p.updatedAt),
+      changeFrequency: "weekly" as const,
+      priority: 0.85,
+    })),
+    ...GUIDE_LIST.map((p) => ({
+      url: `${SITE_URL}${p.path}`,
+      lastModified: new Date(p.updatedAt),
+      changeFrequency: "monthly" as const,
+      priority: 0.8,
+    })),
+    ...PDF_ERROR_LIST.map((p) => ({
+      url: `${SITE_URL}${p.path}`,
+      lastModified: new Date(p.updatedAt),
+      changeFrequency: "monthly" as const,
+      priority: 0.8,
+    })),
+  ];
 }

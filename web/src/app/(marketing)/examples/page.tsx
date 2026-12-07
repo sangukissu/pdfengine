@@ -4,13 +4,17 @@ import Link from "next/link";
 import { ArrowUpRightIcon } from "@/components/icons";
 import examples from "@/data/examples.json";
 import { GET_STARTED_HREF } from "@/data/site";
+import { buildSeoMetadata } from "@/lib/seo/metadata";
+import { buildBreadcrumbSchema } from "@/lib/seo/schema";
+import { JsonLd } from "@/components/seo/seo-primitives";
 import { ArrowChip, FOCUS, H1_DISPLAY, H2, LEAD, ON_PLATE_SM, PLATE, PRIMARY, RAISED, SITE_COLUMN } from "@/components/app/ui";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildSeoMetadata({
+  path: "/examples",
   title: "Before and after: real PDFs, fixed",
   description:
     "Public documents run through the same steps as a paid job: the original, the accessible PDF, and the web page, with full PDF/UA-1 verification results and word and number counts.",
-};
+});
 
 type Example = (typeof examples)[number];
 
@@ -113,6 +117,7 @@ function ExampleCard({ ex }: { ex: Example }) {
 export default function ExamplesPage() {
   return (
     <div className="flex flex-col gap-16 pb-10 pt-10 sm:gap-20 sm:pt-16">
+      <JsonLd data={buildBreadcrumbSchema([{ name: "Home", path: "/" }, { name: "Examples", path: "/examples" }])} />
       <section className={SITE_COLUMN}>
         <div className="mx-auto flex max-w-[44rem] flex-col items-center text-center">
           <h1 className={H1_DISPLAY}>

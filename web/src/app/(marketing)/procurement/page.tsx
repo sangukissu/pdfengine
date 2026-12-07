@@ -1,14 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SITE_NAME, SUPPORT_EMAIL } from "@/data/site";
+import { buildSeoMetadata } from "@/lib/seo/metadata";
+import { buildBreadcrumbSchema } from "@/lib/seo/schema";
+import { JsonLd } from "@/components/seo/seo-primitives";
 import { InvoiceForm } from "@/components/marketing/invoice-form";
 import { BODY, H1_DISPLAY, H2, H3, INLINE_LINK, LEAD, PLATE, RAISED, SITE_COLUMN } from "@/components/app/ui";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildSeoMetadata({
+  path: "/procurement",
   title: "Procurement: invoices, POs, data retention",
   description:
     "Pay by card, invoice or purchase order. Files are deleted after 30 days, and pages are read through Google's paid Gemini API, which doesn't use them to improve Google's products.",
-};
+});
 
 const FACTS = [
   {
@@ -44,6 +48,12 @@ const FACTS = [
 export default function ProcurementPage() {
   return (
     <div className="flex flex-col gap-20 pb-10 pt-10 sm:gap-24 sm:pt-16">
+      <JsonLd
+        data={buildBreadcrumbSchema([
+          { name: "Home", path: "/" },
+          { name: "Procurement", path: "/procurement" },
+        ])}
+      />
       <section className={SITE_COLUMN}>
         <div className="mx-auto flex max-w-[44rem] flex-col items-center text-center">
           <h1 className={H1_DISPLAY}>

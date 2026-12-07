@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import "./globals.css";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SITE_URL } from "@/data/site";
 import { THEME_SCRIPT, ThemeSync } from "@/lib/ui/theme";
+import { buildOrganizationSchema, buildWebsiteSchema, serializeJsonLd } from "@/lib/seo/schema";
 
 /* Inrond: rounded Inter (OFL, see fonts/inrond-OFL.txt), used across both marketing and app. */
 const inrond = localFont({
@@ -45,6 +46,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         {/* Before paint on a full load, so a dark choice never flashes white. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(buildOrganizationSchema()) }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(buildWebsiteSchema()) }}
+        />
       </head>
       <body>
         <ThemeSync />

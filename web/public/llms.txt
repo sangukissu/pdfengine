@@ -1,0 +1,60 @@
+# A11yPDF
+
+> Browser-based PDF accessibility remediation and ISO 14289-1 (PDF/UA-1) + WCAG 2.1 AA conversion platform. Rebuilds scanned and untagged PDFs into zero-error PDF/UA-1 documents, standalone WCAG 2.1 AA HTML5 web pages, Canvas/CMS snippets, and script-free HTML5 web forms—with side-by-side Review Studio verification.
+
+## Pricing & Procurement
+- Pay per document: $0.50 per page ($3 / 6-page minimum, up to 1,000 pages per checkout).
+- Non-expiring page packs (no subscriptions): 60 pages ($24 / $0.40/p), 300 pages ($89 / $0.30/p), 1,500 pages ($349 / $0.23/p), 6,000 pages ($1,200 / $0.20/p), 30,000 pages ($4,800 / $0.16/p — stays under $5,000 purchasing card limits).
+- Every new account includes one full server-side ISO 14289-1 (PDF/UA-1) audit free.
+- Data retention: files stay local during pre-check; uploaded files auto-delete after 30 days (or on demand); pages are processed via Google's paid Gemini API under no-training terms.
+
+## Core Tools & Calculators
+- [PDF Accessibility Checker (ISO 14289-1 & WCAG 2.1 AA)](/free-pdf-accessibility-checker)
+- [Convert PDF to Accessible HTML (WCAG 2.1 AA)](/pdf-to-accessible-html)
+- [Fix Red Canvas Ally PDF Scores](/canvas-ally-pdf-fixer)
+- [Accessible Fillable PDF Forms & WCAG HTML Web Forms](/accessible-pdf-forms)
+- [PDF Remediation Cost Calculator (2026 Benchmarks)](/pdf-remediation-cost-calculator)
+- [Real Before & After Examples (Form AO 88, NASA CR-2674)](/examples)
+- [Pricing & Non-Expiring Packs](/pricing)
+- [Procurement, Invoices, POs & Data Retention](/procurement)
+
+## Software Comparisons
+- [All PDF Remediation Tools Compared (2026 Matrix)](/alternatives)
+- [A11yPDF vs. Equidox](/alternatives/equidox)
+- [A11yPDF vs. CommonLook PDF](/alternatives/commonlook)
+- [Make PDFs Accessible Without Adobe Acrobat Pro](/alternatives/adobe-acrobat-accessibility)
+- [A11yPDF vs. DocAccess](/alternatives/docaccess)
+- [Alternative to $5–$25/Page Manual Remediation Agencies](/alternatives/allyant-remediation-services)
+- [A11yPDF vs. GrackleDocs (Grackle Workspace)](/alternatives/grackledocs)
+
+## Compliance & Workflow Guides
+- [All 16 PDF Accessibility Guides](/guides)
+- [ADA Title II April 2027 & 2028 PDF Checklist](/guides/ada-title-ii-april-2027-checklist)
+- [Section 508 PDF Compliance Guide](/guides/section-508-pdf-compliance)
+- [European Accessibility Act (EAA) & EN 301 549 PDF Guide](/guides/eu-eaa-pdf-compliance)
+- [AODA Ontario PDF Compliance Guide](/guides/aoda-pdf-compliance)
+- [PDF/UA-1 (ISO 14289-1) vs. WCAG 2.1 AA Explained](/guides/pdf-ua-vs-wcag)
+- [Canvas LMS PDF Accessibility Guide](/guides/canvas-lms)
+- [Blackboard Ally PDF Score Guide](/guides/blackboard-ally)
+- [Fixing Scanned Course Syllabi & Book Chapters](/guides/scanned-course-syllabi)
+- [Accessible STEM, Math & LaTeX PDFs](/guides/stem-math-pdfs)
+- [Accessible City Council & School Board Agendas](/guides/municipal-board-agendas)
+- [CivicPlus Municipal PDF Accessibility](/guides/civicplus)
+- [Public Library PDF Accessibility Guide](/guides/public-library-pdfs)
+- [WordPress PDF Accessibility Guide](/guides/wordpress)
+- [Drupal PDF Accessibility Workflow](/guides/drupal)
+- [Make Exported PowerPoint PDFs Accessible](/guides/powerpoint-to-pdf)
+- [How to Make a Canva PDF Accessible](/guides/canva-pdf-accessibility)
+
+## PDF/UA-1 & PAC 2024 Error Encyclopedia
+- [All 10 PDF/UA & PAC 2024 Error Fix Guides](/errors)
+- [PDF/UA Identifier Missing (CP 06)](/errors/pdf-ua-identifier-missing)
+- [Tagged PDF — Failed (CP 01)](/errors/tagged-pdf-failed)
+- [Path or Text Object Not Tagged (CP 01 & 02)](/errors/path-or-text-object-not-tagged)
+- [Table Headers Missing Scope / Regularity Failed (CP 15)](/errors/table-headers-missing-scope)
+- [Appropriate Nesting — Failed / Skipped Heading (CP 14)](/errors/heading-nesting-skipped-level)
+- [Figure Missing Alt Text or Bounding Box (CP 13)](/errors/figure-missing-alt-text-or-bbox)
+- [Tab Order — Failed /Tabs Not Set to /S (CP 11 & 28)](/errors/tab-order-not-set-to-structure)
+- [Character Encoding — Failed / Missing ToUnicode CMap (CP 31)](/errors/character-encoding-tounicode-failed)
+- [DisplayDocTitle & Primary Language Missing (CP 07 & 11)](/errors/display-doc-title-and-language-missing)
+- [Untagged Link or Form Widget Annotation (CP 28)](/errors/untagged-link-or-form-annotation)
