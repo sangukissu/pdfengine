@@ -6,6 +6,22 @@ This file is the authoritative engineering record of major architectural, access
 
 ---
 
+## [2026-12-09] — Scanned-Packet Edge-Case Hardening & Audit Verification
+
+### 1. Top-of-Page Decorative Figure Guard, Multi-Field OCR Email Parsing & Zod Schema Test Coverage
+- **Files:** `pdf-engine/app/normalizer.py`, `pdf-engine/tests/test_p4_structure_fidelity.py`, `web/tests/core.test.ts`
+- **Why:**
+  - Auditing the existing scanned-packet `figure_kind` / packet-break / OCR-sanity implementation (shipped in `45d08f6`, Section 4 below) uncovered two subtle edge cases:
+    1. If a scanned page began with a suppressed/decorative `FigureBlock` (e.g., a top-of-page university `logo` or `seal_stamp`) before a non-bold `Academic Year : ...` or institutional letterhead divider, `_promote_packet_divider_headings` added that page to `seen_pages` on the figure block, preventing the subsequent divider from promoting to `HeadingBlock(level=2)` and triggering `#pagebreak(weak: true)`.
+    2. On single-line scanned letterhead contact bars containing a valid email followed by another field (e.g., `E-mail : registrar@annauniv.edu   Website : www.annauniv.edu`), `detect_scanned_page_ocr_warnings` captured the trailing `Website : ...` text as part of the email value and emitted a false-positive OCR warning; meanwhile, `_regularize_table(..., flatten_spans=True)` skipped `_normalize_prose_latex_and_dates` on flattened table cells.
+- **Changes Made:**
+  - Updated `_promote_packet_divider_headings` (`normalizer.py`) to skip decorative and normal-sized non-informational `FigureBlock`s (`< 35%` page area) before tracking `seen_pages` and `non_suppressed_count`, keeping `_has_giant_unocred_figure` and giant-figure safeguards untouched.
+  - Added `_TRAILING_CONTACT_FIELD_RE` stripping in `detect_scanned_page_ocr_warnings` so valid `E-mail:` values followed by `Website:`/`Phone:`/`Fax:` on the same line do not false-flag while malformed addresses (`malakarmannsins adu`) still warn; aligned `flatten_spans=True` table cells with `_normalize_prose_latex_and_dates`.
+  - Extended `test_p4_structure_fidelity.py::test_16` to lock top-of-page suppressed logos before non-bold `Academic Year` dividers and multi-field `E-mail` + `Website` contact lines, and added `figure_kind` + `ocr_warnings` preservation assertions to `web/tests/core.test.ts`.
+- **Result:** `pdf-engine` pytest **`89 / 89` passed** (including all 15 tests in `test_p0_triage_and_security.py` and `test_p4_structure_fidelity.py::test_01`–`test_18`, `0` veraPDF failures, `0` PAC issues); `web` `pnpm typecheck` + `pnpm test` **`40 / 40` passed**.
+
+---
+
 ## [2026-12-07] — Zero-Hallucination Form Labels, Inline PDF/UA-1 Blanks & Statutory Outline Alignment
 
 ### 1. Separation of `visibleLabel` vs. `accessibleName` (`hide_label`) & Deterministic `/Btn` Checkbox Restoration

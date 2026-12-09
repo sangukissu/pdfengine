@@ -2695,34 +2695,52 @@ def _promote_packet_divider_headings(
     seen_pages: set[int] = set()
     page_has_packet_divider: set[int] = set()
     out: list[Block] = []
-    for idx, blk in enumerate(blocks):
+    non_suppressed_count = 0
+    first_non_suppressed: Block | None = None
+
+    def _is_suppressed_figure(b: Block) -> bool:
+        if not isinstance(b, FigureBlock):
+            return False
+        if b.is_decorative:
+            return True
+        return bool(
+            b.figure_kind in NON_INFORMATIONAL_FIGURE_KINDS
+            and not is_giant_figure_bbox(b.bbox, GIANT_FIGURE_AREA_GUARD)
+        )
+
+    for blk in blocks:
+        # Decorative/non-informational figures (e.g., top-of-page letterhead logos/seals)
+        # are filtered out later in `normalize_ast`, so they must never steal `is_first_on_page`
+        # from the letter's opening `Academic Year : ...` or institutional letterhead header.
+        if _is_suppressed_figure(blk):
+            out.append(blk)
+            continue
+
         is_first_on_page = blk.page >= 1 and blk.page not in seen_pages
         is_second_after_doc_title = (
-            idx == 1
+            non_suppressed_count == 1
             and blk.page == min_page
-            and out
-            and isinstance(out[0], HeadingBlock)
-            and out[0].page == min_page
-            and bool(re.match(r"^\s*Sample\s+Scanned\b", out[0].text or "", re.IGNORECASE))
+            and isinstance(first_non_suppressed, HeadingBlock)
+            and first_non_suppressed.page == min_page
+            and bool(re.match(r"^\s*Sample\s+Scanned\b", first_non_suppressed.text or "", re.IGNORECASE))
         )
         if blk.page >= 1:
             seen_pages.add(blk.page)
 
         is_scanned_pg = blk.page in scanned_set
         prev_pg_last = last_text_block_by_page.get(blk.page - 1)
+        emitted: Block = blk
 
         if (is_first_on_page or is_second_after_doc_title) and isinstance(blk, HeadingBlock):
             h_raw = re.sub(r"\s+", " ", (blk.text or "")).strip()
             if _EXPLICIT_PACKET_DIVIDER_RE.match(h_raw):
-                is_opening_sample_banner = idx == 0 and bool(
+                is_opening_sample_banner = non_suppressed_count == 0 and bool(
                     re.match(r"^\s*Sample\s+Scanned\b", h_raw, re.IGNORECASE)
                 )
                 if not is_opening_sample_banner:
                     page_has_packet_divider.add(blk.page)
-                out.append(blk.model_copy(update={"level": 2, "text": h_raw}))
-                continue
-
-        if (
+                emitted = blk.model_copy(update={"level": 2, "text": h_raw})
+        elif (
             (is_first_on_page or is_second_after_doc_title)
             and isinstance(blk, ParagraphBlock)
             and blk.runs
@@ -2758,26 +2776,26 @@ def _promote_packet_divider_headings(
                 and bool(_SCANNED_INSTITUTION_HEADER_RE.match(raw))
             )
             if matches_bold_divider or matches_explicit_divider or matches_scanned_letterhead:
-                is_opening_sample_banner = idx == 0 and bool(
+                is_opening_sample_banner = non_suppressed_count == 0 and bool(
                     re.match(r"^\s*Sample\s+Scanned\b", raw, re.IGNORECASE)
                 )
                 if not is_opening_sample_banner:
                     page_has_packet_divider.add(blk.page)
-                out.append(HeadingBlock(id=blk.id, page=blk.page, level=2, text=raw))
-                continue
-
-        # Keep interior letter headings (`ANNA UNIVERSITY`, `To whom so ever it may concern`)
-        # subordinate to their page's `Academic Year : ...` packet-divider H2.
-        if (
+                emitted = HeadingBlock(id=blk.id, page=blk.page, level=2, text=raw)
+        elif (
+            # Keep interior letter headings (`ANNA UNIVERSITY`, `To whom so ever it may concern`)
+            # subordinate to their page's `Academic Year : ...` packet-divider H2.
             isinstance(blk, HeadingBlock)
             and not is_first_on_page
             and blk.page in page_has_packet_divider
             and blk.level <= 2
         ):
-            out.append(blk.model_copy(update={"level": 3}))
-            continue
+            emitted = blk.model_copy(update={"level": 3})
 
-        out.append(blk)
+        if non_suppressed_count == 0:
+            first_non_suppressed = emitted
+        non_suppressed_count += 1
+        out.append(emitted)
     return out
 
 
@@ -3019,7 +3037,9 @@ def _regularize_table(
                     if cell.runs
                     else None
                 )
-                primary_text = _keep_meaningful_breaks_text(_cell_display_text(cell))
+                primary_text = _normalize_prose_latex_and_dates(
+                    _keep_meaningful_breaks_text(_cell_display_text(cell))
+                )
                 primary = TableCell(
                     text=primary_text,
                     runs=clean_runs,
@@ -3617,6 +3637,10 @@ _PROSE_AFTER_EMAIL_VERB_RE = re.compile(
 _VALID_EMAIL_TOKEN_RE = re.compile(
     r"^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,12}$"
 )
+_TRAILING_CONTACT_FIELD_RE = re.compile(
+    r"\s+(?:Phone|Tel|Telephone|Cell|Mobile|Fax|Gram|Web|Website|URL)\s*[:;].*$",
+    re.IGNORECASE,
+)
 
 
 def _iter_block_lines(blk: Block) -> list[str]:
@@ -3661,7 +3685,7 @@ def detect_scanned_page_ocr_warnings(
             m = _CONTACT_EMAIL_LINE_RE.search(line)
             if not m:
                 continue
-            val = m.group("val").strip()
+            val = _TRAILING_CONTACT_FIELD_RE.sub("", m.group("val")).strip()
             if not val:
                 msg = f'Check scanned E-mail line ("{line[:70]}") — email address appears missing or faded.'
             else:

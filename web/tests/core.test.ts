@@ -216,6 +216,7 @@ test("DocumentAST Zod schema accepts Pydantic null optionals (table cell runs: n
         rotation_applied: 0,
         was_two_up_split: false,
         is_blank: false,
+        ocr_warnings: ['Check scanned E-mail address ("E-mail: malakarmannsins adu") — missing \'@\' or valid domain from faded scan.'],
       },
     ],
     style: {
@@ -296,6 +297,7 @@ test("DocumentAST Zod schema accepts Pydantic null optionals (table cell runs: n
         bbox: [10, 20, 300, 400],
         alt_text: "Organization chart",
         caption: null,
+        figure_kind: "diagram",
         is_decorative: false,
         needs_human_alt_review: false,
       },
@@ -306,6 +308,12 @@ test("DocumentAST Zod schema accepts Pydantic null optionals (table cell runs: n
   assert.equal(res.success, true, res.success ? "" : JSON.stringify(res.error.issues));
   assert.equal(res.data.pages_meta[0]?.text_layer_trust, "untrusted");
   assert.equal(res.data.pages_meta[0]?.is_blank, false);
+  assert.equal(res.data.pages_meta[0]?.ocr_warnings?.length, 1);
+  const fig = res.data.blocks[2];
+  assert.equal(fig?.type, "figure");
+  if (fig?.type === "figure") {
+    assert.equal(fig.figure_kind, "diagram");
+  }
   const tbl = res.data.blocks[0];
   assert.equal(tbl?.type, "table");
   if (tbl?.type === "table") {

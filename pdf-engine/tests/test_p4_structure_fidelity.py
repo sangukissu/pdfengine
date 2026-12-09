@@ -1331,8 +1331,22 @@ def test_16_scanned_figure_kind_filter_nonbold_packet_breaks_pin_date_and_email_
                     ),
                 ],
             ),
-            # Page 3: NON-BOLD `Academic Year : 2015 - 2016` + garbled faded E-mail + glued 6-digit PIN + date
+            # Page 3: top-of-page suppressed logo BEFORE non-bold `Academic Year : 2015 - 2016`,
+            # plus garbled faded E-mail, valid E-mail+Website line, and glued 6-digit PIN + date
+            FigureBlock(
+                id="p3-top-logo",
+                page=3,
+                bbox=[40.0, 430.0, 110.0, 570.0],
+                alt_text="University crest",
+                figure_kind="logo",
+                is_decorative=True,
+            ),
             ParagraphBlock(id="p3-ay", page=3, runs=[TextRun(text="Academic Year : 2015 - 2016", bold=False)]),
+            ParagraphBlock(
+                id="p3-lh-valid",
+                page=3,
+                runs=[TextRun(text="E-mail : registrar@annauniv.edu   Website : www.annauniv.edu")],
+            ),
             ParagraphBlock(
                 id="p3-lh-text",
                 page=3,
