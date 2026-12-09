@@ -7,6 +7,7 @@ import { MAX_PDF_UPLOAD_BYTES, mintSignedR2Token } from "@/lib/a11y/r2-signed";
 import { warmAuditContainer } from "@/lib/a11y/engine-client";
 import { MAX_PAGES_PER_JOB, MAX_TOTAL_PAGES } from "@/lib/a11y/remediate-guard";
 import { freeCheckAvailable } from "@/lib/a11y/free-check";
+import { FREE_TRIAL_MAX_PAGES, freeTrialAvailable } from "@/lib/a11y/free-trial";
 
 export const dynamic = "force-dynamic";
 
@@ -77,17 +78,35 @@ export async function POST(request: NextRequest) {
     return Response.json({ error: `Choose up to ${MAX_PAGES_PER_JOB} pages at a time.` }, { status: 400 });
   }
 
-  // Uploads only for pages already paid for, or for the account's one free check:
-  // an account with no pages and no free check left can't make the server work.
+  // Uploads only for pages already paid for, the account's one free 5-page document trial,
+  // or the account's one free server check: an account with none of those can't make the server work.
   const forFreeCheck = body.purpose === "check";
+  const forFreeTrial = body.purpose === "trial";
   if (forFreeCheck && !(await freeCheckAvailable(bindings.db, session.user.id))) {
     return Response.json(
       { error: "You've used your free check. Fixing a PDF runs the same check.", freeCheckUsed: true },
       { status: 403 }
     );
   }
+  if (forFreeTrial) {
+    if (pageCount > FREE_TRIAL_MAX_PAGES || start !== 1 || end !== pageCount) {
+      return Response.json(
+        {
+          error: `Your free trial covers 1 complete document up to ${FREE_TRIAL_MAX_PAGES} pages. This PDF has ${pageCount} pages.`,
+          code: "FREE_TRIAL_PAGE_LIMIT",
+        },
+        { status: 422 }
+      );
+    }
+    if (!(await freeTrialAvailable(bindings.db, session.user.id))) {
+      return Response.json(
+        { error: "You've already used your free document conversion.", freeTrialUsed: true },
+        { status: 403 }
+      );
+    }
+  }
   const wallet = await ensureWallet(bindings.db, session.user.id);
-  if (!forFreeCheck && wallet.pageCredits < pages) {
+  if (!forFreeCheck && !forFreeTrial && wallet.pageCredits < pages) {
     return Response.json(
       {
         error: `Fixing ${pages} ${pages === 1 ? "page" : "pages"} needs ${pages} pages. You have ${wallet.pageCredits}.`,

@@ -28,7 +28,8 @@ const CATEGORIES: readonly ("All" | ErrorCategory)[] = [
 
 const CHECKERS: readonly { id: string; label: string; match: string }[] = [
   { id: "all", label: "All checkers", match: "" },
-  { id: "pac", label: "PAC 2024", match: "pac" },
+  { id: "pac", label: "PAC 2026", match: "pac" },
+  { id: "verapdf", label: "veraPDF", match: "verapdf" },
   { id: "acrobat", label: "Adobe Acrobat", match: "acrobat" },
   { id: "ally", label: "Canvas / Blackboard Ally", match: "ally" },
 ];

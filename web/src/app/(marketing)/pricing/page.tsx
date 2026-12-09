@@ -9,35 +9,39 @@ import { H1_DISPLAY, INLINE_LINK, LEAD, SITE_COLUMN } from "@/components/app/ui"
 
 export const metadata: Metadata = buildSeoMetadata({
   path: "/pricing",
-  title: "Pricing: $0.50 a page, no subscription",
+  title: "Pricing: 1 free document, packs from $24, Agency $49/mo",
   description:
-    "Fix an accessible PDF for $0.50 a page ($3 minimum), or buy pages that never expire: 60 pages for $24 up to 6,000 pages for $1,200.",
+    "Try 1 complete PDF conversion free (up to 5 pages), then buy non-expiring packs from $24 (60p) to $899 (5,000p, under $1,000 P-card limits) or Agency at $49/mo.",
 });
 
 const PRICING_FAQS: FaqItem[] = [
   {
+    q: "How does the 1 free document trial work?",
+    a: "Sign in with a free account (no credit card required) and convert 1 complete document of up to 5 pages free. You get the full workflow: all 87 automated PDF/UA-1 checks, side-by-side Review Studio, rebuilt PDF/UA-1, WCAG 2.1 AA web page, Canvas HTML, and fillable web form for form PDFs.",
+  },
+  {
     q: "How are pages counted?",
-    a: "One page of a PDF is one page, scanned or not, with tables, math or forms. You see the count when you add the file, before you pay.",
+    a: "1 page of a PDF = 1 page credit, whether it is digital text, a crooked scan, a complex table, STEM math, or a fillable form. You see the exact page count on your device before uploading or spending credits.",
   },
   {
-    q: "Do pages expire?",
-    a: "No. Pages you buy, one document's worth or a pack, stay in your account until you use them. There's no subscription to cancel.",
+    q: "Do unused pages expire?",
+    a: "No. One-time packs (Starter $24, Pro $89, Office $349, Department $899) never expire. Monthly pages on the $49/month Agency / Team plan (200 pages/month) also roll over forever — even if you cancel.",
   },
   {
-    q: "What if a document can't be fixed?",
-    a: "Every rebuilt PDF is verified against the full PDF/UA (ISO 14289-1) standard before you download it. If a document can't pass with zero failed checks, its pages come back to your account.",
+    q: "What if a document can't be fixed or already passes?",
+    a: "Every job runs all 87 automated PDF/UA-1 checks first. If your PDF already passes or cannot pass automated verification after rebuilding, your pages (or your free trial) return to your account automatically.",
   },
   {
-    q: "Can I pay with a university or city purchasing card?",
-    a: "Yes. Every purchase is a card payment at checkout with a receipt by email, and every self-serve pack—up to 6,000 pages for $1,200—stays well under typical purchasing card limits.",
+    q: "Can I pay with a university or municipal purchasing card (P-card)?",
+    a: "Yes. Every self-serve pack — up to Department (5,000 pages for $899, $0.18/page) — stays safely under standard $1,000 single-transaction P-card limits. Checkout runs through Dodo Payments (our Merchant of Record) with an instant itemized receipt.",
   },
   {
-    q: "Can we pay by invoice or purchase order?",
-    a: "Yes. Send the request from the procurement page and we reply with an invoice, payable by card or bank transfer. Vendor registration and tax forms are available on request.",
+    q: "How do tax-exempt schools, towns, or nonprofits handle sales tax?",
+    a: "Card checkout runs through Dodo Payments (Merchant of Record). Email support@pdftoua.com with your state sales-tax exemption certificate before or right after checkout for tax removal or refund, or request a direct tax-exempt invoice/PO on the procurement page.",
   },
   {
     q: "Can I edit a fixed document without paying again?",
-    a: "Yes. Once a document is fixed you can edit its text, headings, tables and image descriptions and rebuild the files as often as you like.",
+    a: "Yes. Once a document is rebuilt you can edit text, headings, tables, and image descriptions inside Review Studio and rebuild your PDF, HTML, and Canvas files as many times as needed at zero extra cost.",
   },
 ];
 
@@ -52,18 +56,21 @@ export default function PricingPage() {
       <JsonLd data={buildSoftwareApplicationSchema({ path: "/pricing" })} />
       <JsonLd data={faqSchema} />
       <section className={SITE_COLUMN}>
-        <div className="mx-auto flex max-w-[44rem] flex-col items-center text-center">
+        <div className="mx-auto flex max-w-[46rem] flex-col items-center text-center">
           <h1 className={H1_DISPLAY}>
-            $0.50 a page.
-            <span className="text-ink-6"> Pages never expire.</span>
+            First document free.
+            <span className="text-ink-6"> Packs that never expire.</span>
           </h1>
-          <p className={`mt-5 max-w-[38rem] ${LEAD}`}>
-            <span className="text-ink">Pay for exactly a document&apos;s pages,</span> or buy a pack for a course, an
-            office or a department. No subscription and no sales call.
+          <p className={`mt-5 max-w-[40rem] ${LEAD}`}>
+            <span className="text-ink">Test one complete PDF up to 5 pages free,</span> then choose a one-time pack
+            under $1,000 P-card limits or our $49/month Agency plan. No sales calls.
           </p>
         </div>
 
         <div className="mt-10 sm:mt-12">
+          <h2 id="plans-heading" className="sr-only">
+            Plans and one-time page packs
+          </h2>
           <PricingGrid full />
         </div>
       </section>
@@ -78,11 +85,15 @@ export default function PricingPage() {
               Billing questions, <span className="text-ink-6">answered.</span>
             </h2>
             <p className={`mt-4 max-w-[30rem] ${LEAD}`}>
-              Buying for a department? The{" "}
-              <Link href="/procurement" className={INLINE_LINK}>
-                procurement page
+              Buying for a school, town, or clinic? Check our{" "}
+              <Link href="/trust" className={INLINE_LINK}>
+                Trust &amp; Privacy page
               </Link>{" "}
-              covers invoices, what we keep and for how long, and vendor forms.
+              or{" "}
+              <Link href="/procurement" className={INLINE_LINK}>
+                procurement &amp; invoice desk
+              </Link>
+              .
             </p>
           </div>
           <div className="lg:col-span-7">

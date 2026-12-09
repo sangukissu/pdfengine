@@ -1,5 +1,5 @@
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL, SUPPORT_EMAIL, absoluteUrl } from "@/data/site";
-import { PACKS, PAGE_PRICE_USD } from "@/data/plans";
+import { AGENCY_SUBSCRIPTION, PACKS } from "@/data/plans";
 
 export interface BreadcrumbItem {
   name: string;
@@ -78,21 +78,21 @@ export function buildSoftwareApplicationSchema(options?: {
     name: options?.name ?? SITE_NAME,
     applicationCategory: "BusinessApplication",
     applicationSubCategory: "PDF Accessibility Remediation Software",
-    operatingSystem: "Web (Chrome, Safari, Firefox, Edge on macOS, Windows, Chromebook)",
+    operatingSystem: "Web (Chrome, Safari, Firefox, Edge on macOS, Linux, Windows, Chromebook)",
     url: absoluteUrl(options?.path ?? "/"),
     description: options?.description ?? SITE_DESCRIPTION,
     provider: { "@id": `${SITE_URL}/#organization` },
     offers: {
       "@type": "AggregateOffer",
       priceCurrency: "USD",
-      lowPrice: String(PAGE_PRICE_USD),
-      highPrice: String(highestPack?.priceUsd ?? 1200),
-      offerCount: PACKS.length + 1,
+      lowPrice: "0",
+      highPrice: String(highestPack?.priceUsd ?? 899),
+      offerCount: PACKS.length + 2,
       offers: [
         {
           "@type": "Offer",
-          name: "Pay per document ($0.50 per page, 6-page minimum)",
-          price: String(PAGE_PRICE_USD),
+          name: "First document free (up to 5 pages, signed-in account)",
+          price: "0",
           priceCurrency: "USD",
           url: absoluteUrl("/pricing"),
         },
@@ -100,13 +100,20 @@ export function buildSoftwareApplicationSchema(options?: {
           ? [
               {
                 "@type": "Offer",
-                name: `${lowestPack.pages}-page pack (never expires)`,
+                name: `${lowestPack.name} — ${lowestPack.pages}-page pack (never expires)`,
                 price: String(lowestPack.priceUsd),
                 priceCurrency: "USD",
                 url: absoluteUrl("/pricing"),
               },
             ]
           : []),
+        {
+          "@type": "Offer",
+          name: `${AGENCY_SUBSCRIPTION.name} (${AGENCY_SUBSCRIPTION.pagesPerMonth} pages/month with rollover)`,
+          price: String(AGENCY_SUBSCRIPTION.priceUsd),
+          priceCurrency: "USD",
+          url: absoluteUrl("/pricing"),
+        },
       ],
     },
     ...(options?.featureList && options.featureList.length > 0

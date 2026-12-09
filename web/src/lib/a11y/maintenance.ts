@@ -1,5 +1,6 @@
 import type { D1Like, R2BucketLike } from "../cf/bindings";
 import { refundPageCredits } from "../accounts/credits";
+import { releaseFreeTrialIfUnverified } from "./free-trial";
 import { deleteDocumentWithRefcount, type DeletableDocumentRef } from "./storage-cleanup";
 
 /**
@@ -60,19 +61,20 @@ export async function reapStaleJobs(db: D1Like): Promise<{ reaped: number; refun
       reaped += 1;
       const ref = await refundPageCredits(db, row.id, "Automatic refund: stale job timeout (>10m)");
       if (ref.refunded) refunded += 1;
+      await releaseFreeTrialIfUnverified(db, row.id);
     }
   }
 
   return { reaped, refunded };
 }
 
-/** How long a document and its files are kept. People can delete sooner. */
-export const RETENTION_DAYS = 30;
+/** How long a document and its files are kept before automatic purge. People can delete sooner anytime. */
+export const RETENTION_DAYS = 14;
 
 /**
  * Scheduled hourly (`0 * * * *`) via worker.ts. Purges up to 500 documents per run:
  *  1. Uploads that never started a job (`uploading` for more than an hour).
- *  2. Documents older than 30 days, with every file they made.
+ *  2. Documents older than 14 days, with every file they made.
  *  3. Any document without an account (left from the time checks ran on the server).
  * Jobs still running are left until they finish. R2 deletion is paginated and respects
  * `r2SourceKey` reference counts, so split parts never lose a shared `source.pdf`.

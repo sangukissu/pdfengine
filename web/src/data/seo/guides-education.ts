@@ -106,7 +106,7 @@ export const EDUCATION_GUIDES: Record<string, GuidePageSpec> = {
       },
       {
         q: "Can our disability services or instructional design team share one page pack across courses?",
-        a: "Yes. Instructional design offices commonly purchase the 1,500-page ($349) or 6,000-page ($1,200) pack—or request a custom volume quote by invoice or PO. Pages never expire.",
+        a: "Yes. Instructional design offices commonly purchase the Office ($349 / 1,500p) or Department ($899 / 5,000p — safely under $1,000 P-card limits) pack, or request a custom volume quote by invoice or PO. Pages never expire.",
       },
       {
         q: "Will replacing a PDF via the Ally panel change the file URL in my Canvas Modules?",
@@ -205,7 +205,7 @@ export const EDUCATION_GUIDES: Record<string, GuidePageSpec> = {
     conversion: {
       eyebrow: "Built for Blackboard Learn faculty",
       heading: "Fix an entire Blackboard course in one afternoon.",
-      headingAside: "$0.50 a page, or $89 for 300 pages.",
+      headingAside: "1st doc free (≤5p) · $89 for 300 pages.",
       body: "No Windows Acrobat plugins and no waiting on central IT tickets. Pages never expire across semesters.",
       primaryLabel: "Get started",
       secondaryHref: "/canvas-ally-pdf-fixer",
@@ -252,22 +252,22 @@ export const EDUCATION_GUIDES: Record<string, GuidePageSpec> = {
     category: "Higher Ed & LMS",
     readingTime: "6 min read",
     standards: ["PDF/UA-1 (ISO 14289-1)", "WCAG 2.1 AA", "ADA Title II"],
-    title: "How to Fix Scanned Course Syllabi & Book Chapters for Screen Readers",
-    metaTitle: "Fix Scanned Course Syllabi & Book Chapters (OCR + PDF/UA-1)",
+    title: "How to Convert a Scanned Syllabus PDF into an Accessible Canvas Page",
+    metaTitle: "Convert a Scanned Syllabus PDF into an Accessible Canvas Page",
     metaDescription:
-      "Turn crooked, image-only scanned PDFs and two-page textbook photocopies into screen-reader-ready PDF/UA-1 files and WCAG HTML pages—with side-by-side Studio review.",
+      "Turn crooked, image-only scanned syllabi and book chapters into clean Canvas LMS HTML pages and rebuilt PDF/UA-1 files — test your 1st file (<=5 pages) free.",
     keywords: [
-      "fix scanned pdf accessibility",
-      "accessible scanned book chapters",
-      "ocr pdf accessibility wcag",
+      "convert scanned pdf to canvas page",
+      "make scanned syllabus accessible canvas",
+      "fix blackboard ally low pdf score",
       "two page spread pdf accessibility",
       "scanned syllabus canvas ally",
     ],
-    eyebrow: "Higher-ed guide · Scanned readings",
-    h1: "Fix scanned syllabi and book chapters.",
-    h1Aside: "Turn pictures of pages into real structured text.",
+    eyebrow: "Higher-ed guide · Scanned syllabi & Canvas",
+    h1: "Convert a scanned syllabus PDF into a Canvas Page.",
+    h1Aside: "Plus a rebuilt PDF/UA-1 passing all 87 automated checks.",
     intro:
-      "Image-only scanned PDFs are the single biggest accessibility blocker in higher education: they score 0% in Canvas and Blackboard Ally, fail WCAG 1.4.5 (Images of Text), and leave blind students hearing 'blank page'. Running basic OCR is only step one—making a scan genuinely usable requires splitting two-page spreads, straightening skewed pages, stripping library stamps, tagging headings/tables, and verifying OCR accuracy.",
+      "Image-only scanned syllabi and book chapters score 0% in Canvas Ally, fail WCAG 1.4.5, and break mobile zoom for over 91% of screen-reader users reading on phones. Universities including Ohio State, Utah State, and CSUN explicitly recommend converting course PDFs into native Canvas Pages whenever possible — and PDFtoUA delivers both a paste-ready Canvas HTML snippet and a rebuilt PDF/UA-1 file from one upload (first file up to 5 pages free).",
     updatedAt: SEO_LAST_UPDATED,
     takeaways: [
       "Plain OCR only embeds invisible text behind a low-contrast photocopy—it still fails tagging, heading hierarchy, reading order, table headers, and contrast checks.",
@@ -320,18 +320,18 @@ export const EDUCATION_GUIDES: Record<string, GuidePageSpec> = {
       },
     ],
     conversion: {
-      eyebrow: "Built for scanned course reserves",
-      heading: "Turn 0% scans into crisp accessible readings.",
-      headingAside: "Same $0.50/page rate—no OCR surcharge.",
-      body: "Scanned pages cost the exact same price as digital text pages. Inspect real before/after output on our 1976 NASA scanned report first.",
-      primaryLabel: "Get started",
+      eyebrow: "Built for scanned course reserves & Canvas Pages",
+      heading: "Turn 0% scans into Canvas Pages & PDF/UA-1.",
+      headingAside: "1st doc free (<=5 pages) · no OCR surcharge.",
+      body: "Test your first syllabus (up to 5 pages) free, then fix an entire semester (300 pages) for $89 — zero OCR surcharge and zero subscription.",
+      primaryLabel: "Try 1 scanned syllabus free",
       secondaryHref: "/examples",
       secondaryLabel: "Inspect real scanned output",
     },
     faqs: [
       {
         q: "Does PDFtoUA charge extra per page for scanned PDFs that require OCR?",
-        a: "No. Every page is the exact same flat price—$0.50 per page ($3 minimum), or $0.20 to $0.40 per page with a pack—whether it is clean digital text or a crooked 1970s photocopy.",
+        a: "No. Every page is strictly 1 page = 1 credit — your first complete document (up to 5 pages) is free, and non-expiring packs run from $0.40/page (Starter $24 / 60p) down to $0.18/page (Department $899 / 5,000p), whether it is digital text or a crooked 1970s photocopy.",
       },
       {
         q: "How does PDFtoUA handle two-page textbook scans where two book pages appear on one landscape sheet?",
@@ -438,7 +438,7 @@ export const EDUCATION_GUIDES: Record<string, GuidePageSpec> = {
     conversion: {
       eyebrow: "Built for STEM faculty & researchers",
       heading: "Make LaTeX, math, and lab PDFs screen-reader ready.",
-      headingAside: "$0.50 a page, flat.",
+      headingAside: "1st doc free (≤5p) · packs from $24.",
       body: "No complex LaTeX tagpdf macros and no $20/page STEM remediation fees. Get spoken PDF/UA-1 formulas, W3C MathML HTML, and bulk figure review in one run.",
       primaryLabel: "Get started",
       secondaryHref: "/canvas-ally-pdf-fixer",
@@ -455,7 +455,7 @@ export const EDUCATION_GUIDES: Record<string, GuidePageSpec> = {
       },
       {
         q: "Does PDFtoUA charge a higher rate for STEM math PDFs?",
-        a: "No. While manual remediation vendors often charge $15 to $30+ per page for math and science PDFs, PDFtoUA charges the same flat $0.50/page ($0.20–$0.40/page with packs).",
+        a: "No. While manual remediation vendors often charge $15 to $30+ per page for math and science PDFs, PDFtoUA uses the exact same 1 credit = 1 page rate ($0.18–$0.40/page with non-expiring packs, first doc ≤5p free).",
       },
       {
         q: "Which format should I give blind STEM students: the PDF/UA-1 or the MathML HTML page?",
@@ -473,7 +473,7 @@ export const EDUCATION_GUIDES: Record<string, GuidePageSpec> = {
     relatedLinks: [
       { href: "/canvas-ally-pdf-fixer", label: "Canvas Ally PDF Fixer", note: "Clear red STEM dials in Canvas courses" },
       { href: "/pdf-to-accessible-html", label: "PDF to accessible HTML (MathML)", note: "Explore our W3C MathML HTML output" },
-      { href: "/pdf-accessibility-errors/character-encoding-tounicode-failed", label: "Fix font CMap / PUA errors", note: "Why LaTeX math symbols fail PAC 2024" },
+      { href: "/pdf-accessibility-errors/character-encoding-tounicode-failed", label: "Fix font CMap / PUA errors", note: "Why LaTeX math symbols fail PAC 2026" },
       { href: "/pdf-accessibility-errors/figure-missing-alt-text-or-bbox", label: "Fix Figure alt-text & BBox errors", note: "ISO 14289-1 Clause 7.3 reference" },
       { href: "/guides/scanned-course-syllabi", label: "Scanned course readings", note: "Fixing photocopied STEM problem sets" },
     ],

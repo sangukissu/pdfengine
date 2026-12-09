@@ -427,11 +427,15 @@ export async function grantCreditsIdempotent(
     planCode: string;
     dodoPaymentId: string;
     dodoCustomerId?: string | null;
+    dodoSubscriptionId?: string | null;
+    planTier?: string | null;
+    reason?: "purchase" | "subscription_grant";
   }
 ): Promise<{ granted: boolean; newBalance: number }> {
   await ensureWallet(db, input.userId);
   const now = new Date().toISOString();
   const ledgerId = crypto.randomUUID();
+  const reason = input.reason ?? "purchase";
 
   const insertRes = await db
     .prepare(
@@ -443,10 +447,12 @@ export async function grantCreditsIdempotent(
       ledgerId,
       input.userId,
       input.pages,
-      "purchase",
+      reason,
       input.planCode,
       input.dodoPaymentId,
-      `Bought ${input.pages} pages (${input.planCode})`,
+      reason === "subscription_grant"
+        ? `Monthly allowance: ${input.pages} pages (${input.planCode})`
+        : `Bought ${input.pages} pages (${input.planCode})`,
       now
     )
     .run();
@@ -460,15 +466,58 @@ export async function grantCreditsIdempotent(
     .prepare(
       `UPDATE "user_wallet"
        SET "pageCredits" = "pageCredits" + ?,
+           "planTier" = COALESCE(?, "planTier"),
            "dodoCustomerId" = COALESCE(?, "dodoCustomerId"),
+           "dodoSubscriptionId" = COALESCE(?, "dodoSubscriptionId"),
            "updatedAt" = ?
        WHERE "userId" = ?`
     )
-    .bind(input.pages, input.dodoCustomerId ?? null, now, input.userId)
+    .bind(
+      input.pages,
+      input.planTier ?? null,
+      input.dodoCustomerId ?? null,
+      input.dodoSubscriptionId ?? null,
+      now,
+      input.userId
+    )
     .run();
 
   const updated = await ensureWallet(db, input.userId);
   return { granted: true, newBalance: updated.pageCredits };
+}
+
+/**
+ * Updates subscription metadata on `user_wallet` without modifying `pageCredits`
+ * (used for Dodo `subscription.active`, `subscription.renewed`, `subscription.cancelled`,
+ * `subscription.expired`, and `subscription.on_hold` lifecycle webhooks).
+ */
+export async function syncWalletSubscriptionState(
+  db: D1Like,
+  input: {
+    userId: string;
+    planTier: string;
+    dodoCustomerId?: string | null;
+    dodoSubscriptionId?: string | null;
+  }
+): Promise<void> {
+  await ensureWallet(db, input.userId);
+  await db
+    .prepare(
+      `UPDATE "user_wallet"
+       SET "planTier" = ?,
+           "dodoCustomerId" = COALESCE(?, "dodoCustomerId"),
+           "dodoSubscriptionId" = COALESCE(?, "dodoSubscriptionId"),
+           "updatedAt" = ?
+       WHERE "userId" = ?`
+    )
+    .bind(
+      input.planTier,
+      input.dodoCustomerId ?? null,
+      input.dodoSubscriptionId ?? null,
+      new Date().toISOString(),
+      input.userId
+    )
+    .run();
 }
 
 /**
@@ -512,6 +561,7 @@ export async function recordPendingGuestGrant(
     planCode: string;
     dodoPaymentId: string;
     dodoCustomerId?: string | null;
+    dodoSubscriptionId?: string | null;
   }
 ): Promise<boolean> {
   const now = new Date().toISOString();
@@ -528,7 +578,7 @@ export async function recordPendingGuestGrant(
       input.planCode,
       input.dodoPaymentId,
       input.dodoCustomerId ?? null,
-      null,
+      input.dodoSubscriptionId ?? null,
       now
     )
     .run();
@@ -546,7 +596,7 @@ export async function claimPendingGrantsByEmail(
   const cleanEmail = email.trim().toLowerCase();
   const { results } = await db
     .prepare(
-      `SELECT "id", "pages", "planCode", "dodoPaymentId", "dodoCustomerId"
+      `SELECT "id", "pages", "planCode", "dodoPaymentId", "dodoCustomerId", "dodoSubscriptionId"
        FROM "pending_credit_grants"
        WHERE lower("email") = ? AND "claimedByUserId" IS NULL`
     )
@@ -557,6 +607,7 @@ export async function claimPendingGrantsByEmail(
       planCode: string;
       dodoPaymentId: string;
       dodoCustomerId: string | null;
+      dodoSubscriptionId: string | null;
     }>();
 
   let totalClaimed = 0;
@@ -571,12 +622,16 @@ export async function claimPendingGrantsByEmail(
       .run();
     if (!claimRes.meta.changes) continue;
 
+    const isSub = Boolean(row.dodoSubscriptionId) || row.planCode === "agency_monthly";
     const granted = await grantCreditsIdempotent(db, {
       userId,
       pages: row.pages,
       planCode: row.planCode,
       dodoPaymentId: row.dodoPaymentId,
       dodoCustomerId: row.dodoCustomerId,
+      dodoSubscriptionId: row.dodoSubscriptionId,
+      planTier: isSub ? "agency_monthly" : undefined,
+      reason: isSub ? "subscription_grant" : "purchase",
     });
     if (granted.granted) totalClaimed += row.pages;
   }

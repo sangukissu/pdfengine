@@ -9,6 +9,7 @@ export interface RemediateRequestOptions {
   acknowledgeOwnerRestricted?: boolean;
   pageRangeStart?: number;
   pageRangeEnd?: number;
+  useFreeTrial?: boolean;
 }
 
 export interface RemediateTriageInput {

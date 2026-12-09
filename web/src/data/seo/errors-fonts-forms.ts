@@ -11,25 +11,27 @@ export const FONTS_LINKS_FORMS_ERRORS: Record<string, PdfErrorPageSpec> = {
       "Glyph cannot be mapped to Unicode",
       "Font missing ToUnicode CMap",
       "Text cannot be copied or read reliably",
+      "veraPDF 7.21.7-1: Font glyph cannot be mapped to Unicode",
     ],
-    metaTitle: "Fix 'Character Encoding — Failed' & Garbled Text in PDFs",
+    metaTitle: "Fix 'Character Encoding — Failed' & veraPDF 7.21.7-1 Garbled Text",
     metaDescription:
-      "Plain-English guide to fixing Adobe Acrobat's 'Character encoding — Failed' and PAC 2024's 'Glyph cannot be mapped to Unicode' errors that turn text into gibberish.",
+      "Plain-English guide to fixing Adobe Acrobat's 'Character encoding — Failed' and PAC 2026 / veraPDF 7.21.7-1 'Glyph cannot be mapped to Unicode' errors.",
     keywords: [
       "character encoding failed acrobat",
-      "glyph cannot be mapped to unicode pac 2024",
+      "verapdf 7.21.7-1 tounicode",
+      "glyph cannot be mapped to unicode pac 2026",
       "pdf copies gibberish accessibility",
       "fix font unicode mapping pdf",
     ],
     h1: "Character encoding failed (garbled text).",
     h1Aside: "Why your PDF looks crisp on screen but copies as gibberish.",
     bluf:
-      "'Character encoding — Failed' (or PAC 2024's 'Glyph cannot be mapped to Unicode') means the PDF draws the right shapes on screen, but the hidden character map behind a font is missing or broken. Copy-pasting produces random symbols, search stops working, and screen readers skip words or read gibberish.",
+      "'Character encoding — Failed' (or PAC 2026 and veraPDF's 'Glyph cannot be mapped to Unicode') means the PDF draws the right shapes on screen, but the hidden character map behind a font is missing or broken. Copy-pasting produces random symbols, search stops working, and screen readers skip words or read gibberish.",
     updatedAt: SEO_LAST_UPDATED,
     isoClause: "ISO 14289-1 Clause 7.21.7",
     matterhornCheckpoint: "Checkpoint 31",
     wcagCriterion: "WCAG 2.1 SC 1.3.1 (Info & Relationships) & SC 4.1.2",
-    flaggedBy: ["Adobe Acrobat Checker", "PAC 2024", "PDFtoUA Audit"],
+    flaggedBy: ["Adobe Acrobat Checker", "PAC 2026", "veraPDF (Rule 7.21.7-1)", "PDFtoUA Audit"],
     screenReaderImpact:
       "Words look completely normal to sighted readers, yet a screen reader drops 'fi' and 'fl' ligatures (reading 'o ce' instead of 'office'), skips custom bullet symbols, turns minus signs into blanks, or reads whole paragraphs as meaningless punctuation.",
     screenReaderBefore:
@@ -70,12 +72,12 @@ export const FONTS_LINKS_FORMS_ERRORS: Record<string, PdfErrorPageSpec> = {
     verificationChecklist: [
       "Copying any paragraph from the PDF and pasting it into plain text produces 100% clean, readable spelling (including 'fi', 'fl', accents, and dashes).",
       "Pressing Ctrl+F finds words containing 'fi', 'fl', and accented characters reliably.",
-      "Both Adobe Acrobat's Character Encoding check and PAC 2024's Fonts section show green.",
+      "Both Adobe Acrobat's Character Encoding check and PAC 2026 / veraPDF Fonts checks show green.",
     ],
     conversion: {
       eyebrow: "PDF copies gibberish or fails font checks?",
       heading: "Rebuild with clean embedded Unicode fonts.",
-      headingAside: "$0.50 a page.",
+      headingAside: "1st doc free (≤5p) · packs from $24.",
       body: "Even when a legacy font's text map is broken beyond Acrobat Preflight's reach, PDFtoUA recovers the words and outputs clean PDF/UA-1 and HTML.",
       primaryLabel: "Get started",
       secondaryHref: "/pdf-accessibility-errors/font-not-embedded-or-cidset-missing",
@@ -121,14 +123,16 @@ export const FONTS_LINKS_FORMS_ERRORS: Record<string, PdfErrorPageSpec> = {
       "Tagged form fields — Failed",
       "Link annotation is not nested inside a Link structure element",
       "Widget annotation not nested inside a Form structure element",
+      "veraPDF 7.18.1-2 / 7.18.5-1: Annotation not nested inside Link or Form tag",
     ],
     metaTitle: "Fix 'Tagged Annotations — Failed' & Untagged Links/Forms in PDF",
     metaDescription:
-      "Plain-English guide to fixing untagged hyperlinks and fillable form fields in Adobe Acrobat Pro, PAC 2024, Word, and InDesign so keyboard users can reach every button.",
+      "Plain-English guide to fixing untagged hyperlinks and form fields (veraPDF 7.18.1-2) in Adobe Acrobat Pro, PAC 2026, Word, and InDesign for keyboard users.",
     keywords: [
       "tagged annotations failed acrobat",
+      "verapdf 7.18.1-2 annotation nesting",
       "tagged form fields failed acrobat",
-      "link annotation not nested inside link pac 2024",
+      "link annotation not nested inside link pac 2026",
       "widget annotation not nested inside form",
     ],
     h1: "Untagged link or form field annotation.",
@@ -139,7 +143,7 @@ export const FONTS_LINKS_FORMS_ERRORS: Record<string, PdfErrorPageSpec> = {
     isoClause: "ISO 14289-1 Clause 7.18",
     matterhornCheckpoint: "Checkpoint 28",
     wcagCriterion: "WCAG 2.1 SC 1.3.1, SC 2.4.4 (Link Purpose) & SC 4.1.2 (Name, Role, Value)",
-    flaggedBy: ["Adobe Acrobat Checker", "PAC 2024", "PDFtoUA Audit"],
+    flaggedBy: ["Adobe Acrobat Checker", "PAC 2026", "veraPDF (Rules 7.18.1-2 & 7.18.5-1)", "PDFtoUA Audit"],
     screenReaderImpact:
       "When a hyperlink or form field sits outside the tag tree, blind readers stepping line by line through a paragraph miss the link completely—or discover 15 unlabelled form fields dumped randomly at the very end of the document with no clue which prompt goes with which box.",
     screenReaderBefore:
@@ -185,7 +189,7 @@ export const FONTS_LINKS_FORMS_ERRORS: Record<string, PdfErrorPageSpec> = {
     conversion: {
       eyebrow: "PDF application or permit form failing checks?",
       heading: "Tag every link and fillable field automatically.",
-      headingAside: "$0.50 a page.",
+      headingAside: "1st doc free (≤5p) · packs from $24.",
       body: "Get a fillable PDF/UA-1 form with properly wired fields and Tooltips plus a mobile-friendly accessible HTML web form in the same download.",
       primaryLabel: "Get started",
       secondaryHref: "/accessible-pdf-forms",
@@ -202,7 +206,7 @@ export const FONTS_LINKS_FORMS_ERRORS: Record<string, PdfErrorPageSpec> = {
       },
       {
         q: "Do URLs inside a PDF also need Alternate Text?",
-        a: "If the visible link text already clearly describes the destination (e.g., '2026 Resident Parking Permit Application'), no extra link description is strictly needed—though PAC 2024 checks that Link annotations have an accessible name/Contents entry.",
+        a: "If the visible link text already clearly describes the destination (e.g., '2026 Resident Parking Permit Application'), no extra link description is strictly needed—though PAC 2026 and veraPDF check that Link annotations have an accessible name/Contents entry.",
       },
       {
         q: "Why did 'Tagged form fields — Failed' show up on a flat PDF that isn't even fillable?",
@@ -231,35 +235,38 @@ export const FONTS_LINKS_FORMS_ERRORS: Record<string, PdfErrorPageSpec> = {
       "CIDSet in subset font is incomplete",
       "Width information for rendered glyphs is inconsistent",
       "Standard 14 font not embedded",
+      "veraPDF 7.21.4.1-1: Font program shall be embedded",
+      "veraPDF 7.21.4.2-2: CIDSet in subset font incomplete",
     ],
-    metaTitle: "Fix 'Font Is Not Embedded' & Font Errors in PAC 2024 (PDF/UA)",
+    metaTitle: "Fix 'Font Is Not Embedded' & veraPDF 7.21.4.1-1 Errors (PAC 2026)",
     metaDescription:
-      "Plain-English guide to fixing PAC 2024's 'Font is not embedded' and incomplete subset font errors in Word, InDesign, and Adobe Acrobat Pro Preflight.",
+      "Plain-English guide to fixing PAC 2026 and veraPDF 7.21.4.1-1 'Font is not embedded' and CIDSet errors in Word, InDesign, and Adobe Acrobat Pro Preflight.",
     keywords: [
-      "font is not embedded pac 2024",
+      "font is not embedded pac 2026",
+      "verapdf 7.21.4.1-1 font embedded",
       "pdf/ua font not embedded fix",
-      "cidset incomplete pac 2024",
+      "cidset incomplete pac 2026",
       "embed fonts adobe acrobat preflight",
     ],
     h1: "Font not embedded or incomplete.",
     h1Aside: "Why Helvetica, Times, and Arial still fail strict PDF/UA checks.",
     bluf:
-      "PDF/UA-1 requires every single font used in your document—even basic ones like Arial, Helvetica, or Times New Roman—to be embedded directly inside the PDF file. When a font isn't embedded, different computers swap in fallback fonts that shift line breaks, hide symbols, and fail PAC 2024 immediately.",
+      "PDF/UA-1 requires every single font used in your document—even basic ones like Arial, Helvetica, or Times New Roman—to be embedded directly inside the PDF file. When a font isn't embedded, different computers swap in fallback fonts that shift line breaks, hide symbols, and fail PAC 2026 and veraPDF immediately.",
     updatedAt: SEO_LAST_UPDATED,
     isoClause: "ISO 14289-1 Clause 7.21.4",
     matterhornCheckpoint: "Checkpoint 31",
     wcagCriterion: "Supports Reliable Text Extraction (ISO 14289-1 Required)",
-    flaggedBy: ["PAC 2024", "PDFtoUA Audit", "CommonLook Validator"],
+    flaggedBy: ["PAC 2026", "veraPDF (Rules 7.21.4.1-1 & 7.21.4.2-2)", "PDFtoUA Audit", "CommonLook Validator"],
     screenReaderImpact:
       "Missing embedded fonts cause characters, mathematical operators, and bullet icons to silently substitute or vanish on devices that don't have the author's exact desktop fonts installed—especially on phones, Chromebooks, and Linux screen-reader workstations.",
     screenReaderBefore:
-      "PAC 2024 fails 'Fonts → Font Embedding' on Helvetica and Symbol, and Chromebook users see shifted columns or empty boxes where special characters should appear.",
+      "PAC 2026 fails 'Fonts → Font Embedding' (veraPDF 7.21.4.1-1) on Helvetica and Symbol, and Chromebook users see shifted columns or empty boxes where special characters should appear.",
     screenReaderAfter:
-      "Every font subset is cleanly embedded inside the PDF with accurate character metrics, passing PAC 2024 across Windows, Mac, iOS, Android, and Chromebooks.",
+      "Every font subset is cleanly embedded inside the PDF with accurate character metrics, passing PAC 2026 and veraPDF across Windows, Mac, iOS, Android, and Chromebooks.",
     rootCauses: [
       "Legacy PDF generators skip embedding the 'Standard 14' system fonts (Helvetica, Times, Courier, Symbol) assuming every PC already has them—which PDF/UA-1 strictly forbids.",
       "Microsoft Word or PowerPoint was configured without font embedding, or used a restricted commercial font whose license blocked embedding.",
-      "Older PDF writers emitted an outdated or incomplete subset character-index table (CIDSet) that modern PAC 2024 flags as invalid.",
+      "Older PDF writers emitted an outdated or incomplete subset character-index table (CIDSet) that modern PAC 2026 and veraPDF flag as invalid.",
     ],
     manualFixSourceSteps: [
       {
@@ -282,7 +289,7 @@ export const FONTS_LINKS_FORMS_ERRORS: Record<string, PdfErrorPageSpec> = {
       },
       {
         title: "Fix broken CIDSet tables via Preflight",
-        detail: "If PAC 2024 specifically complains about an incomplete CIDSet on an already-embedded font, search Acrobat Preflight Single Fixups for 'CIDSet' and run 'Remove CIDSet entry from subset fonts' or 'Rebuild CIDSet'.",
+        detail: "If PAC 2026 or veraPDF specifically complains about an incomplete CIDSet on an already-embedded font, search Acrobat Preflight Single Fixups for 'CIDSet' and run 'Remove CIDSet entry from subset fonts' or 'Rebuild CIDSet'.",
       },
     ],
     automatedRebuildDetail:
@@ -290,12 +297,12 @@ export const FONTS_LINKS_FORMS_ERRORS: Record<string, PdfErrorPageSpec> = {
     verificationChecklist: [
       "Every font listed in File → Properties → Fonts shows '(Embedded)' or '(Embedded Subset)'.",
       "Zero unembedded Helvetica, Times, Courier, or Symbol references remain.",
-      "PAC 2024's Fonts category turns completely green.",
+      "PAC 2026 and veraPDF Fonts checks turn completely green.",
     ],
     conversion: {
       eyebrow: "Don't own the missing desktop fonts?",
       heading: "Rebuild with clean embedded fonts automatically.",
-      headingAside: "$0.50 a page.",
+      headingAside: "1st doc free (≤5p) · packs from $24.",
       body: "Acrobat Preflight can't embed a font you don't own on your PC. PDFtoUA rebuilds the document cleanly with fully embedded Unicode fonts.",
       primaryLabel: "Get started",
       secondaryHref: "/pdf-accessibility-errors/character-encoding-tounicode-failed",
@@ -303,7 +310,7 @@ export const FONTS_LINKS_FORMS_ERRORS: Record<string, PdfErrorPageSpec> = {
     },
     faqs: [
       {
-        q: "Why does PAC 2024 fail Helvetica and Times New Roman when every computer has them?",
+        q: "Why does PAC 2026 fail Helvetica and Times New Roman when every computer has them?",
         a: "PDF/UA-1 (ISO 14289-1) explicitly requires ALL fonts—including the classic Standard 14 system fonts—to be embedded inside the file so text extraction and rendering never depend on what fonts happen to be installed on the user's device.",
       },
       {
@@ -320,13 +327,13 @@ export const FONTS_LINKS_FORMS_ERRORS: Record<string, PdfErrorPageSpec> = {
       },
       {
         q: "Does Adobe Acrobat's standard Accessibility Checker flag unembedded fonts?",
-        a: "No! Acrobat's Accessibility Checker doesn't check font embedding at all, which is why so many 'Acrobat-passing' PDFs immediately turn red in PAC 2024.",
+        a: "No! Acrobat's Accessibility Checker doesn't check font embedding at all, which is why so many 'Acrobat-passing' PDFs immediately turn red in PAC 2026 and veraPDF.",
       },
     ],
     relatedLinks: [
       { href: "/pdf-accessibility-errors/character-encoding-tounicode-failed", label: "Character encoding failed", note: "When embedded fonts still copy gibberish" },
-      { href: "/pdf-accessibility-errors/pdf-ua-identifier-missing", label: "PDF/UA identifier missing", note: "Other strict PAC 2024 failures" },
-      { href: "/guides/pdf-ua-vs-wcag", label: "PDF/UA-1 vs. WCAG 2.1 AA", note: "Why PAC 2024 catches what Acrobat misses" },
+      { href: "/pdf-accessibility-errors/pdf-ua-identifier-missing", label: "PDF/UA identifier missing", note: "Other strict PAC 2026 failures" },
+      { href: "/guides/pdf-ua-vs-wcag", label: "PDF/UA-1 vs. WCAG 2.1 AA", note: "Why PAC 2026 catches what Acrobat misses" },
       { href: "/research/2026-public-pdf-accessibility-study", label: "2026 Public PDF Study", note: "Real font failure rates across 100 PDFs" },
     ],
   },
@@ -341,13 +348,15 @@ export const FONTS_LINKS_FORMS_ERRORS: Record<string, PdfErrorPageSpec> = {
       "StructParents entry missing on page or annotation",
       "Broken cross-reference or invalid tag parent link",
       "Real content nested inside Artifact",
+      "veraPDF 7.1-1 / 7.1-2: Real content nested inside Artifact or vice versa",
     ],
-    metaTitle: "Fix PDF Syntax & Corrupted Tag Structure Errors in PAC 2024",
+    metaTitle: "Fix PDF Syntax & Corrupted Tag Structure Errors in PAC 2026",
     metaDescription:
-      "Plain-English guide to fixing PAC 2024 syntax, StructParents, and 'Artifact inside real content' errors caused by merging, redacting, or editing PDFs repeatedly.",
+      "Plain-English guide to fixing PAC 2026 and veraPDF 7.1-2 syntax, StructParents, and 'Artifact inside real content' errors caused by merging or editing PDFs.",
     keywords: [
-      "pac 2024 syntax error pdf",
-      "real content inside artifact pac 2024",
+      "pac 2026 syntax error pdf",
+      "verapdf 7.1-2 artifact inside tagged content",
+      "real content inside artifact pac 2026",
       "artifact inside real content pdf/ua",
       "structparents missing pdf accessibility",
       "fix corrupted pdf tag tree",
@@ -360,7 +369,7 @@ export const FONTS_LINKS_FORMS_ERRORS: Record<string, PdfErrorPageSpec> = {
     isoClause: "ISO 14289-1 Clause 7.1 & ISO 32000-1",
     matterhornCheckpoint: "Checkpoint 01, 02 & 09",
     wcagCriterion: "WCAG 2.1 SC 4.1.1 (Parsing) & SC 1.3.1",
-    flaggedBy: ["PAC 2024", "PDFtoUA Audit", "CommonLook Validator"],
+    flaggedBy: ["PAC 2026", "veraPDF (Rules 7.1-1 & 7.1-2)", "PDFtoUA Audit", "CommonLook Validator"],
     screenReaderImpact:
       "Corrupted parent links or real words accidentally trapped inside an Artifact wrapper cause screen readers to silently skip whole paragraphs, crash mid-page, or jump erratically back to page 1.",
     screenReaderBefore:
@@ -389,7 +398,7 @@ export const FONTS_LINKS_FORMS_ERRORS: Record<string, PdfErrorPageSpec> = {
       },
       {
         title: "Audit the Content panel for 'Artifact inside real content'",
-        detail: "If PAC 2024 pinpoints one specific page with an artifact nested inside a tagged paragraph, open Acrobat's Content panel on that page, drag the artifact container outside the real text container, and save.",
+        detail: "If PAC 2026 or veraPDF pinpoints one specific page with an artifact nested inside a tagged paragraph, open Acrobat's Content panel on that page, drag the artifact container outside the real text container, and save.",
       },
       {
         title: "When a merged packet has hundreds of broken links, rebuild cleanly",
@@ -400,13 +409,13 @@ export const FONTS_LINKS_FORMS_ERRORS: Record<string, PdfErrorPageSpec> = {
       "Because PDFtoUA extracts the document's real text, tables, lists, and figures and compiles a brand-new ISO 14289-1 PDF from scratch rather than patching broken legacy layers, merged-packet syntax corruption and artifact-nesting bugs disappear completely.",
     verificationChecklist: [
       "Zero real words or informative figures sit trapped inside an Artifact container.",
-      "PAC 2024's Basic Requirements → Syntax and Logical Structure sections both pass cleanly.",
+      "PAC 2026's Basic Requirements → Syntax and Logical Structure sections both pass cleanly.",
       "No text vanishes when stepping through merged pages with a screen reader.",
     ],
     conversion: {
-      eyebrow: "Merged board packet failing PAC 2024 syntax checks?",
+      eyebrow: "Merged board packet failing PAC 2026 syntax checks?",
       heading: "Compile a brand-new, uncorrupted PDF/UA-1 file.",
-      headingAside: "$0.50 a page.",
+      headingAside: "1st doc free (≤5p) · packs from $24.",
       body: "Don't waste hours debugging broken Content-panel trees in Acrobat. Rebuild the entire document cleanly in minutes.",
       primaryLabel: "Get started",
       secondaryHref: "/guides/municipal-board-agendas",
@@ -414,11 +423,11 @@ export const FONTS_LINKS_FORMS_ERRORS: Record<string, PdfErrorPageSpec> = {
     },
     faqs: [
       {
-        q: "Why did compressing my accessible PDF break PAC 2024?",
+        q: "Why did compressing my accessible PDF break PAC 2026?",
         a: "Many 'Reduce File Size' and online PDF compressor tools strip metadata, flatten fonts, or renumber page objects without updating the accessibility tag tree—instantly breaking a file that used to pass.",
       },
       {
-        q: "What does 'Artifact present inside tagged content' mean in PAC 2024?",
+        q: "What does 'Artifact present inside tagged content' mean in PAC 2026?",
         a: "ISO 14289-1 forbids mixing decorative Artifacts and real tagged content inside each other. A decorative line or page number must sit cleanly beside a paragraph tag—never tucked inside it.",
       },
       {
@@ -451,15 +460,17 @@ export const FONTS_LINKS_FORMS_ERRORS: Record<string, PdfErrorPageSpec> = {
       "Non-descriptive link text ('click here', 'read more', 'here')",
       "Raw URL used as link text",
       "Link annotation missing descriptive label or Contents",
+      "veraPDF 7.18.5-2: Link annotation missing alternative description (Contents)",
     ],
-    metaTitle: "Fix 'Click Here' Links & Bare URLs in Accessible PDFs (WCAG)",
+    metaTitle: "Fix 'Click Here' Links, Bare URLs & veraPDF 7.18.5-2 in PDFs",
     metaDescription:
-      "Why 'click here' and long raw https:// URLs fail WCAG 2.1 AA link-purpose checks and exhaust screen-reader users—plus quick fixes in Word, Google Docs, and Acrobat.",
+      "Why 'click here' and long raw https:// URLs fail WCAG 2.1 AA link-purpose checks and veraPDF 7.18.5-2 — plus quick fixes in Word, Google Docs, and Acrobat.",
     keywords: [
       "click here link accessibility pdf",
+      "verapdf 7.18.5-2 link contents",
       "bare url pdf accessibility wcag",
       "wcag 2.4.4 link purpose pdf",
-      "link annotation contents pac 2024",
+      "link annotation contents pac 2026",
     ],
     h1: "Unhelpful 'Click here' links & bare URLs.",
     h1Aside: "What happens when a screen reader spells out a 90-character web address.",
@@ -469,7 +480,7 @@ export const FONTS_LINKS_FORMS_ERRORS: Record<string, PdfErrorPageSpec> = {
     isoClause: "ISO 14289-1 Clause 7.18.5",
     matterhornCheckpoint: "Checkpoint 28 (Link Purpose)",
     wcagCriterion: "WCAG 2.1 SC 2.4.4 (Link Purpose in Context — Level A)",
-    flaggedBy: ["PAC 2024 (Link Contents)", "WCAG / ADA Audits", "PDFtoUA Audit"],
+    flaggedBy: ["PAC 2026 (Link Contents)", "veraPDF (Rule 7.18.5-2)", "WCAG / ADA Audits", "PDFtoUA Audit"],
     screenReaderImpact:
       "Screen readers read raw URLs painfully slowly—pronouncing every slash, percent sign, underscore, and tracking parameter—while vague 'click here' links force the listener to hunt backward through surrounding prose to figure out where each link goes.",
     screenReaderBefore:
@@ -502,16 +513,16 @@ export const FONTS_LINKS_FORMS_ERRORS: Record<string, PdfErrorPageSpec> = {
       },
     ],
     automatedRebuildDetail:
-      "PDFtoUA tags every hyperlink cleanly with proper Link annotation metadata (passing PAC 2024's Link Contents rule automatically) and surfaces readable links in both the PDF/UA-1 output and the responsive WCAG 2.1 AA web page.",
+      "PDFtoUA tags every hyperlink cleanly with proper Link annotation metadata (passing PAC 2026 and veraPDF 7.18.5-2 Link Contents rules automatically) and surfaces readable links in both the PDF/UA-1 output and the responsive WCAG 2.1 AA web page.",
     verificationChecklist: [
       "Every link tells the reader where it goes even if read out of context in a Links List.",
       "Long tracking parameters (`?utm_source=...`, SharePoint hashes) are never read aloud character by character.",
-      "Every Link tag carries a valid accessible description/Contents entry in PAC 2024.",
+      "Every Link tag carries a valid accessible description/Contents entry in PAC 2026 and veraPDF.",
     ],
     conversion: {
       eyebrow: "Public notices packed with web links?",
       heading: "Publish accessible PDFs and clean web links together.",
-      headingAside: "$0.50 a page.",
+      headingAside: "1st doc free (≤5p) · packs from $24.",
       body: "Every PDFtoUA run delivers a verified PDF/UA-1 document with compliant tagged links alongside a crisp WCAG 2.1 AA web page.",
       primaryLabel: "Get started",
       secondaryHref: "/pdf-accessibility-errors/untagged-link-or-form-annotation",
@@ -519,8 +530,8 @@ export const FONTS_LINKS_FORMS_ERRORS: Record<string, PdfErrorPageSpec> = {
     },
     faqs: [
       {
-        q: "Does PAC 2024 fail bare URLs automatically?",
-        a: "PAC 2024 fails Link annotations that are missing a `/Contents` description or aren't nested inside a Link tag. Human ADA and WCAG 2.1 AA audits also flag vague 'click here' and long unreadable URLs under SC 2.4.4.",
+        q: "Does PAC 2026 fail bare URLs automatically?",
+        a: "PAC 2026 and veraPDF 7.18.5-2 fail Link annotations that are missing a `/Contents` description or aren't nested inside a Link tag. Human ADA and WCAG 2.1 AA audits also flag vague 'click here' and long unreadable URLs under SC 2.4.4.",
       },
       {
         q: "Are short, clean URLs like 'IRS.gov' or 'Medicare.gov' okay as visible link text?",
@@ -556,6 +567,7 @@ export const FONTS_LINKS_FORMS_ERRORS: Record<string, PdfErrorPageSpec> = {
       "Please wait... If this message is not eventually replaced by the proper contents of the document",
       "Dynamic XFA forms are not permitted in PDF/UA-1",
       "XFA form cannot be opened in Chrome, Edge, Safari, or mobile PDF viewers",
+      "veraPDF 7.18.1-1: Dynamic XFA forms are prohibited in PDF/UA-1",
     ],
     metaTitle: "Fix 'Please Wait...' Dynamic XFA PDF Forms (Not Accessible)",
     metaDescription:
@@ -574,7 +586,7 @@ export const FONTS_LINKS_FORMS_ERRORS: Record<string, PdfErrorPageSpec> = {
     isoClause: "ISO 14289-1 Clause 7.18 & ISO 32000-2 (XFA Deprecated)",
     matterhornCheckpoint: "Checkpoint 28 (XFA Prohibited in PDF/UA)",
     wcagCriterion: "WCAG 2.1 SC 4.1.2 (Name, Role, Value) & SC 2.1.1 (Keyboard)",
-    flaggedBy: ["PAC 2024", "PDFtoUA Instant Pre-Check (Blocked Free)", "Chrome / Safari / Edge"],
+    flaggedBy: ["PAC 2026", "veraPDF (Rule 7.18.1-1)", "PDFtoUA Instant Pre-Check (Blocked Free)", "Chrome / Safari / Edge"],
     screenReaderImpact:
       "On phones, Chromebooks, macOS Preview, and browser PDF viewers, blind and sighted users alike hear only the 1-page 'Please wait...' error message—the entire form is completely inaccessible unless opened in desktop Windows Adobe Reader with specialized settings.",
     screenReaderBefore:
@@ -661,25 +673,27 @@ export const FONTS_LINKS_FORMS_ERRORS: Record<string, PdfErrorPageSpec> = {
       "Form field missing TU (Tooltip) entry",
       "Checkbox or radio button group missing accessible label",
       "Required field indicated only by red asterisk",
+      "veraPDF 7.18.4-1: Form field missing TU (Tooltip) description",
     ],
-    metaTitle: "Fix 'Field Descriptions — Failed' & Unlabeled PDF Form Fields",
+    metaTitle: "Fix 'Field Descriptions — Failed' & veraPDF 7.18.4-1 Form Labels",
     metaDescription:
-      "Plain-English guide to fixing unlabeled PDF form boxes, missing Acrobat Tooltips, broken radio/checkbox groups, and invisible required-field instructions.",
+      "Plain-English guide to fixing unlabeled PDF form boxes, missing Acrobat Tooltips (veraPDF 7.18.4-1), broken radio/checkbox groups, and required-field cues.",
     keywords: [
       "field descriptions failed acrobat",
+      "verapdf 7.18.4-1 tu tooltip",
       "pdf form tooltip accessibility",
-      "form field missing tu entry pac 2024",
+      "form field missing tu entry pac 2026",
       "accessible pdf checkboxes and radio buttons",
     ],
     h1: "Form field missing label or instructions.",
     h1Aside: "Why blind applicants hear 'Edit text, blank' on every box.",
     bluf:
-      "'Field descriptions — Failed' (or PAC 2024's missing Tooltip error) means a fillable PDF input box has no spoken label attached to it. Even when 'Date of Birth (MM/DD/YYYY)' is printed neatly beside the box on paper, screen readers only announce what is typed inside the field's hidden Tooltip property.",
+      "'Field descriptions — Failed' (or PAC 2026 and veraPDF's missing Tooltip error) means a fillable PDF input box has no spoken label attached to it. Even when 'Date of Birth (MM/DD/YYYY)' is printed neatly beside the box on paper, screen readers only announce what is typed inside the field's hidden Tooltip property.",
     updatedAt: SEO_LAST_UPDATED,
     isoClause: "ISO 14289-1 Clause 7.18.4",
     matterhornCheckpoint: "Checkpoint 28",
     wcagCriterion: "WCAG 2.1 SC 3.3.2 (Labels or Instructions) & SC 4.1.2 (Name, Role, Value)",
-    flaggedBy: ["Adobe Acrobat Checker", "PAC 2024", "PDFtoUA Audit"],
+    flaggedBy: ["Adobe Acrobat Checker", "PAC 2026", "veraPDF (Rule 7.18.4-1)", "PDFtoUA Audit"],
     screenReaderImpact:
       "A blind parent filling out a school registration PDF presses Tab from box to box and hears 'Text box... Text box... Check box unchecked... Check box unchecked' with zero indication whether the box asks for their child's name, allergy warning, or photo release consent.",
     screenReaderBefore:
@@ -725,7 +739,7 @@ export const FONTS_LINKS_FORMS_ERRORS: Record<string, PdfErrorPageSpec> = {
     conversion: {
       eyebrow: "Registration, permit, or intake PDF form?",
       heading: "Rebuild labeled AcroForm fields plus an accessible web form.",
-      headingAside: "$0.50 a page.",
+      headingAside: "1st doc free (≤5p) · packs from $24.",
       body: "Get both a tagged fillable PDF/UA-1 form with proper Tooltips and a mobile-friendly accessible HTML web form in one run.",
       primaryLabel: "Get started",
       secondaryHref: "/accessible-pdf-forms",

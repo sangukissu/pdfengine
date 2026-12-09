@@ -173,6 +173,8 @@ function remediateError(code: string | undefined): string {
       return "This PDF already passes.";
     case "PAGE_RANGE_LIMIT_EXCEEDED":
       return "Choose up to 50 pages.";
+    case "FREE_TRIAL_PAGE_LIMIT":
+      return "Your free trial covers 1 complete document up to 5 pages.";
     case "INVALID_PAGE_RANGE":
       return "Check the page numbers.";
     default:
@@ -186,16 +188,19 @@ export function ReviewStudio({
   initialDoc,
   initialAst,
   initialCredits,
+  initialFreeTrial = false,
 }: {
   initialDoc: ClientDocument;
   initialAst: DocumentAST | null;
   initialCredits: number;
+  initialFreeTrial?: boolean;
 }) {
   const router = useRouter();
 
   const [doc, setDoc] = useState<ClientDocument>(initialDoc);
   const [ast, setAst] = useState<DocumentAST | null>(initialAst);
   const [credits, setCredits] = useState<number>(initialCredits);
+  const [freeTrial, setFreeTrial] = useState<boolean>(initialFreeTrial);
 
   const [currentPage, setCurrentPage] = useState(1);
   const [view, setView] = useState<"original" | "accessible">("original");
@@ -578,8 +583,10 @@ export function ReviewStudio({
       const data = (await res.json().catch(() => ({}))) as {
         requiresCredits?: boolean;
         remainingCredits?: number;
+        freeTrialUsed?: boolean;
         code?: string;
       };
+      if (data.freeTrialUsed) setFreeTrial(false);
       if (res.status === 401) {
         router.push(`/sign-in?next=${encodeURIComponent(`/documents/${doc.id}`)}`);
         return;
@@ -1276,7 +1283,7 @@ export function ReviewStudio({
           </h2>
           <div className="flex flex-wrap gap-2">
             <UploadButton label="Upload again" />
-            <DeleteDocument documentId={doc.id} filename={doc.filename} variant="text" afterDelete="documents" />
+            <DeleteDocument documentId={doc.id} filename={doc.filename} variant="text" label="Delete my files now" afterDelete="documents" />
           </div>
         </section>
       )}
@@ -1298,7 +1305,7 @@ export function ReviewStudio({
           <p className="text-[14.5px] text-ink-5">Nothing was charged.</p>
           <div className="flex flex-wrap gap-2">
             <UploadButton label="Upload another PDF" />
-            <DeleteDocument documentId={doc.id} filename={doc.filename} variant="text" afterDelete="documents" />
+            <DeleteDocument documentId={doc.id} filename={doc.filename} variant="text" label="Delete my files now" afterDelete="documents" />
           </div>
         </section>
       )}
@@ -1322,6 +1329,8 @@ export function ReviewStudio({
           ownerAckGiven={Boolean(doc.ownerRestrictionAck)}
           maxPagesPerJob={doc.triage?.max_pages_per_job ?? 50}
           credits={credits}
+          freeTrial={freeTrial}
+          isSplitPart={Boolean(doc.parentDocumentId)}
           retry={stage === "failed"}
           starting={starting}
           onFix={(opts) => void startFix(opts)}
@@ -1362,6 +1371,7 @@ export function ReviewStudio({
       {stage === "done" && doc.hasOutputs && (
         <DownloadsPanel
           documentId={doc.id}
+          filename={doc.filename}
           errorsFixed={doc.beforeFailedChecks ?? null}
           hasZip={Boolean(doc.hasZip)}
           hasWebForm={Boolean(doc.hasWebForm)}
@@ -1399,9 +1409,9 @@ export function ReviewStudio({
       {strip}
       {editable && workspace}
 
-      {stage !== "stuck" && stage !== "blocked" && (
+      {stage !== "stuck" && stage !== "blocked" && stage !== "done" && (
         <div className="flex justify-center pt-4">
-          <DeleteDocument documentId={doc.id} filename={doc.filename} variant="text" afterDelete="documents" />
+          <DeleteDocument documentId={doc.id} filename={doc.filename} variant="text" label="Delete my files now" afterDelete="documents" />
         </div>
       )}
 

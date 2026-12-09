@@ -20,7 +20,6 @@ import {
 } from "../src/lib/seo/schema.ts";
 
 const FORBIDDEN_PUBLIC_TERMS = [
-  /\bverapdf\b/i,
   /\btypst\b/i,
   /\bpymupdf\b/i,
   /\bpdf\.js\b/i,
@@ -30,6 +29,8 @@ const FORBIDDEN_PUBLIC_TERMS = [
   /\bcompliance-certificate\.pdf\b/i,
   /\bconformance certificate\b/i,
 ];
+
+const VERAPDF_TERM = /\bverapdf\b/i;
 
 const RAW_PDF_DICT_KEYS = [
   /\/ViewerPreferences/,
@@ -108,18 +109,26 @@ test("Brand is cleanly rebranded to PDFtoUA (https://pdftoua.com) with zero A11y
   }
 });
 
-test("SEO catalog contains 66 deep programmatic pages + 9 core/hub/research routes = 75 sitemap URLs", () => {
+test("SEO catalog contains 68 deep programmatic pages + 11 core/hub/trust/vpat/research routes = 79 sitemap URLs", () => {
   assert.equal(CORE_TOOL_LIST.length, 4);
-  assert.equal(ALTERNATIVE_LIST.length, 6);
-  assert.equal(GUIDE_LIST.length, 26);
+  assert.equal(ALTERNATIVE_LIST.length, 7);
+  assert.equal(GUIDE_LIST.length, 27);
   assert.equal(PDF_ERROR_LIST.length, 30);
 
   const entries = sitemap();
-  assert.equal(entries.length, 75);
+  assert.equal(entries.length, 79);
   const uniqueUrls = new Set(entries.map((e) => e.url));
   assert.equal(uniqueUrls.size, entries.length, "Sitemap must not contain duplicate URLs");
   for (const entry of entries) {
     assert.ok(entry.url.startsWith("https://pdftoua.com/"), `Sitemap URL must use pdftoua.com: ${entry.url}`);
+  }
+  for (const mustHave of [
+    "https://pdftoua.com/trust",
+    "https://pdftoua.com/vpat",
+    "https://pdftoua.com/alternatives/docaccessible",
+    "https://pdftoua.com/guides/hhs-section-504-healthcare-clinic-pdfs",
+  ]) {
+    assert.ok(uniqueUrls.has(mustHave), `Sitemap missing expected route: ${mustHave}`);
   }
 });
 
@@ -245,12 +254,12 @@ test("Anti-cannibalization uniqueness gate: no two guides or error pages share b
   );
 });
 
-test("Zero forbidden internal stack names or removed certificate claims leak into public SEO or study data", () => {
+test("Zero forbidden internal stack names or removed certificate claims leak into public SEO or study data (veraPDF rule codes allowed strictly on error encyclopedia pages)", () => {
   const csvContent = fs.readFileSync(
     path.resolve("public/research/public-pdf-accessibility-study-2026.csv"),
     "utf8"
   );
-  const serialized = JSON.stringify({
+  const serializedAll = JSON.stringify({
     core: CORE_TOOL_LIST,
     alternatives: ALTERNATIVE_LIST,
     guides: GUIDE_LIST,
@@ -261,9 +270,31 @@ test("Zero forbidden internal stack names or removed certificate claims leak int
 
   for (const pattern of FORBIDDEN_PUBLIC_TERMS) {
     assert.equal(
-      pattern.test(serialized),
+      pattern.test(serializedAll),
       false,
       `Forbidden internal/removed term matched in public SEO/study content: ${pattern}`
+    );
+  }
+
+  // Keep veraPDF out of marketing/study/guides/alternatives; allow it strictly on /pdf-accessibility-errors/* for exact rule code lookups.
+  const serializedNonError = JSON.stringify({
+    core: CORE_TOOL_LIST,
+    alternatives: ALTERNATIVE_LIST,
+    guides: GUIDE_LIST,
+    study: AUDIT_STUDY_2026,
+    csv: csvContent,
+  });
+  assert.equal(
+    VERAPDF_TERM.test(serializedNonError),
+    false,
+    "veraPDF should only appear inside /pdf-accessibility-errors/* technical rule code lookups"
+  );
+
+  const serializedErrors = JSON.stringify(PDF_ERROR_LIST);
+  for (const ruleCode of ["veraPDF 7.1-3", "veraPDF 7.1-10", "veraPDF 7.3-1"]) {
+    assert.ok(
+      serializedErrors.includes(ruleCode),
+      `Error encyclopedia should expose exact validator rule code ${ruleCode}`
     );
   }
 });
@@ -326,14 +357,35 @@ test("Every relatedLinks target resolves to a valid route in the sitemap", () =>
   }
 });
 
-test("Robots.txt disallows private app routes and exposes sitemap, and JSON-LD builders emit valid schemas", () => {
+test("Robots.txt explicitly allows AI & search crawlers, disallows private routes, exposes sitemap, IndexNow key exists, and JSON-LD builders emit valid schemas", () => {
   const r = robots();
   assert.ok(typeof r.sitemap === "string" && r.sitemap === "https://pdftoua.com/sitemap.xml");
-  const rules = Array.isArray(r.rules) ? r.rules[0] : r.rules;
-  assert.ok(rules && Array.isArray(rules.disallow));
-  for (const blocked of ["/dashboard", "/documents/", "/fix", "/credits", "/sign-in", "/api/"]) {
-    assert.ok(rules.disallow.includes(blocked), `robots.ts should disallow ${blocked}`);
+  const ruleList = Array.isArray(r.rules) ? r.rules : [r.rules];
+  const expectedAgents = [
+    "OAI-SearchBot",
+    "ChatGPT-User",
+    "PerplexityBot",
+    "Claude-SearchBot",
+    "Bingbot",
+    "Googlebot",
+    "*",
+  ];
+  for (const agent of expectedAgents) {
+    const matching = ruleList.find((rule) =>
+      Array.isArray(rule.userAgent) ? rule.userAgent.includes(agent) : rule.userAgent === agent
+    );
+    assert.ok(matching, `robots.ts should explicitly configure userAgent ${agent}`);
+    assert.equal(matching.allow, "/", `robots.ts should allow / for ${agent}`);
+    assert.ok(Array.isArray(matching.disallow), `robots.ts should specify private disallow list for ${agent}`);
+    for (const blocked of ["/dashboard", "/documents/", "/fix", "/credits", "/sign-in", "/api/"]) {
+      assert.ok(matching.disallow.includes(blocked), `robots.ts should disallow ${blocked} for ${agent}`);
+    }
   }
+
+  const indexNowKey = "4f8a2e9c7b1d6034e5a9f2c8d1b7e409";
+  const indexNowFile = path.resolve(`public/${indexNowKey}.txt`);
+  assert.ok(fs.existsSync(indexNowFile), "Static IndexNow verification key file must exist in web/public/");
+  assert.equal(fs.readFileSync(indexNowFile, "utf8").trim(), indexNowKey);
 
   const appSchema = buildSoftwareApplicationSchema({ path: "/" });
   assert.equal(appSchema["@type"], "SoftwareApplication");

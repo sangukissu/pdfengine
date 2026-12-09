@@ -35,7 +35,7 @@ export const metadata: Metadata = buildSeoMetadata({
   path: PATH,
   title: "PDF Accessibility Remediation Software Compared (2026)",
   description:
-    "Honest side-by-side comparisons of PDFtoUA vs. Equidox, CommonLook, Adobe Acrobat Pro, DocAccess, GrackleDocs, and manual remediation agencies ($5–$25/page).",
+    "Honest side-by-side comparisons of PDFtoUA vs. DocAccessible, CivicPlus DocAccess, Equidox, CommonLook, Adobe Acrobat Pro, GrackleDocs, and manual remediation agencies.",
   keywords: [
     "pdf accessibility software comparison",
     "best pdf remediation software 2026",
@@ -48,15 +48,15 @@ export const metadata: Metadata = buildSeoMetadata({
 const HUB_FAQS = [
   {
     q: "What is the best PDF accessibility remediation software for small teams and public departments?",
-    a: "For everyday syllabi, agendas, policies, scanned chapters, and standard forms, PDFtoUA offers the fastest self-serve path: $0.50 a page (or non-expiring packs from $24 to $1,200), zero desktop plugins, automated zero-error ISO 14289-1 validation, and matching WCAG 2.1 AA HTML. For glossy print brochures or statutory locked-geometry court/tax forms, pair it with an in-place tool (Equidox or CommonLook) or a specialist manual agency.",
+    a: "For everyday syllabi, agendas, policies, scanned chapters, and standard forms, PDFtoUA offers the fastest self-serve path: your first document (up to 5 pages) is free, non-expiring packs run $24 to $899 (all under $1,000 P-card limits), plus an Agency $49/month plan — with all 87 automated PDF/UA-1 checks passed and matching WCAG 2.1 AA HTML. For glossy print brochures or statutory locked-geometry court/tax forms, pair it with an in-place tool (Equidox or CommonLook) or a specialist manual agency.",
   },
   {
     q: "Which PDF accessibility tools run on Mac and Chromebook without Windows Adobe Acrobat?",
-    a: "PDFtoUA, Equidox, and DocAccess run in web browsers across macOS, Windows, and Chromebook. CommonLook PDF and PAC 2024 require Windows desktop setups, while Adobe Acrobat Pro requires desktop licensing on macOS or Windows.",
+    a: "PDFtoUA, DocAccessible, Equidox, and DocAccess run in web browsers across macOS, Windows, and Chromebook. CommonLook PDF and PAC 2026 require Windows desktop setups, while Adobe Acrobat Pro requires desktop licensing on macOS or Windows.",
   },
   {
     q: "Why do organizations combine automated remediation with manual vendors?",
-    a: "Roughly 85% of public websites and LMS backlogs consist of standard text documents, agendas, syllabi, and scans where paying $10–$25/page to a manual agency wastes budget. Handling that 85% at $0.20–$0.50/page in PDFtoUA reserves your specialist budget for the remaining 10–15% graphic posters, dense maps, and statutory forms.",
+    a: "Roughly 85% of public websites and LMS backlogs consist of standard text documents, agendas, syllabi, and scans where paying $10–$25/page to a manual agency wastes budget. Handling that 85% at $0.18–$0.40/page in PDFtoUA reserves your specialist budget for the remaining 10–15% graphic posters, dense maps, and statutory forms.",
   },
   {
     q: "Are website PDF overlay viewers like DocAccess the same as fixing the PDF file?",
@@ -90,8 +90,8 @@ export default function AlternativesHubPage() {
           </h1>
           <p className={`mt-5 max-w-[43rem] ${LEAD}`}>
             Every PDF remediation tool makes a different trade-off between price, speed, layout preservation, and
-            vendor lock-in. Compare PDFtoUA against Equidox, CommonLook, Adobe Acrobat Pro, DocAccess, GrackleDocs, and
-            manual remediation agencies before committing budget.
+            vendor lock-in. Compare PDFtoUA against DocAccessible, CivicPlus DocAccess, Equidox, CommonLook, Adobe
+            Acrobat Pro, GrackleDocs, and manual remediation agencies before committing budget.
           </p>
           <div className="mt-7 flex flex-col gap-2.5 sm:flex-row">
             <Link href={GET_STARTED_HREF} className={PRIMARY}>
@@ -105,7 +105,7 @@ export default function AlternativesHubPage() {
         </div>
       </section>
 
-      {/* Master 7-tool comparison matrix */}
+      {/* Master 8-tool comparison matrix */}
       <section aria-labelledby="master-matrix-h" className={SITE_COLUMN}>
         <h2 id="master-matrix-h" className={H2}>
           2026 PDF remediation master comparison matrix
@@ -116,7 +116,7 @@ export default function AlternativesHubPage() {
         </p>
         <SeoDataTable
           table={{
-            caption: "Comparing the 7 main approaches to PDF accessibility remediation in 2026",
+            caption: "Comparing the 8 main approaches to PDF accessibility remediation in 2026",
             headers: ["Tool / Service", "Pricing model", "Workflow", "OS / Setup", "Outputs", "Best fit"],
             rows: MASTER_COMPARISON_TABLE.map((row) => [
               row.name,

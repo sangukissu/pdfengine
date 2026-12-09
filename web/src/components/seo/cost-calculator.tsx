@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { CircleCheckIcon } from "@/components/icons";
-import { MIN_PAGES_PER_PURCHASE, PACKS, PAGE_PRICE_USD, formatUsd } from "@/data/plans";
+import { AGENCY_SUBSCRIPTION, FREE_TRIAL_PAGES, PACKS, formatUsd } from "@/data/plans";
 import { GET_STARTED_HREF } from "@/data/site";
 import {
   ArrowChip,
@@ -22,6 +22,61 @@ import {
 } from "@/components/app/ui";
 
 type Complexity = "standard" | "scanned" | "forms";
+type EntityType =
+  | "public_50k"
+  | "public_under_50k"
+  | "clinic_15_plus"
+  | "clinic_under_15"
+  | "agency";
+
+const ENTITY_META: Record<
+  EntityType,
+  {
+    short: string;
+    label: string;
+    rule: string;
+    deadline: string;
+    note: string;
+    preferMonthly?: boolean;
+  }
+> = {
+  public_50k: {
+    short: "50k+ Gov / Uni",
+    label: "Public entity (50,000+ population) or public university",
+    rule: "DOJ ADA Title II (28 CFR Part 35)",
+    deadline: "April 26, 2027",
+    note: "Applies to active syllabi, handbooks, permits, policies, and board packets. Under $1,000 P-card packs avoid slow IT procurement.",
+  },
+  public_under_50k: {
+    short: "<50k Town / District",
+    label: "Small town (<50,000) or special district (water, fire, library, transit)",
+    rule: "DOJ ADA Title II (CO HB 21-1110 active now)",
+    deadline: "April 26, 2028",
+    note: "Colorado local entities face $3,500/violation statutory damages today; replacing broken PDFs with owned HTML + PDF/UA-1 avoids $3,000/yr overlay renewals.",
+  },
+  clinic_15_plus: {
+    short: "15+ Staff Clinic",
+    label: "Healthcare clinic (15+ employees, Medicare/Medicaid)",
+    rule: "HHS Section 504 Web & Document Rule",
+    deadline: "May 11, 2027",
+    note: "Built for blank patient intake forms, consent packets, and care guides only — never upload patient data (HIPAA/PHI).",
+  },
+  clinic_under_15: {
+    short: "<15 Staff Clinic",
+    label: "Small healthcare clinic (under 15 employees, Medicare/Medicaid)",
+    rule: "HHS Section 504 Web & Document Rule",
+    deadline: "May 10, 2028",
+    note: "Publish blank intake packets as mobile-friendly WCAG HTML web forms + fillable PDF/UA-1. Never upload patient PHI.",
+  },
+  agency: {
+    short: "Web Agency",
+    label: "WordPress / Drupal agency or freelance web designer",
+    rule: "Ongoing client PDF remediation retainers",
+    deadline: "Rolling client launches",
+    note: "Our $49/month Agency / Team plan includes 200 rolling pages/month ($0.245/page) with clean semantic HTML for WordPress & Drupal.",
+    preferMonthly: true,
+  },
+};
 
 const COMPLEXITY_META: Record<
   Complexity,
@@ -35,23 +90,23 @@ const COMPLEXITY_META: Record<
   }
 > = {
   standard: {
-    label: "Standard digital (syllabi, agendas, policies)",
+    label: "Standard digital (syllabi, agendas, policies, care guides)",
     short: "Standard text",
     agencyLow: 5,
-    agencyHigh: 10,
+    agencyHigh: 8,
     acrobatMinutesPerPage: 8,
     studioMinutesPerPage: 0.35,
   },
   scanned: {
-    label: "Scanned PDFs, multi-column & STEM math",
-    short: "Scans & STEM",
-    agencyLow: 10,
-    agencyHigh: 22,
+    label: "Scanned PDFs, multi-column readings & handouts",
+    short: "Scans & handouts",
+    agencyLow: 8,
+    agencyHigh: 20,
     acrobatMinutesPerPage: 16,
     studioMinutesPerPage: 0.75,
   },
   forms: {
-    label: "Tables & fillable PDF forms",
+    label: "Tables & blank fillable intake / permit forms",
     short: "Tables & forms",
     agencyLow: 15,
     agencyHigh: 45,
@@ -60,52 +115,71 @@ const COMPLEXITY_META: Record<
   },
 };
 
-const PRESET_PAGES = [20, 60, 300, 1500, 6000] as const;
+const PRESET_PAGES = [20, 60, 200, 300, 1500, 5000] as const;
 
-function computeBestPdftouaOption(pages: number): {
+function computeBestPdftouaOption(
+  pages: number,
+  preferMonthly: boolean
+): {
   label: string;
   cost: number;
   effectivePerPage: number;
   leftoverPages: number;
   underPcard: boolean;
   ctaHref: string;
+  isMonthly?: boolean;
 } {
-  const billableSingle = Math.max(MIN_PAGES_PER_PURCHASE, pages);
-  const perDocCost = billableSingle * PAGE_PRICE_USD;
+  if (pages <= FREE_TRIAL_PAGES) {
+    return {
+      label: `1st document free (up to ${FREE_TRIAL_PAGES} pages)`,
+      cost: 0,
+      effectivePerPage: 0,
+      leftoverPages: 0,
+      underPcard: true,
+      ctaHref: GET_STARTED_HREF,
+    };
+  }
+
+  if (preferMonthly && pages > 60 && pages <= AGENCY_SUBSCRIPTION.pagesPerMonth) {
+    return {
+      label: `${AGENCY_SUBSCRIPTION.name} (${AGENCY_SUBSCRIPTION.pagesPerMonth} pages/mo, ${formatUsd(AGENCY_SUBSCRIPTION.perPageUsd)}/p)`,
+      cost: AGENCY_SUBSCRIPTION.priceUsd,
+      effectivePerPage: AGENCY_SUBSCRIPTION.priceUsd / pages,
+      leftoverPages: AGENCY_SUBSCRIPTION.pagesPerMonth - pages,
+      underPcard: true,
+      ctaHref: `/credits?plan=${AGENCY_SUBSCRIPTION.code}`,
+      isMonthly: true,
+    };
+  }
+
   const largestPack = PACKS[PACKS.length - 1]!;
   const multiCount = Math.ceil(pages / largestPack.pages);
   const multiCost = multiCount * largestPack.priceUsd;
   const multiPages = multiCount * largestPack.pages;
 
-  // Consider pay-per-doc (up to 1,000 pages) and every pack (or multiples of the largest pack)
   let best = {
     label:
-      pages <= 1000
-        ? `Pay per document ($0.50/page)`
-        : multiCount === 1
-          ? `${largestPack.pages.toLocaleString("en-US")}-page pack (${formatUsd(largestPack.perPageUsd)}/page)`
-          : `${multiCount}× ${largestPack.pages.toLocaleString("en-US")}-page packs (${formatUsd(largestPack.perPageUsd)}/page)`,
-    cost: pages <= 1000 ? perDocCost : multiCost,
-    effectivePerPage: pages <= 1000 ? perDocCost / pages : multiCost / pages,
-    leftoverPages: pages <= 1000 ? Math.max(0, billableSingle - pages) : multiPages - pages,
-    underPcard: pages <= 1000 ? perDocCost < 5000 : multiCost < 5000,
-    ctaHref:
-      pages <= 1000
-        ? GET_STARTED_HREF
-        : multiCount === 1
-          ? `/credits?pack=${largestPack.code}`
-          : "/procurement#invoice",
+      multiCount === 1
+        ? `${largestPack.name} — ${largestPack.pages.toLocaleString("en-US")}-page pack (${formatUsd(largestPack.perPageUsd)}/page)`
+        : `${multiCount}× ${largestPack.name} packs (${formatUsd(largestPack.perPageUsd)}/page) or custom PO`,
+    cost: multiCost,
+    effectivePerPage: multiCost / pages,
+    leftoverPages: multiPages - pages,
+    underPcard: multiCost < 1000,
+    ctaHref: multiCount === 1 ? `/credits?pack=${largestPack.code}` : "/procurement#invoice",
+    isMonthly: false,
   };
 
   for (const pack of PACKS) {
     if (pack.pages >= pages && pack.priceUsd <= best.cost) {
       best = {
-        label: `${pack.pages.toLocaleString("en-US")}-page pack (${formatUsd(pack.perPageUsd)}/page)`,
+        label: `${pack.name} — ${pack.pages.toLocaleString("en-US")}-page pack (${formatUsd(pack.perPageUsd)}/page)`,
         cost: pack.priceUsd,
         effectivePerPage: pack.priceUsd / pages,
         leftoverPages: pack.pages - pages,
-        underPcard: pack.priceUsd < 5000,
+        underPcard: pack.priceUsd < 1000,
         ctaHref: `/credits?pack=${pack.code}`,
+        isMonthly: false,
       };
     }
   }
@@ -120,19 +194,20 @@ function formatHours(hours: number): string {
 }
 
 export function PdfCostCalculator() {
+  const [entity, setEntity] = useState<EntityType>("public_under_50k");
   const [pages, setPages] = useState<number>(300);
-  const [complexity, setComplexity] = useState<Complexity>("scanned");
+  const [complexity, setComplexity] = useState<Complexity>("standard");
   const [hourlyRate, setHourlyRate] = useState<number>(45);
 
   const calc = useMemo(() => {
-    const safePages = Math.max(6, Math.min(30000, Number.isFinite(pages) ? Math.round(pages) : 60));
+    const safePages = Math.max(1, Math.min(30000, Number.isFinite(pages) ? Math.round(pages) : 60));
     const safeRate = Math.max(15, Math.min(150, Number.isFinite(hourlyRate) ? hourlyRate : 45));
     const meta = COMPLEXITY_META[complexity];
+    const entityMeta = ENTITY_META[entity];
 
-    const ours = computeBestPdftouaOption(safePages);
+    const ours = computeBestPdftouaOption(safePages, Boolean(entityMeta.preferMonthly));
     const agencyLow = safePages * meta.agencyLow;
     const agencyHigh = safePages * meta.agencyHigh;
-    const agencyMid = Math.round((agencyLow + agencyHigh) / 2);
 
     const acrobatHours = (safePages * meta.acrobatMinutesPerPage) / 60;
     const acrobatLabor = Math.round(acrobatHours * safeRate);
@@ -145,17 +220,17 @@ export function PdfCostCalculator() {
       safePages,
       safeRate,
       meta,
+      entityMeta,
       ours,
       agencyLow,
       agencyHigh,
-      agencyMid,
       acrobatHours,
       acrobatLabor,
       studioReviewHours,
       savingsVsAgency,
       savingsPct,
     };
-  }, [pages, complexity, hourlyRate]);
+  }, [entity, pages, complexity, hourlyRate]);
 
   return (
     <div className={`${PLATE} p-1.5 sm:p-2`}>
@@ -163,25 +238,53 @@ export function PdfCostCalculator() {
         {/* Controls */}
         <div className={`${RAISED} min-w-0 flex flex-col gap-6 p-5 sm:p-6`}>
           <div>
+            <p className={LABEL}>Organization type &amp; compliance deadline</p>
+            <div role="radiogroup" aria-label="Organization type" className={`${SEGMENTS} mt-2.5 flex-wrap`}>
+              {(Object.keys(ENTITY_META) as EntityType[]).map((key) => {
+                const selected = entity === key;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    onClick={() => setEntity(key)}
+                    className={`${SEGMENT} ${selected ? SEGMENT_ON : SEGMENT_OFF}`}
+                  >
+                    {ENTITY_META[key].short}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="mt-2.5 rounded-xl border border-edge/[0.07] bg-surface-2 px-3.5 py-2.5 text-[12.5px] leading-[1.5]">
+              <p className="font-medium text-ink">
+                {calc.entityMeta.rule} · Deadline:{" "}
+                <span className="text-primary-text">{calc.entityMeta.deadline}</span>
+              </p>
+              <p className="mt-0.5 text-ink-5">{calc.entityMeta.note}</p>
+            </div>
+          </div>
+
+          <div>
             <div className="flex items-baseline justify-between gap-3">
               <label htmlFor="calc-pages" className={LABEL}>
                 Total PDF pages to remediate
               </label>
               <span className="text-[13px] font-medium tabular-nums text-primary-text">
-                {calc.safePages.toLocaleString("en-US")} pages
+                {calc.safePages.toLocaleString("en-US")} {calc.safePages === 1 ? "page" : "pages"}
               </span>
             </div>
-            <div className="mt-2.5 flex items-center gap-3">
+            <div className="mt-2.5 flex flex-wrap items-center gap-3">
               <input
                 id="calc-pages"
                 type="number"
-                min={6}
+                min={1}
                 max={30000}
                 value={pages}
-                onChange={(e) => setPages(Number(e.target.value) || 6)}
-                className={`${FIELD} max-w-[140px] tabular-nums`}
+                onChange={(e) => setPages(Number(e.target.value) || 1)}
+                className={`${FIELD} max-w-[130px] tabular-nums`}
               />
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-1.5">
                 {PRESET_PAGES.map((preset) => (
                   <button
                     key={preset}
@@ -242,16 +345,8 @@ export function PdfCostCalculator() {
             <div className="mt-1 flex justify-between text-[11.5px] tabular-nums text-ink-7">
               <span>$20/hr</span>
               <span>$45/hr (avg public staff)</span>
-              <span>$120/hr (consultant)</span>
+              <span>$120/hr (agency/consultant)</span>
             </div>
-          </div>
-
-          <div className="mt-auto rounded-xl border border-edge/[0.07] bg-surface-2 p-4 text-[13px] leading-[1.55] text-ink-5">
-            <p className="font-medium text-ink">Every PDFtoUA page costs the same flat rate</p>
-            <p className="mt-1">
-              Scans, tables, STEM math, and fillable forms carry zero complexity surcharges—and every job includes
-              PDF/UA-1, WCAG 2.1 AA HTML, Canvas HTML, and Review Studio.
-            </p>
           </div>
         </div>
 
@@ -263,7 +358,7 @@ export function PdfCostCalculator() {
               {calc.ours.underPcard && (
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-surface px-2.5 py-0.5 text-[12px] font-medium text-ink-3 shadow-[var(--plate-ring)]">
                   <CircleCheckIcon size={13} className="text-good" />
-                  Fits under $5,000 P-card cap
+                  Fits under $1,000 P-card cap
                 </span>
               )}
             </div>
@@ -271,12 +366,14 @@ export function PdfCostCalculator() {
             <div className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <p className="text-[40px] font-medium leading-none tracking-[-0.045em] text-ink tabular-nums">
                 {formatUsd(calc.ours.cost)}
+                {calc.ours.isMonthly && <span className="text-[18px] font-normal text-ink-5">/mo</span>}
               </p>
               <p className="text-[14px] text-ink-5">{calc.ours.label}</p>
             </div>
 
             <p className="mt-2.5 text-[13.5px] leading-[1.55] text-ink-5">
-              Est. Studio spot-check time: <strong className="font-medium text-ink">{formatHours(calc.studioReviewHours)}</strong>.
+              Est. Review Studio spot-check time:{" "}
+              <strong className="font-medium text-ink">{formatHours(calc.studioReviewHours)}</strong>.
               {calc.ours.leftoverPages > 0 && (
                 <>
                   {" "}
@@ -300,12 +397,12 @@ export function PdfCostCalculator() {
             </p>
 
             <div className="mt-5 flex flex-wrap gap-2.5">
-              <Link href={calc.ours.ctaHref} className={PRIMARY}>
-                Get started
+              <Link href={GET_STARTED_HREF} className={PRIMARY}>
+                Try 1 file free (up to 5 pages)
                 <ArrowChip />
               </Link>
-              <Link href="/procurement#invoice" className={SECONDARY}>
-                Request invoice / PO
+              <Link href={calc.ours.ctaHref} className={SECONDARY}>
+                {calc.ours.cost === 0 ? "View all packs" : "Get this plan"}
               </Link>
             </div>
           </div>
@@ -338,23 +435,20 @@ export function PdfCostCalculator() {
 
             <div className="flex flex-wrap items-baseline justify-between gap-2 px-4 py-3.5">
               <div>
-                <p className="text-[14.5px] font-medium text-ink">Enterprise annual tagging suite</p>
+                <p className="text-[14.5px] font-medium text-ink">CivicPlus DocAccess / Enterprise suites</p>
                 <p className="text-[12.5px] text-ink-6">
-                  Equidox / CommonLook annual contract + training &amp; procurement wait
+                  DocAccess ($3,000/yr + $500 setup min) or Equidox / CommonLook annual contracts
                 </p>
               </div>
-              <p className="text-[15px] font-medium tabular-nums text-ink-5">$2,500 – $15,000+ / yr</p>
+              <p className="text-[15px] font-medium tabular-nums text-ink-5">$3,000 – $15,000+ / yr</p>
             </div>
           </div>
 
           <p className="text-[12.5px] leading-[1.5] text-ink-6">
-            Need more than 6,000 pages or hybrid advice?{" "}
-            <Link href="/alternatives/allyant-remediation-services" className={INLINE_LINK}>
-              See our 85/15 hybrid remediation playbook
-            </Link>{" "}
-            or{" "}
-            <Link href="/procurement" className={INLINE_LINK}>
-              request a custom quote
+            1 page = 1 credit, scanned or not — every rebuild passes all 87 automated PDF/UA-1 checks plus Review
+            Studio, WCAG 2.1 AA HTML, and Canvas snippet. Need 5,000+ pages?{" "}
+            <Link href="/procurement#invoice" className={INLINE_LINK}>
+              Request a custom invoice or PO
             </Link>
             .
           </p>

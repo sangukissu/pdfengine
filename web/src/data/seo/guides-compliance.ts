@@ -89,7 +89,7 @@ export const COMPLIANCE_GUIDES: Record<string, GuidePageSpec> = {
           },
           {
             title: "Tier 3: Batch-Rebuild Core Backlogs with Self-Serve Tools",
-            detail: "Process syllabi, meeting packets, budgets, handbooks, and scanned readings through PDFtoUA ($0.20–$0.50/page), spot-checking cropped image alt text and reading order in Review Studio.",
+            detail: "Process syllabi, meeting packets, budgets, handbooks, and scanned readings through PDFtoUA ($0.18–$0.40/page with packs, first doc ≤5p free), spot-checking cropped image alt text and reading order in Review Studio.",
           },
           {
             title: "Tier 4: Reserve Manual Vendors for Special Artifacts",
@@ -139,7 +139,7 @@ export const COMPLIANCE_GUIDES: Record<string, GuidePageSpec> = {
       eyebrow: "Ready for your Title II backlog",
       heading: "Fix active PDFs and publish WCAG HTML together.",
       headingAside: "No annual contract.",
-      body: "Start with one document at $0.50 a page, or pick a non-expiring pack up to 6,000 pages ($1,200)—sized well under public-sector P-card caps, with custom quotes for larger backlogs.",
+      body: "Convert your first document (up to 5 pages) free, or pick a non-expiring pack up to 5,000 pages ($899) — all sized under standard $1,000 P-card limits, with custom quotes for 5,000+ pages.",
       primaryLabel: "Get started",
       secondaryHref: "/pdf-remediation-cost-calculator",
       secondaryLabel: "Estimate your backlog cost",
@@ -167,7 +167,7 @@ export const COMPLIANCE_GUIDES: Record<string, GuidePageSpec> = {
       },
       {
         q: "Can a public department buy PDFtoUA without going through a formal RFP?",
-        a: "Yes. Every self-serve pack—from $24 (60 pages) up to $1,200 (6,000 pages)—stays well below typical purchasing-card micro-purchase thresholds and requires no annual contract. Custom quotes, invoices, POs, and W-9 forms are also available on our procurement page.",
+        a: "Yes. Every self-serve pack — from Starter ($24 / 60p) up to Department ($899 / 5,000p) — stays safely below standard $1,000 P-card micro-purchase thresholds and requires no annual contract. Custom quotes, tax-exempt invoices, and POs are available on our procurement page.",
       },
       {
         q: "Is automated PDF remediation legally sufficient on its own for ADA Title II?",
@@ -210,7 +210,7 @@ export const COMPLIANCE_GUIDES: Record<string, GuidePageSpec> = {
       "Revised Section 508 (E205.4) incorporates WCAG 2.0 Level A & AA for all public-facing and eight categories of internal agency-official electronic documents.",
       "Federal reviewers (including HHS, GSA, VA, and DHS Trusted Tester workflows) routinely require both WCAG AA conformance and clean ISO 14289-1 (PDF/UA-1) structure.",
       "Deliverables from federal contractors—proposals, research reports, training manuals, policy guides, and forms—must be accessible at handoff, not fixed later.",
-      "Passing Adobe Acrobat's basic checker is rarely enough for agency 508 offices that test with PAC 2024 and assistive tech like JAWS or NVDA.",
+      "Passing Adobe Acrobat's basic checker is rarely enough for agency 508 offices that test with PAC 2026 and assistive tech like JAWS or NVDA.",
     ],
     sections: [
       {
@@ -249,19 +249,19 @@ export const COMPLIANCE_GUIDES: Record<string, GuidePageSpec> = {
         summary:
           "Consultancies and research contractors often lose days at the end of a project waiting on $15/page remediation subcontractors—running final deliverables through PDFtoUA cuts handoff turnaround to minutes while preserving 100% word and number fidelity on digital PDFs.",
         paragraphs: [
-          "For every digital text PDF, Review Studio reports exact original-to-rebuilt word and number match counts before you deliver to the agency's Contracting Officer's Representative (COR), catching any dropped footnote or budget figure before handoff. And because every job also exports a clean WCAG 2.1 AA HTML5 page, contractors can hand agencies both web-ready HTML and zero-error PDF/UA-1 files at $0.50 a page (or $0.23/page with a 1,500-page consultant pack).",
+          "For every digital text PDF, Review Studio reports exact original-to-rebuilt word and number match counts before you deliver to the agency's Contracting Officer's Representative (COR), catching any dropped footnote or budget figure before handoff. And because every job also exports a clean WCAG 2.1 AA HTML5 page, contractors can hand agencies both web-ready HTML and verified PDF/UA-1 files starting with 1 free document (≤5p) and non-expiring packs ($0.18–$0.40/page).",
         ],
         callout: {
           tone: "warn",
           title: "Security & CUI/classified boundary",
-          body: "PDFtoUA is designed for public-facing and standard unclassified documents. Do not upload classified, ITAR, HIPAA PHI, or FedRAMP-restricted Controlled Unclassified Information (CUI) files—our service runs on commercial cloud infrastructure with 30-day automatic deletion (or immediate manual delete) and Google paid API no-training terms.",
+          body: "PDFtoUA is designed for public-facing and standard unclassified documents. Do not upload classified, ITAR, FERPA student records, HIPAA PHI, or FedRAMP-restricted Controlled Unclassified Information (CUI) files — our service runs on commercial cloud infrastructure with 14-day automatic deletion (plus instant 'Delete my files now') and Google paid API zero-training terms.",
         },
       },
     ],
     conversion: {
       eyebrow: "Built for Section 508 teams & contractors",
-      heading: "Deliver zero-error PDF/UA-1 and WCAG HTML in minutes.",
-      headingAside: "$0.50 a page.",
+      heading: "Deliver verified PDF/UA-1 and WCAG HTML in minutes.",
+      headingAside: "1st doc free (≤5p) · packs from $24.",
       body: "Skip multi-day $15/page vendor queues. Verify every rule against ISO 14289-1 and inspect word and number counts side by side before client delivery.",
       primaryLabel: "Get started",
       secondaryHref: "/free-pdf-accessibility-checker",
@@ -270,7 +270,7 @@ export const COMPLIANCE_GUIDES: Record<string, GuidePageSpec> = {
     faqs: [
       {
         q: "Does Section 508 require WCAG 2.0 AA, WCAG 2.1 AA, or PDF/UA-1?",
-        a: "Revised Section 508 legally incorporates WCAG 2.0 Level AA, while many agencies (and DOJ ADA Title II for state/local partners) now standardize on WCAG 2.1 Level AA and enforce ISO 14289-1 (PDF/UA-1) via PAC 2024 as the structural verification standard for PDFs. Meeting WCAG 2.1 AA + zero-error PDF/UA-1 satisfies WCAG 2.0 AA as a strict superset.",
+        a: "Revised Section 508 legally incorporates WCAG 2.0 Level AA, while many agencies (and DOJ ADA Title II for state/local partners) now standardize on WCAG 2.1 Level AA and enforce ISO 14289-1 (PDF/UA-1) via PAC 2026 as the structural verification standard for PDFs. Meeting WCAG 2.1 AA + verified PDF/UA-1 satisfies WCAG 2.0 AA as a strict superset.",
       },
       {
         q: "Does PDFtoUA help with HHS, GSA, or DHS Section 508 PDF checklists?",
@@ -278,7 +278,7 @@ export const COMPLIANCE_GUIDES: Record<string, GuidePageSpec> = {
       },
       {
         q: "Why do federal 508 offices reject PDFs that passed Adobe Acrobat's checker?",
-        a: "Agency 508 teams frequently validate deliverables in PAC 2024 and test with JAWS or NVDA. Acrobat's built-in checker ignores untagged vector paths, missing PDF/UA identifiers, broken Unicode font CMaps, and incomplete table header scopes that cause immediate rejection.",
+        a: "Agency 508 teams frequently validate deliverables in PAC 2026 and test with JAWS or NVDA. Acrobat's built-in checker ignores untagged vector paths, missing PDF/UA identifiers, broken Unicode font CMaps, and incomplete table header scopes that cause immediate rejection.",
       },
       {
         q: "Can federal contractors use PDFtoUA for statutory agency forms like OMB or SF forms?",
@@ -286,17 +286,17 @@ export const COMPLIANCE_GUIDES: Record<string, GuidePageSpec> = {
       },
       {
         q: "How are federal contractor documents handled for privacy and data retention?",
-        a: "Files stay on your computer during the local pre-check. Uploaded files are read via Google's paid Gemini API (no training on customer data) and automatically purged after 30 days—or immediately when you delete the document from your dashboard.",
+        a: "Files stay on your computer during the local pre-check. Uploaded files are read via Google's paid Gemini API (zero AI model training on customer data) and automatically purged after 14 days — or immediately when you click 'Delete my files now'.",
       },
       {
         q: "Can agencies or contractors pay by purchase order or government purchase card (GPC)?",
-        a: "Yes. Every self-serve credit pack up to 6,000 pages ($1,200) stays well under micro-purchase card limits, and custom quotes, invoices, POs, and W-9 forms are available via our procurement page.",
+        a: "Yes. Every self-serve credit pack up to 5,000 pages ($899) stays safely under $1,000 micro-purchase card limits, and custom quotes, tax-exempt invoices, and POs are available via our procurement page.",
       },
     ],
     relatedLinks: [
       { href: "/guides/pdf-ua-vs-wcag", label: "PDF/UA-1 vs. WCAG 2.1 AA", note: "Exact technical mapping between both standards" },
       { href: "/accessible-pdf-forms", label: "Accessible PDF & HTML forms", note: "Section 508 Clause 7.18 form fields" },
-      { href: "/pdf-accessibility-errors", label: "PDF/UA error reference", note: "Fixes for PAC 2024 & Acrobat 508 failures" },
+      { href: "/pdf-accessibility-errors", label: "PDF/UA error reference", note: "Fixes for PAC 2026 & Acrobat 508 failures" },
       { href: "/alternatives/allyant-remediation-services", label: "Alternative to $15/page agencies", note: "Hybrid workflow for contractor budgets" },
       { href: "/procurement", label: "Procurement, POs & data retention", note: "Subprocessors, retention & W-9 details" },
     ],
@@ -370,7 +370,7 @@ export const COMPLIANCE_GUIDES: Record<string, GuidePageSpec> = {
           "Exemptions under the EAA are narrow and must be documented—businesses cannot simply assume an exemption without checking headcount, turnover, and service-vs-product classification.",
         paragraphs: [
           "Service microenterprises employing fewer than 10 people AND generating no more than €2 million in annual turnover or balance sheet total are exempt from EAA service obligations. However, companies supplying hardware products, or agencies contracting with covered enterprises, may still be required contractually to deliver accessible PDFs.",
-          "Larger companies claiming 'disproportionate burden' must complete and retain a formal written assessment weighing remediation cost against organizational resources and user benefit—and with automated remediation priced at $0.20–$0.50 per page, claiming PDF remediation is financially disproportionate is difficult to defend before national market surveillance authorities.",
+          "Larger companies claiming 'disproportionate burden' must complete and retain a formal written assessment weighing remediation cost against organizational resources and user benefit — and with automated remediation priced at $0.18–$0.40 per page, claiming PDF remediation is financially disproportionate is difficult to defend before national market surveillance authorities.",
         ],
       },
     ],
@@ -378,7 +378,7 @@ export const COMPLIANCE_GUIDES: Record<string, GuidePageSpec> = {
       eyebrow: "Built for EU & international teams",
       heading: "Make EU customer PDFs EN 301 549 ready in minutes.",
       headingAside: "Multilingual & owned forever.",
-      body: "Export zero-error PDF/UA-1 and WCAG 2.1 AA HTML across Latin, Greek, Cyrillic, Arabic, and more—$0.50/page with zero ongoing viewer subscription.",
+      body: "Export verified PDF/UA-1 and WCAG 2.1 AA HTML across Latin, Greek, Cyrillic, Arabic, and more — 1st doc free (≤5p), packs from $24 with zero ongoing viewer lock-in.",
       primaryLabel: "Get started",
       secondaryHref: "/pdf-to-accessible-html",
       secondaryLabel: "See HTML + PDF outputs",
@@ -398,7 +398,7 @@ export const COMPLIANCE_GUIDES: Record<string, GuidePageSpec> = {
       },
       {
         q: "Should EU e-commerce companies convert product manuals to HTML or fix the PDF?",
-        a: "Doing both is ideal: publish the WCAG 2.1 AA HTML page on your site for mobile shoppers and search engines, and offer the zero-error PDF/UA-1 download for customers who print or save manuals offline. PDFtoUA outputs both from one $0.50/page job.",
+        a: "Doing both is ideal: publish the WCAG 2.1 AA HTML page on your site for mobile shoppers and search engines, and offer the verified PDF/UA-1 download for customers who print or save manuals offline. PDFtoUA outputs both from one conversion (1st doc up to 5p free, packs $0.18–$0.40/p).",
       },
       {
         q: "Are PDFs published before June 28, 2025 exempt under the EAA?",
@@ -490,8 +490,8 @@ export const COMPLIANCE_GUIDES: Record<string, GuidePageSpec> = {
     ],
     conversion: {
       eyebrow: "Fast AODA PDF & HTML remediation",
-      heading: "Fix Ontario public PDFs at $0.50 a page.",
-      headingAside: "Zero subscription.",
+      heading: "Fix Ontario public PDFs from $24 — 1st doc free.",
+      headingAside: "Zero lock-in.",
       body: "Rebuild failing PDFs into zero-error PDF/UA-1 and WCAG 2.1 AA HTML pages in minutes—with non-expiring packs priced cleanly for Ontario municipalities, colleges, and nonprofits.",
       primaryLabel: "Get started",
       secondaryHref: "/pdf-remediation-cost-calculator",
@@ -512,7 +512,7 @@ export const COMPLIANCE_GUIDES: Record<string, GuidePageSpec> = {
       },
       {
         q: "Can Ontario municipalities, school boards, or nonprofits pay by invoice or PO?",
-        a: "Yes. Pay directly by corporate card (every self-serve pack up to 6,000 pages / $1,200 USD stays well under typical P-card limits) or request a custom quote and invoice/PO on our procurement page.",
+        a: "Yes. Pay directly by corporate card (every self-serve pack up to 5,000 pages / $899 USD stays safely under typical $1,000 P-card limits) or request a custom quote and invoice/PO on our procurement page.",
       },
       {
         q: "How does PDFtoUA handle annual reports and municipal budgets with wide tables?",
@@ -553,7 +553,7 @@ export const COMPLIANCE_GUIDES: Record<string, GuidePageSpec> = {
     h1: "PDF/UA-1 vs. WCAG 2.1 AA.",
     h1Aside: "Where they overlap—and why you need both.",
     intro:
-      "Laws like ADA Title II, Section 508, AODA, and EN 301 549 legally reference WCAG, while PDF validators like PAC 2024 test ISO 14289-1 (PDF/UA-1). They are not competing standards: WCAG defines the user-experience outcomes people with disabilities need, and PDF/UA-1 specifies the exact binary PDF syntax required to deliver those outcomes reliably.",
+      "Laws like ADA Title II, Section 508, AODA, and EN 301 549 legally reference WCAG, while PDF validators like PAC 2026 test ISO 14289-1 (PDF/UA-1). They are not competing standards: WCAG defines the user-experience outcomes people with disabilities need, and PDF/UA-1 specifies the exact binary PDF syntax required to deliver those outcomes reliably.",
     updatedAt: SEO_LAST_UPDATED,
     takeaways: [
       "WCAG 2.1 AA is technology-agnostic: it sets user outcomes (contrast, reflow, alt text, logical sequence, keyboard access) across websites, apps, and documents.",
@@ -580,7 +580,7 @@ export const COMPLIANCE_GUIDES: Record<string, GuidePageSpec> = {
             ["XMP pdfuaid:part=1 & DisplayDocTitle", "Strictly required (Clause 5 & 7.1)", "Display title maps to SC 2.4.2; XMP flag is PDF/UA-specific"],
             ["Strict heading nesting (no skipped levels)", "Strictly required (Clause 7.4 — H2 → H4 fails)", "Recommended best practice under SC 1.3.1 / 2.4.6"],
             ["Table headers (<TH> /Scope) & Form tooltips", "Strictly required (Clauses 7.5 & 7.18)", "Strictly required (SC 1.3.1, 3.3.2, 4.1.2)"],
-            ["Primary automated test protocol", "Matterhorn Protocol 1.1 (89 machine + 47 human checks)", "W3C PDF Techniques (PDF1–PDF23) + HTML/DOM checks"],
+            ["Primary automated test protocol", "Matterhorn Protocol 1.1 (87 machine + 47 human + 2 N/A = 136)", "W3C PDF Techniques (PDF1–PDF23) + HTML/DOM checks"],
           ],
         },
       },
@@ -590,8 +590,8 @@ export const COMPLIANCE_GUIDES: Record<string, GuidePageSpec> = {
         summary:
           "Testing PDF/UA-1 alone misses visual contrast and mobile usability; testing only WCAG heuristics in Adobe Acrobat misses low-level PDF syntax bugs that silence screen readers.",
         paragraphs: [
-          "Example 1 — Passes PDF/UA-1, fails WCAG 2.1 AA: A light-grey #999999 caption on white paper has valid <P> tags and embedded fonts, so PAC 2024 awards a green checkmark—yet its 2.8:1 contrast fails WCAG 1.4.3 and leaves low-vision readers squinting.",
-          "Example 2 — Passes Acrobat's basic WCAG check, fails PDF/UA-1: An exported Word or Canva PDF has visible dark text and looks tagged, yet leaves table border paths untagged, uses Private Use Area bullet glyphs that JAWS reads as 'square', and omits /Tabs /S on form pages—failing PAC 2024 and frustrating keyboard users.",
+          "Example 1 — Passes PDF/UA-1, fails WCAG 2.1 AA: A light-grey #999999 caption on white paper has valid <P> tags and embedded fonts, so PAC 2026 awards a green checkmark—yet its 2.8:1 contrast fails WCAG 1.4.3 and leaves low-vision readers squinting.",
+          "Example 2 — Passes Acrobat's basic WCAG check, fails PDF/UA-1: An exported Word or Canva PDF has visible dark text and looks tagged, yet leaves table border paths untagged, uses Private Use Area bullet glyphs that JAWS reads as 'square', and omits /Tabs /S on form pages—failing PAC 2026 and frustrating keyboard users.",
         ],
       },
       {
@@ -609,9 +609,9 @@ export const COMPLIANCE_GUIDES: Record<string, GuidePageSpec> = {
     ],
     conversion: {
       eyebrow: "Both standards, one pass",
-      heading: "Zero-error PDF/UA-1 plus WCAG 2.1 AA HTML.",
-      headingAside: "$0.50 a page.",
-      body: "Stop juggling separate validators and HTML converters. Rebuild any PDF once and verify every rule in Review Studio before you publish.",
+      heading: "All 87 automated PDF/UA-1 checks plus WCAG 2.1 AA HTML.",
+      headingAside: "1st doc free (≤5p) · packs from $24.",
+      body: "Stop juggling separate validators and HTML converters. Rebuild any PDF once and verify the remaining human checks in Review Studio before you publish.",
       primaryLabel: "Get started",
       secondaryHref: "/free-pdf-accessibility-checker",
       secondaryLabel: "Explore the ISO 14289-1 checker",
@@ -619,7 +619,7 @@ export const COMPLIANCE_GUIDES: Record<string, GuidePageSpec> = {
     faqs: [
       {
         q: "What is the Matterhorn Protocol 1.1?",
-        a: "The Matterhorn Protocol is the official testing checklist published by the PDF Association for ISO 14289-1 (PDF/UA-1). It breaks PDF/UA-1 into 31 checkpoints and 136 failure conditions—89 testable by automated software and 47 requiring human review.",
+        a: "The Matterhorn Protocol is the official testing checklist published by the PDF Association for ISO 14289-1 (PDF/UA-1). It breaks PDF/UA-1 into 31 checkpoints and 136 failure conditions — 87 testable by automated software, 47 requiring human judgment, and 2 with no specific test.",
       },
       {
         q: "Does ADA Title II require PDF/UA-1?",
@@ -634,8 +634,8 @@ export const COMPLIANCE_GUIDES: Record<string, GuidePageSpec> = {
         a: "Fixed-layout PDFs struggle to reflow cleanly across every mobile PDF viewer. Publishing a companion responsive WCAG 2.1 AA HTML5 page (included automatically in every PDFtoUA job) solves SC 1.4.10 completely.",
       },
       {
-        q: "Why does PAC 2024 report errors that Adobe Acrobat's Accessibility Checker ignores?",
-        a: "Adobe Acrobat's built-in checker uses simplified WCAG heuristics and skips many ISO 14289-1 rules such as XMP PDF/UA identifiers, untagged path objects, font /ToUnicode CMaps, and strict heading nesting—all of which PAC 2024 and PDFtoUA validate.",
+        q: "Why does PAC 2026 report errors that Adobe Acrobat's Accessibility Checker ignores?",
+        a: "Adobe Acrobat's built-in checker uses simplified WCAG heuristics and skips many ISO 14289-1 rules such as XMP PDF/UA identifiers, untagged path objects, font /ToUnicode CMaps, and strict heading nesting—all of which PAC 2026 and PDFtoUA validate.",
       },
       {
         q: "If my PDF passes automated PDF/UA-1 validation with zero errors, am I done?",
@@ -644,7 +644,7 @@ export const COMPLIANCE_GUIDES: Record<string, GuidePageSpec> = {
     ],
     relatedLinks: [
       { href: "/free-pdf-accessibility-checker", label: "ISO 14289-1 PDF checker", note: "See every rule audited before you pay" },
-      { href: "/pdf-accessibility-errors", label: "10 PDF/UA error fix guides", note: "Exact ISO clauses & Matterhorn checkpoints" },
+      { href: "/pdf-accessibility-errors", label: "30 PDF/UA error fix guides", note: "Exact ISO clauses & Matterhorn checkpoints" },
       { href: "/guides/ada-title-ii-april-2027-checklist", label: "ADA Title II 2027 checklist", note: "How DOJ applies WCAG 2.1 AA to PDFs" },
       { href: "/guides/section-508-pdf-compliance", label: "Section 508 PDF guide", note: "Federal compliance requirements" },
       { href: "/guides/eu-eaa-pdf-compliance", label: "European Accessibility Act guide", note: "EN 301 549 Clause 10 rules" },

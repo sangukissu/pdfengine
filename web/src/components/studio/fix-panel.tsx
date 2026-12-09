@@ -16,8 +16,8 @@ import {
   SECONDARY,
   SECONDARY_SM,
 } from "@/components/app/ui";
-import { BuyPagesButton, CreditPacks } from "@/components/app/credit-packs";
-import { PERSONAL_PACKS } from "@/data/plans";
+import { CreditPacks } from "@/components/app/credit-packs";
+import { FREE_TRIAL_PAGES, PERSONAL_PACKS } from "@/data/plans";
 import { plural } from "@/components/app/doc-status";
 import { PROBLEM, goodToKnow } from "@/components/app/doc-copy";
 
@@ -29,6 +29,7 @@ export interface FixOptions {
   acknowledgeOwnerRestricted?: boolean;
   pageRangeStart?: number;
   pageRangeEnd?: number;
+  useFreeTrial?: boolean;
 }
 
 export interface SplitPart {
@@ -49,6 +50,8 @@ export function FixPanel({
   ownerAckGiven,
   maxPagesPerJob,
   credits,
+  freeTrial = false,
+  isSplitPart = false,
   retry,
   starting,
   onFix,
@@ -64,6 +67,8 @@ export function FixPanel({
   ownerAckGiven: boolean;
   maxPagesPerJob: number;
   credits: number;
+  freeTrial?: boolean;
+  isSplitPart?: boolean;
   retry: boolean;
   starting: boolean;
   onFix: (opts: FixOptions) => void;
@@ -82,7 +87,8 @@ export function FixPanel({
   const rangeValid = Number.isInteger(from) && Number.isInteger(to) && from >= firstPage && to <= lastPage && to >= from;
   const selected = tooLong ? (rangeValid ? to - from + 1 : 0) : pageCount;
   const rangeTooBig = selected > limit;
-  const short = Math.max(0, selected - credits);
+  const trialEligible = freeTrial && !isSplitPart && pageCount >= 1 && pageCount <= FREE_TRIAL_PAGES;
+  const short = trialEligible ? 0 : Math.max(0, selected - credits);
   const ackMissing = needsOwnerAck && !ack;
   const alreadyPasses = mode === "already_compliant";
   const failing = checks.filter((c) => !c.passed && PROBLEM[c.key]);
@@ -103,9 +109,10 @@ export function FixPanel({
     }
   }
 
-  function fix(allowHtmlConversion = false) {
+  function fix(allowHtmlConversion = false, useFreeTrial = false) {
     const opts: FixOptions = {};
     if (allowHtmlConversion) opts.allowHtmlConversion = true;
+    if (useFreeTrial) opts.useFreeTrial = true;
     if (needsOwnerAck) opts.acknowledgeOwnerRestricted = ack;
     if (tooLong) {
       opts.pageRangeStart = from;
@@ -192,9 +199,11 @@ export function FixPanel({
                 {alreadyPasses ? "Make a web page" : retry ? "Try again" : "Fix it"}
               </h3>
               <p className="mt-1.5 text-[14px] leading-[1.55] text-ink-5">
-                {selected > 0
-                  ? `Uses ${plural(selected, "page")}. You have ${credits}.`
-                  : `You have ${plural(credits, "page")}.`}
+                {trialEligible && credits < selected
+                  ? `Free with your first-document trial (up to ${FREE_TRIAL_PAGES} pages).`
+                  : selected > 0
+                    ? `Uses ${plural(selected, "page")}. You have ${credits}.`
+                    : `You have ${plural(credits, "page")}.`}
               </p>
 
               {tooLong && (
@@ -272,20 +281,32 @@ export function FixPanel({
               )}
 
               <div className="mt-auto pt-6">
-                {short > 0 && !ackMissing && selected > 0 && !rangeTooBig ? (
-                  <BuyPagesButton neededPages={selected} balance={credits} documentId={documentId} />
-                ) : short > 0 ? (
+                {short > 0 ? (
                   <p className="text-[14px] leading-[1.55] text-ink-3">
-                    You need {plural(short, "more page")}.
+                    You need {plural(short, "more page")}. Pick a non-expiring pack below to continue.
                   </p>
                 ) : alreadyPasses ? (
-                  <button type="button" onClick={() => fix(true)} disabled={!canFix} className={`${SECONDARY} w-full`}>
+                  <button
+                    type="button"
+                    onClick={() => fix(true, trialEligible && credits < selected)}
+                    disabled={!canFix}
+                    className={`${SECONDARY} w-full`}
+                  >
                     {starting && <LoaderIcon size={16} className="size-4 animate-spin" />}
                     Make a web page
                   </button>
                 ) : (
-                  <button type="button" onClick={() => fix()} disabled={!canFix} className={`${PRIMARY} w-full justify-between!`}>
-                    {starting ? "Starting…" : `Fix ${plural(selected, "page")}`}
+                  <button
+                    type="button"
+                    onClick={() => fix(false, trialEligible && credits < selected)}
+                    disabled={!canFix}
+                    className={`${PRIMARY} w-full justify-between!`}
+                  >
+                    {starting
+                      ? "Starting…"
+                      : trialEligible && credits < selected
+                        ? `Fix ${plural(selected, "page")} free`
+                        : `Fix ${plural(selected, "page")}`}
                     {starting ? (
                       <span className="grid size-[33px] place-items-center">
                         <LoaderIcon size={16} className="size-4 animate-spin" />
@@ -304,8 +325,8 @@ export function FixPanel({
       {short > 0 && !parts && (
         <section aria-label="Buy pages" className="flex flex-col gap-3">
           <h2 className="px-1 text-[17px] font-medium tracking-[-0.02em] text-ink">
-            Or buy a pack.
-            <span className="text-ink-6"> Cheaper a page, and pages never expire.</span>
+            Pick a page pack.
+            <span className="text-ink-6"> Pages never expire and stay in your account.</span>
           </h2>
           <CreditPacks documentId={documentId} packs={PERSONAL_PACKS} />
         </section>

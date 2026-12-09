@@ -168,7 +168,7 @@ export interface PdfErrorPageSpec {
   path: string;
   category: ErrorCategory;
   errorLabel: string;
-  /** Exact verbatim error strings users copy-paste from PAC 2024, Acrobat, or Ally. */
+  /** Exact verbatim error strings users copy-paste from PAC 2026, veraPDF, Acrobat, or Ally. */
   exactMessages?: readonly string[];
   metaTitle: string;
   metaDescription: string;

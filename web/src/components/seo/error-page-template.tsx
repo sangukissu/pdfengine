@@ -165,7 +165,7 @@ export function ErrorPageTemplate({ page }: { page: PdfErrorPageSpec }) {
           <div className="hidden lg:col-span-4 lg:block">
             <OnThisPageToc
               items={tocItems}
-              ctaNote="Skip manual Acrobat repairs—get a verified 0-error PDF/UA-1 rebuild for $0.50/page."
+              ctaNote="Skip manual Acrobat repairs — test your first document (up to 5 pages) free, then packs from $24."
             />
           </div>
 

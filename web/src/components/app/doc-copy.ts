@@ -40,7 +40,7 @@ export function blockedReason(mode: string | null | undefined): string {
 export function goodToKnow(mode: string | null | undefined): string | null {
   switch (mode) {
     case "web_form_hybrid":
-      return "This is a form. You'll get a web form people can fill in, and an accessible PDF to read.";
+      return "This is a form. You'll get both a keyboard-fillable PDF/UA-1 document and a standalone accessible HTML web form.";
     case "reflow_layout_notice":
       return "The design won't be kept. You'll get the same content in a clean, simple layout.";
     case "wide_table_landscape":

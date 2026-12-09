@@ -35,60 +35,60 @@ export const metadata: Metadata = {
 };
 
 const HANDLES_WELL = [
-  "Course syllabi, scanned book chapters, readings and STEM handouts",
-  "City council agendas, school board minutes, public notices and policies",
-  "Annual reports, handbooks, research papers and exported slide decks",
-  "Includes an accessible PDF (with fillable fields for forms), clean web page, and Canvas copy",
+  "Course syllabi, scanned book chapters, lecture handouts, and Canvas pages",
+  "Small-town agendas, board minutes, public notices, fee schedules, and policies",
+  "Blank clinic intake forms, consent packets, and patient care guides (no PHI)",
+  "Dual output: clean WCAG 2.1 AA web page, Canvas HTML snippet, fillable web form, and rebuilt PDF/UA-1",
 ];
 
 const WORKFLOW_LINKS = [
   { href: "/research/2026-public-pdf-accessibility-study", title: "2026 Public PDF Study", note: "99 of 100 real public PDFs failed — open CSV" },
-  { href: "/free-pdf-accessibility-checker", title: "PDF accessibility checker", note: "Full ISO 14289-1 audit in plain English" },
-  { href: "/canvas-ally-pdf-fixer", title: "Fix red Canvas Ally scores", note: "Turn failing course PDFs green" },
-  { href: "/pdf-to-accessible-html", title: "PDF to accessible web page", note: "Clean WCAG 2.1 AA HTML you own" },
-  { href: "/accessible-pdf-forms", title: "Accessible PDF & web forms", note: "Fillable PDF/UA-1 + script-free HTML forms" },
-  { href: "/pdf-remediation-cost-calculator", title: "PDF remediation cost calculator", note: "Compare PDFtoUA vs. agencies & Acrobat" },
-  { href: "/guides", title: "All 26 accessibility guides", note: "Word, Docs, InDesign, ADA Title II & state laws" },
-  { href: "/alternatives", title: "Compare remediation tools", note: "Equidox, CommonLook, Acrobat & DocAccess" },
-  { href: "/pdf-accessibility-errors", title: "30 PDF accessibility error fixes", note: "Plain-English PAC 2024, Acrobat & Ally fixes" },
+  { href: "/free-pdf-accessibility-checker", title: "Mac & Linux PDF/UA checker", note: "No Windows PAC 2026 install required" },
+  { href: "/canvas-ally-pdf-fixer", title: "Fix red Canvas Ally scores", note: "Turn scanned syllabi into Canvas Pages & PDF/UA-1" },
+  { href: "/pdf-to-accessible-html", title: "Replace PDFs with WCAG HTML", note: "Clean mobile web pages you host and own" },
+  { href: "/accessible-pdf-forms", title: "Blank PDF to HTML web forms", note: "Fillable PDF/UA-1 + script-free WCAG forms" },
+  { href: "/pdf-remediation-cost-calculator", title: "ADA Title II & HHS 504 calculator", note: "Model deadlines & compare packs vs. agencies" },
+  { href: "/guides/hhs-section-504-healthcare-clinic-pdfs", title: "HHS Section 504 clinic guide", note: "May 2027/2028 rules for blank clinic forms" },
+  { href: "/alternatives/docaccessible", title: "PDFtoUA vs. DocAccessible & Acrobat", note: "Honest 2026 self-serve comparison" },
+  { href: "/trust", title: "Trust, privacy & VPAT 2.5Rev", note: "Zero AI training, 14-day purge & subprocessors" },
 ];
 
 const HOME_FAQS: FaqItem[] = [
   {
     q: "What do I get when I fix a PDF?",
-    a: "Three ready files: an accessible PDF that passes the PDF/UA-1 check (with interactive keyboard-accessible fields when your PDF is a form), a standalone WCAG 2.1 AA web page, and a copy to paste straight into Canvas. If your PDF is a form, you also get a standalone accessible web form.",
+    a: "Dual outputs from one run: a rebuilt PDF/UA-1 file that passes all 87 automated ISO 14289-1 checks (with keyboard-fillable fields for forms), a clean mobile-friendly WCAG 2.1 AA web page, and a Canvas/CMS HTML snippet so you can replace broken PDFs instead of bolting on overlays. Form PDFs also export a standalone accessible HTML5 web form.",
   },
   {
-    q: "Does this cover ADA Title II, Section 508, AODA, and the EAA?",
-    a: "Those laws all point to the same two technical standards: PDF/UA-1 (ISO 14289-1) and WCAG 2.1 AA. We rebuild your file to pass ISO 14289-1 with zero failed checks and export semantic WCAG 2.1 AA HTML. Automated validation verifies technical structure, not legal judgment—review image descriptions, tables, and reading order in the Studio before publishing.",
+    q: "Does this mean 100% automated ADA Title II or WCAG compliance?",
+    a: "No — and be wary of any tool claiming 100% automated compliance. Matterhorn Protocol 1.1 defines 87 machine-checkable failure conditions and 47 checks requiring human judgment. PDFtoUA passes all 87 automated PDF/UA-1 checks and opens straight into side-by-side Review Studio so you verify reading order, tables, and alt text in about 2 minutes before publishing.",
   },
   {
-    q: "Why not just paste the PDF into ChatGPT?",
-    a: "A chat model retypes your document, and it can drop or change words and numbers without telling you. It also can't hand you a tagged PDF that passes PDF/UA-1 or fillable accessible form fields. We rebuild the file, verify every PDF/UA-1 structural rule automatically, and on text PDFs count every word and number in the new file against your original before you download.",
+    q: "Can I test a real PDF before paying?",
+    a: "Yes. Sign in with a free account (no credit card required) to convert 1 complete document of up to 5 pages free — experiencing Review Studio, the rebuilt PDF/UA-1, WCAG 2.1 AA web page, and Canvas HTML snippet before buying a pack.",
   },
   {
     q: "Does it work on scanned PDFs where I can't highlight text?",
-    a: "Yes. We read scanned pages, pull out the text, headings, tables, math and charts, and you review it side by side with the page. A scan has no text to count against, so for scans that side-by-side review is the check.",
+    a: "Yes. We read scanned pages via Vision OCR, pull out the text, headings, tables, and charts, exclude decorative stamps and letterheads, and show everything side by side with the scanned page in Review Studio so you can spot-check names, emails, and figures in minutes.",
   },
   {
-    q: "What happens if a PDF can't be fixed?",
-    a: "Some files (like password-locked PDFs, oversized blueprints or files over 150 pages) can't be rebuilt automatically, and you see that the moment you add one, before you pay. If a supported file ever fails our automatic verification, its pages return to your account.",
+    q: "What happens if a PDF can't be fixed or already passes?",
+    a: "Password-locked PDFs, dynamic XFA forms, portfolios, blueprints, and files over 150 pages are blocked upfront at $0. Every job runs all 87 automated PDF/UA-1 checks first — if your file already passes or can't pass automated verification, your pages (or free trial) return automatically.",
   },
   {
-    q: "Will my rebuilt PDF keep the exact graphic layout of a designed poster?",
-    a: "No, and we tell you upfront. Instead of patching fragile internal tags inside a broken layout, we rebuild your content into a clean, readable, high-contrast document. See real before and after files on the examples page first.",
+    q: "Will my rebuilt PDF keep the exact graphic layout of a brochure or court form?",
+    a: "No, and we tell you upfront. PDFtoUA uses Semantic Reflow Rebuild to replace broken print layouts with clean, mobile-friendly HTML and high-contrast PDF/UA-1. Do not use reflowed PDFs for legally locked court/IRS forms, signed contracts, or branded print brochures — see real before and after files on /examples first.",
   },
   {
     q: "Do I need an annual contract or sales call to buy pages?",
-    a: "No. Pay $0.50 a page for one document ($3 minimum), or buy a pack from $24 for 60 pages. Pages never expire and work on a department or personal card.",
+    a: "No. After your 1 free document (up to 5 pages), buy non-expiring packs from Starter ($24 / 60p) up to Department ($899 / 5,000p — safely under $1,000 P-card caps), or choose our $49/month Agency / Team plan (200 rolling pages/month, cancel anytime).",
   },
   {
-    q: "What happens to my file?",
-    a: "A file stays on your computer until you start a check or a fix. Then it's uploaded, read through Google's paid Gemini API, which doesn't use it to improve Google's products, and deleted after 30 days, or sooner if you delete it.",
+    q: "What happens to my file — and can I upload student or patient records?",
+    a: "Files stay on your device during the browser quick check. Uploaded files are encrypted in transit and at rest, processed via Google's paid Gemini API under zero-training terms, and auto-deleted after 14 days — or purged immediately with 'Delete my files now'. Public and instructional files only: never upload FERPA student records or HIPAA/PHI patient data.",
   },
   {
     q: "Can I edit image descriptions or headings after fixing?",
-    a: "Yes. After fixing, the editor lets you adjust text, headings, table headers, image descriptions and reading order, then rebuild your files as many times as you need at no extra cost.",
+    a: "Yes. Inside Review Studio you can edit text, headings, table headers, image descriptions, and reading order, then rebuild your PDF, web page, and Canvas files as many times as needed at zero extra cost.",
   },
 ];
 
@@ -106,16 +106,18 @@ export default function HomePage() {
         <div className={`${SITE_COLUMN} relative z-[2] pt-14 sm:pt-[clamp(34px,5.4vh,64px)]`}>
           <div className="mx-auto flex max-w-[52rem] flex-col items-center text-center">
             <h1 className="text-balance text-[clamp(38px,5.1vw,62px)] font-medium leading-[1.02] tracking-[-0.05em] text-ink">
-              Make any PDF accessible in minutes.
+              Replace broken PDFs with clean web pages and PDF/UA-1.
             </h1>
 
-            <p className="mt-3.5 max-w-[40rem] text-pretty text-[15.5px] leading-[1.58] text-ink-5 sm:mt-4 sm:text-[16.5px]">
-              Upload a scanned or untagged PDF and get a screen-reader-ready PDF and WCAG 2.1 AA web page—verified for zero PDF/UA-1 errors, with side-by-side Studio review before you publish.
+            <p className="mt-3.5 max-w-[44rem] text-pretty text-[15.5px] leading-[1.58] text-ink-5 sm:mt-4 sm:text-[16.5px]">
+              Passes all 87 automated PDF/UA-1 checks + side-by-side Review Studio to verify reading order, tables, and
+              alt text in 2 minutes. Export clean WCAG 2.1 AA HTML, Canvas LMS snippets, and rebuilt PDF/UA-1 — built
+              for agencies, small towns, instructors, and clinics without sales calls.
             </p>
 
             <div className="mt-5 flex w-full flex-col justify-center gap-2.5 sm:mt-6 sm:w-auto sm:flex-row">
               <Link href={GET_STARTED_HREF} className={PRIMARY}>
-                Get started
+                Try 1 document free (up to 5 pages)
                 <ArrowChip />
               </Link>
               <Link href="#pricing" className={SECONDARY}>
@@ -124,7 +126,10 @@ export default function HomePage() {
             </div>
 
             <p className="mt-3 text-[13px] text-ink-6">
-              Your first full PDF/UA check is on us.
+              1st document free (up to 5 pages, signed in) · Works on Mac, Linux &amp; Windows ·{" "}
+              <Link href="/trust" className={INLINE_LINK}>
+                Trust &amp; Privacy
+              </Link>
             </p>
           </div>
         </div>
@@ -196,8 +201,8 @@ export default function HomePage() {
       <section id="pricing" aria-labelledby="home-pricing-title" className={`${SITE_COLUMN} scroll-mt-24`}>
         <SectionHead
           id="home-pricing"
-          title={["Pay for the pages you fix.", "They never expire."]}
-          lead="Pay $0.50 a page for one document, or buy a pack that fits on a department card."
+          title={["First document free.", "Packs that fit under $1,000 P-cards."]}
+          lead="Convert 1 complete document (up to 5 pages) free, then pick non-expiring packs from $24 or our $49/month Agency plan."
         />
         <div className="mt-10 sm:mt-14">
           <PricingGrid />
@@ -305,7 +310,8 @@ export default function HomePage() {
           </h2>
 
           <p className="relative z-10 mt-4 max-w-md text-pretty text-[15.5px] leading-[1.6] text-white/75 sm:text-[16.5px]">
-            Add a file and see every accessibility issue before you pay. Fixing it is $0.50 a page.
+            Try your first document free (up to 5 pages) and inspect Review Studio, rebuilt PDF/UA-1, and Canvas HTML
+            before buying a pack.
           </p>
 
           <div className="relative z-10 mt-8 flex w-full flex-col justify-center gap-2.5 sm:w-auto sm:flex-row">
@@ -314,7 +320,7 @@ export default function HomePage() {
               className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-white px-6 text-[14.5px] font-medium transition-colors hover:bg-white/90"
               style={{ color: "#14171a" }}
             >
-              Get started
+              Try 1 document free
               <ArrowRightIcon size={16} className="size-4" />
             </Link>
             <Link

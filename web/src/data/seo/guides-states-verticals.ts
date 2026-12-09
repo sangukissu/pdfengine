@@ -111,7 +111,7 @@ export const STATE_VERTICAL_GUIDES: Record<string, GuidePageSpec> = {
       },
       {
         q: "How does a small Colorado district pay for PDFtoUA without an RFP?",
-        a: "Our prepaid page packs ($24 for 60 pages, $89 for 300 pages, $349 for 1,500 pages, and $1,200 for 6,000 pages) never expire and fit easily under standard municipal P-card micro-purchase thresholds—with custom quotes available for larger backlogs.",
+        a: "Our prepaid page packs (Starter $24 / 60p, Pro $89 / 300p, Office $349 / 1,500p, and Department $899 / 5,000p) never expire and every single pack stays safely under standard $1,000 municipal P-card limits — with custom quotes for 5,000+ pages.",
       },
       {
         q: "Does PDFtoUA provide both PDF/UA-1 and HTML to match Colorado OIT best practices?",
@@ -208,7 +208,7 @@ export const STATE_VERTICAL_GUIDES: Record<string, GuidePageSpec> = {
     conversion: {
       eyebrow: "Preparing for AB 434 sign-off or Brown Act deadlines?",
       heading: "Clear California PDF backlogs to zero ISO 14289-1 errors.",
-      headingAside: "$0.50 a page (packs down to $0.20).",
+      headingAside: "1st doc free (≤5p) · packs down to $0.18/p.",
       body: "Rebuild tagged-but-failing state forms, handbooks, and Brown Act agenda packets into verified PDF/UA-1 and WCAG 2.1 AA HTML in minutes.",
       primaryLabel: "Get started",
       secondaryHref: "/research/2026-public-pdf-accessibility-study",
@@ -237,7 +237,7 @@ export const STATE_VERTICAL_GUIDES: Record<string, GuidePageSpec> = {
       },
       {
         q: "Can California departments buy PDFtoUA on a Cal-Card / P-card without a formal RFP?",
-        a: "Yes. Prepaid non-expiring packs range from $24 (60 pages) to $1,200 (6,000 pages)—fitting easily under state and municipal micro-purchase P-card caps with instant downloadable receipts, plus custom invoices/POs for larger volumes.",
+        a: "Yes. Prepaid non-expiring packs range from Starter ($24 / 60p) to Department ($899 / 5,000p) — every single pack fits safely under $1,000 state and municipal P-card limits with instant downloadable receipts, plus custom invoices/POs for 5,000+ pages.",
       },
     ],
     relatedLinks: [
@@ -323,7 +323,7 @@ export const STATE_VERTICAL_GUIDES: Record<string, GuidePageSpec> = {
           "Pair dual PDF/UA-1 + HTML web-form outputs with transparent procurement documentation so your team moves fast without getting stalled in multi-month enterprise contracts.",
         bullets: [
           "Modernize active public forms in one pass: Uploading a standard flat or fillable application PDF to PDFtoUA produces BOTH a zero-error fillable AcroForm PDF/UA-1 AND a responsive WCAG 2.1 AA HTML web form (`web-form.html`)—directly supporting HB 5195 digital form goals.",
-          "Stop outsourcing routine notices and calendars: A single 1,500-page pack ($349) or 6,000-page pack ($1,200) covers an entire year of ISD calendars, handbooks, faculty syllabi, or agency publications on a departmental P-card.",
+          "Stop outsourcing routine notices and calendars: A single Office ($349 / 1,500p) or Department ($899 / 5,000p — under $1,000 P-card caps) pack covers an entire year of ISD calendars, handbooks, faculty syllabi, or agency publications on a departmental P-card.",
           "Eliminate legacy LiveCycle XFA forms: PDFtoUA detects deprecated Dynamic XFA forms on your device upfront at $0 so your agency knows immediately which legacy forms must be rebuilt as native web forms.",
         ],
       },
@@ -352,7 +352,7 @@ export const STATE_VERTICAL_GUIDES: Record<string, GuidePageSpec> = {
       },
       {
         q: "Can a Texas university or agency buy PDFtoUA without a lengthy DIR contract?",
-        a: "Yes. Prepaid page packs ($24 to $1,200) fit cleanly under Texas micro-purchase and departmental P-card limits, require zero software installation on agency servers, and include instant receipts.",
+        a: "Yes. Prepaid page packs ($24 to $899, all under $1,000) fit cleanly under Texas micro-purchase and departmental P-card limits, require zero software installation on agency servers, and include instant receipts.",
       },
       {
         q: "Does PDFtoUA store confidential constituent or student data?",
@@ -398,7 +398,7 @@ export const STATE_VERTICAL_GUIDES: Record<string, GuidePageSpec> = {
       "School districts serving 50,000+ residents must meet WCAG 2.1 Level AA under ADA Title II by April 26, 2027; districts under 50,000 residents have until April 26, 2028—and U.S. Dept. of Education OCR investigates Section 504 complaints right now.",
       "Our 2026 K-12 audit proved a dramatic gap: Virginia Beach City Public Schools' 16-page Word handbook passed 67,160 of 67,160 checks (0 failures!), while Google Docs/InDesign calendars at Austin ISD, NEISD, and Northwest ISD racked up 3,750 to 10,031 failures each.",
       "Do NOT try to remediate 220-page mega-handbooks in one giant PDF (like Ohio Virtual Academy's 220-page file)—split long handbooks into clean web chapters or <=150-page sections.",
-      "One $349 (1,500-page) or $1,200 (6,000-page) non-expiring PDFtoUA pack typically covers an entire small-to-midsize school district for a full school year.",
+      "One Office ($349 / 1,500p) or Department ($899 / 5,000p, safely under $1,000 P-card limits) non-expiring PDFtoUA pack typically covers an entire small-to-midsize school district for a full school year.",
     ],
     sections: [
       {
@@ -513,7 +513,7 @@ export const STATE_VERTICAL_GUIDES: Record<string, GuidePageSpec> = {
     takeaways: [
       "Any 501(c)(3) receiving federal grant funding or sub-awards is legally bound by Section 504 of the Rehabilitation Act to provide accessible public program documents and forms.",
       "Photo-heavy annual impact reports designed in Adobe InDesign or Canva fail screen readers at a 100% rate in our 2026 public audit—mostly due to untagged decorative graphics, missing chart alt text, and scrambled multi-column reading order.",
-      "Non-expiring pay-as-you-go pricing lets a small nonprofit remediate a 24-page annual report for $12 ($0.50/page) or cover an entire year of reports and forms with a single $24 (60-page) or $89 (300-page) pack.",
+      "Test your first document (up to 5 pages) free, then cover an entire year of reports and forms with a non-expiring Starter ($24 / 60p) or Pro ($89 / 300p) pack — zero subscription required.",
       "Publishing the included WCAG 2.1 AA web page alongside your downloadable PDF also makes your impact report searchable in Google and easy for donors to read on smartphones.",
     ],
     sections: [
@@ -538,10 +538,10 @@ export const STATE_VERTICAL_GUIDES: Record<string, GuidePageSpec> = {
           caption: "Typical nonprofit PDF remediation costs: PDFtoUA vs. manual agencies",
           headers: ["Nonprofit document", "Typical length", "PDFtoUA cost", "Manual agency ($8–$15/p)"],
           rows: [
-            ["Client intake / scholarship form", "3 pages", "$3.00 (6p minimum)", "$45 – $90 (plus form fees)"],
-            ["Annual Impact Report (InDesign/Canva)", "24 pages", "$12.00 ($0.50/p)", "$192 – $360"],
-            ["Grant toolkit or community resource guide", "40 pages", "$20.00 (or $16 on 60p pack)", "$320 – $600"],
-            ["Full year of reports, board packets & forms", "250 pages / yr", "$89 (300p pack, never expires)", "$2,000 – $3,750 / yr"],
+            ["Client intake / scholarship form", "3 pages", "Free (1st doc ≤5p) or $1.20 in credits", "$45 – $90 (plus form fees)"],
+            ["Annual Impact Report (InDesign/Canva)", "24 pages", "$9.60 in Starter credits ($24 / 60p)", "$192 – $360"],
+            ["Grant toolkit or community resource guide", "40 pages", "$16.00 in Starter credits ($24 / 60p)", "$320 – $600"],
+            ["Full year of reports, board packets & forms", "250 pages / yr", "$89 (300p Pro pack, never expires)", "$2,000 – $3,750 / yr"],
           ],
         },
       },
@@ -569,8 +569,8 @@ export const STATE_VERTICAL_GUIDES: Record<string, GuidePageSpec> = {
     conversion: {
       eyebrow: "Zero monthly subscriptions. Zero contracts.",
       heading: "Fix your annual report or grant packet today.",
-      headingAside: "$0.50/page ($3 min) · $24 for 60 pages.",
-      body: "Get a verified zero-error PDF/UA-1 document and a mobile-ready WCAG 2.1 AA web page in minutes—your first full audit is included free.",
+      headingAside: "1st doc free (≤5p) · $24 for 60 pages.",
+      body: "Get a verified PDF/UA-1 document and a mobile-ready WCAG 2.1 AA web page in minutes — test your first file (up to 5 pages) free.",
       primaryLabel: "Get started",
       secondaryHref: "/pdf-to-accessible-html",
       secondaryLabel: "See the HTML report output",
@@ -578,7 +578,7 @@ export const STATE_VERTICAL_GUIDES: Record<string, GuidePageSpec> = {
     faqs: [
       {
         q: "Does a small nonprofit need a monthly subscription to use PDFtoUA?",
-        a: "No! You can pay per document ($0.50/page, $3 minimum) for a single annual report, or grab a non-expiring 60-page ($24) or 300-page ($89) pack whenever you need it—zero recurring charges.",
+        a: "No! Convert your first document (up to 5 pages) free, then grab a non-expiring Starter ($24 / 60 pages) or Pro ($89 / 300 pages) pack whenever you need it — zero recurring charges.",
       },
       {
         q: "Can we include PDF remediation costs directly inside a federal or foundation grant budget?",
@@ -689,7 +689,7 @@ export const STATE_VERTICAL_GUIDES: Record<string, GuidePageSpec> = {
     conversion: {
       eyebrow: "See our real U.S. Courts AO 88 benchmark",
       heading: "Remediate court guides, orders & forms with honest upfront triage.",
-      headingAside: "$0.50 a page · $0 upfront blocks.",
+      headingAside: "1st doc free (≤5p) · $0 upfront blocks.",
       body: "PDFtoUA tells you upfront before payment when a file is a statutory form, signed order, or XFA form—and rebuilds supported guides and forms to zero ISO 14289-1 errors.",
       primaryLabel: "Get started",
       secondaryHref: "/examples",
@@ -726,6 +726,147 @@ export const STATE_VERTICAL_GUIDES: Record<string, GuidePageSpec> = {
       { href: "/pdf-accessibility-errors/dynamic-xfa-form-not-accessible", label: "Dynamic XFA form error", note: "Why legacy LiveCycle court forms fail" },
       { href: "/pdf-accessibility-errors/security-settings-block-screen-readers", label: "PDF security blocking readers", note: "Fixing locked legal PDFs cleanly" },
       { href: "/examples", label: "Downloadable before/after examples", note: "Inspect the fixed U.S. Courts AO 88 Subpoena" },
+    ],
+  },
+
+  "hhs-section-504-healthcare-clinic-pdfs": {
+    slug: "hhs-section-504-healthcare-clinic-pdfs",
+    path: "/guides/hhs-section-504-healthcare-clinic-pdfs",
+    category: "Compliance & Regulations",
+    readingTime: "7 min read",
+    standards: ["HHS Section 504", "WCAG 2.1 AA", "PDF/UA-1 (ISO 14289-1)"],
+    title: "HHS Section 504 Guide: Making Blank Patient Intake PDFs & Care Guides Accessible",
+    metaTitle: "HHS Section 504 Clinic PDF Guide: Blank Intake Forms & Care Guides",
+    metaDescription:
+      "Plain-English HHS Section 504 guide for Medicare/Medicaid clinics facing May 11, 2027 & May 10, 2028 deadlines. Fix blank intake PDFs & care guides safely without touching PHI.",
+    keywords: [
+      "hhs section 504 accessible patient intake form pdf",
+      "hhs section 504 web accessibility healthcare clinics",
+      "may 11 2027 hhs 504 pdf deadline",
+      "convert blank clinic pdf form to accessible html",
+      "accessible patient care guide pdf",
+    ],
+    eyebrow: "Healthcare clinics · HHS Section 504",
+    h1: "HHS Section 504 guide for blank clinic PDFs.",
+    h1Aside: "Fix public intake packets & care guides — never touch patient PHI.",
+    intro:
+      "Under HHS's revised Section 504 digital accessibility rule, any medical practice, dental group, therapy clinic, or outpatient provider receiving Medicare, Medicaid, or HHS funding must meet WCAG 2.1 Level AA for public web content and active PDFs by May 11, 2027 (15+ employees) or May 10, 2028 (under 15 employees). Here is how small and midsize clinics fix blank intake packets and patient education PDFs safely on a standard card — without HIPAA risk.",
+    updatedAt: SEO_LAST_UPDATED,
+    takeaways: [
+      "May 11, 2027 deadline: Medicare/Medicaid healthcare providers with 15 or more employees (May 10, 2028 for clinics under 15 employees).",
+      "Blank public PDFs (unfilled intake forms, consent templates, post-op instructions, clinic notices) contain zero Protected Health Information (PHI) and require no HIPAA BAA.",
+      "Never upload completed patient forms, lab results, or identifiable medical records to a non-BAA web remediation tool.",
+      "Publishing both a mobile-friendly WCAG 2.1 AA HTML web form AND a keyboard-fillable PDF/UA-1 file removes the biggest phone barrier for low-vision and screen-reader patients.",
+    ],
+    sections: [
+      {
+        id: "hhs-504-deadlines",
+        heading: "Which clinics are covered by HHS Section 504 — and when?",
+        summary:
+          "Any private clinic, hospital, dental office, behavioral health practice, or pharmacy accepting Medicare, Medicaid, CHIP, or federal health grants is a recipient of HHS financial assistance covered by 45 CFR Part 84, Subpart I.",
+        table: {
+          caption: "HHS Section 504 digital & public PDF accessibility deadlines",
+          headers: ["Clinic / provider size", "Compliance deadline", "Technical standard", "Covered public PDFs"],
+          rows: [
+            ["15 or more employees", "May 11, 2027", "WCAG 2.1 Level AA", "Blank intake forms, consent packets, financial policies, care guides"],
+            ["Under 15 employees", "May 10, 2028", "WCAG 2.1 Level AA", "Blank intake forms, patient instructions, notice of privacy practices"],
+          ],
+        },
+        paragraphs: [
+          "Even though HHS extended the formal compliance dates by one year in May 2026, HHS explicitly reiterated that underlying Section 504 effective-communication obligations never paused — and patient-facing web barriers remain a leading driver of federal accessibility complaints.",
+        ],
+      },
+      {
+        id: "hipaa-phi-boundary",
+        heading: "The strict HIPAA rule: blank public templates ONLY, zero patient data",
+        summary:
+          "A blank 'New Patient Intake Form' posted publicly on your clinic website contains zero Protected Health Information (PHI) and does not require a HIPAA Business Associate Agreement (BAA) to convert into accessible HTML and PDF/UA-1.",
+        callout: {
+          tone: "warn",
+          title: "Hard clinic boundary: never upload patient records (HIPAA / PHI)",
+          body: "PDFtoUA does not execute HIPAA BAAs. Use PDFtoUA exclusively for blank public forms, pre-op/post-op care guides, clinic policies, insurance lists, and patient brochures that contain zero patient names, birthdates, MRNs, or diagnoses. Never upload completed patient paperwork.",
+        },
+        paragraphs: [
+          "Before remediating your clinic website's Downloads folder, run a quick 5-minute check to confirm every file is an empty template or public brochure. Once rebuilt, you can download your files and click 'Delete my files now' inside Review Studio to purge them from storage immediately.",
+        ],
+      },
+      {
+        id: "why-mobile-html-beats-scanned-intake-pdfs",
+        heading: "Why replacing scanned clinic PDFs with WCAG HTML + fillable PDF/UA-1 saves front-desk time",
+        summary:
+          "Over 91% of screen-reader users access web content on mobile phones — where scanned clinic intake sheets and unlabelled checkbox tables are unusable without pinch-zooming and sighted assistance.",
+        table: {
+          caption: "Best output format for common public clinic PDFs",
+          headers: ["Clinic document", "Recommended output", "Patient benefit"],
+          rows: [
+            ["Blank new-patient intake & history form", "WCAG HTML web form + fillable PDF/UA-1", "Patients read instructions cleanly on phones or complete via keyboard before arrival."],
+            ["Pre-op / post-op care guides & prep sheets", "Standalone WCAG 2.1 AA HTML page + PDF/UA-1", "Reflows cleanly at 200% zoom with clear headings and bulleted medication steps."],
+            ["Notice of Privacy Practices & Good Faith Estimate", "Native WordPress/CMS HTML page + PDF/UA-1", "Searchable, high-contrast, passes all 87 automated PDF/UA-1 checks."],
+            ["Insurance plans accepted & clinic fee schedule", "Accessible HTML table + PDF/UA-1", "Proper column/row headers read accurately in VoiceOver, NVDA, and JAWS."],
+          ],
+        },
+      },
+      {
+        id: "clinic-triage-workflow",
+        heading: "3-step afternoon workflow for clinic office managers & web agencies",
+        summary:
+          "Most 15–50 employee clinics have 10 to 40 active public PDFs (~40–180 pages) on their website — small enough to test free and fix in one afternoon on an office card for $24 to $89.",
+        steps: [
+          {
+            title: "1. Inventory active public PDFs (and delete expired COVID/event flyers)",
+            detail: "List every PDF linked under Patient Forms, Preparing for Your Visit, and Billing Policies. Delete outdated notices and keep only active blank templates and care guides.",
+          },
+          {
+            title: "2. Test 1 blank form or care guide free (up to 5 pages)",
+            detail: "Drop a blank intake form or 4-page care guide into /fix to verify Review Studio, the rebuilt fillable PDF/UA-1, and the standalone WCAG 2.1 AA HTML web form at $0.",
+          },
+          {
+            title: "3. Spot-check in Review Studio & replace the broken files on your site",
+            detail: "Verify medical terms, checkbox labels, and diagram alt text in Review Studio (~2 minutes), publish the clean HTML page + rebuilt PDF/UA-1, and click 'Delete my files now' once downloaded.",
+          },
+        ],
+      },
+    ],
+    conversion: {
+      eyebrow: "For clinics & healthcare web agencies",
+      heading: "Fix blank patient forms & care guides before May 2027.",
+      headingAside: "1st doc free (<=5 pages) · packs from $24.",
+      body: "Get a rebuilt PDF/UA-1 (passing all 87 automated checks), a mobile-friendly WCAG 2.1 AA web page, and a script-free HTML web form — built for public blank templates only.",
+      primaryLabel: "Try 1 blank clinic PDF free",
+      secondaryHref: "/trust",
+      secondaryLabel: "Read our privacy & HIPAA boundary",
+    },
+    faqs: [
+      {
+        q: "Does HHS Section 504 require small private clinics to make website PDFs accessible?",
+        a: "Yes, if the clinic receives Medicare, Medicaid, CHIP, or other HHS federal financial assistance. Clinics with 15+ employees face a May 11, 2027 deadline, and clinics under 15 employees face a May 10, 2028 deadline to bring active public web content and PDFs to WCAG 2.1 Level AA.",
+      },
+      {
+        q: "Do we violate HIPAA if we convert a blank patient intake PDF using PDFtoUA?",
+        a: "No — a blank template posted publicly on your website contains zero Protected Health Information (PHI). You must never upload filled-out patient forms, medical records, or patient-identifiable data, because PDFtoUA does not sign HIPAA BAAs and is built strictly for public/blank files.",
+      },
+      {
+        q: "What outputs do we get when converting a blank clinic intake PDF?",
+        a: "Every form conversion generates both a rebuilt, keyboard-fillable PDF/UA-1 file (with tagged form widgets and screen-reader tooltips passing all 87 automated checks) and a standalone, script-free WCAG 2.1 AA HTML5 web form you can embed or host on your clinic site.",
+      },
+      {
+        q: "Can our clinic's WordPress web agency fix all our patient PDFs without a sales contract?",
+        a: "Yes. Clinics can buy a one-time Starter pack ($24 for 60 pages) or Pro pack ($89 for 300 pages) on an office card with pages that never expire, while web agencies managing multiple clinic websites can use our $49/month Agency / Team plan (200 rolling pages/month).",
+      },
+      {
+        q: "Are our clinic brochures or blank forms used to train AI models?",
+        a: "No. Pages are processed through Google's paid Gemini API under zero-training terms, auto-delete after 14 days, and can be purged immediately right after download with one click on 'Delete my files now'.",
+      },
+      {
+        q: "What if our clinic has a state-mandated Medicaid form whose exact box positions cannot change?",
+        a: "PDFtoUA uses clean semantic reflow rather than fixed millimeter box coordinates. If a state agency legally mandates an unchanged official layout for filing, keep the official PDF for agency submission and publish PDFtoUA's accessible WCAG HTML web form alongside it (or use manual in-place tagging).",
+      },
+    ],
+    relatedLinks: [
+      { href: "/accessible-pdf-forms", label: "Accessible PDF & HTML web forms", note: "How blank intake forms rebuild into fillable PDF + HTML" },
+      { href: "/pdf-remediation-cost-calculator", label: "HHS 504 backlog cost calculator", note: "Estimate clinic cost & May 2027/2028 deadline" },
+      { href: "/trust", label: "Trust, privacy & HIPAA boundary", note: "Encryption, 14-day deletion, zero AI training & subprocessors" },
+      { href: "/alternatives/docaccessible", label: "PDFtoUA vs. DocAccessible vs. Acrobat", note: "Compare self-serve tools for clinics & agencies" },
     ],
   },
 };

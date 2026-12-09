@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getBindings } from "@/lib/cf/bindings";
 import { getCachedWallet, requireSession } from "@/lib/accounts/session";
+import { freeTrialAvailable } from "@/lib/a11y/free-trial";
 import {
   authorizeDocumentAccess,
   serializeDocumentForClient,
@@ -20,9 +21,10 @@ export default async function DocumentStudioPage(context: {
 
   const bindings = await getBindings();
   if (!bindings) notFound();
-  const [doc, wallet] = await Promise.all([
+  const [doc, wallet, freeTrial] = await Promise.all([
     authorizeDocumentAccess(bindings.db, id, session.user.id),
     getCachedWallet(session.user.id),
+    freeTrialAvailable(bindings.db, session.user.id),
   ]);
   if (!doc) notFound();
 
@@ -45,6 +47,7 @@ export default async function DocumentStudioPage(context: {
       initialDoc={serializeDocumentForClient(doc)}
       initialAst={ast}
       initialCredits={wallet?.pageCredits ?? 0}
+      initialFreeTrial={freeTrial}
     />
   );
 }

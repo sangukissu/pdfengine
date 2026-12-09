@@ -1,5 +1,6 @@
 import type { D1Like } from "../cf/bindings";
 import { refundPageCredits } from "../accounts/credits";
+import { releaseFreeTrialIfUnverified } from "./free-trial";
 import { meterOf, recordEngineRun } from "./engine-runs";
 
 export interface EngineCallbackOutputKeys {
@@ -270,6 +271,7 @@ export async function processEngineCallback(
       docId,
       "Automatic refund: compile failed before first verification"
     );
+    const trialReleased = await releaseFreeTrialIfUnverified(db, docId);
     return {
       status: 200,
       body: {
@@ -278,6 +280,7 @@ export async function processEngineCallback(
         status: "failed",
         refunded: refund.refunded,
         pagesRestored: refund.pagesRestored,
+        trialReleased,
       },
     };
   }
@@ -300,9 +303,10 @@ export async function processEngineCallback(
       )
       .run();
     const refund = await refundPageCredits(db, docId, "Automatic refund: extraction failed");
+    const trialReleased = await releaseFreeTrialIfUnverified(db, docId);
     return {
       status: 200,
-      body: { ok: true, event: "failed", refunded: refund.refunded },
+      body: { ok: true, event: "failed", refunded: refund.refunded, trialReleased },
     };
   }
 

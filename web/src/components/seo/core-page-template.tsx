@@ -156,7 +156,7 @@ export function CorePageTemplate({ page }: { page: CorePageSpec }) {
         <SectionHead
           id="core-pricing"
           title={["Pay for the pages you fix.", "No contracts."]}
-          lead="$0.50 a page for one document ($3 minimum), or non-expiring packs from $24 to $1,200."
+          lead="Your first document (up to 5 pages) is free. Non-expiring packs run $24–$899, plus an Agency plan at $49/month."
         />
         <div className="mt-10 sm:mt-12">
           <PricingGrid />

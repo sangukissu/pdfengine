@@ -70,14 +70,14 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
         id: "annual-clerk-budget",
         heading: "Annual budget comparison for 50 meetings a year",
         summary:
-          "One non-expiring 1,500-page ($349) or 6,000-page ($1,200) pack typically covers an entire year of weekly council agendas, minutes, and ordinances on a single clerk P-card.",
+          "One non-expiring Office ($349 / 1,500p) or Department ($899 / 5,000p, safely under $1,000 P-card limits) pack typically covers an entire year of weekly council agendas, minutes, and ordinances on a single clerk P-card.",
         table: {
           caption: "Estimated annual cost for weekly council/board packets (50 meetings/year)",
           headers: ["Average packet size", "Annual pages", "PDFtoUA pack cost", "Manual vendor ($6–$12/p)"],
           rows: [
-            ["15 pages / meeting", "750 pages / yr", "$223–$349 (300p or 1,500p pack)", "$4,500 – $9,000 / yr"],
-            ["30 pages / meeting", "1,500 pages / yr", "$349 (1,500-page pack)", "$9,000 – $18,000 / yr"],
-            ["80 pages / meeting", "4,000 pages / yr", "$1,200 (6,000-page pack, 2k left over)", "$24,000 – $48,000 / yr"],
+            ["15 pages / meeting", "750 pages / yr", "$267–$349 (Pro packs or 1,500p Office)", "$4,500 – $9,000 / yr"],
+            ["30 pages / meeting", "1,500 pages / yr", "$349 (1,500-page Office pack)", "$9,000 – $18,000 / yr"],
+            ["80 pages / meeting", "4,000 pages / yr", "$899 (5,000p Dept pack, 1k left over)", "$24,000 – $48,000 / yr"],
           ],
         },
       },
@@ -147,13 +147,13 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
     h1: "CivicPlus municipal PDF accessibility.",
     h1Aside: "Owned files without recurring add-on quotes.",
     intro:
-      "Thousands of U.S. cities, counties, and special districts run CivicPlus (Web Central, Agenda & Meeting Management, and Document Center)—and get pitched expensive annual hosted-viewer add-ons to cover ADA Title II PDF deadlines. Instead of renting an external viewer forever, clerks can fix PDFs on demand for $0.50 a page (or $0.20–$0.30 with non-expiring packs) and upload real, verified PDF/UA-1 files or native CivicPlus pages you own outright.",
+      "Hundreds of small towns and special districts signed up for DocAccess at $50/month only to be hit with $3,000/year + $500 setup renewals under CivicPlus — while their original broken PDFs remain live behind an overlay script. Instead of paying $3,000+ every year to rent a viewer, clerks can test 1 document free (up to 5 pages), buy non-expiring packs from $24 to $899 (under $1,000 P-card limits), and replace broken files with permanent WCAG 2.1 AA HTML pages and rebuilt PDF/UA-1 files.",
     updatedAt: SEO_LAST_UPDATED,
     takeaways: [
-      "CivicPlus Document Center and Agenda Center host whatever PDF you upload—replacing a failing file with a verified PDF/UA-1 makes the file accessible everywhere (web, email, offline, mobile).",
-      "Converting frequently updated public notices, ordinances, and FAQs into native CivicPlus HTML pages eliminates recurring PDF maintenance altogether.",
-      "Every PDFtoUA self-serve page pack up to 6,000 pages ($1,200) stays well under municipal P-card caps and never locks you into an annual renewal.",
-      "Zero third-party scripts or overlays need to be installed on your CivicPlus portal.",
+      "Under DOJ ADA Title II (28 CFR § 35.202), overlay-style HTML viewers that leave the original broken PDF live sit on shaky legal ground — replacing broken files with clean HTML + rebuilt PDF/UA-1 lets towns delete the broken original altogether.",
+      "CivicPlus Document Center and Agenda Center host whatever PDF you upload — overwriting a failing file with a rebuilt PDF/UA-1 fixes web, email, offline, and direct-link access permanently.",
+      "Every PDFtoUA one-time pack — from Starter ($24 / 60p) up to Department ($899 / 5,000p) — stays under standard $1,000 municipal P-card limits with zero annual renewal.",
+      "Zero third-party overlay scripts need to be installed on your CivicPlus portal.",
     ],
     sections: [
       {
@@ -178,15 +178,15 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
         summary:
           "When you fix a town ordinance, fee schedule, or handbook once in PDFtoUA, your cost is finished—it never generates another annual subscription invoice next fiscal year.",
         paragraphs: [
-          "Small towns (<50,000 population) and special districts (water, fire, library, park districts) have until April 26, 2028 under ADA Title II, while larger CivicPlus municipalities (50,000+) face April 26, 2027. Starting now with a $349 (1,500-page) or $1,200 (6,000-page) non-expiring pack lets departments clean up active Document Center folders steadily across budget years without rushing into multi-year vendor contracts.",
+          "Small towns (<50,000 population) and special districts (water, fire, library, park districts) have until April 26, 2028 under ADA Title II (while Colorado local governments already face active HB 21-1110 enforcement), and larger CivicPlus municipalities (50,000+) face April 26, 2027. Starting with 1 free document (<=5p) and a $349 (1,500-page) or $899 (5,000-page, under $1,000 P-card limits) non-expiring pack replaces $3,000/yr + $500 setup renewals with permanent owned compliance.",
         ],
       },
     ],
     conversion: {
-      eyebrow: "Built for CivicPlus towns & counties",
-      heading: "Fix Document Center PDFs on your existing P-card.",
-      headingAside: "No annual add-on required.",
-      body: "Up to 6,000 pages for $1,200 on a card, or pay $0.50 a page as you go. Custom volume quotes, invoices, POs, and W-9 forms available on request.",
+      eyebrow: "Built for CivicPlus towns & special districts",
+      heading: "Fix Document Center PDFs under a $1,000 P-card cap.",
+      headingAside: "No $3,000/yr renewal.",
+      body: "Test 1 complete document free (up to 5 pages), then buy non-expiring packs from $24 (60p) up to $899 (5,000p). Custom quotes and tax-exempt invoices available on request.",
       primaryLabel: "Get started",
       secondaryHref: "/alternatives/docaccess",
       secondaryLabel: "Compare owned files vs. hosted viewers",
@@ -206,7 +206,7 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
       },
       {
         q: "Can multiple departments in our city share one PDFtoUA pack?",
-        a: "Yes. Communications, City Clerk, Parks, and Planning staff can work from a shared account pack (1,500 or 6,000 pages, or a custom institutional quote), and pages never expire across fiscal years.",
+        a: "Yes. Communications, City Clerk, Parks, and Planning staff can work from a shared account pack (Office 1,500p at $349 or Department 5,000p at $899 — under $1,000 P-card limits — or a custom institutional quote), and pages never expire across fiscal years.",
       },
       {
         q: "Does PDFtoUA provide W-9 forms and accept municipal Purchase Orders?",
@@ -247,7 +247,7 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
     h1: "Accessible guides for public libraries.",
     h1Aside: "Priced for real library budgets.",
     intro:
-      "Public libraries are built around equal access for every patron, yet library directors rarely have $10,000 to spend on enterprise PDF software or $15-a-page agencies. Whether your library is a municipal department (April 26, 2027 for 50,000+ cities) or an independent special library district (April 26, 2028), PDFtoUA makes patron policies, reading lists, forms, and board packets accessible for $0.50 a page—or $24 for 60 pages that never expire.",
+      "Public libraries are built around equal access for every patron, yet library directors rarely have $10,000 to spend on enterprise PDF software or $15-a-page agencies. Whether your library is a municipal department (April 26, 2027 for 50,000+ cities) or an independent special library district (April 26, 2028), PDFtoUA lets you test 1 document free (up to 5 pages) and fix patron policies, reading lists, forms, and board packets starting at $24 for 60 pages that never expire.",
     updatedAt: SEO_LAST_UPDATED,
     takeaways: [
       "Municipal libraries follow their city/county ADA Title II deadline (April 26, 2027 for 50,000+ population; April 26, 2028 under 50,000); independent special library districts have until April 26, 2028.",
@@ -311,7 +311,7 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
       },
       {
         q: "Can a library pay by purchase order or check/bank transfer instead of a credit card?",
-        a: "Yes. Request an invoice or PO on our procurement page, or pay directly with a library purchasing card starting at $3 ($0.50/page) or $24 for 60 pages.",
+        a: "Yes. Request an invoice or PO on our procurement page, or pay directly with a library purchasing card starting at $24 for 60 pages (after testing your first document up to 5 pages free).",
       },
       {
         q: "Can we test our library's main policy PDF before spending budget?",
@@ -354,7 +354,7 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
       "WordPress accessibility plugins only scan HTML pages—they cannot remediate uploaded `.pdf` files in your Media Library.",
       "Never install a third-party accessibility overlay widget to 'fix' PDFs; replace the actual PDF file (keeping the exact URL) or convert text PDFs into native WordPress pages.",
       "Every PDFtoUA fix gives you both a zero-error PDF/UA-1 file for your Media Library and clean semantic HTML ready for a Gutenberg Custom HTML block.",
-      "Agencies serving multiple clients can buy a single non-expiring 1,500-page ($349, $0.23/page) or 6,000-page ($1,200, $0.20/page) pack and bill remediation transparently.",
+      "Agencies serving multiple clients can use the Agency / Team plan ($49/month for 200 rolling pages, $0.245/p) or buy a non-expiring Office ($349 / 1,500p, $0.23/p) or Department ($899 / 5,000p, $0.18/p) pack and bill remediation transparently.",
     ],
     sections: [
       {
@@ -390,7 +390,7 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
         id: "agency-economics",
         heading: "Profitable PDF remediation economics for WordPress agencies",
         summary:
-          "Instead of turning away ADA Title II or EAA PDF remediation requests—or losing margin to $10/page subcontractors—WordPress agencies can fulfill client PDF cleanups in hours at $0.20–$0.30/page.",
+          "Instead of turning away ADA Title II or EAA PDF remediation requests — or losing margin to $10/page subcontractors — WordPress agencies can fulfill client PDF cleanups in hours at $0.18–$0.25/page (packs or $49/mo Agency plan).",
         paragraphs: [
           "Because PDFtoUA outputs owned, script-free files with zero vendor branding and zero recurring subscription per client site, agencies keep complete control over client deliverables and maintenance retainers.",
         ],
@@ -504,7 +504,7 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
     ],
     conversion: {
       eyebrow: "Built for university & state Drupal teams",
-      heading: "Clear Drupal PDF backlogs at $0.20–$0.23 a page.",
+      heading: "Clear Drupal PDF backlogs at $0.18–$0.23 a page.",
       headingAside: "Fits a department P-card or PO.",
       body: "Get zero-error PDF/UA-1 files, clean CKEditor-ready HTML, and script-free web forms from one upload—no Drupal module lock-in.",
       primaryLabel: "Get started",
@@ -522,7 +522,7 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
       },
       {
         q: "How should Drupal universities handle thousands of decentralized department PDFs?",
-        a: "Buy a central 6,000-page ($1,200) pack—or request a custom volume quote for larger backlogs—for your central web/accessibility office (or let individual colleges buy $349 / 1,500-page packs on department cards) and standardize on an HTML-first policy for new pages.",
+        a: "Buy a central Department pack ($899 / 5,000 pages — fits under $1,000 P-card caps) or request a custom volume quote for 5,000+ pages for your central web/accessibility office (or let individual colleges buy $349 / 1,500-page packs on department cards) and standardize on an HTML-first policy for new pages.",
       },
       {
         q: "Can Drupal Webform replace PDF intake forms using PDFtoUA?",
@@ -534,7 +534,7 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
       },
       {
         q: "Are uploaded state or university documents kept private and deleted promptly?",
-        a: "Yes. Files stay local during pre-check, process via Google's paid Gemini API (no training on customer data), and auto-delete after 30 days—or immediately when you click Delete.",
+        a: "Yes. Files stay local during pre-check, process via Google's paid Gemini API (zero AI model training on customer data), and auto-delete after 14 days — or immediately when you click 'Delete my files now'.",
       },
     ],
     relatedLinks: [
@@ -612,7 +612,7 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
             ["SmartArt / grouped vector diagrams", "Read as 40 scrambled shapes or skipped completely", "Crops meaningful diagrams cleanly with editable alt text in Review Studio"],
             ["Repeated slide footer & slide numbers", "Announces 'Acme Corp Confidential 14' on every slide", "Strips or artifacts repeated slide headers/footers cleanly"],
             ["Low-contrast pastel text over photos", "Fails WCAG 1.4.3 (4.5:1) for low-vision students", "Rebuilds into clean, high-contrast >= 17.7:1 accessible text & HTML"],
-            ["Missing PDF/UA-1 metadata & heading skips", "Fails PAC 2024 and Canvas Ally", "Validates to 0 failed ISO 14289-1 checks before download"],
+            ["Missing PDF/UA-1 metadata & heading skips", "Fails PAC 2026 and Canvas Ally", "Passes all 87 automated ISO 14289-1 checks before download"],
           ],
         },
       },
@@ -620,7 +620,7 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
     conversion: {
       eyebrow: "Rescue exported lecture & board decks",
       heading: "Fix untagged slide PDFs in about a minute.",
-      headingAside: "$0.50 a slide/page.",
+      headingAside: "1st doc free (≤5p) · packs from $24.",
       body: "Upload any Print-to-PDF deck or guest presentation and get a verified PDF/UA-1 plus a clean web page and Canvas copy.",
       primaryLabel: "Get started",
       secondaryHref: "/canvas-ally-pdf-fixer",
@@ -670,7 +670,7 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
     title: "How to Make a Canva PDF Accessible (Honest Limits & Real Fixes)",
     metaTitle: "How to Make a Canva PDF Accessible (2026): Fixes & Honest Limits",
     metaDescription:
-      "Why Canva PDF exports fail ADA Title II, Canvas Ally, and PAC 2024—what you can fix inside Canva, and how to turn Canva brochures and handouts into WCAG HTML and PDF/UA-1.",
+      "Why Canva PDF exports fail ADA Title II, Canvas Ally, and PAC 2026—what you can fix inside Canva, and how to turn Canva brochures and handouts into WCAG HTML and PDF/UA-1.",
     keywords: [
       "canva pdf accessibility",
       "how to make a canva pdf accessible",
@@ -693,7 +693,7 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
     sections: [
       {
         id: "why-canva-pdfs-fail",
-        heading: "5 reasons Canva PDFs fail PAC 2024, Adobe Acrobat, and Canvas Ally",
+        heading: "5 reasons Canva PDFs fail PAC 2026, Adobe Acrobat, and Canvas Ally",
         summary:
           "Canva is a visual canvas tool, not a structured document compiler—its PDF engine prioritizes pixel appearance over logical screen-reader structure.",
         bullets: [
@@ -736,15 +736,15 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
         callout: {
           tone: "warn",
           title: "Keep print posters for print; publish clean HTML + PDF/UA-1 online",
-          body: "If your organization insists that a glossy visual Canva poster stay pixel-identical online, you must tag it manually in Adobe Acrobat Pro or InDesign/CommonLook. For websites and courses, publishing PDFtoUA's clean WCAG 2.1 AA HTML page alongside the high-contrast reflowed PDF/UA-1 is faster, cheaper ($0.50/page), and far easier to read on phones.",
+          body: "If your organization insists that a glossy visual Canva poster stay pixel-identical online, you must tag it manually in Adobe Acrobat Pro or InDesign/CommonLook. For websites and courses, publishing PDFtoUA's clean WCAG 2.1 AA HTML page alongside the high-contrast reflowed PDF/UA-1 is faster, cheaper ($0.18–$0.40/page with packs, first file ≤5p free), and far easier to read on phones.",
         },
       },
     ],
     conversion: {
       eyebrow: "Turn Canva PDFs into accessible pages",
       heading: "Fix Canva newsletters, syllabi, and guides in minutes.",
-      headingAside: "$0.50 a page.",
-      body: "Extract outlined Canva text into a verified zero-error PDF/UA-1 and responsive WCAG 2.1 AA web page—with upfront preview and honest scope boundaries.",
+      headingAside: "1st doc free (≤5p) · packs from $24.",
+      body: "Extract outlined Canva text into a verified PDF/UA-1 and responsive WCAG 2.1 AA web page—with upfront preview and honest scope boundaries.",
       primaryLabel: "Get started",
       secondaryHref: "/pdf-to-accessible-html",
       secondaryLabel: "See our HTML web page output",
@@ -752,7 +752,7 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
     faqs: [
       {
         q: "Can Canva export a truly PDF/UA-1 (ISO 14289-1) compliant PDF natively?",
-        a: "No. While Canva has added basic alt-text and contrast checking tools, Canva PDF exports still lack full ISO 14289-1 compliance—commonly failing PAC 2024 on PDF/UA metadata, untagged decorative vector paths, skipped headings, table headers, and reading order.",
+        a: "No. While Canva has added basic alt-text and contrast checking tools, Canva PDF exports still lack full ISO 14289-1 compliance—commonly failing PAC 2026 on PDF/UA metadata, untagged decorative vector paths, skipped headings, table headers, and reading order.",
       },
       {
         q: "Can PDFtoUA read text from a Canva PDF where the text was outlined or flattened into an image?",
@@ -771,8 +771,8 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
         a: "Yes, whenever possible. For long public reports, handbooks, and syllabi, authoring in Microsoft Word (with built-in Heading styles and Table Headers) or InDesign yields much cleaner source structure than Canva. Use PDFtoUA to remediate Canva files you already have.",
       },
       {
-        q: "How much does it cost to fix a 6-page Canva newsletter or guide?",
-        a: "6 pages is $3 total ($0.50 a page, our minimum purchase), and includes both the verified PDF/UA-1 file and a ready-to-publish WCAG 2.1 AA web page.",
+        q: "How much does it cost to fix a 5-page or 6-page Canva newsletter or guide?",
+        a: "A Canva handout up to 5 pages is free as your first document conversion (once signed in). For 6+ pages or multiple newsletters, our $24 Starter pack includes 60 non-expiring pages ($0.40/page) — with both the rebuilt PDF/UA-1 and WCAG 2.1 AA web page included.",
       },
     ],
     relatedLinks: [

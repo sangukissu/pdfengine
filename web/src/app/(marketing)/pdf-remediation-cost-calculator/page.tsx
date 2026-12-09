@@ -31,14 +31,14 @@ const PATH = "/pdf-remediation-cost-calculator";
 
 export const metadata: Metadata = buildSeoMetadata({
   path: PATH,
-  title: "PDF Remediation Cost Calculator (2026 Pricing Benchmarks)",
+  title: "ADA Title II & HHS 504 PDF Backlog Cost Calculator (2026)",
   description:
-    "Calculate what PDF accessibility remediation costs per page across manual agencies ($5–$25/p), Adobe Acrobat Pro staff hours, enterprise software, and PDFtoUA ($0.20–$0.50/p).",
+    "Model your ADA Title II (2027/2028) or HHS Section 504 PDF remediation backlog across manual agencies ($5–$25/p), Adobe Acrobat labor, CivicPlus DocAccess, and PDFtoUA ($0.18–$0.40/p).",
   keywords: [
     "pdf remediation cost",
     "pdf remediation cost per page",
-    "pdf accessibility cost calculator",
-    "ada pdf compliance cost",
+    "ada title ii pdf backlog cost calculator",
+    "hhs section 504 pdf remediation cost",
     "how much does pdf remediation cost",
   ],
 });
@@ -46,38 +46,34 @@ export const metadata: Metadata = buildSeoMetadata({
 const CALCULATOR_FAQS = [
   {
     q: "How much does PDF accessibility remediation cost per page in 2026?",
-    a: "Outsourced human remediation agencies typically charge $3 to $10 per page for simple digital text documents, $10 to $25+ per page for scanned PDFs, complex data tables, or STEM math, and $50 to $150+ per page for interactive fillable PDF forms. Automated semantic remediation in PDFtoUA is a flat $0.50 per page ($3 minimum), dropping to $0.20–$0.40 per page with non-expiring packs.",
+    a: "Outsourced human remediation agencies typically charge $5 to $8 per page for simple digital text documents, $10 to $25+ per page for scanned PDFs or complex tables, and $40 to $150+ per page for interactive fillable PDF forms. PDFtoUA gives every new account 1 complete document free (up to 5 pages), followed by non-expiring packs from $0.40 down to $0.18/page — or $49/month (200 rolling pages/mo) for agencies.",
   },
   {
     q: "Why is manual remediation in Adobe Acrobat Pro so expensive when we already own the license?",
-    a: "Software license cost is tiny (~$20/month), but labor dominates total cost of ownership. Repairing a single 20-page scanned or table-heavy PDF manually in Acrobat's Tags panel typically takes 2 to 6 hours—costing $90 to $270 in staff salary while still frequently failing strict PAC 2024 rules.",
+    a: "Software license cost is small (~$240/year), but staff labor dominates total cost of ownership. Manually tagging and checking a single 20-page scanned or table-heavy PDF in Acrobat typically takes 2 to 6 hours — costing $90 to $270 in staff salary while still frequently failing strict PAC 2026 rules.",
   },
   {
-    q: "How much should a city or university budget for ADA Title II PDF remediation?",
-    a: "First prune obsolete files (usually 30–40% of a legacy website) and separate genuinely exempt historical archives. For the remaining active backlog of 1,500 to 6,000+ pages, an 85/15 hybrid approach—using PDFtoUA ($349 to $1,200 per pack, or custom quotes for larger backlogs) for standard documents, scans, agendas, and syllabi while outsourcing only the 5–10% glossy brochures or statutory forms—typically cuts total Title II remediation cost by 85–95%.",
+    q: "What are the federal ADA Title II and HHS Section 504 PDF deadlines?",
+    a: "DOJ ADA Title II web and document deadlines are April 26, 2027 for public entities serving 50,000+ residents (including public universities) and April 26, 2028 for small towns under 50,000 and special districts. HHS Section 504 healthcare clinic deadlines are May 11, 2027 (15+ employees) and May 10, 2028 (under 15 employees). Colorado's HB 21-1110 is already active today.",
   },
   {
-    q: "Why does PDFtoUA cap its largest self-serve pack at $1,200?",
-    a: "Most U.S. universities, school districts, libraries, and cities allow instant departmental purchasing card (P-card) spend under $2,000–$5,000 without formal RFP procurement. Pricing 6,000 pages at $1,200 ($0.20/page) lets departments buy a full year's volume on a card right away—and custom invoices/POs are available on our procurement page for larger backlogs.",
+    q: "Why does PDFtoUA cap its largest self-serve pack at $899?",
+    a: "Standard university, school district, and municipal P-card single-transaction caps commonly sit at $1,000. Pricing our Department pack at $899 for 5,000 pages ($0.18/page) lets cardholders swipe without slow RFP or purchase-order approvals — while custom invoices and POs remain available above 5,000 pages.",
   },
   {
-    q: "Does PDFtoUA charge extra for scanned PDFs, complex tables, math equations, or forms?",
-    a: "No. Every page costs the exact same flat price whether it is plain digital text, a crooked 1970s photocopy, a calculus exam, or a fillable intake form.",
+    q: "Does PDFtoUA charge extra for scanned PDFs, complex tables, or fillable forms?",
+    a: "No. Every page is strictly 1 page = 1 credit whether it is digital text, a crooked scan, a multi-page budget table, or a blank fillable intake form — and every job includes rebuilt PDF/UA-1, WCAG 2.1 AA HTML, Canvas HTML, and Review Studio.",
   },
   {
     q: "Do unused pages expire at the end of our fiscal year or semester?",
-    a: "No. All purchased pages—whether bought per document or in a 60- to 6,000-page pack—stay in your account permanently until used, with zero monthly or annual subscription.",
-  },
-  {
-    q: "What if we need to remediate more than 6,000 pages?",
-    a: "You can either buy additional 6,000-page packs as needed or request a custom institutional quote and purchase order directly on our procurement page.",
+    a: "No. All four one-time packs (Starter $24, Pro $89, Office $349, Department $899) stay in your account permanently until used, and unused monthly pages on the $49/month Agency / Team plan also roll over forever.",
   },
 ];
 
 export default function PdfCostCalculatorPage() {
   const breadcrumbs = [
     { name: "Home", path: "/" },
-    { name: "PDF Remediation Cost Calculator", path: PATH },
+    { name: "PDF Backlog Cost Calculator", path: PATH },
   ];
 
   return (
@@ -85,9 +81,9 @@ export default function PdfCostCalculatorPage() {
       <JsonLd data={buildBreadcrumbSchema(breadcrumbs)} />
       <JsonLd
         data={buildSoftwareApplicationSchema({
-          name: "PDFtoUA Remediation Cost Calculator",
+          name: "PDFtoUA ADA Title II & HHS 504 PDF Backlog Cost Calculator",
           description:
-            "Interactive calculator comparing PDF accessibility remediation pricing across PDFtoUA, manual remediation agencies, Adobe Acrobat Pro labor, and enterprise software.",
+            "Interactive backlog calculator comparing ADA Title II and HHS Section 504 PDF remediation pricing across PDFtoUA, manual agencies, Adobe Acrobat Pro labor, and enterprise annual suites.",
           path: PATH,
         })}
       />
@@ -99,13 +95,13 @@ export default function PdfCostCalculatorPage() {
         <div className="mt-8 max-w-[48rem]">
           <p className={EYEBROW}>Free budgeting tool · {SEO_UPDATED_LABEL}</p>
           <h1 className={`mt-3.5 ${H1_DISPLAY}`}>
-            PDF remediation cost calculator.
-            <span className="text-ink-6"> Model your real backlog budget.</span>
+            ADA Title II &amp; HHS 504 PDF backlog calculator.
+            <span className="text-ink-6"> Model your real cost and deadline.</span>
           </h1>
-          <p className={`mt-5 max-w-[43rem] ${LEAD}`}>
-            Enter your page count, document complexity, and staff hourly rate to compare outsourced manual agencies
-            ($5–$45/page), in-house Adobe Acrobat labor, enterprise annual suites, and PDFtoUA&apos;s exact pay-per-doc
-            or optimal non-expiring pack.
+          <p className={`mt-5 max-w-[44rem] ${LEAD}`}>
+            Select your organization type and page count to see your exact federal deadline, compare manual agency
+            quotes ($5–$45/page), in-house Acrobat labor, and $3,000+/yr hosted overlays against PDFtoUA packs that fit
+            under $1,000 P-card caps.
           </p>
         </div>
 
@@ -121,9 +117,8 @@ export default function PdfCostCalculatorPage() {
             2026 PDF accessibility remediation market pricing benchmarks
           </h2>
           <p className={`mt-3 ${BODY}`}>
-            Across higher education, local government, and agency procurement quotes in late 2026, PDF remediation
-            options break down into four distinct cost tiers. Use this table to justify budget requests to finance
-            committees or purchasing officers.
+            Across small towns, higher education, web agencies, and clinics in late 2026, PDF remediation options break
+            down into five clear pricing tiers. Use this table to justify P-card or budget requests cleanly.
           </p>
         </div>
 
@@ -134,50 +129,50 @@ export default function PdfCostCalculatorPage() {
             rows: [
               [
                 "PDFtoUA (self-serve semantic rebuild)",
-                "$0.50/page ($3 min) or $0.20–$0.40/p packs",
-                "~1 min rebuild + quick Studio review",
-                "Zero-error PDF/UA-1 + WCAG 2.1 AA HTML + Canvas HTML + Web Form. Reflowed layout.",
+                "1st doc free (<=5p); packs $24–$899 ($0.40–$0.18/p) or $49/mo Agency",
+                "~1 min rebuild + 2-min Studio check",
+                "Passes all 87 automated PDF/UA-1 checks + WCAG 2.1 AA HTML + Canvas HTML + Web Form. Reflowed layout.",
               ],
               [
-                "Monthly AI PDF SaaS tools",
-                "$30–$100+/mo use-it-or-lose-it plans ($0.40–$0.50/p)",
+                "DocAccessible (reflow SaaS)",
+                "$29/mo (50 docs) to $49/mo (200 docs); 3 free docs/mo",
                 "Minutes",
-                "Recurring monthly subscription; unused pages often expire each billing cycle.",
+                "Per-document monthly subscription with hosted HTML view; less suited to standalone owned Canvas/form editing.",
               ],
               [
-                "Enterprise tagging suites (Equidox / CommonLook)",
-                "$2,500 – $15,000+ / year + training",
-                "15–60 min/file staff work",
-                "Preserves pixel-locked visual layout; requires annual contract and staff training.",
+                "CivicPlus DocAccess (overlay viewer)",
+                "$3,000/yr + $500 setup (small district) up to $32,650/yr",
+                "Script embed",
+                "Hosted HTML overlay leaves original broken PDF live; stops working when subscription lapses.",
               ],
               [
                 "In-house Adobe Acrobat Pro",
                 "~$240/yr seat + 8–25 min/page staff salary",
                 "1–6 hours per 20-page file",
-                "Hidden labor cost ($90–$270+ per 20p file); Acrobat checker misses strict PAC rules.",
+                "Hidden labor cost ($90–$270+ per 20p file); Acrobat checker misses strict PAC 2026 rules.",
               ],
               [
-                "Manual remediation agencies (Allyant, AbleDocs, etc.)",
-                "$3–$25+/page; $50–$150+/page for forms",
+                "Manual remediation agencies (Allyant, etc.)",
+                "$5–$25+/page; $40–$150+/page for forms",
                 "3–10 business days",
-                "Best for glossy print brochures, dense maps & statutory locked-geometry filings.",
+                "Required for glossy branded brochures, dense maps & legally locked court/tax forms.",
               ],
             ],
           }}
         />
 
         <p className="mt-4 text-[13.5px] text-ink-6">
-          Comparing specific vendors? Read our side-by-side reviews of{" "}
-          <Link href="/alternatives/equidox" className={INLINE_LINK}>
-            Equidox
-          </Link>
-          ,{" "}
-          <Link href="/alternatives/commonlook" className={INLINE_LINK}>
-            CommonLook
+          Comparing specific tools? Read our honest side-by-side reviews of{" "}
+          <Link href="/alternatives/docaccessible" className={INLINE_LINK}>
+            DocAccessible
           </Link>
           ,{" "}
           <Link href="/alternatives/docaccess" className={INLINE_LINK}>
-            DocAccess
+            CivicPlus DocAccess
+          </Link>
+          ,{" "}
+          <Link href="/alternatives/adobe-acrobat-accessibility" className={INLINE_LINK}>
+            Adobe Acrobat Pro
           </Link>
           , and{" "}
           <Link href="/alternatives/allyant-remediation-services" className={INLINE_LINK}>
@@ -191,8 +186,8 @@ export default function PdfCostCalculatorPage() {
       <section aria-labelledby="calc-pricing-title" className={SITE_COLUMN}>
         <SectionHead
           id="calc-pricing"
-          title={["Every pack, transparent.", "Fits a department P-card."]}
-          lead="Buy for one document at $0.50 a page, or lock in non-expiring packs for your department."
+          title={["Every pack, transparent.", "Under $1,000 P-card limits."]}
+          lead="Try 1 complete document free (up to 5 pages), then buy non-expiring packs or our $49/month Agency plan."
         />
         <div className="mt-10 sm:mt-12">
           <PricingGrid full />
@@ -208,7 +203,7 @@ export default function PdfCostCalculatorPage() {
                 id="calc-faq"
                 align="left"
                 title={["Budgeting questions,", "answered."]}
-                lead="How institutions estimate ADA Title II and Section 508 remediation costs."
+                lead="How small towns, colleges, agencies, and clinics model ADA Title II and HHS Section 504 PDF budgets."
               />
             </div>
           </div>
@@ -220,10 +215,10 @@ export default function PdfCostCalculatorPage() {
 
       <RelatedResourcesGrid
         links={[
-          { href: "/alternatives", label: "All 7 remediation tools compared", note: "Full software & agency matrix" },
-          { href: "/guides/ada-title-ii-april-2027-checklist", label: "ADA Title II 2027 triage checklist", note: "Shrink your backlog before spending" },
-          { href: "/procurement", label: "Invoices, POs & W-9 forms", note: "Public-sector & university buying guide" },
-          { href: "/free-pdf-accessibility-checker", label: "Audit a PDF before paying", note: "First full ISO 14289-1 audit included free" },
+          { href: "/alternatives/docaccessible", label: "PDFtoUA vs. DocAccessible vs. Acrobat", note: "Honest 2026 comparison of self-serve tools" },
+          { href: "/guides/ada-title-ii-april-2027-checklist", label: "ADA Title II 2027/2028 checklist", note: "Shrink your backlog before spending" },
+          { href: "/guides/hhs-section-504-healthcare-clinic-pdfs", label: "HHS Section 504 clinic PDF guide", note: "May 2027/2028 rules for blank intake forms" },
+          { href: "/trust", label: "Trust, privacy & VPAT 2.5Rev", note: "Encryption, 14-day auto-delete & subprocessors" },
         ]}
       />
     </div>

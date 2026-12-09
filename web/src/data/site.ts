@@ -9,10 +9,10 @@ export const SUPPORT_EMAIL =
   process.env.NEXT_PUBLIC_SUPPORT_EMAIL?.trim() || "support@pdftoua.com";
 
 export const SITE_TAGLINE =
-  "Accessible PDFs and web pages, ready to review";
+  "Replace broken PDFs with WCAG 2.1 AA web pages & PDF/UA-1";
 
 export const SITE_DESCRIPTION =
-  "Rebuild scanned and untagged PDFs into PDF/UA-1 documents and WCAG 2.1 AA web pages, with side-by-side Studio review before you publish. $0.50 a page.";
+  "Passes all 87 automated PDF/UA-1 checks + side-by-side Review Studio to verify reading order, tables, and alt text in 2 minutes. Rebuilt PDF/UA-1, WCAG 2.1 AA HTML, and Canvas snippets — first document (up to 5 pages) free.";
 
 /**
  * Where every "Get started" goes. /fix asks a signed-out visitor to sign in and brings them back,

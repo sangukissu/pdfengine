@@ -4,35 +4,38 @@ import { BrandLogo } from "@/components/app/brand";
 import { FOCUS, INLINE_LINK, SITE_COLUMN } from "@/components/app/ui";
 
 const TOOLS = [
-  { href: "/free-pdf-accessibility-checker", label: "PDF accessibility checker" },
+  { href: "/free-pdf-accessibility-checker", label: "Mac & Linux PDF/UA checker" },
   { href: "/pdf-to-accessible-html", label: "PDF to accessible HTML" },
   { href: "/canvas-ally-pdf-fixer", label: "Fix red Canvas Ally scores" },
   { href: "/accessible-pdf-forms", label: "Accessible PDF & web forms" },
-  { href: "/pdf-remediation-cost-calculator", label: "Remediation cost calculator" },
+  { href: "/pdf-remediation-cost-calculator", label: "Backlog cost calculator" },
   { href: "/examples", label: "Before and after files" },
   { href: "/pricing", label: "Pages & pricing" },
+  { href: "/trust", label: "Trust, privacy & security" },
+  { href: "/vpat", label: "VPAT 2.5Rev ACR" },
   { href: "/procurement", label: "Procurement & invoices" },
 ];
 
 const ALTERNATIVES = [
   { href: "/alternatives", label: "All tools compared" },
+  { href: "/alternatives/docaccessible", label: "vs. DocAccessible & Acrobat" },
+  { href: "/alternatives/docaccess", label: "CivicPlus DocAccess alternative" },
+  { href: "/alternatives/adobe-acrobat-accessibility", label: "Without Adobe Acrobat" },
   { href: "/alternatives/equidox", label: "Equidox alternative" },
   { href: "/alternatives/commonlook", label: "CommonLook alternative" },
-  { href: "/alternatives/adobe-acrobat-accessibility", label: "Without Adobe Acrobat" },
-  { href: "/alternatives/docaccess", label: "DocAccess alternative" },
   { href: "/alternatives/allyant-remediation-services", label: "Manual agencies alternative" },
   { href: "/alternatives/grackledocs", label: "GrackleDocs alternative" },
 ];
 
 const GUIDES = [
-  { href: "/guides", label: "All 26 accessibility guides" },
+  { href: "/guides", label: "All 27 accessibility guides" },
   { href: "/research/2026-public-pdf-accessibility-study", label: "2026 Public PDF Study (100 PDFs)" },
-  { href: "/guides/ada-title-ii-april-2027-checklist", label: "ADA Title II 2027 checklist" },
-  { href: "/guides/microsoft-word-to-accessible-pdf", label: "Word to accessible PDF" },
-  { href: "/guides/google-docs-to-accessible-pdf", label: "Google Docs to accessible PDF" },
-  { href: "/guides/indesign-to-accessible-pdf", label: "InDesign to accessible PDF" },
+  { href: "/guides/ada-title-ii-april-2027-checklist", label: "ADA Title II 2027/2028 checklist" },
+  { href: "/guides/hhs-section-504-healthcare-clinic-pdfs", label: "HHS Section 504 clinic PDFs" },
+  { href: "/guides/scanned-course-syllabi", label: "Scanned syllabus to Canvas" },
+  { href: "/guides/civicplus", label: "CivicPlus municipal PDFs" },
   { href: "/guides/colorado-hb21-1110-pdf-compliance", label: "Colorado HB21-1110 guide" },
-  { href: "/guides/k12-school-district-pdfs", label: "K-12 school district PDFs" },
+  { href: "/guides/wordpress", label: "WordPress PDF accessibility" },
   { href: "/guides/municipal-board-agendas", label: "Board agendas & minutes" },
 ];
 
@@ -74,8 +77,8 @@ export function SiteFooter() {
         <div className="col-span-2 lg:col-span-1">
           <BrandLogo href="/" />
           <p className="mt-4 max-w-[18rem] text-[14px] leading-[1.6] text-ink-5">
-            Make any PDF accessible in minutes. Rebuilt to pass ISO 14289-1 (PDF/UA-1) and WCAG 2.1 AA, with
-            side-by-side Studio review before you publish.
+            Replace broken public PDFs with clean WCAG 2.1 AA web pages, Canvas LMS snippets, and rebuilt PDF/UA-1 files
+            passing all 87 automated checks — plus Review Studio.
           </p>
           <p className="mt-4 text-[13.5px] text-ink-6">
             Questions?{" "}
@@ -94,7 +97,7 @@ export function SiteFooter() {
       <div className={SITE_COLUMN}>
         <div className="flex flex-col gap-2 border-t border-edge/[0.08] py-7 text-[13px] text-ink-6 sm:flex-row sm:items-center sm:justify-between">
           <p suppressHydrationWarning>© {new Date().getFullYear()} {SITE_NAME}.</p>
-          <p>$0.50 a page. Pages never expire.</p>
+          <p>First doc free (up to 5 pages). Packs from $24 · Agency $49/mo.</p>
         </div>
       </div>
     </footer>

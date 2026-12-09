@@ -11,15 +11,17 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
       "Heading level skipped (H1 to H3)",
       "Numbered heading skips level",
       "Document has skipped heading levels",
+      "veraPDF 7.4.2-1: Numbered heading levels skipped",
     ],
     metaTitle: "Fix 'Appropriate Nesting — Failed' & Skipped Heading Levels in PDFs",
     metaDescription:
-      "Plain-English guide to fixing skipped heading levels (like jumping from Heading 1 straight to Heading 3) in Word, Google Docs, Adobe Acrobat Pro, and PAC 2024.",
+      "Plain-English guide to fixing skipped heading levels (veraPDF 7.4.2-1, H1 to H3) in Word, Google Docs, Adobe Acrobat Pro, and PAC 2026.",
     keywords: [
       "appropriate nesting failed acrobat",
+      "verapdf 7.4.2-1 heading skipped",
       "heading level skipped pdf",
       "fix skipped headings pdf accessibility",
-      "h1 to h3 error pac 2024",
+      "h1 to h3 error pac 2026",
     ],
     h1: "Appropriate nesting — Failed (skipped heading).",
     h1Aside: "Keep headings in clean 1 → 2 → 3 outline order.",
@@ -29,7 +31,7 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
     isoClause: "ISO 14289-1 Clause 7.4",
     matterhornCheckpoint: "Checkpoint 14",
     wcagCriterion: "WCAG 2.1 SC 1.3.1 (Info & Relationships) & SC 2.4.6",
-    flaggedBy: ["Adobe Acrobat Checker", "PAC 2024", "Canvas / Blackboard Ally", "PDFtoUA Audit"],
+    flaggedBy: ["Adobe Acrobat Checker", "PAC 2026", "veraPDF (Rule 7.4.2-1)", "Canvas / Blackboard Ally", "PDFtoUA Audit"],
     screenReaderImpact:
       "When a blind reader opens the Headings List in NVDA, JAWS, or VoiceOver to skim your report, a jump from H1 straight to H4 makes it sound like major chapters were skipped or hidden.",
     screenReaderBefore:
@@ -75,7 +77,7 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
     conversion: {
       eyebrow: "Tangled headings in a 40-page report?",
       heading: "Normalize headings and bookmarks automatically.",
-      headingAside: "$0.50 a page.",
+      headingAside: "1st doc free (≤5p) · packs from $24.",
       body: "Rebuild strict heading hierarchy plus clickable bookmarks and clean HTML headings—and adjust any level visually in Review Studio.",
       primaryLabel: "Get started",
       secondaryHref: "/free-pdf-accessibility-checker",
@@ -120,15 +122,17 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
       "Tab order — Failed",
       "Page with annotations does not have Tabs entry set to S",
       "Tab order is not consistent with the structure order",
+      "veraPDF 7.18.3-1: Page dictionary Tabs entry not set to S",
     ],
-    metaTitle: "Fix 'Tab Order — Failed' in Adobe Acrobat & PAC 2024 (2026 Guide)",
+    metaTitle: "Fix 'Tab Order — Failed' in Adobe Acrobat, PAC 2026 & veraPDF",
     metaDescription:
-      "Plain-English steps to fix 'Tab order — Failed' in Adobe Acrobat Pro and PAC 2024 so keyboard users tab through links and form fields in logical order.",
+      "Plain-English steps to fix 'Tab order — Failed' (veraPDF 7.18.3-1) in Adobe Acrobat Pro and PAC 2026 so keyboard users tab through links and forms in order.",
     keywords: [
       "tab order failed acrobat",
+      "verapdf 7.18.3-1 tabs entry",
       "tab order not consistent with structure order",
       "fix pdf tab order use document structure",
-      "pac 2024 tabs entry not set to s",
+      "pac 2026 tabs entry not set to s",
     ],
     h1: "Tab order — Failed.",
     h1Aside: "Make the Tab key follow your reading order.",
@@ -138,7 +142,7 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
     isoClause: "ISO 14289-1 Clause 7.18.3",
     matterhornCheckpoint: "Checkpoints 11 & 28",
     wcagCriterion: "WCAG 2.1 SC 2.4.3 (Focus Order)",
-    flaggedBy: ["Adobe Acrobat Checker", "PAC 2024", "PDFtoUA Audit"],
+    flaggedBy: ["Adobe Acrobat Checker", "PAC 2026", "veraPDF (Rule 7.18.3-1)", "PDFtoUA Audit"],
     screenReaderImpact:
       "People who cannot use a mouse rely on the Tab key to jump from link to link and form box to form box. When tab order is wrong, the cursor bounces wildly from a sidebar link to a footer email and back to page top.",
     screenReaderBefore:
@@ -179,12 +183,12 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
     verificationChecklist: [
       "Every page with links or form fields is set to 'Use Document Structure' under Page Properties → Tab Order.",
       "Pressing Tab repeatedly in Adobe Reader or Chrome moves the focus box in exact reading order.",
-      "Both Adobe Acrobat and PAC 2024 show green on Tab Order.",
+      "Both Adobe Acrobat and PAC 2026 show green on Tab Order.",
     ],
     conversion: {
       eyebrow: "Fixing forms or link-heavy documents?",
       heading: "Automatic keyboard tab order on every page.",
-      headingAside: "$0.50 a page.",
+      headingAside: "1st doc free (≤5p) · packs from $24.",
       body: "Get verified PDF/UA-1 tab order, tagged links, fillable form boxes, and a keyboard-accessible HTML web page together.",
       primaryLabel: "Get started",
       secondaryHref: "/accessible-pdf-forms",
@@ -201,7 +205,7 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
       },
       {
         q: "Can I click right-click → Fix on Tab Order inside Acrobat's Accessibility Checker?",
-        a: "Yes! On simple documents, Acrobat's built-in Fix sets all pages to Use Document Structure in one click. Just re-test in PAC 2024 if you have forms or links to confirm every link and widget is properly tagged.",
+        a: "Yes! On simple documents, Acrobat's built-in Fix sets all pages to Use Document Structure in one click. Just re-test in PAC 2026 or veraPDF if you have forms or links to confirm every link and widget is properly tagged.",
       },
       {
         q: "How can I test keyboard tab order myself in 15 seconds?",
@@ -247,7 +251,7 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
     isoClause: "ISO 14289-1 Clause 7.2",
     matterhornCheckpoint: "Checkpoint 09",
     wcagCriterion: "WCAG 2.1 SC 1.3.2 (Meaningful Sequence)",
-    flaggedBy: ["Adobe Acrobat Checker", "PAC 2024 (Screen Reader Preview)", "PDFtoUA Review Studio"],
+    flaggedBy: ["Adobe Acrobat Checker", "PAC 2026 (Screen Reader Preview)", "PDFtoUA Review Studio"],
     screenReaderImpact:
       "When reading order breaks on a two-column brochure or syllabus, a screen reader jumps to a footnote before finishing the sentence, reads a right-hand sidebar before the page title, or alternates left-column and right-column lines.",
     screenReaderBefore:
@@ -297,7 +301,7 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
     conversion: {
       eyebrow: "Scrambled multi-column brochures or articles?",
       heading: "Fix reading order and inspect the spoken script side by side.",
-      headingAside: "$0.50 a page.",
+      headingAside: "1st doc free (≤5p) · packs from $24.",
       body: "Review Studio shows the exact linear Read-aloud script next to your original page so verifying reading order takes seconds.",
       primaryLabel: "Get started",
       secondaryHref: "/examples",
@@ -314,7 +318,7 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
       },
       {
         q: "How do I test reading order on a Mac without installing NVDA?",
-        a: "Use PAC 2024's Screen Reader Preview (Windows), macOS built-in VoiceOver (`Cmd+F5`), or PDFtoUA's browser-based Read-aloud tab inside Review Studio.",
+        a: "Use PAC 2026's Screen Reader Preview (Windows), macOS built-in VoiceOver (`Cmd+F5`), or PDFtoUA's browser-based Read-aloud tab inside Review Studio.",
       },
       {
         q: "Why do two-page scanned book chapters always fail reading order?",
@@ -343,12 +347,14 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
       "Lbl and LBody — Failed",
       "List numbering is not structured properly",
       "LI element must be a child of L",
+      "veraPDF 7.2-20 / 7.2-21: Invalid L / LI / Lbl / LBody list hierarchy",
     ],
     metaTitle: "Fix 'List Items — Failed' & 'Lbl and LBody — Failed' in PDFs",
     metaDescription:
-      "Plain-English fix for broken bullet lists, numbered legal outlines, and 'Lbl and LBody — Failed' errors in Word, Adobe Acrobat Pro, and PAC 2024.",
+      "Plain-English fix for broken bullet lists, numbered legal outlines, and 'Lbl and LBody — Failed' (veraPDF 7.2-20) in Word, Adobe Acrobat Pro, and PAC 2026.",
     keywords: [
       "lbl and lbody failed acrobat",
+      "verapdf 7.2-20 list structure",
       "list items failed pdf accessibility",
       "fix broken bullet list pdf/ua",
       "nested list pdf accessibility",
@@ -361,7 +367,7 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
     isoClause: "ISO 14289-1 Clause 7.6",
     matterhornCheckpoint: "Checkpoint 16",
     wcagCriterion: "WCAG 2.1 SC 1.3.1 (Info & Relationships)",
-    flaggedBy: ["Adobe Acrobat Checker", "PAC 2024", "PDFtoUA Audit"],
+    flaggedBy: ["Adobe Acrobat Checker", "PAC 2026", "veraPDF (Rules 7.2-20 & 7.2-21)", "PDFtoUA Audit"],
     screenReaderImpact:
       "Properly tagged lists tell blind readers 'List of 5 items — item 1 of 5' and let them jump to the end of a long checklist with one key. Broken lists either mash all items into one confusing run-on paragraph or announce 'list of 1 item' five separate times.",
     screenReaderBefore:
@@ -407,7 +413,7 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
     conversion: {
       eyebrow: "Long legal outlines or policy checklists?",
       heading: "Rebuild nested lists and legal outlines automatically.",
-      headingAside: "$0.50 a page.",
+      headingAside: "1st doc free (≤5p) · packs from $24.",
       body: "Proper nested lists with real hanging indents—even across page breaks—verified to zero PDF/UA-1 errors.",
       primaryLabel: "Get started",
       secondaryHref: "/guides/court-legal-pdf-accessibility",
@@ -428,7 +434,7 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
       },
       {
         q: "Is it okay to leave `<Lbl>` out if my list uses plain bullets?",
-        a: "Strict PAC 2024 and Acrobat checks expect bullets/numbers separated in `<Lbl>` and text inside `<LBody>`—mixing them inconsistently triggers 'Lbl and LBody — Failed'.",
+        a: "Strict PAC 2026, veraPDF, and Acrobat checks expect bullets/numbers separated in `<Lbl>` and text inside `<LBody>`—mixing them inconsistently triggers 'Lbl and LBody — Failed'.",
       },
       {
         q: "Why did my custom checkmark bullets read aloud as random letters?",
@@ -453,6 +459,7 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
       "This PDF is scanned",
       "No selectable text on page",
       "Canvas Ally score 0%: Scanned PDF",
+      "veraPDF 7.1-3: Scanned page image object not tagged",
     ],
     metaTitle: "Fix 'Image-Only PDF — Failed' & 0% Scanned PDF Scores (OCR + Tags)",
     metaDescription:
@@ -471,7 +478,7 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
     isoClause: "ISO 14289-1 Clause 7.1 & WCAG 1.4.5",
     matterhornCheckpoint: "Checkpoint 01 & WCAG PDF7",
     wcagCriterion: "WCAG 2.1 SC 1.4.5 (Images of Text)",
-    flaggedBy: ["Adobe Acrobat Checker", "Canvas / Blackboard Ally (0%)", "PAC 2024", "PDFtoUA Audit"],
+    flaggedBy: ["Adobe Acrobat Checker", "Canvas / Blackboard Ally (0%)", "PAC 2026", "veraPDF (Rule 7.1-3)", "PDFtoUA Audit"],
     screenReaderImpact:
       "To a blind student or resident, an image-only scanned PDF is identical to handing them a blank white sheet of paper—neither screen readers nor browser Ctrl+F search can read a single word.",
     screenReaderBefore:
@@ -508,14 +515,14 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
       },
     ],
     automatedRebuildDetail:
-      "PDFtoUA detects image-only and dirty-OCR pages upfront, automatically rotates sideways scans, splits two-page textbook spreads left-to-right, strips repeated JSTOR/ERIC library stamps, extracts full headings, tables, math, and cropped figures, and flags scanned pages for fast side-by-side verification in Review Studio—at the exact same $0.50/page flat rate.",
+      "PDFtoUA detects image-only and dirty-OCR pages upfront, automatically rotates sideways scans, splits two-page textbook spreads left-to-right, strips repeated JSTOR/ERIC library stamps, extracts full headings, tables, math, and cropped figures, and flags scanned pages for fast side-by-side verification in Review Studio — at the exact same 1 credit = 1 page rate (1st doc ≤5p free).",
     verificationChecklist: [
       "You can click and drag your mouse to highlight individual words on every page.",
       "Headings, lists, and data tables are properly tagged (not just flat invisible OCR behind an image).",
       "Critical names, dates, and numbers have been spot-checked side by side against the original scan.",
     ],
     conversion: {
-      eyebrow: "Same $0.50/page rate—zero OCR surcharge",
+      eyebrow: "Zero OCR surcharge · 1st doc (≤5p) free",
       heading: "Turn 0% scans into crisp accessible PDFs & web pages.",
       headingAside: "Side-by-side Studio review included.",
       body: "See our real 1976 NASA scanned report taken from 346 failed ISO 14289-1 checks down to 0 failed checks.",
@@ -534,7 +541,7 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
       },
       {
         q: "Does PDFtoUA charge extra for scanned PDFs compared to regular digital PDFs?",
-        a: "No. Every page is the exact same flat price ($0.50/page, or $0.20–$0.40/page with non-expiring packs), scanned or digital.",
+        a: "No. Every page is strictly 1 credit = 1 page (your first complete document up to 5 pages is free, and non-expiring packs run $0.18–$0.40/page), scanned or digital.",
       },
       {
         q: "What happens if my scan has two book pages side by side on every sheet?",
@@ -563,14 +570,16 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
       "Document has no H1 heading",
       "More than one H1 heading in document",
       "Heading hierarchy does not start at level 1",
+      "veraPDF 7.4.2-2: First numbered heading is not H1",
     ],
     metaTitle: "Fix Missing H1 or Multiple H1 Heading Errors in PDFs (PAC & Word)",
     metaDescription:
-      "Learn why PDFs fail when the first heading is H2 instead of H1 (or when every page uses H1) and how to fix your opening heading cleanly in Word and Acrobat.",
+      "Learn why PDFs fail when the first heading is H2 instead of H1 (veraPDF 7.4.2-2) and how to fix your opening heading cleanly in Word, PAC 2026, and Acrobat.",
     keywords: [
       "first heading not h1 pdf",
+      "verapdf 7.4.2-2 first heading h1",
       "multiple h1 pdf accessibility",
-      "document missing h1 pac 2024",
+      "document missing h1 pac 2026",
       "word title style vs heading 1 pdf",
     ],
     h1: "Missing H1 or multiple H1 headings.",
@@ -581,7 +590,7 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
     isoClause: "ISO 14289-1 Clause 7.4",
     matterhornCheckpoint: "Checkpoint 14",
     wcagCriterion: "WCAG 2.1 SC 1.3.1 & SC 2.4.6 (Headings and Labels)",
-    flaggedBy: ["PAC 2024", "Canvas / Blackboard Ally", "PDFtoUA Audit"],
+    flaggedBy: ["PAC 2026", "veraPDF (Rule 7.4.2-2)", "Canvas / Blackboard Ally", "PDFtoUA Audit"],
     screenReaderImpact:
       "Blind users press the `1` key to hear the main topic of a document. If there is no H1, nothing answers; if there are 18 H1 tags on a 10-page policy, the reader cannot tell the main title apart from minor subtopics.",
     screenReaderBefore:
@@ -623,7 +632,7 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
     conversion: {
       eyebrow: "Fix document structure in one pass",
       heading: "One clean H1, strict H2–H6 nesting, and bookmarks.",
-      headingAside: "$0.50 a page.",
+      headingAside: "1st doc free (≤5p) · packs from $24.",
       body: "Automatically normalize your heading tree for both PDF/UA-1 and responsive WCAG 2.1 AA HTML.",
       primaryLabel: "Get started",
       secondaryHref: "/pdf-accessibility-errors/heading-nesting-skipped-level",
@@ -632,7 +641,7 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
     faqs: [
       {
         q: "Should I use Word's 'Title' style or 'Heading 1' for my document's main title?",
-        a: "Use Heading 1 for the main document title on page 1 whenever exporting to accessible PDF—that guarantees the first heading is H1 across every version of Word, PAC 2024, and Canvas Ally.",
+        a: "Use Heading 1 for the main document title on page 1 whenever exporting to accessible PDF—that guarantees the first heading is H1 across every version of Word, PAC 2026, veraPDF, and Canvas Ally.",
       },
       {
         q: "Is having multiple H1 tags strictly illegal in PDF/UA-1?",
@@ -668,6 +677,7 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
       "Running header or footer interrupts reading flow",
       "Pagination artifact tagged as real content",
       "Repeated page stamp / Bates number read aloud",
+      "veraPDF 7.8-1: Page header or footer not marked as Pagination Artifact",
     ],
     metaTitle: "Stop PDF Running Headers, Footers & Page Numbers From Reading Aloud",
     metaDescription:
@@ -686,7 +696,7 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
     isoClause: "ISO 14289-1 Clause 7.1 (Pagination Artifacts)",
     matterhornCheckpoint: "Checkpoint 02",
     wcagCriterion: "WCAG 2.1 SC 1.3.2 (Meaningful Sequence) & PDF14",
-    flaggedBy: ["PAC 2024 (Screen Reader Preview)", "PDFtoUA Audit", "NVDA / JAWS / VoiceOver"],
+    flaggedBy: ["PAC 2026 (Screen Reader Preview)", "veraPDF (Rule 7.8-1)", "PDFtoUA Audit", "NVDA / JAWS / VoiceOver"],
     screenReaderImpact:
       "Listening to a 30-page council packet or journal article where every page interrupts mid-sentence with 'City of Oakridge Council Packet Page 14 of 30 — Downloaded from JSTOR' is exhausting and destroys comprehension.",
     screenReaderBefore:
@@ -732,7 +742,7 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
     conversion: {
       eyebrow: "Scanned articles, council packets, or Bates-stamped briefs?",
       heading: "Strip page clutter and stitch split sentences automatically.",
-      headingAside: "$0.50 a page.",
+      headingAside: "1st doc free (≤5p) · packs from $24.",
       body: "No hand-artifacting 80 separate page footers in Acrobat. Get clean continuous reading flow in both PDF/UA-1 and HTML.",
       primaryLabel: "Get started",
       secondaryHref: "/guides/municipal-board-agendas",

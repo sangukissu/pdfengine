@@ -4,44 +4,44 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
   "free-pdf-accessibility-checker": {
     slug: "free-pdf-accessibility-checker",
     path: "/free-pdf-accessibility-checker",
-    title: "PDF Accessibility Checker (ISO 14289-1 & WCAG 2.1 AA)",
-    metaTitle: "PDF Accessibility Checker: Full ISO 14289-1 (PDF/UA-1) Audit",
+    title: "Free Online PDF/UA & Matterhorn Checker (No Windows PAC 2026 Required)",
+    metaTitle: "Free Online PDF/UA & Matterhorn Checker (Mac, Linux & Windows)",
     metaDescription:
-      "Check any PDF against every ISO 14289-1 (PDF/UA-1) and WCAG 2.1 AA structural rule in plain English. First full audit included on sign-up; remediate for $0.50/page.",
+      "Check any PDF against all 87 automated ISO 14289-1 (PDF/UA-1) & Matterhorn rules on Mac, Linux, or Windows — no Windows PAC 2026 install. Convert 1st file (<=5p) free.",
     keywords: [
-      "pdf accessibility checker",
-      "free pdf accessibility checker",
-      "pdf/ua checker",
-      "iso 14289-1 validator",
+      "mac pdf accessibility checker free",
+      "free online pdf/ua checker",
+      "matterhorn pdf checker mac linux",
+      "pac 2026 alternative mac",
+      "iso 14289-1 validator online",
       "wcag pdf checker",
-      "ada pdf compliance checker",
     ],
-    eyebrow: "PDF accessibility checker",
-    h1: "Check any PDF against ISO 14289-1.",
-    h1Aside: "Every failure explained in plain words.",
+    eyebrow: "Mac, Linux & Windows · No PAC install",
+    h1: "Free online PDF/UA & Matterhorn checker.",
+    h1Aside: "Works on Mac and Linux — no Windows PAC 2026 required.",
     intro:
-      "Most quick checkers miss broken tag trees, untagged vector paths, missing font mappings, and unlabeled form widgets. PDFtoUA runs a two-stage diagnostic—an instant 9-point pre-check on your device followed by a full server-side PDF/UA-1 validation across every page—so you see exactly what blocks screen readers before paying a dollar.",
+      "PAC 2026 (release 26.1) is still Windows-only, leaving Mac, Linux, and Chromebook users stuck guessing whether a PDF passes ISO 14289-1. PDFtoUA runs an instant 9-point local check on your device plus all 87 automated PDF/UA-1 checks on our server — and lets every signed-in account convert 1 complete file (up to 5 pages) free to test Review Studio, rebuilt PDF/UA-1, and Canvas HTML before paying.",
     updatedAt: SEO_LAST_UPDATED,
     keyFacts: [
       {
-        label: "Standards audited",
-        value: "ISO 14289-1 & WCAG 2.1 AA",
-        note: "Covers every machine-verifiable Matterhorn Protocol 1.1 rule.",
+        label: "Operating systems",
+        value: "Mac, Linux, Windows & ChromeOS",
+        note: "100% browser-based — no Windows PAC 2026 install or Acrobat plugin.",
       },
       {
-        label: "First full audit",
-        value: "Included free",
-        note: "Every new account gets one complete page-by-page PDF/UA-1 audit.",
+        label: "Automated rules",
+        value: "All 87 Matterhorn 1.1 checks",
+        note: "Plus side-by-side Review Studio for the 47 human-judgment checks.",
+      },
+      {
+        label: "First document free",
+        value: "1 full conversion (<=5 pages)",
+        note: "Signed-in accounts test PDF/UA-1, WCAG HTML & Canvas snippet free.",
       },
       {
         label: "Pre-check privacy",
         value: "Runs locally first",
-        note: "Nothing leaves your computer until you start a server audit or fix.",
-      },
-      {
-        label: "When you fix it",
-        value: "$0.50 / page",
-        note: "Zero failed PDF/UA-1 checks verified before download, or pages return.",
+        note: "Nothing leaves your device until you start a check or fix; 14-day purge.",
       },
     ],
     visualKind: "checker-sample",
@@ -101,14 +101,14 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
         id: "why-acrobat-misses-errors",
         heading: "Why a PDF passes Adobe Acrobat's checker but still fails strict audits",
         summary:
-          "Adobe Acrobat Pro's built-in Accessibility Checker tests roughly 32 high-level heuristics and skips dozens of ISO 14289-1 structural, font-encoding, and annotation-nesting rules that PAC 2024, Canvas Ally, and government auditors reject.",
+          "Adobe Acrobat Pro's built-in Accessibility Checker tests roughly 32 high-level heuristics and skips dozens of ISO 14289-1 structural, font-encoding, and annotation-nesting rules that PAC 2026, Canvas Ally, and government auditors reject.",
         paragraphs: [
-          "Teams routinely send out a PDF with all green checkmarks in Acrobat, only to have a university LMS, state agency, or PAC 2024 validator return hundreds of red errors. Acrobat does not strictly enforce the XMP PDF/UA identifier, often overlooks untagged vector lines and table borders (path objects not marked as /Artifact), skips deep font CMap and Private Use Area glyph checks, and allows mismatched /StructParent references on links and form widgets.",
-          "Conversely, every document rebuilt by PDFtoUA is tested against the complete ISO 14289-1 rule set before download is unlocked—and if your original PDF already passes with zero errors when you click Fix, every page credit returns automatically to your account.",
+          "Teams routinely send out a PDF with all green checkmarks in Acrobat, only to have a university LMS, state agency, or PAC 2026 validator return hundreds of red errors. Acrobat does not strictly enforce the XMP PDF/UA identifier, often overlooks untagged vector lines and table borders (path objects not marked as /Artifact), skips deep font CMap and Private Use Area glyph checks, and allows mismatched /StructParent references on links and form widgets.",
+          "Conversely, every document rebuilt by PDFtoUA is tested against all 87 automated ISO 14289-1 checks before download is unlocked — and if your original PDF already passes with zero errors when you click Fix, every page credit (or your free trial) returns automatically to your account.",
         ],
         table: {
-          caption: "Adobe Acrobat Built-in Checker vs. PAC 2024 vs. PDFtoUA",
-          headers: ["Capability", "Adobe Acrobat Checker", "PAC 2024 (Desktop)", "PDFtoUA"],
+          caption: "Adobe Acrobat Built-in Checker vs. PAC 2026 vs. PDFtoUA",
+          headers: ["Capability", "Adobe Acrobat Checker", "PAC 2026 (Desktop)", "PDFtoUA"],
           rows: [
             ["Operating system", "Windows / macOS (paid license)", "Windows desktop only", "Any browser (Mac, Windows, Chromebook)"],
             ["Tests full ISO 14289-1 (PDF/UA-1)", "Partial (~32 heuristic checks)", "Yes (strict Matterhorn rules)", "Yes (full rule set, plain English)"],
@@ -121,12 +121,12 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
       },
       {
         id: "automated-vs-human",
-        heading: "What automated PDF checkers can verify—and what still requires a person",
+        heading: "What automated PDF checkers can verify — and why 47 checks still need human eyes",
         summary:
-          "Under the Matterhorn Protocol 1.1, 89 checkpoints are machine-verifiable technical rules and 47 require human judgment—so no automated checker alone can certify legal compliance.",
+          "Matterhorn Protocol 1.1 defines 136 failure conditions across 31 checkpoints: 87 (64%) can be verified by software, 47 (34.6%) require human judgment, and 2 (1.5%) have no specific test — so no automated tool alone can promise 100% compliance.",
         paragraphs: [
-          "An automated validator can prove with 100% mathematical certainty that every font has a valid Unicode mapping, every heading nests without skipping levels, every figure carries an /Alt string, every table header declares /Scope, and every interactive widget sits inside a tagged <Form> element with tab order set to document structure.",
-          "What software cannot judge is meaning: whether an AI-drafted chart description actually explains the key trend for a biology exam, whether a decorative university crest was properly artifacted, or whether a noisy 1976 photocopy misread a footnote number. That is why every PDFtoUA job includes our side-by-side Review Studio (with unlimited free rebuilds) and flags uncertain figures automatically for human sign-off.",
+          "An automated validator can prove with mathematical certainty that every font carries a valid Unicode mapping, every heading nests without skipping levels, every figure carries an /Alt string, every table header declares /Scope, and every interactive widget sits inside a tagged <Form> element with tab order set to document structure.",
+          "What software cannot judge is meaning: whether an AI-drafted chart description explains the key trend accurately, whether two columns read in natural sequence on a crooked scan, or whether a faded email address misread a character. That is why every PDFtoUA rebuild passes all 87 automated PDF/UA-1 checks and opens straight into side-by-side Review Studio (with unlimited free rebuilds) so you finish the human spot-check in about 2 minutes.",
         ],
         callout: {
           tone: "neutral",
@@ -175,34 +175,34 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
         detail: "Click 'Run the full PDF/UA check first, free' to test every page on our server against the full ISO 14289-1 rule set and inspect every failing clause.",
       },
       {
-        title: "Fix only what fails, then spot-check in Review Studio",
-        detail: "If your PDF fails, pay $0.50 a page (or use a non-expiring page pack) to rebuild a zero-error PDF/UA-1, WCAG 2.1 AA HTML page, and Canvas copy—then review images and reading order before downloading.",
+        title: "Convert your first file free (up to 5 pages) and spot-check in Review Studio",
+        detail: "Click 'Fix free' on any document up to 5 pages (or pick a non-expiring pack from $24 for 60 pages) to rebuild a PDF/UA-1 passing all 87 automated checks plus a WCAG 2.1 AA web page and Canvas HTML — then review images and reading order in ~2 minutes.",
       },
     ],
     faqs: [
       {
-        q: "Why did my PDF pass Adobe Acrobat's accessibility checker but still fail PAC 2024 or Canvas Ally?",
-        a: "Adobe Acrobat's built-in checker only evaluates a small subset of WCAG heuristics and skips strict ISO 14289-1 syntax rules—such as missing pdfuaid:part=1 XMP metadata, untagged path objects (lines/borders), invalid font /ToUnicode CMaps, and unnested link or form annotations. PDFtoUA audits the full ISO 14289-1 specification so there are no surprises when an auditor or LMS inspects the file.",
+        q: "Why did my PDF pass Adobe Acrobat's accessibility checker but still fail PAC 2026 or Canvas Ally?",
+        a: "Adobe Acrobat's built-in checker evaluates roughly 32 high-level heuristics and skips strict ISO 14289-1 rules — such as missing pdfuaid:part=1 XMP metadata, untagged path objects (lines/borders), invalid font /ToUnicode CMaps, and unnested link or form annotations. PDFtoUA audits all 87 automated ISO 14289-1 checks so there are no surprises.",
       },
       {
         q: "Does the accessibility checker cost anything to try?",
-        a: "Every new account includes unlimited local 9-point browser pre-checks plus one complete server-side ISO 14289-1 audit at no cost. No credit card is required to sign up and inspect your report. Remediating a failing PDF is $0.50 a page ($3 minimum), or $0.20 to $0.40 a page with a pack that never expires.",
+        a: "Every signed-in account includes unlimited local 9-point browser quick checks, 1 complete document conversion free (up to 5 pages — with Review Studio, PDF/UA-1, WCAG HTML, and Canvas snippet), plus 1 free full server audit for longer files. No credit card is required to sign up. Paid packs start at $24 for 60 pages ($0.40/p) down to $899 for 5,000 pages ($0.18/p), or $49/mo for agencies (200 rolling pages/mo).",
       },
       {
         q: "Does checking my PDF upload private documents to a server?",
-        a: "Not during the initial check. The 9-point pre-check runs entirely inside your browser on your own computer. Your file is only uploaded when you explicitly start a full server-side PDF/UA-1 audit or a paid remediation job, and uploaded files are deleted automatically after 30 days (or immediately when you click Delete).",
+        a: "Not during the initial quick check — it runs 100% locally in your browser. Your file uploads only when you start a server audit or conversion. Uploaded files auto-delete after 14 days, or immediately when you click 'Delete my files now'. Built for public and instructional files only (never upload FERPA student records or HIPAA/PHI patient data).",
       },
       {
-        q: "What happens if I pay to fix a PDF that already passes PDF/UA-1?",
-        a: "Every paid remediation job runs a full ISO 14289-1 audit first. If your document already passes with zero failed checks, the job stops immediately and every page credit returns automatically to your account balance.",
+        q: "What happens if I start a fix on a PDF that already passes PDF/UA-1?",
+        a: "Every job runs all 87 automated ISO 14289-1 checks first. If your document already passes with zero failed checks, the job stops immediately and every page credit (or your free trial) returns automatically.",
       },
       {
         q: "Can this checker test scanned PDFs where I cannot highlight text?",
-        a: "Yes. Both the local pre-check and full audit detect exactly which pages contain images of text with no selectable Unicode text layer (for example, '12 of 18 pages are pictures of text'). When you remediate, PDFtoUA runs Vision OCR, straightens rotated scans, splits two-page textbook spreads, and rebuilds real selectable text.",
+        a: "Yes. Both the local quick check and full audit detect exactly which pages contain images of text with no selectable Unicode text layer. When you remediate, PDFtoUA runs Vision OCR, straightens rotated scans, splits two-page spreads, excludes decorative stamps/letterheads, and rebuilds real selectable text.",
       },
       {
-        q: "Does checking a PDF work on Mac, Chromebook, or Linux without Windows PAC 2024?",
-        a: "Yes. PAC 2024 is a Windows-only desktop application, and CommonLook requires Windows Adobe Acrobat plugins. PDFtoUA runs entirely in Chrome, Safari, Firefox, or Edge on macOS, Windows, Linux, and Chromebook.",
+        q: "Does checking a PDF work on Mac, Chromebook, or Linux without Windows PAC 2026?",
+        a: "Yes. PAC 2026 (release 26.1) is still a Windows-only desktop application, and CommonLook requires Windows Adobe Acrobat plugins. PDFtoUA runs completely in Chrome, Safari, Firefox, or Edge on macOS, Linux, Windows, and Chromebook.",
       },
       {
         q: "Does passing automated PDF/UA-1 checks mean my PDF is legally ADA Title II or Section 508 compliant?",
@@ -214,7 +214,7 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
       },
     ],
     relatedLinks: [
-      { href: "/pdf-accessibility-errors", label: "PDF/UA & PAC 2024 error encyclopedia", note: "Plain-English fixes for the 10 most common failures" },
+      { href: "/pdf-accessibility-errors", label: "PDF/UA & PAC 2026 error encyclopedia", note: "Plain-English fixes for the 30 most common failures" },
       { href: "/guides/pdf-ua-vs-wcag", label: "PDF/UA-1 vs. WCAG 2.1 AA", note: "How the two standards overlap and differ" },
       { href: "/examples", label: "Real before and after files", note: "Inspect raw Form AO 88 and NASA CR-2674 outputs" },
       { href: "/pdf-remediation-cost-calculator", label: "PDF remediation cost calculator", note: "Compare PDFtoUA vs. agencies and Acrobat hours" },
@@ -262,7 +262,7 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
       {
         label: "Dual delivery",
         value: "HTML + PDF/UA-1 + Web Form",
-        note: "All formats generated from one $0.50/page run, zero extra charge.",
+        note: "All formats generated from one conversion — 1st doc free (≤5p), then $0.18–$0.40/p.",
       },
     ],
     visualKind: "html-outputs",
@@ -350,7 +350,7 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
     howToSteps: [
       {
         title: "Upload your PDF inside /fix",
-        detail: "Sign in and drop any digital or scanned PDF up to 150 pages to run the instant pre-check and see exact page pricing ($0.50/page).",
+        detail: "Sign in and drop any digital or scanned PDF up to 150 pages to run the instant pre-check. Convert your first document (up to 5 pages) free, or pick a non-expiring pack from $24.",
       },
       {
         title: "Extract structure, tables, equations, and cropped figures",
@@ -368,7 +368,7 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
     faqs: [
       {
         q: "Is converting a PDF to HTML better than remediating a PDF for ADA Title II?",
-        a: "For most text-heavy policies, syllabi, guides, and forms, HTML is easier to read on mobile phones, naturally satisfies WCAG 2.1 AA reflow (1.4.10), and improves site search. Because PDFtoUA includes both a standalone WCAG 2.1 AA web page and a zero-error PDF/UA-1 in every $0.50/page job, you can publish HTML as the primary page and offer the accessible PDF for printing.",
+        a: "For most text-heavy policies, syllabi, guides, and forms, HTML is easier to read on mobile phones, naturally satisfies WCAG 2.1 AA reflow (1.4.10), and improves site search. Because PDFtoUA includes both a standalone WCAG 2.1 AA web page and a PDF/UA-1 file passing all 87 automated checks in every conversion (first document up to 5 pages free, packs $0.18–$0.40/page), you can publish HTML as the primary page and offer the accessible PDF for printing.",
       },
       {
         q: "Do my exported HTML pages stop working if I stop using PDFtoUA?",
@@ -423,7 +423,7 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
     h1: "Turn red Canvas Ally PDF dials green.",
     h1Aside: "Without fighting Adobe Acrobat tag trees.",
     intro:
-      "Every Canvas Ally red gauge on a scanned chapter, syllabus, or STEM handout means students using screen readers cannot navigate headings, read tables, or even select text. PDFtoUA rebuilds failing course PDFs into zero-error PDF/UA-1 documents and paste-ready Canvas Pages in minutes—for $0.50 a page or $89 for an entire 300-page semester.",
+      "Every Canvas Ally red gauge on a scanned chapter, syllabus, or STEM handout means students using screen readers cannot navigate headings, read tables, or even select text. PDFtoUA rebuilds failing course PDFs into PDF/UA-1 documents (passing all 87 automated checks) and paste-ready Canvas Pages in minutes — starting with 1 free document (up to 5 pages) or $89 for an entire 300-page semester.",
     updatedAt: SEO_LAST_UPDATED,
     keyFacts: [
       {
@@ -497,16 +497,17 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
         id: "department-budget-math",
         heading: "What fixing a full Canvas course costs on a department P-card",
         summary:
-          "A typical 15-week course has 120 to 300 pages of failing PDFs—costing $45 to $89 in PDFtoUA compared to $600–$3,000 through a manual remediation vendor or 20+ hours of faculty labor in Acrobat.",
+          "A typical 15-week course has 120 to 300 pages of failing PDFs — costing $89 in PDFtoUA (with credits that never expire) compared to $600–$3,000 through a manual remediation vendor or 20+ hours of faculty labor in Acrobat.",
         table: {
           caption: "Real course remediation budget examples (no annual contract)",
           headers: ["Higher-ed use case", "Typical pages", "PDFtoUA cost", "Manual vendor ($5–$15/p)"],
           rows: [
-            ["Single syllabus + 3 handouts", "20 pages", "$10 ($0.50/p)", "$100 – $300"],
+            ["First syllabus test (up to 5 pages)", "5 pages", "Free (1st document trial)", "$25 – $75"],
+            ["Single syllabus + 3 handouts", "20 pages", "$24 Starter (60p pack, 40p left)", "$100 – $300"],
             ["One faculty member's full course", "300 pages", "$89 ($0.30/p pack)", "$1,500 – $4,500"],
             ["Academic department (5–10 courses)", "1,500 pages", "$349 ($0.23/p pack)", "$7,500 – $22,500"],
-            ["Disability services office (academic year)", "6,000 pages", "$1,200 ($0.20/p pack)", "$30,000 – $90,000"],
-            ["Whole college ADA Title II backlog", "6,000+ pages", "Custom quote (invoice or PO)", "$150,000+"],
+            ["Disability services office (academic year)", "5,000 pages", "$899 ($0.18/p, under $1,000 P-card)", "$25,000 – $75,000"],
+            ["Whole college ADA Title II backlog", "5,000+ pages", "Custom quote (invoice or PO)", "$150,000+"],
           ],
         },
       },
@@ -532,7 +533,7 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
       },
       {
         title: "Run the instant pre-check and rebuild in PDFtoUA",
-        detail: "Drop the PDF into /fix. You see the exact page count and price ($0.50/page or your pack credits) before starting. PDFtoUA rebuilds and verifies zero ISO 14289-1 errors.",
+        detail: "Drop the PDF into /fix. Your first document (up to 5 pages) is free; longer files use non-expiring pack credits (from $24 for 60 pages). PDFtoUA rebuilds and verifies all 87 automated ISO 14289-1 checks.",
       },
       {
         title: "Spot-check figures and reading order in Review Studio",
@@ -558,11 +559,11 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
       },
       {
         q: "Can faculty buy a 300-page pack on a university P-card without waiting for IT procurement?",
-        a: "Yes. Every self-serve pack—from 60 pages ($24) and 300 pages ($89) up to 6,000 pages ($1,200)—pays directly by card at checkout with an instant emailed receipt and stays well under standard P-card limits. Need a larger volume, invoice, PO, or W-9? Request one directly on our procurement page.",
+        a: "Yes. Every self-serve pack — from Starter ($24 / 60p) and Pro ($89 / 300p) up to Department ($899 / 5,000p) — stays safely under standard $1,000 P-card single-transaction limits with instant emailed receipts. Need 5,000+ pages, a tax-exempt invoice, or a PO? Request one directly on our procurement page.",
       },
       {
         q: "Are student or faculty course files used to train AI models?",
-        a: "No. Uploaded files are processed through Google's paid Gemini API, which contractually does not use customer inputs or outputs to train or improve Google's products. Files are deleted automatically after 30 days, or immediately whenever you delete a document.",
+        a: "No. Uploaded files are processed through Google's paid Gemini API, which contractually does not use customer inputs or outputs to train or improve Google's models. Files are deleted automatically after 14 days, or immediately whenever you click 'Delete my files now'. Do not upload private student records (FERPA).",
       },
       {
         q: "Does this work for Blackboard Learn, D2L Brightspace, and Moodle with Anthology Ally too?",
@@ -592,7 +593,7 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
     title: "Accessible Fillable PDF Forms & WCAG 2.1 AA HTML Web Forms",
     metaTitle: "Accessible Fillable PDF Forms (PDF/UA-1) & WCAG 2.1 AA Web Forms",
     metaDescription:
-      "Turn flat printed blanks or untagged AcroForms into keyboard-accessible PDF/UA-1 fillable forms plus standalone script-free WCAG 2.1 AA HTML5 web forms. $0.50/page.",
+      "Turn flat printed blanks or untagged AcroForms into keyboard-accessible PDF/UA-1 fillable forms plus standalone script-free WCAG 2.1 AA HTML5 web forms. 1st doc free.",
     keywords: [
       "accessible pdf forms",
       "fillable accessible pdf form",
@@ -624,16 +625,16 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
         note: "Enclosed #475569 field borders exceed the 3:1 non-text contrast floor.",
       },
       {
-        label: "Flat price",
-        value: "$0.50 / page",
-        note: "No $100+ manual form surcharge—same rate as every other page.",
+        label: "Flat page credit",
+        value: "$0.18 – $0.40 / page",
+        note: "1st doc free (≤5p) · no $100+ manual form surcharge — same 1 credit = 1 page.",
       },
     ],
     visualKind: "form-triage",
     sections: [
       {
         id: "why-pdf-forms-fail",
-        heading: "Why most PDF forms fail ADA Title II, Section 508, and PAC 2024",
+        heading: "Why most PDF forms fail ADA Title II, Section 508, and PAC 2026",
         summary:
           "PDF forms fail accessibility audits for two completely different reasons: either they are flat printed blanks (underscores and box characters with zero interactive fields) or they contain untagged Acrobat widgets missing /TU tooltips and structure-order tabbing.",
         paragraphs: [
@@ -730,7 +731,7 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
       },
       {
         q: "What is the difference between a reflowed fillable PDF/UA-1 and an in-place tagged form?",
-        a: "In-place tagging keeps every original box at its exact millimeter (x, y) coordinate on the source page, which is essential for statutory government/court filing forms with optical scanners or fixed barcodes. PDFtoUA rebuilds your form into a clean, high-contrast reflowable layout that guarantees >= 7.2:1 control contrast, proper tab order, and zero PDF/UA-1 errors at $0.50/page instead of $100+/page.",
+        a: "In-place tagging keeps every original box at its exact millimeter (x, y) coordinate on the source page, which is essential for statutory government/court filing forms with optical scanners or fixed barcodes. PDFtoUA rebuilds your form into a clean, high-contrast reflowable layout that guarantees >= 7.2:1 control contrast, proper tab order, and all 87 automated PDF/UA-1 checks passing at $0.18–$0.40/page instead of $100+/page.",
       },
       {
         q: "Why does PDFtoUA block dynamic Adobe LiveCycle XFA forms?",
@@ -742,7 +743,7 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
       },
       {
         q: "Are interactive PDF forms charged more per page than regular text documents?",
-        a: "No. Every page is the exact same flat price: $0.50 a page for a single document ($3 minimum), or $0.20 to $0.40 a page with a non-expiring page pack.",
+        a: "No. Every page uses the exact same 1 credit = 1 page rate: your first complete document (up to 5 pages) is free, and non-expiring packs run $24 for 60 pages ($0.40/p) down to $899 for 5,000 pages ($0.18/p), or $49/month for 200 rolling pages.",
       },
       {
         q: "How do I test whether my rebuilt PDF form is truly keyboard accessible?",

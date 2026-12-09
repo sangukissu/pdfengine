@@ -9,7 +9,7 @@ const OTHER = "other";
 
 /** Asks for an invoice or a PO. No account: the request is emailed to us and we reply with an invoice. */
 export function InvoiceForm() {
-  const [choice, setChoice] = useState<string>(String(INSTITUTION_PACKS[0]?.pages ?? 6000));
+  const [choice, setChoice] = useState<string>(String(INSTITUTION_PACKS[0]?.pages ?? 5000));
   const [otherPages, setOtherPages] = useState("");
   const [state, setState] = useState<{ kind: "idle" } | { kind: "sending" } | { kind: "sent"; email: string } | { kind: "error"; message: string }>({
     kind: "idle",
@@ -68,7 +68,7 @@ export function InvoiceForm() {
       <fieldset>
         <legend className={LABEL}>Pages</legend>
         <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
-          {[...INSTITUTION_PACKS.map((p) => ({ value: String(p.pages), title: `${p.pages.toLocaleString("en-US")} pages`, note: formatUsd(p.priceUsd) })), { value: OTHER, title: "Another amount", note: "We quote above 6,000" }].map(
+          {[...INSTITUTION_PACKS.map((p) => ({ value: String(p.pages), title: `${p.pages.toLocaleString("en-US")} pages`, note: formatUsd(p.priceUsd) })), { value: OTHER, title: "Another amount", note: "We quote above 5,000" }].map(
             (opt) => (
               <label
                 key={opt.value}

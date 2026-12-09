@@ -657,8 +657,8 @@ export default function PublicPdfStudy2026Page() {
       <ConversionBand
         spec={{
           eyebrow: "Wondering where your organization's PDFs stand?",
-          heading: "Audit your first PDF against every ISO 14289-1 rule—free.",
-          headingAside: "$0.50 a page to fix.",
+          heading: "Convert your first PDF (up to 5 pages) free.",
+          headingAside: "Packs from $24 ($0.18–$0.40/p).",
           body: "Get a plain-English audit report, zero-error PDF/UA-1 rebuild, WCAG 2.1 AA web page, and side-by-side Review Studio.",
           primaryLabel: "Get started",
           secondaryHref: "/free-pdf-accessibility-checker",

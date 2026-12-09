@@ -100,6 +100,7 @@ const STATUTORY_FORM_RE =
   /\b(?:AO\s+\d{2,4}[A-Z]?|Form\s+(?:W-\d+[A-Z]?|1040[A-Z-]*|1099[A-Z-]*|I-\d+[A-Z]?|941|SS-\d+|N-\d+)|OMB\s+No\.\s*\d{4}-\d{4})\b/;
 const FLAT_FORM_PROMPT_RE =
   /\b(?:name|date|signature|address|phone|telephone|e-?mail|title|city|state|zip|ssn|dob|employer|applicant|student|patient|witness|server|plaintiff|defendant|courtroom|place|case\s*no\.?|civil\s+action)\s*:?\s*_{4,}|[☐☑☒❏❐❑❒]\s+[A-Za-z]/gi;
+const MATH_SYMBOL_RE = /[∑∫√∂∞≈≠≤≥±×÷∀∃∈∉⊂⊃∪∩λμσθπΔΩαβγ]|\\(?:frac|sqrt|sum|int|begin\{equation\})/;
 const WORD_RE = /[\p{L}\p{N}][\p{L}\p{N}'’.,\-]*/gu;
 const NUMBER_RE = /\d/;
 
@@ -243,6 +244,7 @@ export async function checkPdfInBrowser(
     let wordCount = 0;
     let numberCount = 0;
     let flatBlankCount = 0;
+    let mathPages = 0;
     let statutoryForm = false;
     let hasSignature = false;
     const fieldLabelled = new Map<string, boolean>();
@@ -259,6 +261,7 @@ export async function checkPdfInBrowser(
         if (nonWsLen < 120 && counted.words < 25) sparseCaptionPages++;
         wordCount += counted.words;
         numberCount += counted.numbers;
+        if (MATH_SYMBOL_RE.test(text)) mathPages++;
         for (const _ of text.matchAll(FLAT_FORM_PROMPT_RE)) flatBlankCount++;
         if (
           n <= 2 &&
@@ -444,6 +447,17 @@ export async function checkPdfInBrowser(
     if (hasSignature) {
       notes.push(
         "Digital signature note: cryptographic signatures cannot carry over into a newly rebuilt PDF/UA-1 file; re-sign after downloading if required."
+      );
+    }
+    if (mathPages > 0) {
+      notes.push(
+        "Math & formulas detected: equations are rebuilt as native MathML in the WCAG web page and spoken <Formula> descriptions in PDF/UA-1 (PDF/UA-1 does not support native MathML). Spot-check complex equations in Review Studio before publishing."
+      );
+    }
+    const avgWordsPerPage = pageCount > 0 ? wordCount / pageCount : 0;
+    if (scanned.length === 0 && !isHybridScanPacket && imageCount >= Math.max(4, pageCount * 2) && avgWordsPerPage < 180) {
+      notes.push(
+        "Visual layout note: this file has heavy graphic/image density. PDFtoUA rebuilds content into a clean, high-contrast reflowable layout rather than preserving poster or brochure page graphics."
       );
     }
 

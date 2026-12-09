@@ -11,15 +11,17 @@ export const TABLES_VISUALS_ERRORS: Record<string, PdfErrorPageSpec> = {
       "Regularity — Failed",
       "TH structure element has no Scope attribute",
       "Table header cell has no assigned subcells",
+      "veraPDF 7.5-1 / 7.5-2: Table headers or regularity invalid",
     ],
-    metaTitle: "Fix 'Table Header Cell Has No Assigned Subcells' & Header Errors",
+    metaTitle: "Fix 'Table Header Cell Has No Assigned Subcells' & veraPDF 7.5-1",
     metaDescription:
-      "Plain-English guide to fixing PDF table header, Scope, and Regularity failures in Word, Adobe Acrobat Pro, PAC 2024, and Canvas Ally.",
+      "Plain-English guide to fixing PDF table header, Scope, and Regularity failures (veraPDF 7.5-1) in Word, Adobe Acrobat Pro, PAC 2026, and Canvas Ally.",
     keywords: [
       "table header cell has no assigned subcells",
+      "verapdf 7.5-1 table headers",
       "table regularity failed acrobat",
       "headers failed adobe acrobat",
-      "th missing scope pac 2024",
+      "th missing scope pac 2026",
       "fix accessible pdf table",
     ],
     h1: "Table headers missing Scope or uneven grid.",
@@ -30,7 +32,7 @@ export const TABLES_VISUALS_ERRORS: Record<string, PdfErrorPageSpec> = {
     isoClause: "ISO 14289-1 Clause 7.5",
     matterhornCheckpoint: "Checkpoint 15",
     wcagCriterion: "WCAG 2.1 SC 1.3.1 (Info & Relationships)",
-    flaggedBy: ["PAC 2024", "Adobe Acrobat Checker", "Canvas / Blackboard Ally", "PDFtoUA Audit"],
+    flaggedBy: ["PAC 2026", "veraPDF (Rules 7.5-1 & 7.5-2)", "Adobe Acrobat Checker", "Canvas / Blackboard Ally", "PDFtoUA Audit"],
     screenReaderImpact:
       "Sight lets you glance straight up a column to see what a dollar figure or grade means. Without proper table headers and column or row scope, a blind reader hears raw numbers in isolation and has to count cells from the left margin on every single row.",
     screenReaderBefore:
@@ -81,7 +83,7 @@ export const TABLES_VISUALS_ERRORS: Record<string, PdfErrorPageSpec> = {
     conversion: {
       eyebrow: "Multi-page budgets or course grading tables?",
       heading: "Fix table headers and uneven grids automatically.",
-      headingAside: "$0.50 a page.",
+      headingAside: "1st doc free (≤5p) · packs from $24.",
       body: "Stop clicking through dozens of individual cells in Acrobat's Table Editor. Rebuild clean PDF/UA-1 tables and WCAG 2.1 AA web tables in one run.",
       primaryLabel: "Get started",
       secondaryHref: "/pdf-to-accessible-html",
@@ -89,8 +91,8 @@ export const TABLES_VISUALS_ERRORS: Record<string, PdfErrorPageSpec> = {
     },
     faqs: [
       {
-        q: "What does 'Table header cell has no assigned subcells' mean in PAC 2024?",
-        a: "It means a cell is marked as a table header, but PAC 2024 cannot tell which data cells it labels—either because its Column or Row scope is blank, or because an entire table was accidentally marked as headers with no data cells underneath.",
+        q: "What does 'Table header cell has no assigned subcells' mean in PAC 2026?",
+        a: "It means a cell is marked as a table header, but PAC 2026 cannot tell which data cells it labels—either because its Column or Row scope is blank, or because an entire table was accidentally marked as headers with no data cells underneath.",
       },
       {
         q: "Why did Adobe Acrobat say 'Regularity — Failed' on my simple table?",
@@ -127,16 +129,19 @@ export const TABLES_VISUALS_ERRORS: Record<string, PdfErrorPageSpec> = {
       "Alternative description missing for an annotation or Figure",
       "Figure element on a single page with no bounding box",
       "The PDF contains images without descriptions",
+      "veraPDF 7.3-1: Figure structure element missing alternative text",
+      "veraPDF 7.3-2: Figure element on a single page missing BBox",
     ],
-    metaTitle: "Fix 'Figure Missing Alt Text' & 'No Bounding Box' PDF Errors",
+    metaTitle: "Fix 'Figure Missing Alt Text', No Bounding Box & veraPDF 7.3-1",
     metaDescription:
-      "Plain-English guide to fixing missing image alt text and PAC 2024's 'Figure element on a single page with no bounding box' error in Word, Acrobat, and Canvas.",
+      "Plain-English guide to fixing missing image alt text (veraPDF 7.3-1) and PAC 2026's 'Figure element on a single page with no bounding box' in Word and Acrobat.",
     keywords: [
       "figures alternate text failed acrobat",
+      "verapdf 7.3-1 figure alt text",
       "figure element on a single page with no bounding box",
       "pdf contains images without descriptions canvas ally",
       "add alt text to pdf",
-      "pac 2024 figure bbox error",
+      "pac 2026 figure bbox error",
     ],
     h1: "Figure missing alt text or bounding box.",
     h1Aside: "Why screen readers skip charts—and magnifiers lose their place.",
@@ -146,7 +151,7 @@ export const TABLES_VISUALS_ERRORS: Record<string, PdfErrorPageSpec> = {
     isoClause: "ISO 14289-1 Clause 7.3",
     matterhornCheckpoint: "Checkpoint 13",
     wcagCriterion: "WCAG 2.1 SC 1.1.1 (Non-text Content)",
-    flaggedBy: ["PAC 2024", "Adobe Acrobat Checker", "Canvas / Blackboard Ally", "PDFtoUA Audit"],
+    flaggedBy: ["PAC 2026", "veraPDF (Rules 7.3-1 & 7.3-2)", "Adobe Acrobat Checker", "Canvas / Blackboard Ally", "PDFtoUA Audit"],
     screenReaderImpact:
       "Without alt text, a blind student or resident hears 'Graphic'—or complete silence—right where a crucial chart, diagram, or map appears. Without a bounding box, low-vision screen magnifiers cannot automatically pan to the picture while reading its description.",
     screenReaderBefore:
@@ -156,7 +161,7 @@ export const TABLES_VISUALS_ERRORS: Record<string, PdfErrorPageSpec> = {
     rootCauses: [
       "Photos, screenshots, logos, or charts were pasted into Word, PowerPoint, Google Docs, or Canva without adding alt text.",
       "Decorative divider lines, icons, and colored corner bars were exported as Figures instead of marked decorative.",
-      "Someone manually created a Figure tag in Adobe Acrobat's Tags panel, which leaves out the hidden bounding-box coordinates PAC 2024 demands.",
+      "Someone manually created a Figure tag in Adobe Acrobat's Tags panel, which leaves out the hidden bounding-box coordinates PAC 2026 and veraPDF 7.3-2 demand.",
     ],
     manualFixSourceSteps: [
       {
@@ -175,7 +180,7 @@ export const TABLES_VISUALS_ERRORS: Record<string, PdfErrorPageSpec> = {
       },
       {
         title: "Fix missing bounding boxes in Acrobat Preflight",
-        detail: "If PAC 2024 still reports 'Figure element on a single page with no bounding box', open Print Production → Preflight → Single Fixups, search for 'BBox' or 'Figure', and run the bounding-box fixup—then save and re-test.",
+        detail: "If PAC 2026 or veraPDF still reports 'Figure element on a single page with no bounding box', open Print Production → Preflight → Single Fixups, search for 'BBox' or 'Figure', and run the bounding-box fixup—then save and re-test.",
       },
     ],
     automatedRebuildDetail:
@@ -183,12 +188,12 @@ export const TABLES_VISUALS_ERRORS: Record<string, PdfErrorPageSpec> = {
     verificationChecklist: [
       "Every informative photo, chart, and diagram carries concise, meaningful alt text.",
       "Decorative icons, borders, and repeated headers are marked decorative instead of given noisy alt text.",
-      "Zero 'no bounding box' warnings remain when checked in PAC 2024.",
+      "Zero 'no bounding box' warnings remain when checked in PAC 2026 or veraPDF.",
     ],
     conversion: {
       eyebrow: "Dozens of charts or missing descriptions?",
       heading: "Draft alt text, fix bounding boxes, and review in bulk.",
-      headingAside: "$0.50 a page.",
+      headingAside: "1st doc free (≤5p) · packs from $24.",
       body: "Review Studio displays every image side by side with editable descriptions and a one-click Decorative switch—rebuilds are free.",
       primaryLabel: "Get started",
       secondaryHref: "/canvas-ally-pdf-fixer",
@@ -196,8 +201,8 @@ export const TABLES_VISUALS_ERRORS: Record<string, PdfErrorPageSpec> = {
     },
     faqs: [
       {
-        q: "What causes PAC 2024's 'Figure element on a single page with no bounding box' error?",
-        a: "Whenever a Figure tag doesn't carry page coordinates telling assistive tools where the graphic lives—most often after manual tag edits in Acrobat or exports from older office and design tools—PAC 2024 flags it as a bounding-box failure.",
+        q: "What causes PAC 2026's 'Figure element on a single page with no bounding box' error?",
+        a: "Whenever a Figure tag doesn't carry page coordinates telling assistive tools where the graphic lives—most often after manual tag edits in Acrobat or exports from older office and design tools—PAC 2026 and veraPDF 7.3-2 flag it as a bounding-box failure.",
       },
       {
         q: "Should alt text begin with 'Image of...' or 'Photo of...'?",
@@ -250,9 +255,9 @@ export const TABLES_VISUALS_ERRORS: Record<string, PdfErrorPageSpec> = {
       "Adobe Acrobat Pro always marks 'Color contrast' with a blue question mark ('Needs manual check') because its built-in checker does not measure text colors against background photos, gradients, or shaded boxes. Normal body text must hit at least a 4.5:1 contrast ratio, and large headings (18pt regular or 14pt bold) must hit 3:1.",
     updatedAt: SEO_LAST_UPDATED,
     isoClause: "WCAG 2.1 AA (Required alongside ISO 14289-1)",
-    matterhornCheckpoint: "WCAG 2.1 AA Visual Check (PAC 2024 WCAG Tab)",
+    matterhornCheckpoint: "WCAG 2.1 AA Visual Check (PAC 2026 WCAG Tab)",
     wcagCriterion: "WCAG 2.1 SC 1.4.3 (Contrast Minimum — Level AA)",
-    flaggedBy: ["Adobe Acrobat Checker", "PAC 2024 (WCAG Tab)", "Canvas / Blackboard Ally"],
+    flaggedBy: ["Adobe Acrobat Checker", "PAC 2026 (WCAG Tab)", "Canvas / Blackboard Ally"],
     screenReaderImpact:
       "Color contrast doesn't stop screen readers, but it shuts out millions of low-vision readers, older adults, people with color-vision deficiency, and anyone reading on a sunlit phone or dim projector. Light gray body text or white text over a pale teal banner quickly becomes unreadable.",
     screenReaderBefore:
@@ -302,7 +307,7 @@ export const TABLES_VISUALS_ERRORS: Record<string, PdfErrorPageSpec> = {
     conversion: {
       eyebrow: "Faded scans or low-contrast Canva flyers?",
       heading: "Rebuild into crisp, high-contrast PDF and HTML.",
-      headingAside: "$0.50 a page.",
+      headingAside: "1st doc free (≤5p) · packs from $24.",
       body: "Deliver a clean, high-contrast PDF/UA-1 document alongside a mobile-friendly WCAG 2.1 AA web page that lets low-vision users zoom cleanly.",
       primaryLabel: "Get started",
       secondaryHref: "/pdf-to-accessible-html",
@@ -311,11 +316,11 @@ export const TABLES_VISUALS_ERRORS: Record<string, PdfErrorPageSpec> = {
     faqs: [
       {
         q: "Does 'Color contrast — Needs manual check' mean my PDF automatically failed?",
-        a: "No—it means Adobe Acrobat didn't test contrast at all. Acrobat shows that blue question mark on literally every PDF, even a black-and-white novel. You have to inspect colored areas yourself (or test in PAC 2024's WCAG tab) before marking it passed.",
+        a: "No—it means Adobe Acrobat didn't test contrast at all. Acrobat shows that blue question mark on literally every PDF, even a black-and-white novel. You have to inspect colored areas yourself (or test in PAC 2026's WCAG tab) before marking it passed.",
       },
       {
-        q: "Does PAC 2024 test color contrast automatically?",
-        a: "PAC 2024's WCAG tab automatically flags solid vector text over solid vector fills that fall below WCAG contrast ratios, though it still cannot fully verify text layered over complex photos or raster scans.",
+        q: "Does PAC 2026 test color contrast automatically?",
+        a: "PAC 2026's WCAG tab automatically flags solid vector text over solid vector fills that fall below WCAG contrast ratios, though it still cannot fully verify text layered over complex photos or raster scans.",
       },
       {
         q: "What contrast ratio does ADA Title II require for PDFs?",
@@ -347,6 +352,7 @@ export const TABLES_VISUALS_ERRORS: Record<string, PdfErrorPageSpec> = {
       "Nested alternate text — Failed",
       "Nested alternate text will not be read by screen readers",
       "Element contains alternate text inside another element with alternate text",
+      "veraPDF 7.3-1: Nested alternate text hides descendant content",
     ],
     metaTitle: "Fix 'Nested Alternate Text — Failed' Error in Adobe Acrobat",
     metaDescription:
@@ -365,7 +371,7 @@ export const TABLES_VISUALS_ERRORS: Record<string, PdfErrorPageSpec> = {
     isoClause: "ISO 14289-1 Clause 7.3 & 7.1",
     matterhornCheckpoint: "Checkpoint 13",
     wcagCriterion: "WCAG 2.1 SC 1.1.1 (Non-text Content)",
-    flaggedBy: ["Adobe Acrobat Checker", "PAC 2024", "PDFtoUA Audit"],
+    flaggedBy: ["Adobe Acrobat Checker", "PAC 2026", "veraPDF (Rule 7.3-1)", "PDFtoUA Audit"],
     screenReaderImpact:
       "When a parent container has alt text, NVDA, JAWS, and VoiceOver treat the entire subtree as one sealed picture. Any real text, links, or child figure descriptions nested inside that parent are skipped completely.",
     screenReaderBefore:
@@ -411,7 +417,7 @@ export const TABLES_VISUALS_ERRORS: Record<string, PdfErrorPageSpec> = {
     conversion: {
       eyebrow: "Slide decks packed with grouped graphics?",
       heading: "Clean up nested figures and SmartArt automatically.",
-      headingAside: "$0.50 a page.",
+      headingAside: "1st doc free (≤5p) · packs from $24.",
       body: "Rebuild tangled PowerPoint and InDesign exports into clean, zero-error PDF/UA-1 and WCAG 2.1 AA HTML without hunting through nested tag trees.",
       primaryLabel: "Get started",
       secondaryHref: "/guides/powerpoint-to-pdf",
@@ -432,7 +438,7 @@ export const TABLES_VISUALS_ERRORS: Record<string, PdfErrorPageSpec> = {
       },
       {
         q: "Does Canvas Ally catch nested alternate text?",
-        a: "Ally mainly flags completely missing alt text, whereas Adobe Acrobat Pro and PAC 2024 catch nested alternate text that silently hides content from screen readers.",
+        a: "Ally mainly flags completely missing alt text, whereas Adobe Acrobat Pro, PAC 2026, and veraPDF catch nested alternate text that silently hides content from screen readers.",
       },
       {
         q: "Why did an anchored photo in Adobe InDesign cause this error?",
@@ -456,6 +462,7 @@ export const TABLES_VISUALS_ERRORS: Record<string, PdfErrorPageSpec> = {
       "Summary — Failed (Tables)",
       "Table has no header cells",
       "Layout table tagged as data table",
+      "veraPDF 7.5-1: Table element used without semantic header structure",
     ],
     metaTitle: "Fix 'Table Summary — Failed' & Layout Table Errors in Acrobat",
     metaDescription:
@@ -474,7 +481,7 @@ export const TABLES_VISUALS_ERRORS: Record<string, PdfErrorPageSpec> = {
     isoClause: "ISO 14289-1 Clause 7.5",
     matterhornCheckpoint: "Checkpoint 15",
     wcagCriterion: "WCAG 2.1 SC 1.3.1 (Info & Relationships)",
-    flaggedBy: ["Adobe Acrobat Checker", "PAC 2024", "PDFtoUA Audit"],
+    flaggedBy: ["Adobe Acrobat Checker", "PAC 2026", "veraPDF (Rule 7.5-1)", "PDFtoUA Audit"],
     screenReaderImpact:
       "When a letterhead, bio card, or signature block is built inside an invisible table, screen readers announce 'Table with 2 rows and 3 columns, row 1 column 1...' around ordinary paragraphs—turning simple text into a confusing maze.",
     screenReaderBefore:
@@ -516,7 +523,7 @@ export const TABLES_VISUALS_ERRORS: Record<string, PdfErrorPageSpec> = {
     conversion: {
       eyebrow: "Syllabi or agendas built with Word layout tables?",
       heading: "Separate real tables from layout grids automatically.",
-      headingAside: "$0.50 a page.",
+      headingAside: "1st doc free (≤5p) · packs from $24.",
       body: "Stop manually unpacking nested TD tags in Acrobat. Rebuild clean paragraphs, properly scoped data tables, and responsive HTML in one step.",
       primaryLabel: "Get started",
       secondaryHref: "/pdf-accessibility-errors/table-headers-missing-scope",
@@ -537,7 +544,7 @@ export const TABLES_VISUALS_ERRORS: Record<string, PdfErrorPageSpec> = {
       },
       {
         q: "Why do university syllabus templates fail table checks so frequently?",
-        a: "Most Word syllabus templates put the professor's name, email, office hours, and room number inside a borderless 2×4 table at the top of page 1 without real headers, immediately tripping Acrobat and PAC 2024.",
+        a: "Most Word syllabus templates put the professor's name, email, office hours, and room number inside a borderless 2×4 table at the top of page 1 without real headers, immediately tripping Acrobat and PAC 2026.",
       },
       {
         q: "What if a form uses a grid of boxes for Name, Address, and Signature?",
@@ -561,10 +568,11 @@ export const TABLES_VISUALS_ERRORS: Record<string, PdfErrorPageSpec> = {
       "Table continuation has no header cells",
       "Multiple disconnected tables across page breaks",
       "Row split across pages breaks table regularity",
+      "veraPDF 7.5-2: Split table fails row/column regularity",
     ],
     metaTitle: "Fix Multi-Page PDF Tables Split Across Pages (PDF/UA & Word)",
     metaDescription:
-      "Plain-English guide to fixing long PDF tables that break across page boundaries—losing headers, splitting rows in half, and failing PAC 2024 and Acrobat.",
+      "Plain-English guide to fixing long PDF tables that break across page boundaries — losing headers, splitting rows in half, and failing PAC 2026, veraPDF, and Acrobat.",
     keywords: [
       "pdf table split across pages accessibility",
       "multi page table pdf/ua",
@@ -579,7 +587,7 @@ export const TABLES_VISUALS_ERRORS: Record<string, PdfErrorPageSpec> = {
     isoClause: "ISO 14289-1 Clause 7.5",
     matterhornCheckpoint: "Checkpoint 15",
     wcagCriterion: "WCAG 2.1 SC 1.3.1 (Info & Relationships)",
-    flaggedBy: ["PAC 2024", "Adobe Acrobat Checker", "PDFtoUA Audit"],
+    flaggedBy: ["PAC 2026", "veraPDF (Rules 7.5-1 & 7.5-2)", "Adobe Acrobat Checker", "PDFtoUA Audit"],
     screenReaderImpact:
       "When a 4-page budget splits into four separate tables, screen readers announce 'Out of table... Table with 5 columns' at every page break, forget the column headers on page 2, or cut a single line item's description and dollar amount across two unrelated rows.",
     screenReaderBefore:
@@ -625,7 +633,7 @@ export const TABLES_VISUALS_ERRORS: Record<string, PdfErrorPageSpec> = {
     conversion: {
       eyebrow: "20-page municipal budget or class schedule?",
       heading: "Stitch multi-page tables automatically.",
-      headingAside: "$0.50 a page.",
+      headingAside: "1st doc free (≤5p) · packs from $24.",
       body: "Skip dragging hundreds of table rows across pages in Acrobat's Tags panel. Rebuild continuous PDF/UA-1 and WCAG 2.1 AA web tables in minutes.",
       primaryLabel: "Get started",
       secondaryHref: "/guides/municipal-board-agendas",
@@ -730,7 +738,7 @@ export const TABLES_VISUALS_ERRORS: Record<string, PdfErrorPageSpec> = {
     conversion: {
       eyebrow: "Auditing a 40-image annual report?",
       heading: "Review every cropped image and alt text side by side.",
-      headingAside: "$0.50 a page.",
+      headingAside: "1st doc free (≤5p) · packs from $24.",
       body: "No clicking blindly through Acrobat dialogs one by one. See every figure and its description on one screen in Review Studio—with free unlimited rebuilds.",
       primaryLabel: "Get started",
       secondaryHref: "/free-pdf-accessibility-checker",
@@ -738,7 +746,7 @@ export const TABLES_VISUALS_ERRORS: Record<string, PdfErrorPageSpec> = {
     },
     faqs: [
       {
-        q: "Why did Adobe Acrobat and PAC 2024 pass my PDF even though the alt text said 'IMG_0421.jpg'?",
+        q: "Why did Adobe Acrobat and PAC 2026 pass my PDF even though the alt text said 'IMG_0421.jpg'?",
         a: "Automated validators can only verify that an alt-text string exists—they cannot judge whether the words make sense to a human. That is why DOJ ADA Title II and WCAG 2.1 AA audits require a human glance over image descriptions.",
       },
       {
@@ -775,6 +783,7 @@ export const TABLES_VISUALS_ERRORS: Record<string, PdfErrorPageSpec> = {
       "Formula structure element missing Alt text",
       "Equation exported as untagged graphic or garbled symbols",
       "Mathematical notation unreadable by screen readers",
+      "veraPDF 7.7-1: Formula structure element missing alternative text",
     ],
     metaTitle: "Fix Unreadable Math Formulas & Equations in PDFs (PDF/UA & MathML)",
     metaDescription:
@@ -794,7 +803,7 @@ export const TABLES_VISUALS_ERRORS: Record<string, PdfErrorPageSpec> = {
     isoClause: "ISO 14289-1 Clause 7.7",
     matterhornCheckpoint: "Checkpoint 17",
     wcagCriterion: "WCAG 2.1 SC 1.1.1 (Non-text Content) & SC 1.3.1",
-    flaggedBy: ["PAC 2024", "Canvas / Blackboard Ally", "PDFtoUA Audit", "Screen Reader QA"],
+    flaggedBy: ["PAC 2026", "veraPDF (Rule 7.7-1)", "Canvas / Blackboard Ally", "PDFtoUA Audit", "Screen Reader QA"],
     screenReaderImpact:
       "In a calculus, chemistry, or statistics course, garbled math makes an entire homework set or exam unusable. Blind STEM students cannot tell whether `x^2` is x squared or x times 2, or where a fraction numerator ends and the denominator begins.",
     screenReaderBefore:
@@ -836,7 +845,7 @@ export const TABLES_VISUALS_ERRORS: Record<string, PdfErrorPageSpec> = {
     conversion: {
       eyebrow: "LaTeX papers, calculus exams, or STEM syllabi?",
       heading: "Turn STEM PDFs into PDF/UA-1 plus real MathML web pages.",
-      headingAside: "$0.50 a page.",
+      headingAside: "1st doc free (≤5p) · packs from $24.",
       body: "Stop hand-typing spoken descriptions for 80 equations in Acrobat. Get a verified accessible PDF and a native MathML HTML page from one upload.",
       primaryLabel: "Get started",
       secondaryHref: "/guides/stem-math-pdfs",

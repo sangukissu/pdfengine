@@ -5,6 +5,14 @@ import path from "node:path";
 
 import { openDevDatabase } from "../src/lib/cf/dev-bindings.ts";
 import { claimFreeCheck, freeCheckAvailable, releaseFreeCheck } from "../src/lib/a11y/free-check.ts";
+import {
+  FREE_TRIAL_MAX_PAGES,
+  claimFreeTrial,
+  findFreeTrialByDocument,
+  freeTrialAvailable,
+  releaseFreeTrial,
+  releaseFreeTrialIfUnverified,
+} from "../src/lib/a11y/free-trial.ts";
 
 test("Each account gets one free server check; a failed check gives it back, a stale release doesn't", async () => {
   const db = await openDevDatabase(path.resolve(process.cwd()), ":memory:");
@@ -29,11 +37,75 @@ test("Each account gets one free server check; a failed check gives it back, a s
   assert.equal(await freeCheckAvailable(db, "user-1"), true);
 });
 
-test("The free check needs a session, skips the wallet only for purpose 'check', and locks the document before claiming", () => {
+test("Each account gets one free complete document trial (<=5 pages); survives document deletion after verify, releases before verify", async () => {
+  const db = await openDevDatabase(path.resolve(process.cwd()), ":memory:");
+  assert.equal(FREE_TRIAL_MAX_PAGES, 5);
+
+  const now = new Date().toISOString();
+  await db
+    .prepare(
+      `INSERT INTO "user" ("id", "email", "emailVerified", "name", "createdAt", "updatedAt")
+       VALUES ('u-trial', 'trial@town.gov', 1, 'Clerk', ?, ?),
+              ('u-other', 'other@town.gov', 1, 'Other', ?, ?)`
+    )
+    .bind(now, now, now, now)
+    .run();
+  await db
+    .prepare(
+      `INSERT INTO "documents" ("id", "userId", "filename", "r2SourceKey", "status", "pageCount", "createdAt", "updatedAt")
+       VALUES ('doc-t1', 'u-trial', 'syllabus.pdf', 'docs/doc-t1/source.pdf', 'auditing', 4, ?, ?),
+              ('doc-t2', 'u-trial', 'second.pdf', 'docs/doc-t2/source.pdf', 'auditing', 3, ?, ?)`
+    )
+    .bind(now, now, now, now)
+    .run();
+
+  assert.equal(await freeTrialAvailable(db, "u-trial"), true);
+
+  // Pages outside 1..5 are refused even if trial is available.
+  assert.equal(await claimFreeTrial(db, "u-trial", "doc-t1", 6), false);
+  assert.equal(await claimFreeTrial(db, "u-trial", "doc-t1", 0), false);
+  assert.equal(await freeTrialAvailable(db, "u-trial"), true);
+
+  // Claiming once locks the trial atomically; second claim fails.
+  assert.equal(await claimFreeTrial(db, "u-trial", "doc-t1", 4), true);
+  assert.equal(await freeTrialAvailable(db, "u-trial"), false);
+  assert.equal(await claimFreeTrial(db, "u-trial", "doc-t2", 3), false);
+  assert.equal(await freeTrialAvailable(db, "u-other"), true);
+
+  // Releasing with wrong doc id changes nothing.
+  await releaseFreeTrial(db, "u-trial", "doc-t2");
+  assert.equal(await freeTrialAvailable(db, "u-trial"), false);
+
+  // Pre-verification failure releases the trial cleanly.
+  assert.equal(await releaseFreeTrialIfUnverified(db, "doc-t1"), true);
+  assert.equal(await freeTrialAvailable(db, "u-trial"), true);
+
+  // Re-claim, verify the document, then DELETE the document: trial MUST stay consumed (no delete-and-repeat exploit).
+  assert.equal(await claimFreeTrial(db, "u-trial", "doc-t1", 4), true);
+  await db
+    .prepare(`UPDATE "documents" SET "status" = 'verified', "firstVerifiedAt" = ? WHERE "id" = 'doc-t1'`)
+    .bind(now)
+    .run();
+  assert.equal(await releaseFreeTrialIfUnverified(db, "doc-t1"), false);
+  assert.ok(await findFreeTrialByDocument(db, "doc-t1"));
+
+  await db.prepare(`DELETE FROM "documents" WHERE "id" = 'doc-t1'`).run();
+  assert.equal(await freeTrialAvailable(db, "u-trial"), false, "Deleting a verified document must not reset the free trial");
+});
+
+test("The free check and free trial need a session, enforce server recount <= 5p, and never leak uploads to public pages", () => {
   const init = fs.readFileSync(path.resolve("src/app/api/documents/init/route.ts"), "utf8");
   assert.ok(init.includes(`if (!session)`), "init requires a session");
   assert.ok(init.includes(`forFreeCheck && !(await freeCheckAvailable(`), "init refuses a used free check");
-  assert.ok(init.includes(`!forFreeCheck && wallet.pageCredits < pages`), "only the free check skips the wallet");
+  assert.ok(init.includes(`if (forFreeTrial)`), "init handles purpose 'trial'");
+  assert.ok(init.includes(`pageCount > FREE_TRIAL_MAX_PAGES`), "init rejects >5p free trials upfront");
+  assert.ok(init.includes(`!(await freeTrialAvailable(`), "init refuses a used free trial");
+  assert.ok(init.includes(`!forFreeCheck && !forFreeTrial && wallet.pageCredits < pages`), "only free check or free trial skips the wallet");
+
+  const remediate = fs.readFileSync(path.resolve("src/app/api/documents/[id]/remediate/route.ts"), "utf8");
+  assert.ok(remediate.includes(`claimFreeTrial(`), "remediate claims the free trial atomically");
+  assert.ok(remediate.includes(`audited.pageCount > FREE_TRIAL_MAX_PAGES`), "remediate re-checks authoritative PyMuPDF page count against <=5p limit");
+  assert.ok(remediate.includes(`FREE_TRIAL_PAGE_LIMIT`), "remediate rejects spoofed >5p files with FREE_TRIAL_PAGE_LIMIT");
 
   const check = fs.readFileSync(path.resolve("src/app/api/documents/[id]/check/route.ts"), "utf8");
   assert.ok(check.includes(`if (!session)`), "check requires a session");

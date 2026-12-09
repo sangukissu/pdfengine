@@ -33,8 +33,8 @@ const DATA: Record<Mode, { caption: string; rows: ScaleEntry[] }> = {
       },
       {
         name: SITE_NAME,
-        note: "$0.50 a page, or $0.20 to $0.40 with a pack",
-        figure: "$4 – $10",
+        note: "1st doc free (<=5p), or $0.18 to $0.40/p with non-expiring packs",
+        figure: "$4 – $8",
         ratio: 0.02,
         ours: true,
       },
@@ -148,8 +148,9 @@ export function CostScale() {
         </ul>
 
         <p className="mt-7 border-t border-edge/[0.06] pt-5 text-[13.5px] leading-[1.55] text-ink-6">
-          Enterprise suites like Equidox, CommonLook and DocAccess typically start at $2,000 to $15,000 a year and
-          require sales demos and annual procurement. {SITE_NAME} is $0.50 a page with no contract.
+          CivicPlus DocAccess starts at $3,000/yr + $500 setup and enterprise suites like Equidox and CommonLook run
+          $2,000–$15,000+/yr. {SITE_NAME} gives you 1 free document (up to 5 pages), non-expiring packs from $24 to
+          $899 (under $1,000 P-card caps), or $49/mo for agencies.
         </p>
       </div>
     </section>

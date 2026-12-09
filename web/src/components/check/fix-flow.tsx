@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LoaderIcon, UndoIcon } from "@/components/icons";
+import { LoaderIcon, ShieldCheckIcon, SparklesIcon, UndoIcon, WarningIcon } from "@/components/icons";
 import {
   blockedMessage,
   checkPdfInBrowser,
@@ -20,7 +20,12 @@ import {
   type PendingChoice,
 } from "@/lib/a11y/pending-file";
 import { PENDING_FILE_EVENT } from "./fix-flow-events";
-import { MIN_PAGES_PER_PURCHASE, formatUsd, pagesPriceUsd, pagesToBuy } from "@/data/plans";
+import {
+  FREE_TRIAL_PAGES,
+  formatUsd,
+  recommendedPackForPages,
+  type PackCode,
+} from "@/data/plans";
 import { CheckReport, DropStage, RangeAndAck, choicePages, defaultChoice, fileProblem } from "./check-report";
 import {
   ArrowChip,
@@ -82,12 +87,19 @@ async function fetchBalance(): Promise<number | null> {
 }
 
 /**
- * Check → pay → start, for the one file waiting in this browser.
+ * Check → free 1st doc (<=5 pages) or pack purchase → start, for the file waiting in this browser.
  * Paying returns here with `?paid=1`; the page waits for the pages to land and starts by itself.
- * The file leaves the browser only once its pages are paid for, or for the account's one free
- * server check (veraPDF), which opens the document with every error listed.
+ * The file leaves the browser only once you start a free trial, paid fix, or server audit.
  */
-export function FixFlow({ initialBalance, freeCheck }: { initialBalance: number; freeCheck: boolean }) {
+export function FixFlow({
+  initialBalance,
+  freeCheck,
+  freeTrial,
+}: {
+  initialBalance: number;
+  freeCheck: boolean;
+  freeTrial: boolean;
+}) {
   const router = useRouter();
   const [stage, setStage] = useState<Stage>({ kind: "loading" });
   const [file, setFile] = useState<File | null>(null);
@@ -96,7 +108,8 @@ export function FixFlow({ initialBalance, freeCheck }: { initialBalance: number;
   const [balance, setBalance] = useState(initialBalance);
   const [error, setError] = useState<string | null>(null);
   const [freeCheckLeft, setFreeCheckLeft] = useState(freeCheck);
-  const [purpose, setPurpose] = useState<"fix" | "check">("fix");
+  const [freeTrialLeft, setFreeTrialLeft] = useState(freeTrial);
+  const [purpose, setPurpose] = useState<"fix" | "check" | "trial">("fix");
   const paidReturn = useRef(false);
   const autoStarted = useRef(false);
 
@@ -159,72 +172,92 @@ export function FixFlow({ initialBalance, freeCheck }: { initialBalance: number;
   const pages = result && choice ? choicePages(result, choice) : 0;
   const ackMissing = Boolean(result?.ownerRestricted && !choice?.ownerAck);
   const covered = pages > 0 && balance >= pages;
-  const toBuy = pagesToBuy(pages, balance);
+  const trialEligible = Boolean(
+    freeTrialLeft &&
+      result &&
+      !result.blocked &&
+      result.pageCount >= 1 &&
+      result.pageCount <= FREE_TRIAL_PAGES &&
+      choice &&
+      choice.start === 1 &&
+      choice.end === result.pageCount
+  );
+  const recommendedPack = recommendedPackForPages(pages, balance);
 
-  const start = useCallback(async () => {
-    if (!file || !result || !choice || pages === 0) return;
-    setError(null);
-    setPurpose("fix");
-    setStage({ kind: "uploading", pct: 0 });
-    try {
-      const initRes = await fetch("/api/documents/init", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          filename: file.name,
-          sizeBytes: file.size,
-          pageCount: result.pageCount,
-          pageRangeStart: choice.start,
-          pageRangeEnd: choice.end,
-          acknowledgeOwnerRestricted: choice.ownerAck,
-        }),
-      });
-      const init = (await initRes.json().catch(() => ({}))) as {
-        id?: string;
-        uploadUrl?: string;
-        error?: string;
-        remainingCredits?: number;
-      };
-      if (initRes.status === 402) {
-        if (typeof init.remainingCredits === "number") setBalance(init.remainingCredits);
+  const start = useCallback(
+    async (useFreeTrial = false) => {
+      if (!file || !result || !choice || pages === 0) return;
+      setError(null);
+      setPurpose(useFreeTrial ? "trial" : "fix");
+      setStage({ kind: "uploading", pct: 0 });
+      try {
+        const initRes = await fetch("/api/documents/init", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            filename: file.name,
+            sizeBytes: file.size,
+            pageCount: result.pageCount,
+            pageRangeStart: choice.start,
+            pageRangeEnd: choice.end,
+            acknowledgeOwnerRestricted: choice.ownerAck,
+            ...(useFreeTrial ? { purpose: "trial" } : {}),
+          }),
+        });
+        const init = (await initRes.json().catch(() => ({}))) as {
+          id?: string;
+          uploadUrl?: string;
+          error?: string;
+          remainingCredits?: number;
+          freeTrialUsed?: boolean;
+        };
+        if (init.freeTrialUsed) setFreeTrialLeft(false);
+        if (initRes.status === 402) {
+          if (typeof init.remainingCredits === "number") setBalance(init.remainingCredits);
+          setStage({ kind: "ready" });
+          return;
+        }
+        if (!initRes.ok || !init.id || !init.uploadUrl) throw new Error(init.error || "Couldn't start. Try again.");
+
+        await putWithProgress(init.uploadUrl, file, (pct) => setStage({ kind: "uploading", pct }));
+        setStage({ kind: "starting" });
+
+        const res = await fetch(`/api/documents/${encodeURIComponent(init.id)}/remediate`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            acknowledgeOwnerRestricted: choice.ownerAck,
+            ...(useFreeTrial ? { useFreeTrial: true } : {}),
+          }),
+        });
+        const data = (await res.json().catch(() => ({}))) as {
+          error?: string;
+          documentId?: string;
+          remainingCredits?: number;
+          requiresCredits?: boolean;
+          freeTrialUsed?: boolean;
+        };
+        if (data.freeTrialUsed) setFreeTrialLeft(false);
+        if (res.ok || data.documentId) {
+          await clearPendingFile();
+          router.push(`/documents/${init.id}`);
+          return;
+        }
+        if (res.status === 402) {
+          if (typeof data.remainingCredits === "number") setBalance(data.remainingCredits);
+          setStage({ kind: "ready" });
+          return;
+        }
+        throw new Error(data.error || "The job didn't start. Try again.");
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Something went wrong. Try again.");
         setStage({ kind: "ready" });
-        return;
       }
-      if (!initRes.ok || !init.id || !init.uploadUrl) throw new Error(init.error || "Couldn't start. Try again.");
+    },
+    [file, result, choice, pages, router]
+  );
 
-      await putWithProgress(init.uploadUrl, file, (pct) => setStage({ kind: "uploading", pct }));
-      setStage({ kind: "starting" });
-
-      const res = await fetch(`/api/documents/${encodeURIComponent(init.id)}/remediate`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ acknowledgeOwnerRestricted: choice.ownerAck }),
-      });
-      const data = (await res.json().catch(() => ({}))) as {
-        error?: string;
-        documentId?: string;
-        remainingCredits?: number;
-        requiresCredits?: boolean;
-      };
-      if (res.ok || data.documentId) {
-        // The job ran, or stopped with the pages back: the document page shows which, and why.
-        await clearPendingFile();
-        router.push(`/documents/${init.id}`);
-        return;
-      }
-      if (res.status === 402) {
-        if (typeof data.remainingCredits === "number") setBalance(data.remainingCredits);
-        setStage({ kind: "ready" });
-        return;
-      }
-      throw new Error(data.error || "The job didn't start. Try again.");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong. Try again.");
-      setStage({ kind: "ready" });
-    }
-  }, [file, result, choice, pages, router]);
-
-  // The account's one free server check: upload, run veraPDF, open the document with its errors.
+  // The account's one free server check (useful when uploading a >5p file before buying a pack).
   const fullCheck = useCallback(async () => {
     if (!file || !result || !choice) return;
     setError(null);
@@ -266,7 +299,7 @@ export function FixFlow({ initialBalance, freeCheck }: { initialBalance: number;
     }
   }, [file, result, choice, router]);
 
-  // Back from checkout: wait for the pages to land, then start without another click.
+  // Back from pack checkout: wait for the pages to land, then start without another click.
   useEffect(() => {
     if (stage.kind !== "awaiting_payment" || stage.late || pages === 0) return;
     let cancelled = false;
@@ -279,7 +312,7 @@ export function FixFlow({ initialBalance, freeCheck }: { initialBalance: number;
       if (next !== null && next >= pages) {
         if (!autoStarted.current && !ackMissing) {
           autoStarted.current = true;
-          void start();
+          void start(false);
         } else {
           setStage({ kind: "ready" });
         }
@@ -298,8 +331,8 @@ export function FixFlow({ initialBalance, freeCheck }: { initialBalance: number;
     };
   }, [stage, pages, ackMissing, start]);
 
-  async function pay() {
-    if (!choice || toBuy === 0) return;
+  async function buyPack(packCode: PackCode) {
+    if (!choice) return;
     setError(null);
     setStage({ kind: "paying" });
     try {
@@ -307,7 +340,7 @@ export function FixFlow({ initialBalance, freeCheck }: { initialBalance: number;
       const res = await fetch("/api/checkout", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ pages: toBuy, returnTo: "fix" }),
+        body: JSON.stringify({ pack: packCode, returnTo: "fix" }),
       });
       const data = (await res.json().catch(() => ({}))) as {
         checkoutUrl?: string;
@@ -361,7 +394,13 @@ export function FixFlow({ initialBalance, freeCheck }: { initialBalance: number;
     <>
       <PageHeader
         heading="Fix a PDF."
-        aside={balance > 0 ? `You have ${balance.toLocaleString("en-US")} ${balance === 1 ? "page" : "pages"}.` : undefined}
+        aside={
+          balance > 0
+            ? `You have ${balance.toLocaleString("en-US")} ${balance === 1 ? "page" : "pages"}.`
+            : freeTrialLeft
+              ? "1 free document (up to 5 pages) ready."
+              : undefined
+        }
         action={
           result && !result.blocked && !busy ? (
             <button type="button" onClick={clearFile} className={GHOST_SM}>
@@ -378,11 +417,44 @@ export function FixFlow({ initialBalance, freeCheck }: { initialBalance: number;
         </Notice>
       )}
 
+      {/* Bold upload guardrail: impossible to miss above the dropzone & check report */}
+      <div
+        role="note"
+        aria-label="Allowed file types and privacy guardrail"
+        className="plate-corners-xs flex items-start gap-3 border border-warn/35 bg-surface-2 px-4 py-3 text-[13.5px] leading-[1.5] text-ink-3"
+      >
+        <WarningIcon size={16} className="mt-[2px] size-4 shrink-0 text-warn" />
+        <p className="min-w-0 flex-1">
+          <strong className="font-medium text-ink">
+            Built for public and instructional files only. Do not upload private student records (FERPA), patient data
+            (HIPAA/PHI), or SSNs.
+          </strong>{" "}
+          Files auto-delete after 14 days or immediately with{" "}
+          <span className="text-ink">Delete my files now</span>.{" "}
+          <Link href="/trust" className={INLINE_LINK}>
+            Trust &amp; privacy details
+          </Link>
+          .
+        </p>
+      </div>
+
+      {freeTrialLeft && (stage.kind === "loading" || stage.kind === "empty" || stage.kind === "checking" || !result) && (
+        <div className="plate-corners-xs flex items-center gap-2.5 border border-primary/25 bg-surface-2 px-4 py-2.5 text-[13.5px] leading-[1.5] text-ink-3">
+          <SparklesIcon size={16} className="size-4 shrink-0 text-primary-text" />
+          <p>
+            <strong className="font-medium text-ink">
+              Your first document (up to {FREE_TRIAL_PAGES} pages) is free
+            </strong>{" "}
+            — test Review Studio, rebuilt PDF/UA-1, WCAG web page, and Canvas HTML before paying.
+          </p>
+        </div>
+      )}
+
       {(stage.kind === "loading" || stage.kind === "empty" || stage.kind === "checking" || !result) && (
         <div className={`${PLATE} p-1.5 sm:p-2`}>
           <DropStage
             heading="Drop a PDF here, or choose one"
-            sub="We run a quick check on your device first, free. Nothing is uploaded until you start."
+            sub="Instant browser quick check (works on Mac, Linux & Windows — no PAC install required). Nothing uploads until you start."
             busy={stage.kind === "checking" || stage.kind === "loading"}
             progress={stage.kind === "checking" && stage.total > 0 ? stage.read / stage.total : null}
             busyLabel={
@@ -409,11 +481,7 @@ export function FixFlow({ initialBalance, freeCheck }: { initialBalance: number;
             <p className="mt-2 max-w-[60ch] text-[14.5px] leading-[1.6] text-ink-5">
               {blockedMessage(result.blocked, result.pageCount)}
             </p>
-            <button
-              type="button"
-              onClick={clearFile}
-              className={`${GHOST_SM} mt-4`}
-            >
+            <button type="button" onClick={clearFile} className={`${GHOST_SM} mt-4`}>
               <UndoIcon size={14} className="size-3.5" />
               Choose another PDF
             </button>
@@ -431,7 +499,20 @@ export function FixFlow({ initialBalance, freeCheck }: { initialBalance: number;
               {pages > 0 ? `Fix this ${pages}-page PDF` : "Fix this PDF"}
             </h2>
 
-            {covered ? (
+            {trialEligible && !covered ? (
+              <>
+                <p className="mt-3 flex items-baseline gap-2">
+                  <span className="text-[38px] font-medium leading-none tracking-[-0.045em] text-ink tabular-nums">
+                    $0
+                  </span>
+                  <span className="text-[13.5px] text-primary-text">1st document free (up to {FREE_TRIAL_PAGES} pages)</span>
+                </p>
+                <p className="mt-2 text-[13px] leading-[1.5] text-ink-6">
+                  Full conversion with Review Studio, rebuilt PDF/UA-1, WCAG 2.1 AA web page, and Canvas HTML — no card
+                  required.
+                </p>
+              </>
+            ) : covered ? (
               <p className="mt-1.5 text-[14px] leading-[1.55] text-ink-5">
                 Uses {pages} of your {balance.toLocaleString("en-US")} pages.
               </p>
@@ -439,19 +520,24 @@ export function FixFlow({ initialBalance, freeCheck }: { initialBalance: number;
               <>
                 <p className="mt-3 flex items-baseline gap-2">
                   <span className="text-[38px] font-medium leading-none tracking-[-0.045em] text-ink tabular-nums">
-                    {formatUsd(pagesPriceUsd(Math.max(toBuy, MIN_PAGES_PER_PURCHASE)))}
+                    {formatUsd(recommendedPack.priceUsd)}
                   </span>
-                  <span className="text-[13.5px] text-ink-6">$0.50 a page</span>
+                  <span className="text-[13.5px] text-ink-6">
+                    {recommendedPack.name} · {recommendedPack.pages.toLocaleString("en-US")} pages (
+                    {formatUsd(recommendedPack.perPageUsd)}/p)
+                  </span>
                 </p>
                 <p className="mt-2 text-[13px] leading-[1.5] text-ink-6">
-                  {balance > 0
-                    ? `Uses your ${balance} ${balance === 1 ? "page" : "pages"} and ${toBuy} new ones.`
-                    : `${toBuy} pages.`}
-                  {toBuy > pages - Math.min(balance, pages) &&
-                    (toBuy - (pages - Math.min(balance, pages)) === 1
-                      ? " The page left over stays in your account."
-                      : ` The ${toBuy - (pages - Math.min(balance, pages))} left over stay in your account.`)}
+                  Uses {pages} {pages === 1 ? "page" : "pages"} for this PDF; the remaining{" "}
+                  {(balance + recommendedPack.pages - pages).toLocaleString("en-US")} pages stay in your account and
+                  never expire.
                 </p>
+                {freeTrialLeft && result.pageCount > FREE_TRIAL_PAGES && (
+                  <p className="mt-2 text-[12.5px] leading-[1.5] text-ink-5">
+                    Your free trial covers 1 complete document up to {FREE_TRIAL_PAGES} pages — drop a shorter file to
+                    test free first, or start with {recommendedPack.name}.
+                  </p>
+                )}
               </>
             )}
 
@@ -480,8 +566,8 @@ export function FixFlow({ initialBalance, freeCheck }: { initialBalance: number;
                     {stage.kind !== "starting"
                       ? "Keep this page open."
                       : purpose === "check"
-                        ? "We test every page against the full PDF/UA standard. Your report opens when it's ready."
-                        : "We check every page against the PDF/UA rules, then start rebuilding your document."}
+                        ? "We test every page against all 87 automated PDF/UA-1 rules. Your report opens when it's ready."
+                        : "We check every page against all 87 automated PDF/UA-1 rules, then start rebuilding your document."}
                   </p>
                 </div>
               ) : stage.kind === "awaiting_payment" ? (
@@ -507,10 +593,20 @@ export function FixFlow({ initialBalance, freeCheck }: { initialBalance: number;
                     </p>
                   )}
                 </div>
+              ) : trialEligible && !covered ? (
+                <button
+                  type="button"
+                  onClick={() => void start(true)}
+                  disabled={busy || ackMissing}
+                  className={`${PRIMARY} w-full justify-between!`}
+                >
+                  {`Fix ${pages} ${pages === 1 ? "page" : "pages"} free`}
+                  <ArrowChip />
+                </button>
               ) : covered ? (
                 <button
                   type="button"
-                  onClick={() => void start()}
+                  onClick={() => void start(false)}
                   disabled={busy || ackMissing}
                   className={`${PRIMARY} w-full justify-between!`}
                 >
@@ -520,13 +616,13 @@ export function FixFlow({ initialBalance, freeCheck }: { initialBalance: number;
               ) : (
                 <button
                   type="button"
-                  onClick={() => void pay()}
+                  onClick={() => void buyPack(recommendedPack.code)}
                   disabled={busy || ackMissing || pages === 0}
                   className={`${PRIMARY} w-full justify-between!`}
                 >
                   {stage.kind === "paying"
                     ? "Opening checkout…"
-                    : `Pay ${formatUsd(pagesPriceUsd(Math.max(toBuy, MIN_PAGES_PER_PURCHASE)))} and fix it`}
+                    : `Buy ${recommendedPack.name} (${formatUsd(recommendedPack.priceUsd)}) & fix`}
                   {stage.kind === "paying" ? (
                     <span className="grid size-[33px] place-items-center">
                       <LoaderIcon size={16} className="size-4 animate-spin" />
@@ -539,19 +635,21 @@ export function FixFlow({ initialBalance, freeCheck }: { initialBalance: number;
 
               {stage.kind === "ready" && (
                 <p className="mt-2.5 text-[12.5px] leading-[1.5] text-ink-6">
-                  {covered
-                    ? `Runs the full PDF/UA-1 check first. If your PDF already passes, all ${pages} ${pages === 1 ? "page is" : "pages are"} refunded automatically.`
-                    : "Runs the full PDF/UA-1 check before rebuilding. If your PDF already passes, your pages stay in your account."}
+                  {trialEligible && !covered
+                    ? "Runs all 87 automated PDF/UA-1 checks first. If your PDF already passes or can't be rebuilt, your free trial stays untouched."
+                    : covered
+                      ? `Runs all 87 automated PDF/UA-1 checks first. If your PDF already passes, all ${pages} ${pages === 1 ? "page is" : "pages are"} refunded automatically.`
+                      : "Runs all 87 automated PDF/UA-1 checks before rebuilding. If your PDF already passes, all pages stay in your account."}
                 </p>
               )}
 
-              {freeCheckLeft && stage.kind === "ready" && !covered && (
+              {freeCheckLeft && stage.kind === "ready" && !covered && !trialEligible && (
                 <div className="mt-4 border-t border-edge/[0.08] pt-4">
                   <button type="button" onClick={() => void fullCheck()} className={`${SECONDARY} w-full`}>
                     Run the full PDF/UA check first, free
                   </button>
                   <p className="mt-2 text-[12.5px] leading-[1.5] text-ink-6">
-                    See every PDF/UA-1 error before buying. One free audit per account.
+                    See every automated PDF/UA-1 error before buying. One free audit per account.
                   </p>
                 </div>
               )}
@@ -568,15 +666,25 @@ export function FixFlow({ initialBalance, freeCheck }: { initialBalance: number;
                 </div>
               )}
 
-              {!covered && (
+              {!covered && !trialEligible && (
                 <p className="mt-3 text-[13px] leading-[1.5] text-ink-6">
-                  Fixing a lot of PDFs?{" "}
+                  Need another pack or the $49/mo Agency plan?{" "}
                   <Link href="/credits" className={INLINE_LINK}>
-                    Packs from $0.40 a page
+                    Compare all packs
                   </Link>
                   .
                 </p>
               )}
+
+              <p className="mt-4 flex items-center gap-1.5 border-t border-edge/[0.07] pt-3 text-[12px] text-ink-6">
+                <ShieldCheckIcon size={14} className="size-3.5 shrink-0 text-ink-5" />
+                <span>
+                  Encrypted in transit &amp; at rest · zero AI training ·{" "}
+                  <Link href="/trust" className={INLINE_LINK}>
+                    Trust center
+                  </Link>
+                </span>
+              </p>
             </div>
           </div>
 

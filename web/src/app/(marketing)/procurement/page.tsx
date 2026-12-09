@@ -9,38 +9,38 @@ import { BODY, H1_DISPLAY, H2, H3, INLINE_LINK, LEAD, PLATE, RAISED, SITE_COLUMN
 
 export const metadata: Metadata = buildSeoMetadata({
   path: "/procurement",
-  title: "Procurement: invoices, POs, data retention",
+  title: "Procurement: P-cards, invoices, POs & data retention",
   description:
-    "Pay by card, invoice or purchase order. Files are deleted after 30 days, and pages are read through Google's paid Gemini API, which doesn't use them to improve Google's products.",
+    "Self-serve packs under $1,000 P-card limits, direct invoices/POs, tax-exempt checkout guidance, 14-day auto-deletion + instant purge, and zero AI model training.",
 });
 
 const FACTS = [
   {
     title: "What we keep, and for how long",
     body: [
-      "A file stays on your computer until you start a check or a fix on our server.",
-      "When you fix a PDF we keep the original, the fixed files and our reading of it for 30 days, so you can edit and download again. Then they're deleted automatically. You can delete a document sooner from your account.",
+      "A file stays on your computer during the browser quick check until you start a server check or fix.",
+      "When you fix a PDF we keep the original, the rebuilt outputs, and our reading of it for 14 days so you can edit in Review Studio and re-download. After 14 days they auto-delete — or click 'Delete my files now' to purge them immediately.",
     ],
   },
   {
-    title: "How pages are read",
+    title: "How pages are read (Zero AI training)",
     body: [
-      "Each page is read through Google's Gemini API on a paid account. Under Google's terms for paid services, Google doesn't use what we send or what comes back to improve its products.",
-      "Google keeps a log for a limited time, only to catch misuse of its service.",
+      "Each page is read through Google's paid Gemini API tier. Under Google's paid services terms, Google does not use your inputs or outputs to train or improve its AI models.",
+      "Public and instructional files only: never upload private student records (FERPA), patient data (HIPAA/PHI), or SSNs. Full subprocessor table and VPAT 2.5Rev ACR live on /trust.",
     ],
   },
   {
-    title: "Paying",
+    title: "P-cards, tax exemption & invoices",
     body: [
-      "Checkout runs on Dodo Payments, our merchant of record, which handles sales tax and emails the receipt. Every self-serve pack, up to 6,000 pages for $1,200, stays well under typical purchasing card limits.",
-      "Invoices and purchase orders: use the form below. Vendor registration and tax forms on request.",
+      "Card checkout runs on Dodo Payments, our Merchant of Record, which handles sales tax and emails itemized receipts. Every self-serve pack — up to Department (5,000 pages for $899) — stays safely under standard $1,000 P-card caps.",
+      "Tax-exempt U.S. school, town, or nonprofit? Email support@pdftoua.com with your exemption certificate for tax removal or refund, or request a direct invoice/PO below.",
     ],
   },
   {
-    title: "Standards & verification",
+    title: "Standards & honest verification",
     body: [
-      `${SITE_NAME} rebuilds every document into a tagged ISO 14289-1 (PDF/UA-1) file and semantic WCAG 2.1 AA HTML—the technical standards behind ADA Title II, Section 508, AODA, and the European Accessibility Act (EAA). Every PDF passes automated structural validation with zero failed checks before download, and text PDFs show exact original-to-rebuilt word and number counts in the Studio.`,
-      "Automated validation checks technical structure, not legal compliance. Review image descriptions and reading order in the Studio before you publish.",
+      `${SITE_NAME} rebuilds public PDFs into tagged ISO 14289-1 (PDF/UA-1) files, WCAG 2.1 AA web pages, and Canvas HTML snippets. Every rebuild passes all 87 automated PDF/UA-1 checks before download unlocks, and digital PDFs verify word and number counts in Studio.`,
+      "Matterhorn 1.1 includes 47 checks requiring human judgment — always review image descriptions, tables, and reading order in Review Studio (~2 minutes) before publishing.",
     ],
   },
 ] as const;
@@ -61,8 +61,16 @@ export default function ProcurementPage() {
             <span className="text-ink-6"> Card, invoice or PO.</span>
           </h1>
           <p className={`mt-5 max-w-[38rem] ${LEAD}`}>
-            <span className="text-ink">No sales call and no contract.</span> What your purchasing and IT offices usually
-            ask about {SITE_NAME}, answered on one page.
+            <span className="text-ink">No sales call and no contract.</span> What your purchasing office asks about{" "}
+            {SITE_NAME}, plus{" "}
+            <Link href="/trust" className={INLINE_LINK}>
+              Trust &amp; Subprocessors
+            </Link>{" "}
+            and our{" "}
+            <Link href="/vpat" className={INLINE_LINK}>
+              VPAT 2.5Rev ACR
+            </Link>
+            .
           </p>
         </div>
 

@@ -6,6 +6,49 @@ This file is the authoritative engineering record of major architectural, access
 
 ---
 
+## [2026-12-09] — PDFtoUA.com Self-Serve Launch Sprint (1-Doc Free Trial, P-Card Packs, Agency Subscription, Trust/VPAT & GEO)
+
+### 1. Signed-In 1 Free Complete Document Trial (`<= 5 pages`) & 14-Day Auto-Retention
+- **Files:** `web/migrations/0005_free_doc_trials.sql`, `web/src/lib/a11y/free-trial.ts`, `web/src/app/api/documents/init/route.ts`, `web/src/app/api/documents/[id]/remediate/route.ts`, `web/src/lib/a11y/remediate-guard.ts`, `web/src/lib/a11y/engine-callback.ts`, `web/src/lib/a11y/maintenance.ts`, `web/worker.ts`
+- **Why:** Market validation showed a browser check alone cannot prove reflow output quality, while the `$3` pay-per-doc entry tier lost ~13% to payment fees. Giving every signed-in user 1 full document conversion (`<= 5 pages`) lets them test Review Studio, rebuilt PDF/UA-1, WCAG HTML, and Canvas snippets before buying while preventing anonymous bot abuse, client `pageCount` spoofing, and delete-and-repeat exploits.
+- **Changes Made:**
+  - Added dedicated D1 table `free_doc_trials (userId PK, documentId, pages, createdAt)` with **no foreign-key cascade** on `documents` deletion so deleting a verified trial file never resets trial eligibility.
+  - Added `purpose: "trial"` in `/api/documents/init` (`1 <= pageCount <= 5`, full document) and atomic lock-first + `claimFreeTrial` + authoritative PyMuPDF recount check (`audited.pageCount > 5` rejects `422 FREE_TRIAL_PAGE_LIMIT` and releases trial) in `/api/documents/[id]/remediate`.
+  - Auto-released unverified trials (`firstVerifiedAt IS NULL`) on pre-verification failures (`compile_failed`, `failed`, stale job reap, `TRIAGE_RED_BLOCKED`, or `ALREADY_COMPLIANT`).
+  - Reduced `RETENTION_DAYS` in `maintenance.ts` from `30` to `14` days across code, cron comments, and all public documentation.
+
+### 2. Monotonic Pricing Restructure Under `$1,000` P-Card Caps + Agency `$49/mo` Subscription
+- **Files:** `web/src/data/plans.ts`, `web/src/lib/accounts/credits.ts`, `web/src/lib/accounts/dodo.ts`, `web/src/lib/accounts/dodo-webhook.ts`, `web/src/app/api/checkout/route.ts`, `web/src/app/api/billing/portal/route.ts`, `.github/workflows/deploy-web.yml`, `web/.env.example`
+- **Changes Made:**
+  - Retired the `$3` (`$0.50/page`) pay-per-doc checkout tier from `/api/checkout` and UI while retaining backward-compatible webhook resolution for in-flight `DODO_PRODUCT_PAGE` and `DODO_PRODUCT_PACK_6000` settlements.
+  - Kept honest `1 page = 1 credit` billing (no synthetic 50-page free-overage cap) across 4 named non-expiring packs all safely under `$1,000` municipal/university P-card limits: **Starter** (`$24 / 60p`, `$0.40/p`), **Pro** (`$89 / 300p`, `$0.30/p`), **Office** (`$349 / 1,500p`, `$0.23/p`), and **Department** (`$899 / 5,000p`, `$0.18/p`).
+  - Added **Agency / Team** (`$49/month` for `200 pages/month`, `$0.245/p`, rollover forever, cancel anytime) so per-page rates remain strictly monotonic (`$0.40 > $0.30 > $0.245 > $0.23 > $0.18`) with zero Pro/Office cannibalization.
+  - Updated `dodo-webhook.ts` to grant subscription credits strictly once on `payment.succeeded` (idempotent via `UNIQUE dodoPaymentId`) while `subscription.active`/`renewed`/`cancelled`/`expired`/`on_hold`/`failed` only sync `user_wallet.planTier` and `dodoSubscriptionId` without double-granting or wiping rolled-over credits; added authenticated `POST /api/billing/portal` for 1-click Dodo Customer Portal management.
+
+### 3. `/fix` FERPA/HIPAA Guardrails, Prominent Review Studio Delete & Pre-Payment Browser Triage
+- **Files:** `web/src/app/(app)/fix/page.tsx`, `web/src/components/check/fix-flow.tsx`, `web/src/app/(app)/documents/[id]/page.tsx`, `web/src/components/review-studio.tsx`, `web/src/components/studio/downloads-panel.tsx`, `web/src/components/studio/fix-panel.tsx`, `web/src/components/app/delete-document.tsx`, `web/src/components/app/credit-packs.tsx`, `web/src/app/(app)/credits/page.tsx`, `web/src/components/pricing-grid.tsx`, `web/src/app/(marketing)/pricing/page.tsx`, `web/src/lib/a11y/browser-check.ts`, `web/src/lib/a11y/pending-file.ts`, `web/src/components/app/doc-copy.ts`
+- **Changes Made:**
+  - Added bold FERPA/HIPAA/PHI/SSN upload boundary notice directly above the `/fix` dropzone, 1-free-doc (`<= 5p`) trial CTA, recommended pack checkout for `> 5p` or post-trial files, and Mac/Linux positioning.
+  - Added prominent `"Delete my files now"` action (immediate R2 + D1 purge with confirmation) alongside 14-day retention notice and *"Passes all 87 automated PDF/UA-1 checks"* positioning inside `DownloadsPanel`.
+  - Bumped `CHECK_RESULT_VERSION = 4` in `pending-file.ts` and added pre-payment `notes` detection for math equations/LaTeX and dense graphic posters/brochures in `browser-check.ts`.
+  - Preserved all 7 Critical Invariants (zero `<input type="file">`/`browser-check`/`/api/documents` in marketing/SEO/pricing components; zero `pdf-engine/` modifications; zero module-scope bindings).
+
+### 4. Static `/trust`, `/vpat`, AI Search (GEO), Calculator Upgrade & veraPDF Error Codes
+- **Files:** `web/src/app/(marketing)/trust/page.tsx`, `web/src/app/(marketing)/vpat/page.tsx`, `web/src/app/robots.ts`, `web/public/4f8a2e9c7b1d6034e5a9f2c8d1b7e409.txt`, `web/scripts/ping-indexnow.mjs`, `web/src/app/sitemap.ts`, `web/src/components/seo/cost-calculator.tsx`, `web/src/app/(marketing)/pdf-remediation-cost-calculator/page.tsx`, `web/src/data/seo/*.ts`, `web/src/components/seo/*.tsx`, `web/src/app/(marketing)/**/*.tsx`, `web/public/llms.txt`, `web/tests/*.test.ts`
+- **Changes Made:**
+  - Published static `/trust` (TLS 1.3 + R2 AES-256, zero AI model training under Google Paid Gemini API without falsely claiming Vertex ZDR, 14-day auto-purge + instant delete, exact Cloudflare/Google/Dodo/Resend/OAuth subprocessor table, FERPA/HIPAA scope boundary, Matterhorn 87/47 honesty) and static `/vpat` (self-completed HTML VPAT 2.5Rev WCAG 2.1 AA ACR).
+  - Updated `robots.ts` to explicitly allow `OAI-SearchBot`, `ChatGPT-User`, `PerplexityBot`, `Claude-SearchBot`, `Bingbot`, and `Googlebot` with private-route disallows; added static IndexNow key + `web/scripts/ping-indexnow.mjs` submission script; installed Open Analytics tracking (`next/script` `afterInteractive`) in `web/src/app/layout.tsx`.
+  - Upgraded `/pdf-remediation-cost-calculator` in place with ADA Title II / HHS Section 504 entity-deadline selector and `$1,000` P-card cap check; added `/alternatives/docaccessible` and `/guides/hhs-section-504-healthcare-clinic-pdfs`; upgraded `/alternatives/docaccess`, `/guides/civicplus`, `/guides/scanned-course-syllabi`, `/free-pdf-accessibility-checker`, and all 30 `/pdf-accessibility-errors/*` pages with exact `veraPDF` ISO 14289-1 rule codes (`veraPDF 7.1-3`, `7.1-10`, `7.3-1`, etc.) and `PAC 2026` copy (`79` sitemap URLs total).
+  - **Production Cutover Checklist:**
+    1. Create two new Dodo Payments products and add to GitHub Secrets: `DODO_PRODUCT_PACK_5000` (`$899` one-time, `5,000` pages) and `DODO_PRODUCT_AGENCY_MONTHLY` (`$49/month` recurring subscription, `200` pages/month).
+    2. Enable Dodo webhook events: `payment.succeeded`, `payment.refunded`, `refund.succeeded`, `subscription.active`, `subscription.renewed`, `subscription.cancelled`, `subscription.expired`, `subscription.on_hold`, `subscription.failed`.
+    3. Apply remote D1 migration `web/migrations/0005_free_doc_trials.sql` (runs automatically on deploy via `deploy-web.yml` or `pnpm db:migrate:remote`).
+    4. In Cloudflare Dashboard → Security → Bots, verify `OAI-SearchBot`, `ChatGPT-User`, `PerplexityBot`, and `Claude-SearchBot` are not blocked.
+    5. After deploy, run `node web/scripts/ping-indexnow.mjs` to notify Bing & ChatGPT Search of all 79 URLs.
+- **Result:** `pnpm typecheck` (`0` errors), `pnpm test` (`41 / 41` passed across all 7 test suites), and `pnpm build` (`83 / 83` static pages generated cleanly).
+
+---
+
 ## [2026-12-09] — Scanned-Packet Edge-Case Hardening & Audit Verification
 
 ### 1. Top-of-Page Decorative Figure Guard, Multi-Field OCR Email Parsing & Zod Schema Test Coverage

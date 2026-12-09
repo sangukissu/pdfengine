@@ -12,6 +12,7 @@ import {
   SquarePenIcon,
 } from "@/components/icons";
 import { GHOST_SM, Notice, ON_PLATE_SM, PLATE, PRIMARY_PLAIN_SM, RAISED } from "@/components/app/ui";
+import { DeleteDocument } from "@/components/app/delete-document";
 import { plural } from "@/components/app/doc-status";
 import { fidelityCounts, fidelitySkipped, type Fidelity } from "@/lib/a11y/fidelity";
 
@@ -27,6 +28,7 @@ export interface VerificationSummary {
 
 export function DownloadsPanel({
   documentId,
+  filename,
   errorsFixed,
   hasZip,
   hasWebForm,
@@ -39,6 +41,7 @@ export function DownloadsPanel({
   onToggleEdit,
 }: {
   documentId: string;
+  filename: string;
   errorsFixed: number | null;
   hasZip: boolean;
   hasWebForm: boolean;
@@ -177,17 +180,30 @@ export function DownloadsPanel({
               : verification && verification.unreviewedFigures > 0
                 ? `${plural(verification.unreviewedFigures, "image")} still ${verification.unreviewedFigures === 1 ? "needs" : "need"} a description — open Edit to review before publishing.`
                 : hasWebForm
-                  ? "Includes interactive keyboard-accessible PDF fields and a web form. Review image descriptions and reading order before publishing."
-                  : "Automated checks verify technical structure; review image descriptions, tables, and reading order before publishing."}
+                  ? "Passes all 87 automated PDF/UA-1 checks with fillable PDF fields and a web form. Review reading order, tables, and alt text before publishing."
+                  : "Passes all 87 automated PDF/UA-1 checks. Review reading order, tables, and alt text in Review Studio before publishing."}
           </p>
-          {onToggleEdit && (
-            <button type="button" onClick={onToggleEdit} className={`${GHOST_SM} shrink-0`}>
-              <PencilIcon size={14} className="size-3.5" />
-              {editing ? "Hide editor" : "Edit & rebuild"}
-            </button>
-          )}
+          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+            {onToggleEdit && (
+              <button type="button" onClick={onToggleEdit} className={`${GHOST_SM} shrink-0`}>
+                <PencilIcon size={14} className="size-3.5" />
+                {editing ? "Hide editor" : "Edit & rebuild"}
+              </button>
+            )}
+            <DeleteDocument
+              documentId={documentId}
+              filename={filename}
+              variant="text"
+              label="Delete my files now"
+              afterDelete="documents"
+            />
+          </div>
         </div>
       </div>
+
+      <p className="px-1 text-[12px] text-ink-6">
+        Files auto-delete after 14 days, or purge immediately anytime with <span className="text-ink-4">Delete my files now</span>.
+      </p>
 
       {copyFailed && (
         <Notice tone="bad" role="alert">

@@ -1,11 +1,6 @@
 import crypto from "crypto";
 import { NextRequest } from "next/server";
-import {
-  MAX_PAGES_PER_PURCHASE,
-  MIN_PAGES_PER_PURCHASE,
-  PER_PAGE_CODE,
-  getPack,
-} from "@/data/plans";
+import { AGENCY_SUBSCRIPTION, getPack, getSubscriptionPlan } from "@/data/plans";
 import { absoluteUrl } from "@/data/site";
 import { getSession } from "@/lib/accounts/session";
 import { getBindings } from "@/lib/cf/bindings";
@@ -21,13 +16,14 @@ export const dynamic = "force-dynamic";
 
 /**
  * POST /api/checkout
- * Body: `{ pack: "pages_300" }` for a pack, or `{ pages: 12 }` for pages bought for one document
- * (6 to 1,000, signed in only). `returnTo`: "fix" (back to the waiting file), "credits", or a
- * `documentId` (back to that document); otherwise the dashboard.
+ * Body: `{ pack: "pages_60" | "pages_300" | "pages_1500" | "pages_5000" }`
+ *    or `{ subscription: "agency_monthly" }` (signed in required).
+ * `returnTo`: "fix" (back to the waiting file), "credits", or a `documentId`.
  */
 export async function POST(request: NextRequest) {
   const body = (await request.json().catch(() => ({}))) as {
     pack?: string;
+    subscription?: string;
     pages?: number;
     documentId?: string;
     returnTo?: string;
@@ -36,19 +32,19 @@ export async function POST(request: NextRequest) {
   const session = await getSession();
   let item: CheckoutItem;
   const pack = getPack(body.pack);
+  const plan = getSubscriptionPlan(body.subscription);
+
   if (pack) {
     item = { kind: "pack", pack };
+  } else if (plan) {
+    item = { kind: "subscription", plan };
   } else if (body.pages !== undefined) {
-    const pages = Number(body.pages);
-    if (!Number.isInteger(pages) || pages < MIN_PAGES_PER_PURCHASE || pages > MAX_PAGES_PER_PURCHASE) {
-      return Response.json(
-        { error: `Buy between ${MIN_PAGES_PER_PURCHASE} and ${MAX_PAGES_PER_PURCHASE} pages.` },
-        { status: 400 }
-      );
-    }
-    item = { kind: "pages", pages };
+    return Response.json(
+      { error: "Per-document checkout has been replaced by 1 free 5-page document trial and non-expiring packs starting at $24 (60 pages)." },
+      { status: 400 }
+    );
   } else {
-    return Response.json({ error: "Choose a pack or a number of pages." }, { status: 400 });
+    return Response.json({ error: "Choose a page pack or the Agency / Team monthly plan." }, { status: 400 });
   }
 
   // Back to where the purchase started; cancelling lands there too, without the paid flag.
@@ -62,16 +58,16 @@ export async function POST(request: NextRequest) {
           : "/dashboard";
   const returnPath = `${backPath}?paid=1`;
 
-  // Pages for one document go to the signed-in account that is fixing it.
-  if (!session && item.kind === "pages") {
+  // Subscriptions must bind cleanly to a signed-in account.
+  if (!session && item.kind === "subscription") {
     return Response.json(
-      { error: "Sign in to buy pages.", signInUrl: `/sign-in?next=${encodeURIComponent(backPath)}` },
+      { error: "Sign in to start the Agency / Team monthly plan.", signInUrl: `/sign-in?next=${encodeURIComponent(backPath)}` },
       { status: 401 }
     );
   }
 
-  const pages = item.kind === "pack" ? item.pack.pages : item.pages;
-  const planCode = item.kind === "pack" ? item.pack.code : PER_PAGE_CODE;
+  const pages = item.kind === "pack" ? item.pack.pages : item.plan.pagesPerMonth;
+  const planCode = item.kind === "pack" ? item.pack.code : item.plan.code;
 
   // Local development without Dodo keys: grant the pages straight away.
   if (process.env.NODE_ENV === "development" && !dodoConfigured()) {
@@ -83,11 +79,15 @@ export async function POST(request: NextRequest) {
     }
     const bindings = await getBindings();
     if (!bindings) return Response.json({ error: "DB unavailable" }, { status: 503 });
+    const isSub = item.kind === "subscription";
     const granted = await grantCreditsIdempotent(bindings.db, {
       userId: session.user.id,
       pages,
       planCode,
       dodoPaymentId: `dev_local_${crypto.randomUUID()}`,
+      dodoSubscriptionId: isSub ? `dev_sub_${crypto.randomUUID()}` : null,
+      planTier: isSub ? AGENCY_SUBSCRIPTION.code : null,
+      reason: isSub ? "subscription_grant" : "purchase",
     });
     return Response.json({ devGranted: true, newBalance: granted.newBalance, redirectUrl: returnPath });
   }

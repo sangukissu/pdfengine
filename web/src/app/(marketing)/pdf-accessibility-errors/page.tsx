@@ -18,11 +18,12 @@ const PATH = "/pdf-accessibility-errors";
 
 export const metadata: Metadata = buildSeoMetadata({
   path: PATH,
-  title: "30 Common PDF Accessibility Errors & Plain-English Fixes (PAC 2024, Acrobat, Ally)",
+  title: "30 Common PDF Accessibility Errors & Fixes (PAC 2026, veraPDF, Acrobat, Ally)",
   description:
-    "Search 30 real PAC 2024, Adobe Acrobat, and Canvas Ally PDF accessibility errors in plain English—with Word, Google Docs, InDesign, and Acrobat step-by-step fixes.",
+    "Search 30 real PAC 2026, veraPDF ISO 14289-1 rule codes, Adobe Acrobat, and Canvas Ally PDF accessibility errors in plain English with step-by-step fixes.",
   keywords: [
-    "pac 2024 errors list",
+    "pac 2026 errors list",
+    "verapdf pdf ua error codes",
     "adobe acrobat accessibility checker errors",
     "canvas ally pdf errors how to fix",
     "pdf accessibility error troubleshooting",
@@ -64,7 +65,7 @@ export default function ErrorsHubPage() {
             <span className="text-ink-6"> Paste your message, get the fix.</span>
           </h1>
           <p className={`mt-5 max-w-[43rem] ${LEAD}`}>
-            When PAC 2024, Adobe Acrobat Pro, or Canvas Ally throws a red warning, search or filter all{" "}
+            When PAC 2026, veraPDF, Adobe Acrobat Pro, or Canvas Ally throws a red warning, search or filter all{" "}
             {PDF_ERROR_LIST.length} errors below. Every guide shows what a blind or keyboard reader actually hears,
             how to fix it in Word, Google Docs, InDesign, or Acrobat, and how often it showed up in our{" "}
             <Link href={STUDY_2026_PATH} className={INLINE_LINK}>
@@ -87,8 +88,8 @@ export default function ErrorsHubPage() {
       <ConversionBand
         spec={{
           eyebrow: "Tired of chasing red accessibility errors by hand?",
-          heading: "Rebuild to zero failed ISO 14289-1 checks in one pass.",
-          headingAside: "$0.50 a page.",
+          heading: "Pass all 87 automated PDF/UA-1 checks in one pass.",
+          headingAside: "1st doc free (≤5p) · packs from $24.",
           body: "Every PDFtoUA rebuild fixes headings, tables, alt text, fonts, links, and forms together—and includes a matching WCAG 2.1 AA web page.",
           primaryLabel: "Get started",
           secondaryHref: "/free-pdf-accessibility-checker",

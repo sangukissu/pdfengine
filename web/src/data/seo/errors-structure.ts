@@ -10,31 +10,33 @@ export const STRUCTURE_METADATA_ERRORS: Record<string, PdfErrorPageSpec> = {
       "PDF/UA identifier missing",
       "PDF/UA-1 identifier missing in XMP metadata",
       "Document does not claim conformance to PDF/UA",
+      "veraPDF 5-1: PDF/UA identification schema missing",
     ],
-    metaTitle: "Fix 'PDF/UA Identifier Missing' Error in PAC 2024 & Acrobat",
+    metaTitle: "Fix 'PDF/UA Identifier Missing' Error in PAC 2026 & veraPDF",
     metaDescription:
-      "Plain-English guide to fixing 'PDF/UA identifier missing' in PAC 2024 and Adobe Acrobat Pro—plus why Word and Google Docs leave this label out.",
+      "Plain-English guide to fixing 'PDF/UA identifier missing' (veraPDF 5-1) in PAC 2026 and Adobe Acrobat Pro — plus why Word and Google Docs leave this label out.",
     keywords: [
       "pdf/ua identifier missing",
-      "fix pdf/ua identifier missing pac 2024",
+      "fix pdf/ua identifier missing pac 2026",
+      "verapdf 5-1 pdf/ua identifier",
       "pdf/ua flag adobe acrobat preflight",
       "word export missing pdf/ua identifier",
     ],
     h1: "PDF/UA identifier missing.",
-    h1Aside: "Why PAC 2024 flags Word and Google Docs exports.",
+    h1Aside: "Why PAC 2026 and veraPDF flag Word and Google Docs exports.",
     bluf:
-      "This error means your PDF is missing the hidden accessibility compliance label that tells strict validators like PAC 2024 the file was built for screen readers. Adding the label takes 30 seconds in Adobe Acrobat Pro—but only turn it on after you fix all real accessibility problems in the document.",
+      "This error means your PDF is missing the hidden accessibility compliance label that tells strict validators like PAC 2026 and veraPDF the file was built for screen readers. Adding the label takes 30 seconds in Adobe Acrobat Pro—but only turn it on after you fix all real accessibility problems in the document.",
     updatedAt: SEO_LAST_UPDATED,
     isoClause: "ISO 14289-1 Clause 5 & 7.1",
     matterhornCheckpoint: "Checkpoint 06",
     wcagCriterion: "Supports WCAG 2.1 Conformance Metadata",
-    flaggedBy: ["PAC 2024", "PDFtoUA Audit", "CommonLook Validator"],
+    flaggedBy: ["PAC 2026", "veraPDF (Rule 5-1)", "PDFtoUA Audit", "CommonLook Validator"],
     screenReaderImpact:
-      "Most screen readers still try to read the document, but university accessibility portals, government intake checkers, and PAC 2024 reject the file immediately because it does not declare itself an accessible PDF/UA document.",
+      "Most screen readers still try to read the document, but university accessibility portals, government intake checkers, and PAC 2026 reject the file immediately because it does not declare itself an accessible PDF/UA document.",
     screenReaderBefore:
-      "PAC 2024 shows a red X under Metadata → PDF/UA Identifier even if Adobe Acrobat's built-in checker showed all green checkmarks.",
+      "PAC 2026 shows a red X under Metadata → PDF/UA Identifier (veraPDF 5-1) even if Adobe Acrobat's built-in checker showed all green checkmarks.",
     screenReaderAfter:
-      "PAC 2024 confirms the compliance label is present alongside valid headings, tables, alt text, and reading order.",
+      "PAC 2026 and veraPDF confirm the compliance label is present alongside valid headings, tables, alt text, and reading order.",
     rootCauses: [
       "Microsoft Word, Google Docs, Canva, and older versions of Adobe InDesign do not add the PDF/UA compliance label when you save as PDF.",
       "Adobe Acrobat Pro's standard Accessibility Checker never warns you that this label is missing.",
@@ -64,21 +66,21 @@ export const STRUCTURE_METADATA_ERRORS: Record<string, PdfErrorPageSpec> = {
         detail: "Click the blue wrench icon (Single Fixups), type 'PDF/UA' into the search box, select 'Set PDF/UA-1 entry', click Fix, and save the file.",
       },
       {
-        title: "Re-check in PAC 2024",
-        detail: "Open the saved PDF in PAC 2024 to confirm Metadata turns green with zero remaining structural failures.",
+        title: "Re-check in PAC 2026",
+        detail: "Open the saved PDF in PAC 2026 (or veraPDF) to confirm Metadata turns green with zero remaining structural failures.",
       },
     ],
     automatedRebuildDetail:
-      "PDFtoUA rebuilds every heading, table, list, link, and image first, verifies zero failed ISO 14289-1 checks across every page, and writes the required PDF/UA-1 compliance metadata automatically before download.",
+      "PDFtoUA rebuilds every heading, table, list, link, and image first, verifies all 87 automated ISO 14289-1 checks across every page, and writes the required PDF/UA-1 compliance metadata automatically before download.",
     verificationChecklist: [
       "All real structural issues (tags, headings, tables, images, links) are resolved first.",
       "The file carries a valid PDF/UA-1 compliance declaration in its metadata.",
-      "Re-running PAC 2024 shows green on Metadata with zero leftover errors.",
+      "Re-running PAC 2026 or veraPDF shows green on Metadata with zero leftover errors.",
     ],
     conversion: {
       eyebrow: "No Acrobat Pro Preflight?",
-      heading: "Rebuild and pass every PDF/UA rule in one pass.",
-      headingAside: "$0.50 a page.",
+      heading: "Rebuild and pass every automated PDF/UA rule in one pass.",
+      headingAside: "1st doc free (≤5p) · packs from $24.",
       body: "Skip hunting through Acrobat Print Production menus. Get a verified zero-error PDF/UA-1 file and a WCAG 2.1 AA web page together.",
       primaryLabel: "Get started",
       secondaryHref: "/free-pdf-accessibility-checker",
@@ -124,13 +126,15 @@ export const STRUCTURE_METADATA_ERRORS: Record<string, PdfErrorPageSpec> = {
       "Document is not tagged",
       "This PDF is untagged",
       "No tags available",
+      "veraPDF 7.1-8: Document MarkInfo Marked entry not true",
     ],
     metaTitle: "Fix 'Tagged PDF — Failed' (Untagged PDF) in Acrobat, Word & Canvas",
     metaDescription:
-      "Plain-English guide to fixing 'Tagged PDF — Failed' and untagged PDF warnings in Adobe Acrobat, Canvas Ally, and PAC 2024—without retyping your file.",
+      "Plain-English guide to fixing 'Tagged PDF — Failed' and untagged PDF warnings (veraPDF 7.1-8) in Adobe Acrobat, Canvas Ally, and PAC 2026 — without retyping your file.",
     keywords: [
       "tagged pdf failed",
       "document is not tagged pdf",
+      "verapdf 7.1-8 marked entry",
       "how to fix untagged pdf",
       "canvas ally this pdf is untagged",
     ],
@@ -142,7 +146,7 @@ export const STRUCTURE_METADATA_ERRORS: Record<string, PdfErrorPageSpec> = {
     isoClause: "ISO 14289-1 Clause 7.1",
     matterhornCheckpoint: "Checkpoint 01",
     wcagCriterion: "WCAG 2.1 SC 1.3.1 (Info & Relationships) & 1.3.2",
-    flaggedBy: ["Adobe Acrobat Checker", "PAC 2024", "Canvas / Blackboard Ally", "PDFtoUA Audit"],
+    flaggedBy: ["Adobe Acrobat Checker", "PAC 2026", "veraPDF (Rule 7.1-8)", "Canvas / Blackboard Ally", "PDFtoUA Audit"],
     screenReaderImpact:
       "Without structure tags, screen-reader shortcuts stop working: readers cannot press H to skim headings, cannot navigate table columns, and on two-column newsletters often hear line 1 of the left column mashed directly into line 1 of the right column.",
     screenReaderBefore:
@@ -192,7 +196,7 @@ export const STRUCTURE_METADATA_ERRORS: Record<string, PdfErrorPageSpec> = {
     conversion: {
       eyebrow: "No Word source file left?",
       heading: "Turn untagged PDFs into clean PDF/UA-1 and web pages.",
-      headingAside: "$0.50 a page.",
+      headingAside: "1st doc free (≤5p) · packs from $24.",
       body: "Works on Print-to-PDF files, scanned chapters, Canva flyers, and legacy handouts—verified to zero PDF/UA-1 errors before download.",
       primaryLabel: "Get started",
       secondaryHref: "/alternatives/adobe-acrobat-accessibility",
@@ -212,7 +216,7 @@ export const STRUCTURE_METADATA_ERRORS: Record<string, PdfErrorPageSpec> = {
         a: "Sign into PDFtoUA and drop your PDF into /fix—our instant on-device pre-check immediately tells you whether structure tags, headings, tables, and selectable text exist before uploading anything.",
       },
       {
-        q: "If a PDF is tagged, does that guarantee it passes ADA Title II or PAC 2024?",
+        q: "If a PDF is tagged, does that guarantee it passes ADA Title II or PAC 2026?",
         a: "No! In our real 100-PDF public study, the overwhelming majority of 'tagged' public PDFs still failed strict ISO 14289-1 validation because of broken tables, untagged lines, missing alt text, or missing metadata.",
       },
       {
@@ -238,14 +242,16 @@ export const STRUCTURE_METADATA_ERRORS: Record<string, PdfErrorPageSpec> = {
       "Text object not tagged",
       "Image object not tagged",
       "Tagged content — Failed",
+      "veraPDF 7.1-3: Content shall be marked as Artifact or tagged as real content",
     ],
-    metaTitle: "Fix 'Path Object Not Tagged' & 'Text Object Not Tagged' (PAC 2024)",
+    metaTitle: "Fix 'Path Object Not Tagged' & veraPDF 7.1-3 Errors (PAC 2026)",
     metaDescription:
-      "Plain-English guide to fixing PAC 2024's 'Path object not tagged' and 'Text object not tagged' errors—separating decorative lines from missed words.",
+      "Plain-English guide to fixing PAC 2026 and veraPDF 7.1-3 'Path object not tagged' and 'Text object not tagged' errors — separating decorative lines from missed words.",
     keywords: [
       "path object not tagged",
       "text object not tagged",
-      "pac 2024 path object not tagged",
+      "verapdf 7.1-3",
+      "pac 2026 path object not tagged",
       "mark decorative lines as artifact acrobat",
     ],
     h1: "Path or text object not tagged.",
@@ -256,11 +262,11 @@ export const STRUCTURE_METADATA_ERRORS: Record<string, PdfErrorPageSpec> = {
     isoClause: "ISO 14289-1 Clause 7.1",
     matterhornCheckpoint: "Checkpoints 01 & 02",
     wcagCriterion: "WCAG 2.1 SC 1.3.1 (Info & Relationships)",
-    flaggedBy: ["PAC 2024", "PDFtoUA Audit", "CommonLook Validator"],
+    flaggedBy: ["PAC 2026", "veraPDF (Rule 7.1-3)", "PDFtoUA Audit", "CommonLook Validator"],
     screenReaderImpact:
       "Untagged text means blind readers silently miss real information—like a deadline footnote, sidebar callout, or table note. Untagged decorative lines break strict PDF/UA compliance and can cause assistive tools to pause on invisible shapes.",
     screenReaderBefore:
-      "A sidebar deadline ('Applications close Friday at 5 PM') is completely skipped by NVDA because its text box was never tagged, while PAC 2024 lists 240 'Path object not tagged' errors from table borders.",
+      "A sidebar deadline ('Applications close Friday at 5 PM') is completely skipped by NVDA because its text box was never tagged, while PAC 2026 / veraPDF 7.1-3 lists 240 'Path object not tagged' errors from table borders.",
     screenReaderAfter:
       "The sidebar text reads cleanly in logical order, and every decorative table border and divider bar is silently ignored as background decoration.",
     rootCauses: [
@@ -297,12 +303,12 @@ export const STRUCTURE_METADATA_ERRORS: Record<string, PdfErrorPageSpec> = {
     verificationChecklist: [
       "Zero real words (footnotes, sidebars, callouts, captions) are missing from the reading order.",
       "Every table border, divider line, and decorative shape is marked as an artifact.",
-      "PAC 2024 shows zero 'Path object not tagged' or 'Text object not tagged' failures.",
+      "PAC 2026 and veraPDF 7.1-3 show zero 'Path object not tagged' or 'Text object not tagged' failures.",
     ],
     conversion: {
-      eyebrow: "200+ untagged path errors in PAC 2024?",
+      eyebrow: "200+ untagged path errors in PAC 2026 or veraPDF?",
       heading: "Clear every untagged border and text box automatically.",
-      headingAside: "$0.50 a page.",
+      headingAside: "1st doc free (≤5p) · packs from $24.",
       body: "Stop clicking through hundreds of tiny table borders one by one in Acrobat. Rebuild to zero failed checks in about a minute.",
       primaryLabel: "Get started",
       secondaryHref: "/free-pdf-accessibility-checker",
@@ -315,11 +321,11 @@ export const STRUCTURE_METADATA_ERRORS: Record<string, PdfErrorPageSpec> = {
       },
       {
         q: "Why did one simple Word table trigger 150 'Path object not tagged' errors?",
-        a: "Each individual line segment of a table's cell borders gets exported as its own vector drawing path—if your exporter forgets to mark those lines decorative, every single cell border counts as a separate PAC 2024 failure.",
+        a: "Each individual line segment of a table's cell borders gets exported as its own vector drawing path—if your exporter forgets to mark those lines decorative, every single cell border counts as a separate PAC 2026 / veraPDF 7.1-3 failure.",
       },
       {
-        q: "Why did Adobe Acrobat say my file passed even though PAC 2024 showed 300 untagged paths?",
-        a: "Adobe Acrobat's built-in checker ignores many decorative vector border violations, whereas PAC 2024 strictly checks every single drawn line and shape on every page.",
+        q: "Why did Adobe Acrobat say my file passed even though PAC 2026 showed 300 untagged paths?",
+        a: "Adobe Acrobat's built-in checker ignores many decorative vector border violations, whereas PAC 2026 and veraPDF strictly check every single drawn line and shape on every page.",
       },
       {
         q: "What happens if I just delete an unwanted tag in Acrobat's Tags tree?",
@@ -349,12 +355,15 @@ export const STRUCTURE_METADATA_ERRORS: Record<string, PdfErrorPageSpec> = {
       "DisplayDocTitle entry is not set to true",
       "Document title is not showing in window title bar",
       "Missing PDF language",
+      "veraPDF 7.1-10: ViewerPreferences DisplayDocTitle entry missing or false",
+      "veraPDF 7.2-34: Natural language for document not specified",
     ],
-    metaTitle: "Fix 'Title — Failed' & 'Primary Language — Failed' in PDFs",
+    metaTitle: "Fix 'Title — Failed', DisplayDocTitle (veraPDF 7.1-10) & Language",
     metaDescription:
-      "Fix PDF 'Title — Failed' (Display Document Title) and 'Primary language — Failed' in Word, InDesign, Adobe Acrobat Pro, and Canvas Ally in under 60 seconds.",
+      "Fix PDF 'Title — Failed' (veraPDF 7.1-10 DisplayDocTitle) and 'Primary language — Failed' in Word, InDesign, Adobe Acrobat Pro, PAC 2026, and Canvas Ally.",
     keywords: [
       "title failed adobe acrobat",
+      "verapdf 7.1-10 displaydoctitle",
       "primary language failed pdf accessibility",
       "display document title pdf",
       "fix missing pdf title and language",
@@ -367,7 +376,7 @@ export const STRUCTURE_METADATA_ERRORS: Record<string, PdfErrorPageSpec> = {
     isoClause: "ISO 14289-1 Clauses 7.1 & 7.2",
     matterhornCheckpoint: "Checkpoints 07 & 11",
     wcagCriterion: "WCAG 2.1 SC 2.4.2 (Page Titled) & SC 3.1.1 / 3.1.2 (Language)",
-    flaggedBy: ["Adobe Acrobat Checker", "PAC 2024", "Canvas / Blackboard Ally", "PDFtoUA Audit"],
+    flaggedBy: ["Adobe Acrobat Checker", "PAC 2026", "veraPDF (Rules 7.1-10 & 7.2-34)", "Canvas / Blackboard Ally", "PDFtoUA Audit"],
     screenReaderImpact:
       "When a blind user switches browser tabs, they hear 'agenda_03_20_25_FINAL.pdf' instead of 'March 20 City Council Agenda'. And if the language is unset on a bilingual or international user's computer, a Spanish or French voice engine may try to read English paragraphs phonetically.",
     screenReaderBefore:
@@ -408,12 +417,12 @@ export const STRUCTURE_METADATA_ERRORS: Record<string, PdfErrorPageSpec> = {
     verificationChecklist: [
       "Browser tab displays a clean human title instead of a `.pdf` filename.",
       "Document Properties → Advanced → Language matches the primary language of the text.",
-      "Both Title and Primary Language turn green in Acrobat, PAC 2024, and Canvas Ally.",
+      "Both Title and Primary Language turn green in Acrobat, PAC 2026, veraPDF, and Canvas Ally.",
     ],
     conversion: {
       eyebrow: "More than just Title & Language failing?",
       heading: "Fix metadata plus every tag, table, and image together.",
-      headingAside: "$0.50 a page.",
+      headingAside: "1st doc free (≤5p) · packs from $24.",
       body: "If your PDF only needs a Title and Language in Acrobat, fix it there in 30 seconds. If it also fails tags, tables, scans, or headings, rebuild the whole file in PDFtoUA.",
       primaryLabel: "Get started",
       secondaryHref: "/free-pdf-accessibility-checker",
@@ -442,7 +451,7 @@ export const STRUCTURE_METADATA_ERRORS: Record<string, PdfErrorPageSpec> = {
       },
     ],
     relatedLinks: [
-      { href: "/pdf-accessibility-errors/pdf-ua-identifier-missing", label: "PDF/UA identifier missing", note: "The compliance label check in PAC 2024" },
+      { href: "/pdf-accessibility-errors/pdf-ua-identifier-missing", label: "PDF/UA identifier missing", note: "The compliance label check in PAC 2026" },
       { href: "/pdf-accessibility-errors/multiple-h1-or-missing-h1-heading", label: "Missing H1 heading", note: "Aligning page-1 heading with your Title" },
       { href: "/guides/microsoft-word-to-accessible-pdf", label: "Word to accessible PDF guide", note: "Setting Title & Language before export" },
       { href: "/guides/aoda-pdf-compliance", label: "AODA bilingual PDF guide", note: "English/French Ontario language rules" },
@@ -459,13 +468,14 @@ export const STRUCTURE_METADATA_ERRORS: Record<string, PdfErrorPageSpec> = {
       "Possibly inappropriate use of a P structure element",
       "Blank paragraph tag in structure tree",
       "Empty heading tag",
+      "veraPDF 7.1-3: Empty structure element or untagged whitespace",
     ],
-    metaTitle: "Fix Empty Tags & Blank Paragraph Errors in PDFs (PAC 2024 & Word)",
+    metaTitle: "Fix Empty Tags & Blank Paragraph Errors in PDFs (PAC 2026 & Word)",
     metaDescription:
       "Stop pressing Enter twice to add spacing! Learn why empty <P>, <Span>, and <H2> tags cause screen-reader speed bumps and how to clean them in Word and Acrobat.",
     keywords: [
       "empty tags pdf accessibility",
-      "empty p tag pac 2024",
+      "empty p tag pac 2026",
       "blank paragraph pdf screen reader",
       "delete empty tags adobe acrobat",
     ],
@@ -477,7 +487,7 @@ export const STRUCTURE_METADATA_ERRORS: Record<string, PdfErrorPageSpec> = {
     isoClause: "ISO 14289-1 Clauses 7.1 & 7.4",
     matterhornCheckpoint: "Checkpoints 01 & 14",
     wcagCriterion: "WCAG 2.1 SC 1.3.1 (Info & Relationships)",
-    flaggedBy: ["PAC 2024", "PDFtoUA Audit", "Screen Readers (NVDA / JAWS)"],
+    flaggedBy: ["PAC 2026", "veraPDF (Rule 7.1-3)", "PDFtoUA Audit", "Screen Readers (NVDA / JAWS)"],
     screenReaderImpact:
       "Instead of flowing smoothly from one paragraph to the next, a blind listener hears 'blank… blank… blank… Heading level 2: blank…' every time an author used empty carriage returns for layout spacing.",
     screenReaderBefore:
@@ -519,7 +529,7 @@ export const STRUCTURE_METADATA_ERRORS: Record<string, PdfErrorPageSpec> = {
     conversion: {
       eyebrow: "Dozens of blank tags in a long Word export?",
       heading: "Strip every empty tag and rebuild clean typography.",
-      headingAside: "$0.50 a page.",
+      headingAside: "1st doc free (≤5p) · packs from $24.",
       body: "Clean visual spacing with zero blank screen-reader speed bumps—plus a responsive WCAG 2.1 AA web page.",
       primaryLabel: "Get started",
       secondaryHref: "/guides/microsoft-word-to-accessible-pdf",
@@ -532,7 +542,7 @@ export const STRUCTURE_METADATA_ERRORS: Record<string, PdfErrorPageSpec> = {
       },
       {
         q: "Are empty headings worse than empty paragraphs?",
-        a: "Yes. An empty heading (like an empty `<H2>`) directly fails strict PDF/UA rules in PAC 2024 and creates a broken entry in screen-reader heading navigation lists.",
+        a: "Yes. An empty heading (like an empty `<H2>`) directly fails strict PDF/UA rules in PAC 2026 and creates a broken entry in screen-reader heading navigation lists.",
       },
       {
         q: "Why does deleting an empty tag in Acrobat sometimes fail or create another error?",
@@ -565,12 +575,14 @@ export const STRUCTURE_METADATA_ERRORS: Record<string, PdfErrorPageSpec> = {
       "Circular mapping exists in RoleMap",
       "RoleMap maps a standard structure type to another",
       "Unknown structure element",
+      "veraPDF 7.1-4 / 7.1-5: Non-standard structure type or circular RoleMap",
     ],
-    metaTitle: "Fix Role Map & Non-Standard Structure Tag Errors in PAC 2024",
+    metaTitle: "Fix Role Map & Non-Standard Structure Tag Errors in PAC 2026",
     metaDescription:
-      "How to fix PAC 2024 Role Map errors caused by custom Adobe InDesign or Word style names (like <Body_Text> or <Subhead>) that screen readers don't recognize.",
+      "How to fix PAC 2026 and veraPDF 7.1-4 Role Map errors caused by custom Adobe InDesign or Word style names (like <Body_Text> or <Subhead>) screen readers ignore.",
     keywords: [
-      "role map error pac 2024",
+      "role map error pac 2026",
+      "verapdf 7.1-4 rolemap",
       "non standard structure type pdf/ua",
       "circular mapping rolemap pdf",
       "fix custom tags indesign acrobat",
@@ -578,16 +590,16 @@ export const STRUCTURE_METADATA_ERRORS: Record<string, PdfErrorPageSpec> = {
     h1: "Custom tag not mapped in Role Map.",
     h1Aside: "Why InDesign and Word style names confuse screen readers.",
     bluf:
-      "Screen readers only understand standard PDF building blocks (Heading 1–6, Paragraph, List, Table, Figure). When InDesign or Word exports custom style names—like `<Callout_Box>` or `<My_Header>`—without translating them to standard tags in the file's Role Map dictionary, PAC 2024 fails the file.",
+      "Screen readers only understand standard PDF building blocks (Heading 1–6, Paragraph, List, Table, Figure). When InDesign or Word exports custom style names—like `<Callout_Box>` or `<My_Header>`—without translating them to standard tags in the file's Role Map dictionary, PAC 2026 and veraPDF fail the file.",
     updatedAt: SEO_LAST_UPDATED,
     isoClause: "ISO 14289-1 Clause 7.1 (Structure Types)",
     matterhornCheckpoint: "Checkpoint 01 (01-005 & 01-006)",
     wcagCriterion: "WCAG 2.1 SC 1.3.1 (Info & Relationships)",
-    flaggedBy: ["PAC 2024", "PDFtoUA Audit", "CommonLook Validator"],
+    flaggedBy: ["PAC 2026", "veraPDF (Rules 7.1-4 & 7.1-5)", "PDFtoUA Audit", "CommonLook Validator"],
     screenReaderImpact:
       "If a custom tag like `<Newsletter_Title>` is not mapped to `<H1>`, screen readers fall back to treating it as plain body text—or skip its semantic role altogether—breaking heading and section navigation.",
     screenReaderBefore:
-      "InDesign exports custom style `<Sidebar_Head>` unmapped: NVDA reads it as plain text instead of announcing a heading, and PAC 2024 flags an invalid structure type.",
+      "InDesign exports custom style `<Sidebar_Head>` unmapped: NVDA reads it as plain text instead of announcing a heading, and PAC 2026 flags an invalid structure type.",
     screenReaderAfter:
       "Every style maps cleanly to standard `<H1>`–`<H6>`, `<P>`, `<L>`, `<Table>`, or `<Figure>` tags that every screen reader understands immediately.",
     rootCauses: [
@@ -624,12 +636,12 @@ export const STRUCTURE_METADATA_ERRORS: Record<string, PdfErrorPageSpec> = {
     verificationChecklist: [
       "Every custom style in InDesign exports directly as H1–H6, P, or Artifact.",
       "Acrobat's Role Map contains zero circular mappings and zero remapped standard tags.",
-      "PAC 2024 Logical Structure → Role Mapping turns green.",
+      "PAC 2026 Logical Structure → Role Mapping turns green.",
     ],
     conversion: {
       eyebrow: "Tangled InDesign Role Map errors?",
       heading: "Rebuild with 100% standard ISO 14289-1 tags.",
-      headingAside: "$0.50 a page.",
+      headingAside: "1st doc free (≤5p) · packs from $24.",
       body: "Eliminate unmapped style names, broken Role Maps, and untagged frames in one automated pass.",
       primaryLabel: "Get started",
       secondaryHref: "/guides/indesign-to-accessible-pdf",
@@ -637,16 +649,16 @@ export const STRUCTURE_METADATA_ERRORS: Record<string, PdfErrorPageSpec> = {
     },
     faqs: [
       {
-        q: "What is a 'circular mapping' Role Map error in PAC 2024?",
+        q: "What is a 'circular mapping' Role Map error in PAC 2026?",
         a: "It happens when a custom tag maps to itself (for example, `Body → Body`) or creates a loop (`A → B → A`). Screen readers get stuck trying to figure out what standard element the tag represents.",
       },
       {
-        q: "Why does PAC 2024 fail when a Role Map remaps `<H1>` to `<P>`?",
+        q: "Why does PAC 2026 fail when a Role Map remaps `<H1>` to `<P>`?",
         a: "ISO 14289-1 forbids remapping standard PDF tags (`H1`, `P`, `Table`, `Figure`) to different roles—standard tags must always keep their official meaning.",
       },
       {
         q: "Why does Adobe InDesign cause so many Role Map warnings?",
-        a: "By default, InDesign names exported PDF tags after your Paragraph Style names (like `Chapter_Intro`). If two styles share tricky names or aren't cleanly mapped to `H1`/`H2`/`P`, PAC 2024 flags them.",
+        a: "By default, InDesign names exported PDF tags after your Paragraph Style names (like `Chapter_Intro`). If two styles share tricky names or aren't cleanly mapped to `H1`/`H2`/`P`, PAC 2026 flags them.",
       },
       {
         q: "Can I fix Role Map errors without Adobe InDesign?",
@@ -739,7 +751,7 @@ export const STRUCTURE_METADATA_ERRORS: Record<string, PdfErrorPageSpec> = {
     conversion: {
       eyebrow: "Long handbooks, budgets, or board packets?",
       heading: "Automatic headings, bookmarks, and web navigation.",
-      headingAside: "$0.50 a page.",
+      headingAside: "1st doc free (≤5p) · packs from $24.",
       body: "Turn 20- to 150-page reports and council packets into fully bookmarked PDF/UA-1 files and mobile-friendly HTML web pages.",
       primaryLabel: "Get started",
       secondaryHref: "/guides/municipal-board-agendas",
@@ -785,6 +797,7 @@ export const STRUCTURE_METADATA_ERRORS: Record<string, PdfErrorPageSpec> = {
       "Content copying for accessibility: Not Allowed",
       "PDF is password protected or encrypted against assistive technology",
       "Permissions prevent screen reader access",
+      "veraPDF 7.16-1: Encrypted document P entry bit 10 must be set",
     ],
     metaTitle: "Fix 'Accessibility Permission Flag — Failed' & PDF Security Blocks",
     metaDescription:
@@ -803,7 +816,7 @@ export const STRUCTURE_METADATA_ERRORS: Record<string, PdfErrorPageSpec> = {
     isoClause: "ISO 14289-1 Clause 7.16 (Security)",
     matterhornCheckpoint: "Checkpoint 26",
     wcagCriterion: "WCAG 2.1 Conformance Requirement (Accessibility Supported)",
-    flaggedBy: ["Adobe Acrobat Checker", "PAC 2024", "Canvas / Blackboard Ally", "PDFtoUA Audit"],
+    flaggedBy: ["Adobe Acrobat Checker", "PAC 2026", "veraPDF (Rule 7.16-1)", "Canvas / Blackboard Ally", "PDFtoUA Audit"],
     screenReaderImpact:
       "Even if a locked PDF has perfect headings and alt text, turning off the accessibility permission flag tells compliant screen readers (like JAWS and NVDA) they are legally prohibited from reading the text—leaving blind users completely locked out.",
     screenReaderBefore:
@@ -881,7 +894,7 @@ export const STRUCTURE_METADATA_ERRORS: Record<string, PdfErrorPageSpec> = {
       { href: "/free-pdf-accessibility-checker", label: "ISO 14289-1 PDF Checker", note: "Instant local permission screening" },
       { href: "/pdf-accessibility-errors/tagged-pdf-failed", label: "Tagged PDF — Failed", note: "Tagging unlocked files cleanly" },
       { href: "/guides/ada-title-ii-april-2027-checklist", label: "ADA Title II 2027 checklist", note: "Public-entity accessibility requirements" },
-      { href: "/procurement", label: "Privacy & 30-day auto-deletion", note: "How PDFtoUA handles sensitive files" },
+      { href: "/trust", label: "Privacy & 14-day auto-deletion", note: "How PDFtoUA handles public files safely" },
     ],
   },
 };

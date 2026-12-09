@@ -36,12 +36,12 @@ function DropAndCheckGraphic() {
           <div className="text-[10px] text-ink-6">Status</div>
         </div>
         <div>
-          <div className="font-mono text-[12px] font-semibold text-ink tabular-nums">12</div>
+          <div className="font-mono text-[12px] font-semibold text-ink tabular-nums">5</div>
           <div className="text-[10px] text-ink-6">Pages</div>
         </div>
         <div>
-          <div className="font-mono text-[12px] font-semibold text-primary-text tabular-nums">$6.00</div>
-          <div className="text-[10px] text-ink-6">To fix</div>
+          <div className="font-mono text-[12px] font-semibold text-primary-text tabular-nums">Free</div>
+          <div className="text-[10px] text-ink-6">1st doc</div>
         </div>
       </div>
     </div>
@@ -138,8 +138,8 @@ function DownloadsReadyGraphic() {
 const STEPS = [
   {
     num: "01",
-    title: "Upload and check free",
-    body: "Add a PDF and see what accessibility issues it has, the page count, and exact cost before you pay a cent.",
+    title: "Check free & test 1st doc",
+    body: "Run an instant browser quick check on Mac, Linux, or Windows — then convert your first complete document (up to 5 pages) free.",
     Graphic: DropAndCheckGraphic,
   },
   {

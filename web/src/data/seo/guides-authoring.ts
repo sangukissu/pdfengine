@@ -15,7 +15,7 @@ export const AUTHORING_GUIDES: Record<string, GuidePageSpec> = {
       "microsoft word to accessible pdf",
       "how to save word document as accessible pdf",
       "word export tagged pdf mac windows",
-      "word pdf accessibility checker fails pac 2024",
+      "word pdf accessibility checker fails pac 2026",
     ],
     eyebrow: "Authoring tools · Microsoft Word",
     h1: "Microsoft Word to accessible PDF.",
@@ -26,8 +26,8 @@ export const AUTHORING_GUIDES: Record<string, GuidePageSpec> = {
     takeaways: [
       "Never use File → Print → Microsoft Print to PDF or macOS Save as PDF from the Print dialog—printing strips every heading, link, table header, and image description.",
       "Across 13 real Word PDFs in our 2026 public study, 76.9% were tagged (median 122 failed checks), outperforming Google Docs (1,004 median failures) and InDesign (513 median failures).",
-      "Even a spotless Word file exported with Save As → PDF still lacks the XMP PDF/UA compliance label that PAC 2024 checks—and often drops column/row Scope on complex tables.",
-      "If you only have an exported Word PDF and lost the .docx source—or your Word export still fails PAC 2024—PDFtoUA rebuilds it to zero failed checks in about a minute.",
+      "Even a spotless Word file exported with Save As → PDF still lacks the XMP PDF/UA compliance label that PAC 2026 checks—and often drops column/row Scope on complex tables.",
+      "If you only have an exported Word PDF and lost the .docx source—or your Word export still fails PAC 2026—PDFtoUA rebuilds it to zero failed checks in about a minute.",
     ],
     sections: [
       {
@@ -117,9 +117,9 @@ export const AUTHORING_GUIDES: Record<string, GuidePageSpec> = {
         id: "what-word-still-misses",
         heading: "4 strict PDF/UA-1 rules Word still misses after export",
         summary:
-          "Even after a clean Save As → PDF export, strict validators like PAC 2024 often flag four technical gaps that Word doesn't write automatically.",
+          "Even after a clean Save As → PDF export, strict validators like PAC 2026 often flag four technical gaps that Word doesn't write automatically.",
         bullets: [
-          "Missing PDF/UA compliance label: Word exports a standard tagged PDF without writing the ISO 14289-1 XMP identifier (`pdfuaid:part=1`), which PAC 2024 flags immediately.",
+          "Missing PDF/UA compliance label: Word exports a standard tagged PDF without writing the ISO 14289-1 XMP identifier (`pdfuaid:part=1`), which PAC 2026 flags immediately.",
           "Display Document Title setting: Older Word versions leave the window title set to the filename until updated in Acrobat Document Properties.",
           "Complex table Scope and multi-row headers: Tables with both top column headers and left-hand row labels—or merged sub-headers—frequently drop Scope attributes on export.",
           "Decorative borders and footnotes: Shaded callout boxes, shape borders, and Word Text Boxes frequently export as untagged path objects or appear out of reading order.",
@@ -138,25 +138,25 @@ export const AUTHORING_GUIDES: Record<string, GuidePageSpec> = {
       },
       {
         title: "Test the exported PDF against strict ISO 14289-1 rules",
-        detail: "Upload the exported PDF to PDFtoUA's free first audit (or PAC 2024) to spot any leftover table Scope, untagged path, or PDF/UA metadata failures.",
+        detail: "Upload the exported PDF to PDFtoUA's free browser check or server audit (or PAC 2026) to spot any leftover table Scope, untagged path, or PDF/UA metadata failures.",
       },
       {
         title: "Fix leftovers automatically or in Acrobat Pro",
-        detail: "For simple metadata tweaks, finish in Acrobat Pro—or let PDFtoUA rebuild the file to 0 failed checks plus a responsive WCAG 2.1 AA web page for $0.50/page.",
+        detail: "For simple metadata tweaks, finish in Acrobat Pro — or convert your first document (up to 5 pages) free in PDFtoUA, with non-expiring packs from $24 (60 pages).",
       },
     ],
     conversion: {
-      eyebrow: "Word PDF still failing PAC 2024 or Canvas Ally?",
-      heading: "Turn any Word export into zero-error PDF/UA-1.",
-      headingAside: "$0.50 a page.",
-      body: "Get a verified zero-error PDF/UA-1 file (with proper PDF/UA metadata, bookmarks, and scoped tables) plus a mobile-friendly WCAG 2.1 AA web page.",
+      eyebrow: "Word PDF still failing PAC 2026 or Canvas Ally?",
+      heading: "Turn any Word export into verified PDF/UA-1.",
+      headingAside: "1st doc free (≤5p) · packs from $24.",
+      body: "Pass all 87 automated PDF/UA-1 checks (with proper metadata, bookmarks, and scoped tables) plus get a mobile-friendly WCAG 2.1 AA web page.",
       primaryLabel: "Get started",
       secondaryHref: "/free-pdf-accessibility-checker",
       secondaryLabel: "Audit your Word PDF first",
     },
     faqs: [
       {
-        q: "Does 'Check Accessibility' in Microsoft Word guarantee my exported PDF passes ADA Title II and PAC 2024?",
+        q: "Does 'Check Accessibility' in Microsoft Word guarantee my exported PDF passes ADA Title II and PAC 2026?",
         a: "No. Word's built-in checker catches huge upstream issues (missing alt text, merged cells, low contrast), which is why our lone 100%-passing PDF in the 2026 study came from Microsoft 365 Word. However, Word's exporter can still omit the PDF/UA metadata flag, Display Document Title setting, or complex table Scope—so always test the final PDF.",
       },
       {
@@ -182,7 +182,7 @@ export const AUTHORING_GUIDES: Record<string, GuidePageSpec> = {
     ],
     relatedLinks: [
       { href: "/pdf-accessibility-errors/tagged-pdf-failed", label: "Tagged PDF — Failed", note: "Fixing Print-to-PDF Word exports" },
-      { href: "/pdf-accessibility-errors/pdf-ua-identifier-missing", label: "PDF/UA identifier missing", note: "Why Word exports fail PAC 2024 Metadata" },
+      { href: "/pdf-accessibility-errors/pdf-ua-identifier-missing", label: "PDF/UA identifier missing", note: "Why Word exports fail PAC 2026 Metadata" },
       { href: "/pdf-accessibility-errors/table-headers-missing-scope", label: "Table headers missing Scope", note: "Fixing Word tables after export" },
       { href: "/research/2026-public-pdf-accessibility-study", label: "2026 Public PDF Study", note: "How Word ranked across 100 real PDFs" },
     ],
@@ -220,11 +220,11 @@ export const AUTHORING_GUIDES: Record<string, GuidePageSpec> = {
     sections: [
       {
         id: "why-google-docs-fails",
-        heading: "Why Google Docs PDFs still fail PAC 2024 and Canvas Ally",
+        heading: "Why Google Docs PDFs still fail PAC 2026 and Canvas Ally",
         summary:
           "Google Docs exports basic headings and paragraphs, but leaves behind four structural holes that fail strict accessibility checks every single time.",
         bullets: [
-          "No real table header Scope: Google Docs lets you pin a visual header row, yet exported PDF tables routinely lack proper TH Column/Row Scope attributes (failing PAC 2024 and Acrobat).",
+          "No real table header Scope: Google Docs lets you pin a visual header row, yet exported PDF tables routinely lack proper TH Column/Row Scope attributes (failing PAC 2026 and Acrobat).",
           "No 'Mark as decorative' option for images: Every divider graphic, icon, or logo placed in Google Docs exports as a Figure requiring alt text—you cannot mark it as a decorative Artifact inside Docs.",
           "Hundreds of untagged borders and link issues: In our 2026 study, University of Florida's 20-page Google Docs syllabus had 871 untagged path/content failures and 62 link annotation failures; Chardon Local Schools' 70-page handbook had 755 failures.",
           "Missing PDF/UA metadata and document language quirks: Google Docs never stamps the PDF/UA-1 identifier and frequently omits Display Document Title.",
@@ -282,17 +282,17 @@ export const AUTHORING_GUIDES: Record<string, GuidePageSpec> = {
             [
               "Download PDF → rebuild in PDFtoUA",
               "Syllabi, K-12 handbooks, board packets, and mixed-source docs",
-              "$0.50/page ($3 min) or packs down to $0.20/p",
-              "Yes — 0 failed ISO 14289-1 checks + WCAG 2.1 AA HTML",
+              "1st doc free (≤5p) or packs $0.18–$0.40/p",
+              "Yes — passes all 87 automated checks + WCAG 2.1 AA HTML",
             ],
           ],
         },
       },
     ],
     conversion: {
-      eyebrow: "Your Google Docs PDF failed Canvas Ally or PAC 2024?",
+      eyebrow: "Your Google Docs PDF failed Canvas Ally or PAC 2026?",
       heading: "Fix Google Docs exports to zero ISO 14289-1 errors.",
-      headingAside: "$0.50 a page.",
+      headingAside: "1st doc free (≤5p) · packs from $24.",
       body: "Upload your downloaded Google Docs PDF and get a verified PDF/UA-1 file, a WCAG 2.1 AA web page, and Canvas-ready HTML in about a minute.",
       primaryLabel: "Get started",
       secondaryHref: "/canvas-ally-pdf-fixer",
@@ -347,7 +347,7 @@ export const AUTHORING_GUIDES: Record<string, GuidePageSpec> = {
       "accessible pdf from indesign checklist",
       "indesign articles panel reading order",
       "indesign export tags pdf/ua",
-      "indesign pac 2024 errors",
+      "indesign pac 2026 errors",
     ],
     eyebrow: "Authoring tools · Adobe InDesign",
     h1: "Adobe InDesign to accessible PDF.",
@@ -359,7 +359,7 @@ export const AUTHORING_GUIDES: Record<string, GuidePageSpec> = {
       "In our 2026 public study, Adobe InDesign / Illustrator produced 34 of 100 audited PDFs: 70.6% were tagged, median 513 failed checks, and 0 of 34 reached zero ISO 14289-1 errors.",
       "Exporting via Adobe PDF (Print) with 'Create Tagged PDF' unchecked—or forgetting the Articles panel—turns beautiful multi-column reports into completely untagged or scrambled screen-reader mazes.",
       "Four InDesign panels control almost everything: Paragraph Styles (Export Tagging), Articles panel (Reading Order), Object Export Options (Alt Text & Artifacts), and File Info (Title & Language).",
-      "For archived InDesign PDFs where you no longer have the `.indd` package or fonts—or multi-column reports that still throw hundreds of PAC 2024 errors—PDFtoUA rebuilds them into zero-error PDF/UA-1 and WCAG 2.1 AA HTML.",
+      "For archived InDesign PDFs where you no longer have the `.indd` package or fonts—or multi-column reports that still throw hundreds of PAC 2026 errors—PDFtoUA rebuilds them into zero-error PDF/UA-1 and WCAG 2.1 AA HTML.",
     ],
     sections: [
       {
@@ -416,17 +416,17 @@ export const AUTHORING_GUIDES: Record<string, GuidePageSpec> = {
         summary:
           "Even with every InDesign switch enabled, verify your exported PDF against strict ISO 14289-1 rules before uploading it to your public site.",
         bullets: [
-          "Check table Header Scope (`Column` / `Row`) and multi-page table continuity in Adobe Acrobat Pro or PAC 2024.",
+          "Check table Header Scope (`Column` / `Row`) and multi-page table continuity in Adobe Acrobat Pro or PAC 2026.",
           "Add the PDF/UA-1 compliance identifier (`Set PDF/UA-1 entry` in Acrobat Preflight) ONLY after every structural warning is resolved.",
-          "Double-check multi-column reading order with a real screen reader or PAC 2024's Screen Reader Preview so sidebars don't interrupt a sentence mid-thought.",
+          "Double-check multi-column reading order with a real screen reader or PAC 2026's Screen Reader Preview so sidebars don't interrupt a sentence mid-thought.",
           "Have an archive of 20 old InDesign brochures where the original design agency never sent the `.indd` files? Rebuild the finished PDFs directly in PDFtoUA instead of recreating layouts from scratch.",
         ],
       },
     ],
     conversion: {
-      eyebrow: "No .indd source file—or PAC 2024 still shows 500 errors?",
+      eyebrow: "No .indd source file—or PAC 2026 still shows 500 errors?",
       heading: "Rebuild InDesign PDFs to zero ISO 14289-1 errors.",
-      headingAside: "$0.50 a page.",
+      headingAside: "1st doc free (≤5p) · packs from $24.",
       body: "Get a clean, verified PDF/UA-1 file plus a responsive WCAG 2.1 AA web page from your exported brochure, annual report, or handbook.",
       primaryLabel: "Get started",
       secondaryHref: "/pdf-accessibility-errors/role-map-invalid-or-unmapped-tag",
@@ -559,7 +559,7 @@ export const AUTHORING_GUIDES: Record<string, GuidePageSpec> = {
     conversion: {
       eyebrow: "Budget PDF failing table header or regularity checks?",
       heading: "Turn financial PDFs into scoped PDF/UA-1 and web tables.",
-      headingAside: "$0.50 a page.",
+      headingAside: "1st doc free (≤5p) · packs from $24.",
       body: "PDFtoUA stitches multi-page tables, sets Column & Row scope, verifies 100% numeric accuracy against the original text, and delivers a responsive WCAG 2.1 AA HTML page.",
       primaryLabel: "Get started",
       secondaryHref: "/pdf-accessibility-errors/table-split-across-pages-broken",

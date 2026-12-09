@@ -13,11 +13,20 @@ export interface MasterComparisonEntry {
 export const MASTER_COMPARISON_TABLE: readonly MasterComparisonEntry[] = [
   {
     name: "PDFtoUA",
-    pricingModel: "$0.50/page ($3 min) or packs $24–$1,200 (never expire)",
-    workflow: "Automated semantic rebuild + visual Review Studio",
-    osRequirement: "Any browser (Mac, Windows, Chromebook)",
-    outputs: "PDF/UA-1, WCAG 2.1 AA HTML, Canvas HTML, Web Form",
-    bestFor: "Self-serve syllabi, agendas, policies, scans & forms on a P-card",
+    pricingModel: "1st doc free (<=5p); packs $24–$899 ($0.40–$0.18/p) or $49/mo Agency (200p/mo)",
+    workflow: "Automated semantic rebuild (87 PDF/UA-1 checks) + visual Review Studio",
+    osRequirement: "Any browser (Mac, Linux, Windows, Chromebook)",
+    outputs: "PDF/UA-1, WCAG 2.1 AA HTML, Canvas HTML, Fillable PDF & Web Form",
+    bestFor: "Small agencies, towns, instructors & clinics fixing public files without sales calls",
+  },
+  {
+    slug: "docaccessible",
+    name: "DocAccessible",
+    pricingModel: "Free (3 docs/mo); Pro $29/mo (50 docs); Team $49/mo (200 docs); Org $199/mo",
+    workflow: "Automated semantic reflow into hosted HTML + PDF/UA",
+    osRequirement: "Any browser",
+    outputs: "Hosted accessible HTML + reflowed PDF/UA",
+    bestFor: "High-volume monthly subscribers with very long 80–150+ page reports billed per doc",
   },
   {
     slug: "equidox",
@@ -48,12 +57,12 @@ export const MASTER_COMPARISON_TABLE: readonly MasterComparisonEntry[] = [
   },
   {
     slug: "docaccess",
-    name: "DocAccess",
-    pricingModel: "Recurring annual site/volume subscription",
-    workflow: "JS snippet opens PDFs in hosted accessible transcript viewer",
+    name: "CivicPlus DocAccess",
+    pricingModel: "$3,000/yr + $500 setup (small district) up to $32,650/yr (county)",
+    workflow: "JS snippet opens PDFs in hosted accessible transcript overlay",
     osRequirement: "Website script embed (hosted cloud viewer)",
-    outputs: "Hosted HTML transcript viewer (original PDF unchanged)",
-    bestFor: "Municipalities wanting an instant hosted transcript overlay + AI Q&A/translation",
+    outputs: "Hosted HTML overlay viewer (original broken PDF stays live)",
+    bestFor: "Large portals wanting a managed overlay widget rather than replacing files",
   },
   {
     slug: "allyant-remediation-services",
@@ -84,7 +93,7 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
     title: "Equidox Alternative With Transparent Self-Serve Pricing",
     metaTitle: "Equidox Alternative (2026): Self-Serve Pricing vs. Enterprise Quotes",
     metaDescription:
-      "Compare PDFtoUA vs. Equidox on pricing, workflow, layout preservation, and output formats. Start immediately at $0.50/page or non-expiring packs with no sales call.",
+      "Compare PDFtoUA vs. Equidox on pricing, workflow, layout preservation, and output formats. Test 1 document free (up to 5 pages) or buy packs from $24 with no sales call.",
     keywords: [
       "equidox alternative",
       "equidox pricing",
@@ -96,15 +105,15 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
     h1: "A self-serve Equidox alternative.",
     h1Aside: "Transparent pricing, zero sales calls.",
     intro:
-      "Equidox is strong cloud tagging software built for enterprise teams with annual budgets, procurement timelines, and dedicated remediators. If you need to fix 20 to 6,000 pages this week on a department card—without a demo gate or recurring annual contract—PDFtoUA lets you start in two minutes at $0.50 a page.",
+      "Equidox is strong cloud tagging software built for enterprise teams with annual budgets, procurement timelines, and dedicated remediators. If you need to fix 20 to 5,000 pages this week on a department card — without a demo gate or recurring annual contract — PDFtoUA lets you test 1 file free (up to 5 pages) and start in two minutes.",
     updatedAt: SEO_LAST_UPDATED,
     verdictSummary:
-      "Choose Equidox if you have an enterprise annual software budget and must preserve millimeter-exact graphic layouts on designed brochures or complex print publications through zone-by-zone tagging. Choose PDFtoUA if you want transparent self-serve pricing ($0.50/page or packs that never expire), automated zero-error PDF/UA-1 verification, and matching WCAG 2.1 AA HTML, Canvas HTML, and web forms without an annual contract.",
+      "Choose Equidox if you have an enterprise annual software budget and must preserve millimeter-exact graphic layouts on designed brochures or complex print publications through zone-by-zone tagging. Choose PDFtoUA if you want transparent self-serve pricing (1st doc free up to 5p, non-expiring packs $24–$899, or Agency $49/mo), all 87 automated PDF/UA-1 checks passed, and matching WCAG 2.1 AA HTML, Canvas HTML, and web forms without an annual contract.",
     comparisonRows: [
       {
         criterion: "Pricing transparency & entry cost",
         competitor: "Custom annual enterprise quotes (typically thousands per year); sales demo required",
-        pdftoua: "Public pricing: $0.50/page ($3 min) or packs from $24 (60p) to $1,200 (6,000p)",
+        pdftoua: "1st doc free (≤5p); packs $24 (60p) to $899 (5,000p); Agency $49/mo (200p/mo)",
       },
       {
         criterion: "Contract & credit expiration",
@@ -139,15 +148,15 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
       {
         criterion: "Purchasing card (P-card) checkout",
         competitor: "Typically requires formal vendor onboarding and annual PO",
-        pdftoua: "Instant card checkout up to $1,200 (fits department P-cards); invoice/PO for larger volumes",
+        pdftoua: "Instant card checkout up to $899 (under $1,000 P-card limits); invoice/PO for 5,000+ pages",
       },
     ],
     costScenarios: [
       {
         scenario: "Single 20-page syllabus or board packet",
         competitorCost: "Requires annual subscription",
-        pdftouaCost: "$10 ($0.50/page)",
-        note: "Start and finish in minutes without scheduling a sales call.",
+        pdftouaCost: "$24 Starter (60p pack, 40p left)",
+        note: "Test 1 file (≤5p) free first, then start and finish in minutes without a sales call.",
       },
       {
         scenario: "One semester or small department (300 pages)",
@@ -156,9 +165,9 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
         note: "Unused pages roll over across future semesters forever.",
       },
       {
-        scenario: "Mid-size municipal or college backlog (6,000 pages)",
+        scenario: "Mid-size municipal or college backlog (5,000 pages)",
         competitorCost: "Annual license + staff zone-tagging hours",
-        pdftouaCost: "$1,200 ($0.20/page pack)",
+        pdftouaCost: "$899 ($0.18/page, under $1,000 P-card)",
         note: "Includes PDF/UA-1, WCAG HTML, Canvas copy, and fillable web forms.",
       },
     ],
@@ -169,8 +178,8 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
     ],
     choosePdftouaWhen: [
       "You need to remediate syllabi, agendas, policies, research reports, scanned chapters, or standard forms right now without booking a sales demo.",
-      "You want pay-as-you-go pricing ($0.50/page) or non-expiring page packs that fit cleanly on a university or city P-card.",
-      "You want automated zero-error ISO 14289-1 verification plus ready-to-publish WCAG 2.1 AA HTML and Canvas snippets from the same upload.",
+      "You want non-expiring page packs ($24–$899, all under $1,000 P-card limits) or a cancel-anytime $49/mo Agency plan.",
+      "You want all 87 automated ISO 14289-1 checks verified plus ready-to-publish WCAG 2.1 AA HTML and Canvas snippets from the same upload.",
     ],
     sections: [
       {
@@ -189,14 +198,14 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
         summary:
           "Public universities, libraries, and small municipalities often spend longer waiting for vendor demos and annual contract redlines than it takes to actually remediate their priority PDFs.",
         paragraphs: [
-          "Because every PDFtoUA self-serve pack—up to 6,000 pages for $1,200—is priced transparently well under public-sector purchasing card limits, departments can purchase immediately without an RFP, while central IT and finance offices still get clear data-retention terms (30-day automatic deletion), Google paid API no-training assurances, and optional PO/invoice billing on the procurement page.",
+          "Because every PDFtoUA self-serve pack — up to 5,000 pages for $899 — sits safely below standard $1,000 public-sector P-card single-transaction limits, departments can purchase immediately without an RFP, while central IT and finance offices still get clear data-retention terms (14-day automatic deletion plus instant manual delete), Google paid API zero-training assurances, and optional PO/invoice billing on the procurement page.",
         ],
       },
     ],
     faqs: [
       {
         q: "How does PDFtoUA pricing compare to Equidox?",
-        a: "Equidox sells custom-quoted annual enterprise subscriptions that typically start in the thousands of dollars per year and require a sales call. PDFtoUA publishes transparent self-serve pricing: $0.50 a page ($3 minimum) for single documents, or non-expiring packs from $24 for 60 pages up to $1,200 for 6,000 pages ($0.20/page), plus custom quotes for larger backlogs.",
+        a: "Equidox sells custom-quoted annual enterprise subscriptions that typically start in the thousands of dollars per year and require a sales call. PDFtoUA gives every signed-in account 1 free complete document (up to 5 pages), non-expiring packs from $24 (60p) up to $899 (5,000p, $0.18/p), plus an Agency plan at $49/month (200 rolling pages/mo).",
       },
       {
         q: "Does PDFtoUA keep the exact visual design of a graphic brochure like Equidox does?",
@@ -212,7 +221,7 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
       },
       {
         q: "Can we use both Equidox and PDFtoUA together?",
-        a: "Many teams run a hybrid workflow: use PDFtoUA to clear 85–90% of everyday syllabi, agendas, scans, reports, and HTML web conversions fast at $0.20–$0.50/page, and reserve specialist in-place tools strictly for graphic publications and locked-geometry forms.",
+        a: "Many teams run a hybrid workflow: use PDFtoUA to clear 85–90% of everyday syllabi, agendas, scans, reports, and HTML web conversions fast at $0.18–$0.40/page, and reserve specialist in-place tools strictly for graphic publications and locked-geometry forms.",
       },
       {
         q: "How does PDFtoUA handle scanned PDFs and complex tables compared to Equidox?",
@@ -220,11 +229,11 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
       },
       {
         q: "Can we test PDFtoUA on a real document before buying a pack?",
-        a: "Yes. Sign up for free to run unlimited local 9-point pre-checks and one complete server-side ISO 14289-1 audit, inspect our public before/after examples, or test a single 10-page document for $5 before committing to a pack.",
+        a: "Yes. Sign up free (no credit card) to run unlimited local 9-point pre-checks and convert 1 complete document (up to 5 pages) free — including Review Studio, rebuilt PDF/UA-1, WCAG HTML, and Canvas snippet — before choosing any pack.",
       },
     ],
     relatedLinks: [
-      { href: "/alternatives", label: "All PDF remediation tools compared", note: "Master 2026 matrix across 7 options" },
+      { href: "/alternatives", label: "All PDF remediation tools compared", note: "Master 2026 matrix across 8 options" },
       { href: "/pdf-remediation-cost-calculator", label: "PDF remediation cost calculator", note: "Calculate exact savings for your page volume" },
       { href: "/alternatives/commonlook", label: "PDFtoUA vs. CommonLook", note: "Browser workflow vs. Windows Acrobat plugin" },
       { href: "/alternatives/docaccess", label: "PDFtoUA vs. DocAccess", note: "Owned HTML & PDFs vs. hosted viewer" },
@@ -240,7 +249,7 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
     title: "CommonLook Alternative: Browser-Based PDF Accessibility Without Plugins",
     metaTitle: "CommonLook Alternative (2026): No Windows Acrobat Plugin Needed",
     metaDescription:
-      "Compare PDFtoUA vs. CommonLook PDF (Allyant). Fix ADA Title II and Section 508 PDFs on Mac, Windows, or Chromebook for $0.50/page with zero plugin setup.",
+      "Compare PDFtoUA vs. CommonLook PDF (Allyant). Fix ADA Title II and Section 508 PDFs on Mac, Linux, or Chromebook — 1st doc free (≤5p), packs from $24, zero plugins.",
     keywords: [
       "commonlook alternative",
       "commonlook pdf pricing",
@@ -265,7 +274,7 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
       {
         criterion: "Annual cost & licensing",
         competitor: "Enterprise annual license (often $5,000+/yr) plus Acrobat Pro + training",
-        pdftoua: "$0.50/page ($3 min) or non-expiring packs ($24 to $1,200); no Adobe license needed",
+        pdftoua: "1st doc free (≤5p); non-expiring packs $24–$899; Agency $49/mo; no Adobe needed",
       },
       {
         criterion: "Learning curve",
@@ -309,8 +318,8 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
       {
         scenario: "Single urgent 14-page policy or board packet",
         competitorCost: "Not available self-serve per document",
-        pdftouaCost: "$7 ($0.50/page)",
-        note: "Pay once by card, verify in Studio, publish the same hour.",
+        pdftouaCost: "$24 Starter (60p pack, 46p left)",
+        note: "Test 1 file (≤5p) free first, then buy by card, verify in Studio, publish the same hour.",
       },
     ],
     chooseCompetitorWhen: [
@@ -350,8 +359,8 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
         a: "Yes. Everything runs in Chrome, Safari, Firefox, or Edge with nothing to install and no Adobe Acrobat Pro subscription required.",
       },
       {
-        q: "How strict is PDFtoUA's verification compared to CommonLook Validator and PAC 2024?",
-        a: "Every rebuilt PDF is validated against the full ISO 14289-1 (PDF/UA-1) standard plus Matterhorn structural rules (headings, table /Scope, figure /Alt and /BBox, widget /TU and /AP, /Tabs /S, and embedded Unicode fonts) with zero failed checks required before download. You can open any downloaded PDF directly in PAC 2024 or CommonLook Validator to verify independently.",
+        q: "How strict is PDFtoUA's verification compared to CommonLook Validator and PAC 2026?",
+        a: "Every rebuilt PDF is validated against all 87 automated ISO 14289-1 (PDF/UA-1) Matterhorn rules (headings, table /Scope, figure /Alt and /BBox, widget /TU and /AP, /Tabs /S, and embedded Unicode fonts) with zero failed checks required before download. You can open any downloaded PDF directly in PAC 2026 or CommonLook Validator to verify independently.",
       },
       {
         q: "When should we keep CommonLook instead of switching to PDFtoUA?",
@@ -359,11 +368,11 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
       },
       {
         q: "Does PDFtoUA offer an alternative to CommonLook's manual remediation services?",
-        a: "Yes—for everyday text documents, scans, agendas, syllabi, and standard forms, PDFtoUA cuts per-page costs from $5–$25 down to $0.20–$0.50 with ~1-minute turnaround. See our manual remediation services comparison for hybrid triage tips.",
+        a: "Yes — for everyday text documents, scans, agendas, syllabi, and standard forms, PDFtoUA cuts per-page costs from $5–$25 down to $0.18–$0.40 with ~1-minute turnaround. See our manual remediation services comparison for hybrid triage tips.",
       },
       {
         q: "Can we buy PDFtoUA via purchase order or invoice like CommonLook?",
-        a: "Yes. You can pay instantly by card (packs up to $1,200 fit easily on department P-cards) or submit a quick invoice/PO request on our procurement page with W-9 and vendor forms available on request.",
+        a: "Yes. You can pay instantly by card (all packs up to $899 fit cleanly under $1,000 P-card limits) or submit a quick invoice/PO request on our procurement page for 5,000+ pages or tax-exempt invoices.",
       },
       {
         q: "Does PDFtoUA handle multi-column layouts and complex tables?",
@@ -371,14 +380,14 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
       },
       {
         q: "How can I check the quality of PDFtoUA's output before paying?",
-        a: "Visit our Examples page to download raw original and remediated files (including U.S. Courts Form AO 88 and a 1976 NASA scan) and test them directly inside PAC 2024, CommonLook Validator, NVDA, or VoiceOver.",
+        a: "Convert your own document (up to 5 pages) free right after sign-up, or visit our Examples page to download raw original and remediated files (including U.S. Courts Form AO 88 and a 1976 NASA scan) and test them directly inside PAC 2026, CommonLook Validator, NVDA, or VoiceOver.",
       },
     ],
     relatedLinks: [
-      { href: "/alternatives", label: "All PDF remediation tools compared", note: "See how 7 platforms stack up" },
+      { href: "/alternatives", label: "All PDF remediation tools compared", note: "See how 8 platforms stack up" },
       { href: "/alternatives/equidox", label: "PDFtoUA vs. Equidox", note: "Self-serve pricing vs. annual SaaS quotes" },
       { href: "/alternatives/allyant-remediation-services", label: "Alternative to manual agencies", note: "Cut $5–$25/page outsourcing costs" },
-      { href: "/free-pdf-accessibility-checker", label: "ISO 14289-1 PDF checker", note: "Compare PAC 2024, Acrobat & PDFtoUA audits" },
+      { href: "/free-pdf-accessibility-checker", label: "ISO 14289-1 PDF checker", note: "Compare PAC 2026, Acrobat & PDFtoUA audits" },
       { href: "/examples", label: "Real before and after files", note: "Test our raw outputs in your validator" },
     ],
   },
@@ -403,15 +412,15 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
     h1: "Make PDFs accessible without Adobe Acrobat Pro.",
     h1Aside: "Skip hours of brittle tag-tree surgery.",
     intro:
-      "Almost every organization starts PDF remediation inside Adobe Acrobat Pro because they already own a license—and quickly discovers that manual tag-tree repair costs $100+ in staff time per document while still failing strict ISO 14289-1 and PAC 2024 checks. PDFtoUA rebuilds clean, verified accessible PDFs and web pages in your browser in about a minute.",
+      "Almost every organization starts PDF remediation inside Adobe Acrobat Pro because they already own a license — and quickly discovers that manual tag-tree repair costs $100+ in staff time per document while still failing strict ISO 14289-1 and PAC 2026 checks. PDFtoUA rebuilds clean, verified accessible PDFs and web pages in your browser in about a minute.",
     updatedAt: SEO_LAST_UPDATED,
     verdictSummary:
-      "Use Adobe Acrobat Pro only for tiny, quick metadata fixes (like setting a missing Document Title or Language on an already-clean Word export) or when you must preserve exact visual design on a short brochure and know manual PDF/UA tagging. Use PDFtoUA whenever a PDF is scanned, untagged, multi-column, table-heavy, or failing strict ISO 14289-1 / Canvas Ally checks—replacing 1–6 hours of manual tag dragging with a ~$5–$10 automated rebuild.",
+      "Use Adobe Acrobat Pro only for tiny, quick metadata fixes (like setting a missing Document Title or Language on an already-clean Word export) or when you must preserve exact visual design on a short brochure and know manual PDF/UA tagging. Use PDFtoUA whenever a PDF is scanned, untagged, multi-column, table-heavy, or failing strict ISO 14289-1 / Canvas Ally checks — replacing 1–6 hours of manual tag dragging with your first file free (≤5p) and packs from $24.",
     comparisonRows: [
       {
         criterion: "True cost for a 20-page PDF",
         competitor: "~$20/mo license + 1 to 6 hours of staff labor (~$60–$270 internal cost)",
-        pdftoua: "$10 pay-per-doc ($4–$8 with a pack) + 2–5 minutes of Studio review",
+        pdftoua: "$3.60–$8.00 in pack credits ($0.18–$0.40/p) + 2–5 minutes of Studio review",
       },
       {
         criterion: "ISO 14289-1 (PDF/UA-1) accuracy",
@@ -448,13 +457,13 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
       {
         scenario: "20-page scanned syllabus or council agenda",
         competitorCost: "~2.5 hrs × $45/hr = ~$112 in staff time",
-        pdftouaCost: "$10 ($0.50/page)",
-        note: "Over 90% faster and passes strict ISO 14289-1 instead of just Acrobat's basic check.",
+        pdftouaCost: "$8 in Starter credits ($24 / 60p)",
+        note: "Over 90% faster and passes all 87 automated ISO 14289-1 checks instead of Acrobat's basic check.",
       },
       {
         scenario: "10-page printed intake form made fillable & tagged",
         competitorCost: "~3 hrs × $45/hr = ~$135 in staff time",
-        pdftouaCost: "$5 ($0.50/page)",
+        pdftouaCost: "$4 in Starter credits ($24 / 60p)",
         note: "Delivers both fillable PDF/UA-1 fields and a WCAG 2.1 AA HTML5 web form.",
       },
       {
@@ -471,7 +480,7 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
     ],
     choosePdftouaWhen: [
       "You do not have an Adobe Acrobat Pro license—or you are tired of losing hours dragging nodes inside Acrobat's brittle Tags panel with no reliable Undo.",
-      "Your PDF is a scan, a multi-column report, a table-heavy budget, a STEM handout with math, or a failing Canvas Ally / PAC 2024 file.",
+      "Your PDF is a scan, a multi-column report, a table-heavy budget, a STEM handout with math, or a failing Canvas Ally / PAC 2026 file.",
       "You want both a zero-error PDF/UA-1 file and a responsive WCAG 2.1 AA web page from one fast upload.",
     ],
     sections: [
@@ -482,7 +491,7 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
           "Acrobat Pro's ~$20/month seat fee hides its real cost: manually tagging a single 20-page PDF with tables and scans routinely consumes 2 to 6 hours of skilled staff time—worth $90 to $300 in salary.",
         paragraphs: [
           "Anyone who has opened Acrobat's Tags panel knows how fragile manual remediation is: Auto-Tag splits paragraphs mid-sentence, wraps layout borders in empty <Figure> tags, flattens nested legal outlines into raw <P> blocks, and leaves tables without proper <TH> scope attributes. Worse, Acrobat's Tags tree has notoriously unreliable Undo behavior, so one accidental drag can force you to revert the entire file.",
-          "Even after hours of manual work, Acrobat's own Accessibility Full Check frequently shows green while PAC 2024 or a university LMS still reports dozens of ISO 14289-1 failures (such as 'Path object not tagged', 'PDF/UA identifier missing', or 'Tab order not set to structure').",
+          "Even after hours of manual work, Acrobat's own Accessibility Full Check frequently shows green while PAC 2026 or a university LMS still reports dozens of ISO 14289-1 failures (such as 'Path object not tagged', 'PDF/UA identifier missing', or 'Tab order not set to structure').",
         ],
       },
       {
@@ -501,7 +510,7 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
         a: "No. PDFtoUA runs completely in your web browser on Mac, Windows, or Chromebook and exports ready-to-publish PDF/UA-1 documents, WCAG 2.1 AA web pages, Canvas snippets, and fillable web forms with zero Adobe software required.",
       },
       {
-        q: "Why does Adobe Acrobat's 'Autotag Document' still fail PAC 2024 and Canvas Ally?",
+        q: "Why does Adobe Acrobat's 'Autotag Document' still fail PAC 2026 and Canvas Ally?",
         a: "Acrobat's Autotag guesses visual blocks without resolving font encoding errors, setting the XMP PDF/UA-1 identifier, fixing skipped heading levels, marking decorative vector borders as /Artifact, or adding /Scope attributes to table headers. You still have to manually repair dozens of errors in Tags and Preflight.",
       },
       {
@@ -526,9 +535,9 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
       },
     ],
     relatedLinks: [
-      { href: "/pdf-accessibility-errors", label: "Fix common Acrobat & PAC errors", note: "10 detailed guides for manual vs. automated fixes" },
-      { href: "/pdf-remediation-cost-calculator", label: "Acrobat labor cost calculator", note: "Compare your hourly staff rate against $0.50/page" },
-      { href: "/free-pdf-accessibility-checker", label: "Why Acrobat's checker misses errors", note: "Acrobat vs. PAC 2024 vs. PDFtoUA comparison" },
+      { href: "/pdf-accessibility-errors", label: "Fix common Acrobat & PAC errors", note: "30 detailed guides for manual vs. automated fixes" },
+      { href: "/pdf-remediation-cost-calculator", label: "Acrobat labor cost calculator", note: "Compare your hourly staff rate against pack credits" },
+      { href: "/free-pdf-accessibility-checker", label: "Why Acrobat's checker misses errors", note: "Acrobat vs. PAC 2026 vs. PDFtoUA comparison" },
       { href: "/canvas-ally-pdf-fixer", label: "Fix red Canvas Ally scores", note: "Skip Acrobat for course readings & syllabi" },
       { href: "/guides/powerpoint-to-pdf", label: "Fix PowerPoint Print-to-PDF decks", note: "Recover slide order and descriptions cleanly" },
     ],
@@ -537,112 +546,106 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
   docaccess: {
     slug: "docaccess",
     path: "/alternatives/docaccess",
-    competitorName: "DocAccess",
-    competitorCategory: "Hosted Website PDF Viewer & Transcript Service",
-    title: "DocAccess Alternative: Owned Accessible HTML & Verified PDFs",
-    metaTitle: "DocAccess Alternative (2026): Owned HTML & Fixed PDFs, No Lock-In",
+    competitorName: "CivicPlus DocAccess",
+    competitorCategory: "Hosted Municipal PDF Overlay Viewer",
+    title: "Affordable CivicPlus DocAccess Alternatives for Small Towns & Special Districts",
+    metaTitle: "CivicPlus DocAccess Alternative (2026): Avoid $3,000/yr Overlay Hikes",
     metaDescription:
-      "Compare PDFtoUA vs. DocAccess. Instead of a recurring hosted viewer tied to a vendor script, download permanent WCAG 2.1 AA HTML pages and zero-error PDF/UA-1 files.",
+      "Hit by CivicPlus DocAccess's $50/mo to $3,000/yr renewal hike? Replace broken PDFs with owned WCAG 2.1 AA HTML and rebuilt PDF/UA-1 files starting at $24 one-time.",
     keywords: [
-      "docaccess alternative",
-      "docaccess pricing",
-      "docaccess vs pdftoua",
-      "civicplus pdf accessibility alternative",
-      "owned accessible html vs hosted pdf viewer",
+      "civicplus docaccess alternative",
+      "docaccess alternative small towns",
+      "docaccess pricing 3000",
+      "affordable pdf accessibility for small towns",
+      "special district ada title ii pdf cost",
     ],
-    eyebrow: "Alternative to DocAccess",
-    h1: "A DocAccess alternative with files you own.",
-    h1Aside: "Zero recurring viewer lock-in.",
+    eyebrow: "Alternative to CivicPlus DocAccess",
+    h1: "An affordable CivicPlus DocAccess alternative.",
+    h1Aside: "Own your accessible HTML & PDFs — skip $3,000/yr renewals.",
     intro:
-      "DocAccess installs a JavaScript snippet on your website that opens PDFs inside a hosted accessible transcript viewer—convenient while you pay the annual subscription, but your underlying PDFs remain unfixed and accessibility vanishes if you cancel. PDFtoUA exports real, zero-error PDF/UA-1 files and standalone WCAG 2.1 AA HTML pages you host on your own domain forever.",
+      "Many small towns and special districts signed up for DocAccess at $50/month only to face $3,000/year + $500 setup renewals under CivicPlus — while their original broken PDFs stay live on the site. PDFtoUA gives clerks and web agencies clean WCAG 2.1 AA HTML pages and rebuilt PDF/UA-1 files they own forever, starting with 1 free document (up to 5 pages) and non-expiring packs from $24 to $899.",
     updatedAt: SEO_LAST_UPDATED,
     verdictSummary:
-      "Choose DocAccess if you manage a large municipal website with thousands of archival PDFs and specifically want a turn-key hosted viewer with built-in AI 'Ask a Question' search, instant 150+ language translation, and live visual assistance without touching individual files. Choose PDFtoUA if you want permanent, vendor-independent ownership of both remediated PDF/UA-1 files and clean WCAG 2.1 AA HTML pages—paid once with zero ongoing subscription fees.",
+      "Choose CivicPlus DocAccess only if you run a large county portal with tens of thousands of untouched legacy files and explicitly want a managed JS overlay with AI chat and 150-language translation. Choose PDFtoUA if you are a small town, special district, or web agency that refuses $3,000/year recurring fees and wants permanent, DOJ-clean WCAG 2.1 AA HTML pages plus verified PDF/UA-1 files you own outright so you can delete the broken original PDFs.",
     comparisonRows: [
       {
+        criterion: "Published small-district cost",
+        competitor: "$3,000/yr + $500 setup (small district) up to $32,650/yr (county); sales quote required",
+        pdftoua: "1st doc free (<=5p); one-time packs $24 (60p) to $899 (5,000p, under $1,000 P-card cap)",
+      },
+      {
+        criterion: "DOJ Title II (28 CFR § 35.202) risk",
+        competitor: "Leaves the broken original PDF live behind an overlay — shaky under conforming alternate version rules",
+        pdftoua: "Delivers clean WCAG 2.1 AA HTML AND a rebuilt PDF/UA-1 so you delete the broken original altogether",
+      },
+      {
         criterion: "Ownership when you stop paying",
-        competitor: "Hosted viewer & transcripts depend on active recurring subscription",
-        pdftoua: "100% owned files—downloaded HTML & PDF/UA-1 work forever with $0 ongoing cost",
+        competitor: "Hosted viewer & transcripts stop working the day your annual renewal ends",
+        pdftoua: "100% owned files — downloaded HTML & PDF/UA-1 stay live forever with $0 ongoing cost",
       },
       {
-        criterion: "Underlying PDF file itself",
-        competitor: "Original broken PDF remains untouched behind the hosted viewer",
-        pdftoua: "Rebuilds a real, downloadable zero-error ISO 14289-1 (PDF/UA-1) file",
+        criterion: "Offline, email & direct-link access",
+        competitor: "Emailed packets or direct .pdf bookmarks bypass the website overlay script",
+        pdftoua: "Rebuilt PDF/UA-1 stays accessible everywhere — web, email, archive, or download",
       },
       {
-        criterion: "Website dependency",
-        competitor: "Requires third-party JavaScript snippet installed on your site",
-        pdftoua: "Zero third-party scripts, overlays, or external viewer domains",
+        criterion: "Verification & human sign-off",
+        competitor: "Automated overlay transcript with admin toggles",
+        pdftoua: "Passes all 87 automated PDF/UA-1 checks + side-by-side Review Studio (2-min verification)",
       },
       {
-        criterion: "Offline, email & direct-link accessibility",
-        competitor: "Direct PDF downloads or emailed copies bypass the hosted web viewer",
-        pdftoua: "Remediated PDF/UA-1 stays accessible when emailed, downloaded, or shared in Canvas",
-      },
-      {
-        criterion: "Pricing model",
-        competitor: "Annual subscription scaled by active indexed files/pages",
-        pdftoua: "One-time $0.50/page or packs ($24 to $1,200) that never expire",
-      },
-      {
-        criterion: "Extra viewer conveniences",
-        competitor: "Includes AI Q&A chat, 150+ language viewer translation & live assistance links",
-        pdftoua: "Focused on clean standards compliance (PDF/UA-1, WCAG HTML, Canvas HTML, Web Forms)",
-      },
-      {
-        criterion: "Human review before publishing",
-        competitor: "Automated transcript generation with admin toggle controls",
-        pdftoua: "Side-by-side Review Studio to verify alt text, headings, tables & word counts first",
+        criterion: "Sales friction & P-card checkout",
+        competitor: "Sales call, contract redlines & annual procurement",
+        pdftoua: "Self-serve P-card checkout (all packs under $1,000) or direct invoice/PO",
       },
     ],
     costScenarios: [
       {
-        scenario: "Small town or library (300 active public pages over 3 years)",
-        competitorCost: "3 years of recurring annual subscription",
-        pdftouaCost: "$89 once (never recurs)",
-        note: "Published HTML pages and PDF/UA-1 files remain live permanently at $0/year.",
+        scenario: "Small town or water district (300 active public pages over 3 years)",
+        competitorCost: "$9,500 ($3,000/yr × 3 + $500 setup)",
+        pdftouaCost: "$89 once (Pro 300-page pack)",
+        note: "Over 99% lower 3-year cost; published HTML and PDF/UA-1 files never expire.",
       },
       {
-        scenario: "CivicPlus municipality (1,500 pages of agendas, policies & forms)",
-        competitorCost: "Recurring annual CivicPlus / DocAccess add-on renewal",
-        pdftouaCost: "$349 once ($0.23/page pack)",
-        note: "Fits on a clerk's P-card and eliminates recurring vendor lock-in.",
+        scenario: "Municipality with agendas, minutes & permits (1,500 pages)",
+        competitorCost: "$3,500+ Year 1 renewal ($3,000/yr + setup)",
+        pdftouaCost: "$349 once (Office 1,500-page pack)",
+        note: "Fits easily on a clerk's P-card with zero recurring subscription.",
       },
       {
-        scenario: "Mid-size county or school district (6,000 pages)",
-        competitorCost: "Multi-year recurring hosted viewer spend",
-        pdftouaCost: "$1,200 once ($0.20/page pack)",
+        scenario: "Large town or special district backlog (5,000 pages)",
+        competitorCost: "$3,500 – $32,650 / year recurring",
+        pdftouaCost: "$899 once (Department pack — under $1,000 P-card cap)",
         note: "Replaces broken media files permanently with verified PDFs and native web pages.",
       },
     ],
     chooseCompetitorWhen: [
-      "You have tens of thousands of legacy PDFs on a single public site and want one JavaScript snippet to launch an instant hosted viewer without replacing files.",
-      "Residents actively need viewer-level features like natural-language AI Q&A over long budgets or on-the-fly machine translation into 150+ languages.",
-      "Your agency prefers an ongoing managed SaaS wrapper rather than downloading and uploading remediated files.",
+      "You run a massive county portal with 20,000+ un-triaged legacy PDFs and want a single managed overlay widget rather than replacing source files.",
+      "Residents actively rely on hosted viewer extras such as AI Q&A over multi-hundred-page budgets or automatic 150-language translation.",
     ],
     choosePdftouaWhen: [
-      "You want permanent compliance assets you own outright—no recurring fee just to keep last year's policies accessible.",
-      "Your documents are emailed to residents, posted inside Canvas/Blackboard LMS, shared as direct PDF links, or archived for offline public records.",
-      "Your IT or legal policy prefers fixing source PDFs and publishing native, script-free HTML rather than relying on third-party JavaScript viewers.",
+      "Your small town or special district was hit by CivicPlus DocAccess's $50/mo to $3,000/yr price hike and wants permanent compliance for a few hundred dollars once.",
+      "You want to satisfy DOJ Title II cleanly under 28 CFR § 35.202 by deleting broken PDFs and publishing real WCAG 2.1 AA HTML plus verified PDF/UA-1 downloads.",
+      "You email board agendas, permit packets, and public notices directly to residents where a website overlay cannot follow.",
     ],
     sections: [
       {
         id: "renting-vs-owning-accessibility",
-        heading: "Renting a hosted viewer vs. owning accessible files",
+        heading: "Why DOJ Title II favors replacing broken PDFs over hosted overlay viewers",
         summary:
-          "The core difference between DocAccess and PDFtoUA is renting vs. owning: a hosted viewer turns off when the annual invoice stops, while remediated PDF/UA-1 and standalone HTML5 files are permanent capital improvements to your website.",
+          "Under 28 CFR § 35.202, the DOJ permits a separate accessible copy ('conforming alternate version') only when technical or legal constraints make fixing the original impossible — and explicitly states that lack of staff skill does not qualify.",
         paragraphs: [
-          "Public agencies also hit an operational gap with hosted website viewers: documents do not live exclusively inside web pages. Clerks email board packets to council members, HR attaches benefit PDFs to emails, teachers upload files into Canvas, and residents bookmark direct `.pdf` URLs. When the PDF itself is never actually remediated, every single offline or direct-link distribution remains inaccessible.",
-          "With PDFtoUA, you replace the broken file once—getting a verified zero-error PDF/UA-1 for downloads and email, plus clean standalone HTML5 you publish on your own URL for better mobile usability and Google SEO.",
+          "Accessibility compliance guides increasingly warn that JavaScript overlay viewers like CivicPlus DocAccess sit on shaky ADA Title II ground because they leave the original inaccessible PDF live on the server. When a resident opens a direct PDF link from Google search or receives a board packet by email, the broken file is still broken.",
+          "PDFtoUA eliminates that trap completely: every run produces both a clean, mobile-friendly WCAG 2.1 AA HTML page and a rebuilt PDF/UA-1 file that passes all 87 automated PDF/UA-1 checks — letting town clerks delete the broken original PDF permanently.",
         ],
       },
       {
         id: "civicplus-and-cms-fit",
-        heading: "Using PDFtoUA with CivicPlus, WordPress, and Drupal portals",
+        heading: "Switching a CivicPlus, WordPress, or Drupal town site in one afternoon",
         summary:
-          "You can upload PDFtoUA's remediated PDFs straight into CivicPlus Document Center or Agenda Center—or paste the clean HTML snippet into native CMS pages—without buying a recurring portal add-on.",
+          "Clerks and municipal web agencies upload PDFtoUA's rebuilt PDFs straight into CivicPlus Document Center or Agenda Center — or paste the clean HTML snippet into native CMS pages — for $89 to $899 once instead of $3,000+ every year.",
         paragraphs: [
-          "Every PDFtoUA self-serve pack up to 6,000 pages ($1,200) stays well under municipal P-card thresholds, and Review Studio lets clerks verify agendas, ordinances, and public forms before publishing.",
+          "Because every PDFtoUA one-time pack stays under standard $1,000 municipal P-card limits (Starter $24, Pro $89, Office $349, Department $899), small towns under 50,000 and special districts preparing for Colorado HB 21-1110 or the April 26, 2028 Title II deadline can start immediately without an RFP.",
         ],
       },
     ],
@@ -657,7 +660,7 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
       },
       {
         q: "Can PDFtoUA help CivicPlus cities avoid expensive annual accessibility add-ons?",
-        a: "Yes. Clerks can remediate weekly council agendas, ordinances, and permit forms on demand for $0.50 a page (or $0.20–$0.30/page with a non-expiring pack) and upload the verified PDFs or native HTML directly into CivicPlus.",
+        a: "Yes. Clerks can remediate weekly council agendas, ordinances, and permit forms on demand at $0.18–$0.40/page with a non-expiring pack (starting after 1 free 5-page test file) and upload the verified PDFs or native HTML directly into CivicPlus.",
       },
       {
         q: "Does PDFtoUA require adding any JavaScript snippet to our municipal website?",
@@ -673,7 +676,7 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
       },
       {
         q: "Can a city or special district pay by purchase order or invoice?",
-        a: "Yes. Buy instantly by P-card (packs up to $1,200 fit easily on municipal P-cards) or request an invoice/PO on our procurement page.",
+        a: "Yes. Buy instantly by P-card (every pack up to $899 / 5,000 pages fits under standard $1,000 municipal P-card limits) or request a tax-exempt invoice/PO on our procurement page.",
       },
     ],
     relatedLinks: [
@@ -691,7 +694,7 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
     competitorName: "Manual Remediation Services (Allyant, AbleDocs & Agencies)",
     competitorCategory: "Outsourced Human PDF Remediation Vendors",
     title: "Alternative to $5–$25/Page Manual PDF Remediation Services",
-    metaTitle: "Manual PDF Remediation Alternative: $0.50/Page vs. $5–$25 Agencies",
+    metaTitle: "Manual PDF Remediation Alternative: $0.18–$0.40/p vs. $5–$25 Agencies",
     metaDescription:
       "Compare PDFtoUA against outsourced human remediation vendors like Allyant and AbleDocs. Cut everyday remediation costs by 90% and save manual agencies for complex design work.",
     keywords: [
@@ -705,7 +708,7 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
     h1: "Cut $5–$25/page remediation bills by 90%.",
     h1Aside: "Save human agencies for complex design.",
     intro:
-      "Outsourced manual remediation firms (such as Allyant, AbleDocs, Equidox Services, and accessibility consultancies) charge $3 to $25+ per page—and $100+ per complex form—with 3 to 10 business day turnaround. For the 85% of your backlog made of syllabi, agendas, policies, reports, and scans, PDFtoUA delivers zero-error PDF/UA-1 and WCAG HTML in about a minute for $0.20 to $0.50 a page.",
+      "Outsourced manual remediation firms (such as Allyant, AbleDocs, Equidox Services, and accessibility consultancies) charge $3 to $25+ per page — and $100+ per complex form — with 3 to 10 business day turnaround. For the 85% of your backlog made of syllabi, agendas, policies, reports, and scans, PDFtoUA passes all 87 automated PDF/UA-1 checks and exports WCAG HTML in about a minute for $0.18 to $0.40 a page.",
     updatedAt: SEO_LAST_UPDATED,
     verdictSummary:
       "Use outsourced human remediation agencies strictly for high-design marketing brochures, dense GIS maps/blueprints, and legally locked-geometry court or financial filings where millimeter-exact layout preservation is mandatory. Use PDFtoUA for everyday text documents, scanned readings, agendas, budgets, policies, and standard forms—saving 90–98% of your budget and getting files back in minutes instead of weeks.",
@@ -713,12 +716,12 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
       {
         criterion: "Cost per page (standard text / agendas / syllabi)",
         competitor: "$3 – $12 per page (often with $100–$500 project minimums)",
-        pdftoua: "$0.50/page ($3 min), or $0.20–$0.40/page with non-expiring packs",
+        pdftoua: "1st doc free (≤5p); non-expiring packs $0.18–$0.40/p ($24–$899); Agency $49/mo",
       },
       {
         criterion: "Cost per page (scans, STEM math & fillable forms)",
         competitor: "$12 – $25+ per page; $50–$150+ per fillable form page",
-        pdftoua: "Exact same flat price ($0.20–$0.50/page), zero complexity surcharge",
+        pdftoua: "Exact same flat credit rate ($0.18–$0.40/page), zero complexity surcharge",
       },
       {
         criterion: "Turnaround time",
@@ -750,7 +753,7 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
       {
         scenario: "Weekly 40-page city council agenda packet (50 weeks/year)",
         competitorCost: "$10,000 – $30,000 / year ($5–$15/p)",
-        pdftouaCost: "$460 / year (from 1,500p or 6,000p pack)",
+        pdftouaCost: "$438 / year (from 1,500p or 5,000p pack)",
         note: "Plus instant same-day publishing before statutory notice deadlines.",
       },
       {
@@ -760,10 +763,10 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
         note: "Frees budget for dedicated manual remediation on the remaining 5% graphic files.",
       },
       {
-        scenario: "Department-wide ADA Title II cleanup (6,000 pages)",
-        competitorCost: "$30,000 – $90,000+",
-        pdftouaCost: "$1,200 ($0.20/page pack)",
-        note: "Fits easily on a single department purchasing card; larger backlogs quoted by invoice/PO.",
+        scenario: "Department-wide ADA Title II cleanup (5,000 pages)",
+        competitorCost: "$25,000 – $75,000+",
+        pdftouaCost: "$899 ($0.18/page, under $1,000 P-card)",
+        note: "Fits under standard $1,000 P-card limits; larger backlogs quoted by invoice/PO.",
       },
     ],
     chooseCompetitorWhen: [
@@ -784,7 +787,7 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
           "You do not have to choose exclusively between automated software and human vendors—triage your PDF backlog into clean buckets so you never pay $15 a page for a plain meeting agenda.",
         bullets: [
           "Bucket 1 — Retire or Archive (~30–40% of most websites): Remove outdated flyers and properly archive historical documents that are no longer in active use under ADA Title II exceptions.",
-          "Bucket 2 — Rebuild with PDFtoUA (~50–60%): Run syllabi, agendas, minutes, policies, reports, scanned readings, and standard forms through PDFtoUA at $0.20–$0.50/page and spot-check in Review Studio.",
+          "Bucket 2 — Rebuild with PDFtoUA (~50–60%): Run syllabi, agendas, minutes, policies, reports, scanned readings, and standard forms through PDFtoUA at $0.18–$0.40/page and spot-check in Review Studio.",
           "Bucket 3 — Outsource to Manual Agencies (~5–10%): Spend your human remediation budget strictly on glossy design brochures, complex maps, and locked-geometry statutory filings.",
         ],
       },
@@ -808,7 +811,7 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
         a: "On machine-verifiable ISO 14289-1 (PDF/UA-1) structure, yes—every PDFtoUA file must pass 0 failed checks before download is unlocked. Where human judgment applies (alt text accuracy and reading order on complex scans), Review Studio lets your team inspect and sign off before publishing.",
       },
       {
-        q: "Why does PDFtoUA charge the same $0.50/page for scans, math, and forms?",
+        q: "Why does PDFtoUA charge the exact same 1 credit per page for scans, math, and forms?",
         a: "Because our automated extraction, OCR, equation, and form-rebuilding pipeline handles all of them deterministically without manual hourly labor, we pass that flat predictability directly to buyers.",
       },
       {
@@ -853,7 +856,7 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
     h1: "When GrackleDocs can't touch the PDF.",
     h1Aside: "Fix legacy, scanned, and third-party files.",
     intro:
-      "GrackleDocs (Grackle Workspace) is a helpful Google Docs, Slides, and Sheets add-on for authoring brand-new accessible files—but it cannot remediate PDFs that already exist, scanned book chapters, vendor handouts, exported Canva flyers, or legacy website archives where the original Google Doc is long gone. PDFtoUA fills that exact gap at $0.50 a page with no domain-wide annual subscription.",
+      "GrackleDocs (Grackle Workspace) is a helpful Google Docs, Slides, and Sheets add-on for authoring brand-new accessible files — but it cannot remediate PDFs that already exist, scanned book chapters, vendor handouts, exported Canva flyers, or legacy website archives where the original Google Doc is long gone. PDFtoUA fills that exact gap starting with 1 free document (up to 5 pages) and non-expiring packs from $24.",
     updatedAt: SEO_LAST_UPDATED,
     verdictSummary:
       "Use GrackleDocs when your staff are actively creating new documents inside Google Docs, Google Slides, or Google Sheets and want inline authoring checks before exporting to PDF. Use PDFtoUA whenever you already have a PDF (scanned chapters, historical board packets, vendor brochures, Canva exports, Word/LaTeX PDFs, or flat forms) and need a verified zero-error PDF/UA-1 plus WCAG 2.1 AA HTML page.",
@@ -876,7 +879,7 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
       {
         criterion: "Pricing model",
         competitor: "Annual per-domain / per-seat Google Workspace subscription",
-        pdftoua: "Pay per document ($0.50/page) or non-expiring packs ($24–$1,200)",
+        pdftoua: "1st doc free (≤5p); non-expiring packs ($24–$899); optional Agency $49/mo",
       },
       {
         criterion: "Output formats",
@@ -910,8 +913,8 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
       {
         scenario: "Small nonprofit avoiding domain-wide annual seat licenses",
         competitorCost: "Recurring annual domain subscription",
-        pdftouaCost: "$0.50/page only when needed",
-        note: "Pay only for the exact pages you publish publicly.",
+        pdftouaCost: "$24 Starter (60p, never expires)",
+        note: "Test 1 file (≤5p) free first, then spend credits only when you publish publicly.",
       },
     ],
     chooseCompetitorWhen: [
@@ -963,19 +966,165 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
       },
       {
         q: "Does PDFtoUA require a Google Workspace domain admin install or OAuth access to Google Drive?",
-        a: "No. You never grant third-party OAuth access to your entire Google Drive or student folders. You only upload the specific PDF you choose to audit or remediate, and uploaded files are deleted automatically after 30 days (or sooner on demand).",
+        a: "No. You never grant third-party OAuth access to your entire Google Drive or student folders. You only upload the specific PDF you choose to audit or remediate, and uploaded files are deleted automatically after 14 days (or immediately via 'Delete my files now').",
       },
       {
         q: "How much does PDFtoUA cost for a small school or library compared to domain-wide add-ons?",
-        a: "Pay $0.50 a page for individual files ($3 minimum), or buy non-expiring packs starting at $24 for 60 pages and $89 for 300 pages—no per-user or per-domain annual renewal.",
+        a: "Convert your first document (up to 5 pages) free, then buy non-expiring packs starting at $24 for 60 pages and $89 for 300 pages — no per-user or per-domain annual renewal.",
       },
     ],
     relatedLinks: [
       { href: "/guides/canva-pdf-accessibility", label: "Canva PDF accessibility guide", note: "Fixing untagged Canva flyers & handouts" },
       { href: "/guides/powerpoint-to-pdf", label: "PowerPoint to accessible PDF", note: "Fixing exported slide decks" },
       { href: "/guides/scanned-course-syllabi", label: "Scanned syllabi & chapters", note: "Fixing readings with no source file" },
-      { href: "/alternatives", label: "All PDF remediation tools compared", note: "Compare 7 PDF accessibility options" },
+      { href: "/alternatives", label: "All PDF remediation tools compared", note: "Compare 8 PDF accessibility options" },
       { href: "/pdf-remediation-cost-calculator", label: "PDF remediation cost calculator", note: "Estimate your exact backlog cost" },
+    ],
+  },
+
+  docaccessible: {
+    slug: "docaccessible",
+    path: "/alternatives/docaccessible",
+    competitorName: "DocAccessible & Adobe Acrobat",
+    competitorCategory: "Self-Serve Reflow SaaS & Manual Desktop Tagging",
+    title: "PDFtoUA vs. DocAccessible vs. Adobe Acrobat: Honest 2026 Comparison",
+    metaTitle: "PDFtoUA vs. DocAccessible vs. Adobe Acrobat (Honest 2026 Guide)",
+    metaDescription:
+      "Unbiased 2026 comparison of PDFtoUA, DocAccessible ($29–$49/mo), and Adobe Acrobat Pro: pricing, reflow vs. layout lock, Canvas HTML, fillable forms, and human review.",
+    keywords: [
+      "pdftoua vs docaccessible",
+      "docaccessible alternative",
+      "docaccessible vs adobe acrobat",
+      "docaccessible pricing comparison",
+      "affordable self serve pdf remediation",
+    ],
+    eyebrow: "Honest 3-way comparison",
+    h1: "PDFtoUA vs. DocAccessible vs. Adobe Acrobat.",
+    h1Aside: "Where each tool wins — and where it doesn't.",
+    intro:
+      "Most self-serve buyers comparing PDF accessibility tools in 2026 narrow down to three options: PDFtoUA, DocAccessible, or manual remediation inside Adobe Acrobat Pro. Both PDFtoUA and DocAccessible rebuild broken PDFs into clean reflowed HTML and PDF/UA, while Acrobat tags layouts in place by hand. Here is an honest breakdown of pricing, outputs, and workflow trade-offs.",
+    updatedAt: SEO_LAST_UPDATED,
+    verdictSummary:
+      "Choose DocAccessible if you convert very long 80–150+ page reports every month and want flat per-document monthly pricing ($29/mo for 50 docs or $49/mo for 200 docs) with hosted HTML output. Choose Adobe Acrobat Pro if you must preserve millimeter-exact brochure or court-filing layout and have trained staff time. Choose PDFtoUA if you want one-time non-expiring packs (no forced monthly bill) or a $49/mo rolling agency plan, side-by-side Review Studio to verify alt text and reading order in 2 minutes, clean Canvas LMS snippets, and keyboard-fillable PDF + HTML web forms.",
+    comparisonRows: [
+      {
+        criterion: "Pricing & free trial",
+        competitor: "DocAccessible: 3 free docs/mo; Pro $29/mo (50 docs), Team $49/mo (200 docs) · Acrobat: ~$20/mo + hours of labor",
+        pdftoua: "1st doc free (<=5p); one-time packs $24 (60p) to $899 (5,000p) that never expire, or $49/mo Agency (200p/mo rollover)",
+      },
+      {
+        criterion: "Layout approach",
+        competitor: "DocAccessible: Semantic reflow rebuild · Acrobat: Keeps original visual layout via manual tag editing",
+        pdftoua: "Semantic reflow rebuild into high-contrast accessible typography (upfront scope disclosure before spend)",
+      },
+      {
+        criterion: "Human verification workflow",
+        competitor: "DocAccessible: Automated output · Acrobat: Raw technical Tags & Order panels (steep curve, fragile Undo)",
+        pdftoua: "Built-in side-by-side Review Studio (Text, Images, Tables, Form, Read-aloud script) with unlimited free rebuilds",
+      },
+      {
+        criterion: "Outputs included",
+        competitor: "DocAccessible: Hosted accessible HTML + PDF/UA · Acrobat: Tagged PDF only (messy HTML export)",
+        pdftoua: "Rebuilt PDF/UA-1 + standalone WCAG 2.1 AA HTML + Canvas LMS snippet + script-free HTML5 web form",
+      },
+      {
+        criterion: "Interactive & blank forms",
+        competitor: "DocAccessible: Primarily document reflow · Acrobat: Manual Prepare a Form + manual Tag/Tooltip wiring",
+        pdftoua: "Rebuilds both keyboard-fillable PDF/UA-1 form widgets AND a responsive WCAG 2.1 AA HTML web form",
+      },
+      {
+        criterion: "Long 100-page reports",
+        competitor: "DocAccessible wins on pure unit cost (1 long report counts as 1 document on monthly plans)",
+        pdftoua: "Billed 1 page = 1 credit (processed in 50-page jobs up to 150p); best when paired with non-expiring packs",
+      },
+      {
+        criterion: "Subscription lock-in",
+        competitor: "DocAccessible: Recurring monthly plan · Acrobat: Recurring Creative Cloud plan",
+        pdftoua: "Optional — buy a one-time pack once on a P-card, or choose $49/mo Agency with forever page rollover",
+      },
+    ],
+    costScenarios: [
+      {
+        scenario: "Small town or instructor fixing 250 pages once before a deadline",
+        competitorCost: "DocAccessible $29–$49/mo recurring · Acrobat ~40 hrs labor ($1,800)",
+        pdftouaCost: "$89 once (Pro 300-page pack, never expires)",
+        note: "Zero recurring subscription to track or cancel after the semester or audit.",
+      },
+      {
+        scenario: "WordPress / Drupal agency fixing 30–50 client PDFs monthly",
+        competitorCost: "DocAccessible $29–$49/mo · Acrobat ~50+ hrs/mo manual labor",
+        pdftouaCost: "$49/month (Agency / Team — 200 rolling pages/mo)",
+        note: "Exports clean semantic HTML without bloated CSS overrides for client CMS pages.",
+      },
+      {
+        scenario: "Org with fifty 120-page annual reports every month",
+        competitorCost: "DocAccessible $29/mo (50 docs flat — clear cost winner here)",
+        pdftouaCost: "Per-page credit packs ($0.18–$0.23/p)",
+        note: "We state plainly when a flat per-document subscription beats per-page packs.",
+      },
+    ],
+    chooseCompetitorWhen: [
+      "Choose DocAccessible when you regularly process huge 80–150+ page text reports where flat per-document billing ($29–$49/mo) undercuts per-page credits.",
+      "Choose Adobe Acrobat Pro when exact branded brochure design, print pagination, or legally locked court/IRS form geometry cannot reflow at all.",
+    ],
+    choosePdftouaWhen: [
+      "You want to pay once on a P-card (Starter $24, Pro $89, Office $349, Department $899) with pages that never expire instead of managing another recurring subscription.",
+      "You need Review Studio to inspect OCR on scanned pages, edit chart alt text, and verify reading order side-by-side before publishing (covering Matterhorn 1.1's 47 human checks).",
+      "You publish directly to Canvas LMS, WordPress, Drupal, or need blank intake PDFs turned into both fillable PDF/UA-1 files and mobile-friendly WCAG HTML web forms.",
+    ],
+    sections: [
+      {
+        id: "per-doc-vs-per-page-honesty",
+        heading: "Per-document monthly pricing vs. non-expiring page packs",
+        summary:
+          "DocAccessible's flat per-document pricing ($29/mo for 50 docs, $49/mo for 200 docs) is genuinely hard to beat on recurring 100-page reports — while PDFtoUA's one-time packs and Review Studio win for episodic backlogs, Canvas syllabi, blank forms, and CMS agencies.",
+        paragraphs: [
+          "Public-sector staff, faculty, and small clinics rarely want another recurring credit-card subscription that keeps charging after their spring syllabus rush or compliance cleanup finishes. One-time packs that stay in your account forever eliminate renewal headaches while staying under $1,000 P-card caps.",
+          "For WordPress and Drupal web agencies handling steady client PDFs every month, PDFtoUA also offers a $49/month Agency / Team tier (200 pages/month with permanent rollover) so unused credits never vanish on quiet months.",
+        ],
+      },
+      {
+        id: "why-review-studio-matters",
+        heading: "Why Review Studio protects you under FTC and ADA scrutiny",
+        summary:
+          "Under Matterhorn Protocol 1.1, 87 failure conditions are machine-checkable and 47 require human judgment — meaning any fully hands-off tool still leaves reading order, chart alt text, and scanned OCR accuracy unverified.",
+        paragraphs: [
+          "PDFtoUA passes all 87 automated PDF/UA-1 checks before download unlocks, counts original-to-rebuilt words and numbers on digital PDFs, flags faded OCR contact lines automatically, and lets you verify and rebuild every format (PDF/UA-1, WCAG HTML, Canvas snippet, and Web Form) inside one clean side-by-side Review Studio in about 2 minutes.",
+        ],
+      },
+    ],
+    faqs: [
+      {
+        q: "How does PDFtoUA differ from DocAccessible?",
+        a: "Both tools use semantic reflow rather than rigid in-place tagging. DocAccessible focuses on flat per-document monthly subscriptions with hosted HTML, while PDFtoUA offers 1 free 5-page trial, non-expiring one-time packs ($24–$899), a $49/mo rolling Agency tier, side-by-side Review Studio editing, Canvas LMS paste snippets, and fillable PDF/UA-1 + HTML5 web forms you host yourself.",
+      },
+      {
+        q: "When is DocAccessible cheaper than PDFtoUA?",
+        a: "If you remediate dozens of very long 80–150+ page reports every month, DocAccessible's per-document subscription ($29–$49/mo) will cost less per page than page-based credits. For shorter syllabi, town agendas, blank clinic forms, or one-time backlogs where you do not want a recurring fee, PDFtoUA packs or the $49/mo rolling Agency tier are cleaner.",
+      },
+      {
+        q: "Why does Adobe Acrobat Pro still fail PAC 2026 even after running Auto-Tag?",
+        a: "Acrobat's built-in Auto-Tag and Accessibility Checker skip strict ISO 14289-1 rules including XMP PDF/UA identifiers, untagged vector path objects, font /ToUnicode encoding tables, and /Tabs /S structure tab order. Fixing those manually takes 3 to 10+ minutes per page.",
+      },
+      {
+        q: "Which of the three tools should I use for branded brochures or IRS/court forms?",
+        a: "Use Adobe Acrobat Pro (or a manual remediation agency). Neither PDFtoUA nor DocAccessible preserves millimeter-exact visual box geometry on locked statutory filings or designed graphic brochures — PDFtoUA warns you upfront before you spend credits.",
+      },
+      {
+        q: "Can I test PDFtoUA on a real document before comparing it to DocAccessible or Acrobat?",
+        a: "Yes. Sign in with a free account (no credit card required) to convert 1 complete document of up to 5 pages free and inspect Review Studio, the rebuilt PDF/UA-1, the WCAG 2.1 AA web page, and the Canvas snippet firsthand.",
+      },
+      {
+        q: "Does PDFtoUA require installing Windows software like PAC 2026 or Acrobat?",
+        a: "No. PDFtoUA runs 100% in Chrome, Safari, Firefox, or Edge on Mac, Linux, Windows, and Chromebook with zero desktop plugins.",
+      },
+    ],
+    relatedLinks: [
+      { href: "/alternatives", label: "All PDF remediation tools compared", note: "Complete 2026 side-by-side matrix" },
+      { href: "/alternatives/docaccess", label: "CivicPlus DocAccess alternatives", note: "Avoid $3,000/yr overlay renewals" },
+      { href: "/alternatives/adobe-acrobat-accessibility", label: "Without Adobe Acrobat Pro", note: "Skip hours of manual tag-tree editing" },
+      { href: "/pdf-remediation-cost-calculator", label: "Backlog cost calculator", note: "Compare packs, Agency plan & agencies" },
+      { href: "/trust", label: "Trust, privacy & VPAT 2.5Rev", note: "Encryption, 14-day deletion & subprocessors" },
     ],
   },
 };

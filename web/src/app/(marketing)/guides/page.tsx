@@ -28,9 +28,9 @@ const PATH = "/guides";
 
 export const metadata: Metadata = buildSeoMetadata({
   path: PATH,
-  title: "26 PDF Accessibility Guides: Word, Google Docs, InDesign, ADA Title II & State Laws",
+  title: "27 PDF Accessibility Guides: Word, Google Docs, InDesign, ADA Title II & HHS 504",
   description:
-    "26 plain-English PDF accessibility playbooks covering Word, Google Docs, InDesign, Excel, ADA Title II, Colorado HB21-1110, California AB 434, Texas 1 TAC 206, K-12, and Canvas.",
+    "27 plain-English PDF accessibility playbooks covering Word, Google Docs, InDesign, Excel, ADA Title II, HHS Section 504 clinics, Colorado HB21-1110, California AB 434, and Canvas.",
   keywords: [
     "pdf accessibility guides",
     "ada title ii pdf guide",
@@ -170,8 +170,8 @@ export default function GuidesHubPage() {
       <ConversionBand
         spec={{
           eyebrow: "Turn guidance into finished files",
-          heading: "Start with one PDF—first full audit included.",
-          headingAside: "$0.50 a page to fix.",
+          heading: "Start with 1 free document (up to 5 pages).",
+          headingAside: "Packs from $24.",
           body: "Rebuild scanned and failing PDFs into zero-error PDF/UA-1 documents and WCAG 2.1 AA web pages with side-by-side Review Studio.",
           primaryLabel: "Get started",
           secondaryHref: "/pdf-accessibility-errors",

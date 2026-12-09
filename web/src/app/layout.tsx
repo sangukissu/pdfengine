@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+import Script from "next/script";
 import "./globals.css";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SITE_URL } from "@/data/site";
 import { THEME_SCRIPT, ThemeSync } from "@/lib/ui/theme";
@@ -84,6 +85,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <ThemeSync />
         {children}
+        <Script
+          async
+          src="https://c.ecompin.com/oa.js"
+          data-key="oa_pk_OEZH6TtuZEslrUM_fqfnx5RlNZMLPD5w"
+          data-collector="https://c.ecompin.com"
+          strategy="afterInteractive"
+        />
       </body>
     </html>
   );

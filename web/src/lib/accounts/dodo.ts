@@ -1,4 +1,4 @@
-import { PAGE_PRODUCT_ENV, PER_PAGE_CODE, type PagePack } from "../../data/plans";
+import type { PagePack, SubscriptionPlan } from "../../data/plans";
 
 export const dodoMode = () => (process.env.DODO_PAYMENTS_MODE === "live" ? "live" : "test");
 
@@ -25,8 +25,10 @@ async function dodoCall<T>(path: string, init: RequestInit = {}): Promise<T> {
   return (await res.json()) as T;
 }
 
-/** What is being bought: a pack, or a number of single pages for one document. */
-export type CheckoutItem = { kind: "pack"; pack: PagePack } | { kind: "pages"; pages: number };
+/** What is being bought: a one-time page pack or the monthly Agency / Team subscription. */
+export type CheckoutItem =
+  | { kind: "pack"; pack: PagePack }
+  | { kind: "subscription"; plan: SubscriptionPlan };
 
 export async function createDodoCheckout(input: {
   item: CheckoutItem;
@@ -38,26 +40,36 @@ export async function createDodoCheckout(input: {
   cancelUrl: string;
 }): Promise<{ session_id: string; checkout_url: string | null }> {
   const { item } = input;
-  const envKey = item.kind === "pack" ? item.pack.dodoEnvKey : PAGE_PRODUCT_ENV;
+  const envKey = item.kind === "pack" ? item.pack.dodoEnvKey : item.plan.dodoEnvKey;
   const productId = process.env[envKey]?.trim();
   if (!productId) throw new Error(`Dodo product ID missing (${envKey})`);
-  const quantity = item.kind === "pack" ? 1 : item.pages;
-  const pages = item.kind === "pack" ? item.pack.pages : item.pages;
+  const pages = item.kind === "pack" ? item.pack.pages : item.plan.pagesPerMonth;
+  const planCode = item.kind === "pack" ? item.pack.code : item.plan.code;
 
   return dodoCall("/checkouts", {
     method: "POST",
     body: JSON.stringify({
-      product_cart: [{ product_id: productId, quantity }],
+      product_cart: [{ product_id: productId, quantity: 1 }],
       ...(input.email ? { customer: { email: input.email, ...(input.name ? { name: input.name } : {}) } } : {}),
       return_url: input.returnUrl,
       cancel_url: input.cancelUrl,
       metadata: {
-        plan_code: item.kind === "pack" ? item.pack.code : PER_PAGE_CODE,
+        plan_code: planCode,
         pages: String(pages),
         ...(input.userId ? { user_id: input.userId } : {}),
         ...(input.documentId ? { document_id: input.documentId } : {}),
       },
     }),
+  });
+}
+
+/** Creates a 24-hour self-service Dodo Customer Portal magic link for receipts & subscription management. */
+export async function createDodoCustomerPortalSession(
+  customerId: string
+): Promise<{ link: string }> {
+  return dodoCall(`/customers/${encodeURIComponent(customerId)}/customer-portal/session`, {
+    method: "POST",
+    body: JSON.stringify({}),
   });
 }
 

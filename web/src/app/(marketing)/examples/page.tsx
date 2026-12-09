@@ -183,7 +183,7 @@ export default function ExamplesPage() {
           <p className={`mt-5 max-w-[40rem] ${LEAD}`}>
             <span className="text-ink">Real government, university, K-12, and scanned PDFs—never retouched by hand.</span>{" "}
             Download the original PDF, the verified PDF/UA-1 output, the WCAG 2.1 AA web page, and the HTML5 web form
-            below and drop them straight into PAC 2024 or your screen reader. Want broader numbers? See our{" "}
+            below and drop them straight into PAC 2026 or your screen reader. Want broader numbers? See our{" "}
             <Link href="/research/2026-public-pdf-accessibility-study" className={INLINE_LINK}>
               2026 audit of 100 public PDFs
             </Link>
@@ -220,7 +220,7 @@ export default function ExamplesPage() {
                 <span className="text-ink-6"> Review before you publish.</span>
               </p>
               <p className="mt-2 text-[14.5px] leading-[1.6] text-ink-5">
-                $0.50 a page (or packs down to $0.20/page). Your first full ISO 14289-1 audit is on us.
+                Your first complete document (up to 5 pages) is free. Non-expiring packs run $24–$899 ($0.18–$0.40/page).
               </p>
             </div>
             <Link href={GET_STARTED_HREF} className={`${PRIMARY} shrink-0`}>

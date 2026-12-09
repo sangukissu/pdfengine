@@ -247,7 +247,7 @@ export function OnThisPageToc({
         <div className="mt-5 border-t border-edge/[0.08] pt-4">
           <p className="text-[13.5px] font-medium text-ink">Ready to check or fix a PDF?</p>
           <p className="mt-1 text-[13px] leading-[1.5] text-ink-6">
-            {ctaNote ?? "Your first full ISO 14289-1 audit is included free. Remediate for $0.50 a page."}
+            {ctaNote ?? "Your first complete document (up to 5 pages) is free. Non-expiring packs start at $24."}
           </p>
           <div className="mt-3.5 flex flex-col gap-2">
             <Link href={GET_STARTED_HREF} className={`${PRIMARY} w-full justify-between!`}>
@@ -255,7 +255,7 @@ export function OnThisPageToc({
               <ArrowChip />
             </Link>
             <Link href="/pricing" className={`text-center text-[13px] ${INLINE_LINK}`}>
-              See page packs ($24–$1,200)
+              See page packs ($24–$899)
             </Link>
           </div>
         </div>

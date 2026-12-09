@@ -1,8 +1,9 @@
 import { NextRequest } from "next/server";
 import { getBindings, type AppBindings } from "@/lib/cf/bindings";
 import { getSession } from "@/lib/accounts/session";
-import { adjustDocumentCharge, debitPageCredits, refundPageCredits } from "@/lib/accounts/credits";
+import { adjustDocumentCharge, debitPageCredits, ensureWallet, refundPageCredits } from "@/lib/accounts/credits";
 import { authorizeDocumentAccess, getDocumentById, type DocumentRow } from "@/lib/a11y/documents";
+import { FREE_TRIAL_MAX_PAGES, claimFreeTrial, releaseFreeTrial } from "@/lib/a11y/free-trial";
 import { buildSignedInternalR2Url, buildSignedPrefixR2Url } from "@/lib/a11y/r2-signed";
 import { callPdfEngine } from "@/lib/a11y/engine-client";
 import {
@@ -56,11 +57,82 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
 
   const origin = request.nextUrl.origin;
   const fresh = !doc.auditBeforeJson && (doc.status === "uploading" || doc.status === "failed");
-  if (fresh) return startFreshJob(bindings, session.user.id, doc, body, origin);
+  if (fresh) {
+    return body.useFreeTrial === true
+      ? startFreshFreeTrialJob(bindings, session.user.id, doc, body, origin)
+      : startFreshJob(bindings, session.user.id, doc, body, origin);
+  }
 
   const check = validateRemediateRequest(doc, body);
   if (!check.ok) {
     return Response.json({ error: check.error, code: check.code, ...(check.extra ?? {}) }, { status: check.status });
+  }
+
+  if (body.useFreeTrial === true) {
+    if (doc.parentDocumentId || doc.pageCount > FREE_TRIAL_MAX_PAGES || check.selectedPages > FREE_TRIAL_MAX_PAGES) {
+      return Response.json(
+        {
+          error: `Your free trial covers 1 complete document up to ${FREE_TRIAL_MAX_PAGES} pages. This PDF has ${doc.pageCount} pages.`,
+          code: "FREE_TRIAL_PAGE_LIMIT",
+        },
+        { status: 422 }
+      );
+    }
+
+    const now = new Date().toISOString();
+    const lockRes = await bindings.db
+      .prepare(
+        `UPDATE "documents"
+         SET "status" = 'processing',
+             "pagesProcessed" = 0,
+             "creditsCharged" = 0,
+             "creditsRefunded" = 0,
+             "astR2Key" = ?,
+             "pageRangeStart" = ?,
+             "pageRangeEnd" = ?,
+             "ownerRestrictionAck" = ?,
+             "errorCode" = NULL,
+             "errorMessage" = NULL,
+             "updatedAt" = ?
+         WHERE "id" = ?
+           AND "userId" = ?
+           AND "status" IN ('audited', 'failed')
+           AND ("creditsCharged" = 0 OR "creditsRefunded" = 1)`
+      )
+      .bind(
+        `docs/${doc.id}/ast.json`,
+        check.pageRangeStart,
+        check.pageRangeEnd,
+        check.ownerRestrictionAck ? 1 : 0,
+        now,
+        doc.id,
+        session.user.id
+      )
+      .run();
+
+    if (!lockRes.meta.changes) {
+      return Response.json({ error: "This document is already being fixed." }, { status: 409 });
+    }
+
+    if (!(await claimFreeTrial(bindings.db, session.user.id, doc.id, check.selectedPages))) {
+      await bindings.db
+        .prepare(`UPDATE "documents" SET "status" = ?, "updatedAt" = ? WHERE "id" = ? AND "status" = 'processing'`)
+        .bind(doc.status, new Date().toISOString(), doc.id)
+        .run();
+      return Response.json(
+        { error: "You've already used your free document conversion.", freeTrialUsed: true },
+        { status: 403 }
+      );
+    }
+
+    const wallet = await ensureWallet(bindings.db, session.user.id);
+    return dispatchReading(bindings, doc, origin, {
+      start: check.pageRangeStart,
+      end: check.pageRangeEnd,
+      remainingCredits: wallet.pageCredits,
+      isFreeTrial: true,
+      userId: session.user.id,
+    });
   }
 
   const debit = await debitPageCredits(bindings.db, session.user.id, doc.id, check.selectedPages, {
@@ -251,12 +323,187 @@ async function startFreshJob(
   });
 }
 
-/** Sends the paid job to the engine. On failure the pages go back. */
+/**
+ * Free 1-document trial (<= 5 pages) for a fresh upload:
+ * locks the document row, claims `free_doc_trials`, runs `runSourceAudit`, and re-verifies
+ * the TRUE server-counted `audited.pageCount <= 5` before dispatching extraction.
+ */
+async function startFreshFreeTrialJob(
+  bindings: AppBindings,
+  userId: string,
+  doc: DocumentRow,
+  body: RemediateRequestOptions,
+  origin: string
+): Promise<Response> {
+  const claimedPages = doc.pageCount;
+  const claimedStart = doc.pageRangeStart ?? 1;
+  const claimedEnd = doc.pageRangeEnd ?? claimedPages;
+  if (
+    !Number.isInteger(claimedPages) ||
+    claimedPages < 1 ||
+    claimedPages > FREE_TRIAL_MAX_PAGES ||
+    claimedStart !== 1 ||
+    claimedEnd !== claimedPages
+  ) {
+    return Response.json(
+      {
+        error: `Your free trial covers 1 complete document up to ${FREE_TRIAL_MAX_PAGES} pages.`,
+        code: "FREE_TRIAL_PAGE_LIMIT",
+      },
+      { status: 422 }
+    );
+  }
+
+  const size = await sourceSize(bindings, doc.r2SourceKey);
+  if (size === null) {
+    return Response.json({ error: "The upload didn't finish. Upload the PDF again." }, { status: 400 });
+  }
+
+  const now = new Date().toISOString();
+  const lockRes = await bindings.db
+    .prepare(
+      `UPDATE "documents"
+       SET "status" = 'auditing',
+           "pagesProcessed" = 0,
+           "creditsCharged" = 0,
+           "creditsRefunded" = 0,
+           "astR2Key" = ?,
+           "pageRangeStart" = 1,
+           "pageRangeEnd" = ?,
+           "ownerRestrictionAck" = ?,
+           "errorCode" = NULL,
+           "errorMessage" = NULL,
+           "updatedAt" = ?
+       WHERE "id" = ?
+         AND "userId" = ?
+         AND "status" IN ('uploading', 'failed')
+         AND ("creditsCharged" = 0 OR "creditsRefunded" = 1)`
+    )
+    .bind(
+      `docs/${doc.id}/ast.json`,
+      claimedPages,
+      body.acknowledgeOwnerRestricted === true ? 1 : 0,
+      now,
+      doc.id,
+      userId
+    )
+    .run();
+
+  if (!lockRes.meta.changes) {
+    return Response.json({ error: "This document is already being fixed." }, { status: 409 });
+  }
+
+  if (!(await claimFreeTrial(bindings.db, userId, doc.id, claimedPages))) {
+    await bindings.db
+      .prepare(`UPDATE "documents" SET "status" = ?, "updatedAt" = ? WHERE "id" = ? AND "status" = 'auditing'`)
+      .bind(doc.status, new Date().toISOString(), doc.id)
+      .run();
+    return Response.json(
+      { error: "You've already used your free document conversion.", freeTrialUsed: true },
+      { status: 403 }
+    );
+  }
+
+  try {
+    await bindings.db
+      .prepare(`UPDATE "documents" SET "fileSizeBytes" = ? WHERE "id" = ?`)
+      .bind(size, doc.id)
+      .run();
+    await runSourceAudit(bindings, { ...doc, fileSizeBytes: size }, origin);
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : "Check failed";
+    await bindings.db
+      .prepare(
+        `UPDATE "documents" SET "status" = 'failed', "errorCode" = 'AUDIT_FAILED', "errorMessage" = ?, "updatedAt" = ?
+         WHERE "id" = ?`
+      )
+      .bind(msg.slice(0, 400), new Date().toISOString(), doc.id)
+      .run();
+    await releaseFreeTrial(bindings.db, userId, doc.id);
+    return Response.json(
+      {
+        error: "We couldn't read this PDF. Your free document trial is still available; try again in a moment.",
+        documentId: doc.id,
+      },
+      { status: 502 }
+    );
+  }
+
+  const audited = await getDocumentById(bindings.db, doc.id);
+  if (!audited) {
+    await releaseFreeTrial(bindings.db, userId, doc.id);
+    return Response.json({ error: "Document not found" }, { status: 404 });
+  }
+
+  const stopAndRelease = async (status: number, payload: Record<string, unknown>) => {
+    await releaseFreeTrial(bindings.db, userId, doc.id);
+    await bindings.db
+      .prepare(`UPDATE "documents" SET "status" = 'audited', "updatedAt" = ? WHERE "id" = ? AND "status" = 'auditing'`)
+      .bind(new Date().toISOString(), doc.id)
+      .run();
+    return Response.json({ documentId: doc.id, freeTrialReleased: true, ...payload }, { status });
+  };
+
+  // Authoritative server-side page count guard (blocks spoofed client pageCount).
+  if (!Number.isInteger(audited.pageCount) || audited.pageCount < 1 || audited.pageCount > FREE_TRIAL_MAX_PAGES) {
+    return stopAndRelease(422, {
+      error: `This PDF has ${audited.pageCount} pages. Your free trial covers 1 complete document up to ${FREE_TRIAL_MAX_PAGES} pages.`,
+      code: "FREE_TRIAL_PAGE_LIMIT",
+    });
+  }
+
+  const check = validateRemediateRequest(audited, {
+    allowHtmlConversion: body.allowHtmlConversion,
+    acknowledgeOwnerRestricted: body.acknowledgeOwnerRestricted,
+    pageRangeStart: 1,
+    pageRangeEnd: audited.pageCount,
+  });
+  if (!check.ok) {
+    return stopAndRelease(check.status, {
+      error: check.error,
+      code: check.code,
+      ...(check.extra ?? {}),
+    });
+  }
+
+  if (audited.pageCount !== claimedPages) {
+    await bindings.db
+      .prepare(`UPDATE "free_doc_trials" SET "pages" = ? WHERE "userId" = ? AND "documentId" = ?`)
+      .bind(audited.pageCount, userId, doc.id)
+      .run();
+  }
+
+  const moved = await bindings.db
+    .prepare(
+      `UPDATE "documents"
+       SET "status" = 'processing', "pageRangeStart" = 1, "pageRangeEnd" = ?, "ownerRestrictionAck" = ?, "updatedAt" = ?
+       WHERE "id" = ? AND "status" = 'auditing'`
+    )
+    .bind(audited.pageCount, check.ownerRestrictionAck ? 1 : 0, new Date().toISOString(), doc.id)
+    .run();
+  if (!moved.meta.changes) {
+    return Response.json(
+      { error: "This took too long. Your free document trial is still available; try again." },
+      { status: 409 }
+    );
+  }
+
+  const wallet = await ensureWallet(bindings.db, userId);
+  return dispatchReading(bindings, audited, origin, {
+    start: 1,
+    end: audited.pageCount,
+    remainingCredits: wallet.pageCredits,
+    isFreeTrial: true,
+    userId,
+  });
+}
+
+/** Sends the job to the engine. On failure the pages (or free trial) go back. */
 async function dispatchReading(
   bindings: AppBindings,
   doc: Pick<DocumentRow, "id" | "filename" | "r2SourceKey">,
   origin: string,
-  job: { start: number; end: number; remainingCredits: number }
+  job: { start: number; end: number; remainingCredits: number; isFreeTrial?: boolean; userId?: string }
 ): Promise<Response> {
   const astKey = `docs/${doc.id}/ast.json`;
   const payload = {
@@ -273,7 +520,8 @@ async function dispatchReading(
   };
   const reply = {
     documentId: doc.id,
-    chargedPages: job.end - job.start + 1,
+    chargedPages: job.isFreeTrial ? 0 : job.end - job.start + 1,
+    freeTrialUsed: Boolean(job.isFreeTrial),
     pageRangeStart: job.start,
     pageRangeEnd: job.end,
     remainingCredits: job.remainingCredits,
@@ -318,6 +566,13 @@ async function dispatchReading(
       )
       .bind(msg.slice(0, 400), new Date().toISOString(), doc.id)
       .run();
+    if (job.isFreeTrial && job.userId) {
+      await releaseFreeTrial(bindings.db, job.userId, doc.id);
+      return Response.json(
+        { error: "The job didn't start. Your free document trial is still available; try again.", documentId: doc.id },
+        { status: 502 }
+      );
+    }
     await refundPageCredits(bindings.db, doc.id, "Automatic refund: extraction dispatch failed");
     return Response.json(
       { error: "The job didn't start. Your pages are back; try again.", documentId: doc.id },

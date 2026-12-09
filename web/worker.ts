@@ -4,7 +4,7 @@
  *   streaming (<256 KB Worker RAM on 50 MB PDFs & ZIP bundles).
  * - Wraps OpenNext's generated Next.js Worker (`.open-next/worker.js`).
  * - Runs scheduled crons for stale-job refunds (every 15m) and, hourly, deletes abandoned
- *   uploads and documents past the 30-day retention.
+ *   uploads and documents past the 14-day retention.
  */
 // @ts-ignore: generated during `opennextjs-cloudflare build`
 import { default as next } from "./.open-next/worker.js";

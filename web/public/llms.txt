@@ -1,41 +1,52 @@
 # PDFtoUA (https://pdftoua.com)
 
-> Browser-based PDF accessibility remediation and ISO 14289-1 (PDF/UA-1) + WCAG 2.1 AA conversion platform. Rebuilds scanned and untagged PDFs into zero-error PDF/UA-1 documents, standalone WCAG 2.1 AA HTML5 web pages, Canvas/CMS snippets, and script-free HTML5 web forms—with side-by-side Review Studio verification.
+> Replace broken public PDFs with clean WCAG 2.1 AA web pages, Canvas LMS snippets, fillable web forms, and rebuilt PDF/UA-1 files. Passes all 87 automated ISO 14289-1 (PDF/UA-1) checks + side-by-side Review Studio to verify reading order, tables, and alt text in 2 minutes — built for self-serve web agencies, small towns, college instructors, and blank-form healthcare clinics.
 
 ## Original Empirical Research (2026)
 - [2026 State of Public PDF Accessibility Study (100 Real Public PDFs, 2,055 Pages)](/research/2026-public-pdf-accessibility-study)
 - [Download Raw 100-Document Audit Dataset (CSV, CC BY 4.0)](/research/public-pdf-accessibility-study-2026.csv)
 - Key findings: 99 of 100 real public PDFs (99.0%) failed strict ISO 14289-1 validation; 57 of 58 tagged PDFs (98.3%) still failed; median 408 failed checks per file; 1 passing document (Virginia Beach City Public Schools 16p Microsoft Word 365 handbook); CO/CA/TX state agencies achieved 100% tagging (84.5/100 avg score) vs. 48.1/100 corpus average.
 
-## Pricing & Procurement
-- Pay per document: $0.50 per page ($3 / 6-page minimum, up to 1,000 pages per checkout).
-- Non-expiring page packs (no subscriptions): 60 pages ($24 / $0.40/p), 300 pages ($89 / $0.30/p), 1,500 pages ($349 / $0.23/p), 6,000 pages ($1,200 / $0.20/p — stays well under purchasing card limits), plus custom invoice/PO quotes above 6,000 pages.
-- Every new account includes one full server-side ISO 14289-1 (PDF/UA-1) audit free.
+## Pricing, Free Trial & Procurement
+- First document free: 1 complete document conversion (up to 5 pages) per signed-in account — test Review Studio, rebuilt PDF/UA-1, WCAG 2.1 AA web page, and Canvas HTML before paying (no card required).
+- One-time non-expiring page packs (all under $1,000 P-card limits): Starter $24 (60 pages, $0.40/p), Pro $89 (300 pages, $0.30/p), Office $349 (1,500 pages, $0.23/p), Department $899 (5,000 pages, $0.18/p), plus custom invoice/PO quotes above 5,000 pages.
+- Monthly Agency / Team plan: $49/month (200 pages/month, $0.245/p) with forever rollover and 1-click self-serve cancellation via Dodo Customer Portal.
+- Strictly 1 page = 1 credit, scanned or not.
 - Honest upfront $0 blocks on-device: password-locked PDFs, Dynamic XFA forms, PDF portfolios, files over 150 pages, and oversized CAD/GIS maps.
-- Data retention: files stay local during pre-check; uploaded files auto-delete after 30 days (or on demand); pages are processed via Google's paid Gemini API under no-training terms.
+
+## Trust, Privacy, VPAT & Data Retention
+- [Trust, Privacy, Security & Subprocessors](/trust)
+- [VPAT 2.5Rev Accessibility Conformance Report (WCAG 2.1 AA)](/vpat)
+- [Procurement, Invoices, POs & Tax-Exempt Billing](/procurement)
+- Encryption: TLS 1.3 in transit; private Cloudflare R2 AES-256 storage at rest.
+- Retention: files stay local during browser quick check; uploaded files auto-delete after 14 days, or purge immediately with "Delete my files now".
+- Zero AI training: pages are processed via Google's paid Gemini API under zero-training terms.
+- Active subprocessors: Cloudflare (Workers, D1, R2, Containers), Google (Paid Gemini API), Dodo Payments (Merchant of Record), Resend (transactional email), optional Google/GitHub OAuth.
+- Scope boundary: built for public, instructional, and blank-form files only — never upload private student records (FERPA), identifiable patient data (HIPAA/PHI), or SSNs.
 
 ## Core Tools & Calculators
-- [PDF Accessibility Checker (ISO 14289-1 & WCAG 2.1 AA)](/free-pdf-accessibility-checker)
+- [Free Online PDF/UA & Matterhorn Checker (No Windows PAC 2026 Required)](/free-pdf-accessibility-checker)
 - [Convert PDF to Accessible HTML (WCAG 2.1 AA)](/pdf-to-accessible-html)
 - [Fix Red Canvas Ally PDF Scores](/canvas-ally-pdf-fixer)
 - [Accessible Fillable PDF Forms & WCAG HTML Web Forms](/accessible-pdf-forms)
-- [PDF Remediation Cost Calculator (2026 Benchmarks)](/pdf-remediation-cost-calculator)
+- [ADA Title II & HHS 504 PDF Backlog Cost Calculator](/pdf-remediation-cost-calculator)
 - [Real Before & After Examples (Form AO 88, NASA CR-2674)](/examples)
-- [Pricing & Non-Expiring Packs](/pricing)
-- [Procurement, Invoices, POs & Data Retention](/procurement)
+- [Pricing & Packs](/pricing)
 
 ## Software Comparisons
 - [All PDF Remediation Tools Compared (2026 Matrix)](/alternatives)
+- [PDFtoUA vs. DocAccessible vs. Adobe Acrobat (Honest 2026 Comparison)](/alternatives/docaccessible)
+- [Affordable CivicPlus DocAccess Alternatives for Small Towns](/alternatives/docaccess)
+- [Make PDFs Accessible Without Adobe Acrobat Pro](/alternatives/adobe-acrobat-accessibility)
 - [PDFtoUA vs. Equidox](/alternatives/equidox)
 - [PDFtoUA vs. CommonLook PDF](/alternatives/commonlook)
-- [Make PDFs Accessible Without Adobe Acrobat Pro](/alternatives/adobe-acrobat-accessibility)
-- [PDFtoUA vs. DocAccess](/alternatives/docaccess)
 - [Alternative to $5–$25/Page Manual Remediation Agencies](/alternatives/allyant-remediation-services)
 - [PDFtoUA vs. GrackleDocs (Grackle Workspace)](/alternatives/grackledocs)
 
-## All 26 Compliance, Authoring, State-Law & Workflow Guides
-- [All 26 PDF Accessibility Guides](/guides)
+## All 27 Compliance, Authoring, State-Law & Workflow Guides
+- [All 27 PDF Accessibility Guides](/guides)
 - [ADA Title II April 2027 & 2028 PDF Checklist](/guides/ada-title-ii-april-2027-checklist)
+- [HHS Section 504 Guide: Blank Patient Intake PDFs & Care Guides](/guides/hhs-section-504-healthcare-clinic-pdfs)
 - [Section 508 PDF Compliance Guide](/guides/section-508-pdf-compliance)
 - [European Accessibility Act (EAA) & EN 301 549 PDF Guide](/guides/eu-eaa-pdf-compliance)
 - [AODA Ontario PDF Compliance Guide](/guides/aoda-pdf-compliance)
@@ -54,7 +65,7 @@
 - [How to Make a Canva PDF Accessible](/guides/canva-pdf-accessibility)
 - [Canvas LMS PDF Accessibility Guide](/guides/canvas-lms)
 - [Blackboard Ally PDF Score Guide](/guides/blackboard-ally)
-- [Fixing Scanned Course Syllabi & Book Chapters](/guides/scanned-course-syllabi)
+- [Convert a Scanned Syllabus PDF into an Accessible Canvas Page](/guides/scanned-course-syllabi)
 - [Accessible STEM, Math & LaTeX PDFs](/guides/stem-math-pdfs)
 - [Accessible City Council & School Board Agendas](/guides/municipal-board-agendas)
 - [CivicPlus Municipal PDF Accessibility](/guides/civicplus)
@@ -62,12 +73,12 @@
 - [WordPress PDF Accessibility Guide](/guides/wordpress)
 - [Drupal PDF Accessibility Workflow](/guides/drupal)
 
-## All 30 Plain-English PDF Accessibility Error Guides
+## All 30 Plain-English PDF Accessibility & veraPDF Error Guides
 - [Search All 30 PDF Accessibility Error Fixes](/pdf-accessibility-errors)
 - [PDF/UA Identifier Missing](/pdf-accessibility-errors/pdf-ua-identifier-missing)
 - [Tagged PDF — Failed (Untagged Document)](/pdf-accessibility-errors/tagged-pdf-failed)
-- [Path or Text Object Not Tagged](/pdf-accessibility-errors/path-or-text-object-not-tagged)
-- [Document Title & Primary Language Missing](/pdf-accessibility-errors/display-doc-title-and-language-missing)
+- [Path or Text Object Not Tagged (veraPDF 7.1-3)](/pdf-accessibility-errors/path-or-text-object-not-tagged)
+- [Document Title & Primary Language Missing (veraPDF 7.1-10)](/pdf-accessibility-errors/display-doc-title-and-language-missing)
 - [Empty Tags & Blank Paragraphs](/pdf-accessibility-errors/empty-tags-and-blank-paragraphs)
 - [Unmapped Custom Tags (RoleMap Invalid)](/pdf-accessibility-errors/role-map-invalid-or-unmapped-tag)
 - [Bookmarks Missing in Long Document](/pdf-accessibility-errors/bookmarks-missing-long-document)
@@ -80,7 +91,7 @@
 - [Multiple H1 Headings or Missing H1](/pdf-accessibility-errors/multiple-h1-or-missing-h1-heading)
 - [Running Headers & Footers Not Artifacted](/pdf-accessibility-errors/running-headers-footers-not-artifacted)
 - [Table Headers Missing Scope or Uneven Grid](/pdf-accessibility-errors/table-headers-missing-scope)
-- [Figure Missing Alt Text or Bounding Box](/pdf-accessibility-errors/figure-missing-alt-text-or-bbox)
+- [Figure Missing Alt Text or Bounding Box (veraPDF 7.3-1)](/pdf-accessibility-errors/figure-missing-alt-text-or-bbox)
 - [Color Contrast — Needs Manual Check](/pdf-accessibility-errors/color-contrast-needs-manual-check)
 - [Nested Alternate Text — Failed](/pdf-accessibility-errors/nested-alternate-text-failed)
 - [Table Summary Failed & Fake Layout Tables](/pdf-accessibility-errors/table-summary-and-layout-tables)
