@@ -6,6 +6,30 @@ This file is the authoritative engineering record of major architectural, access
 
 ---
 
+## [2026-12-10] — Script-Free HTML Downloads, Universal Horizontal-Row Field Splitting & Prefix-Glued Caption Recovery
+
+### 1. Prevent Cloudflare Edge HTML Rewriter (`beacon.min.js` / Email Obfuscation) on Downloaded HTML Files
+- **Files:** `web/src/lib/a11y/download-headers.ts`, `web/tests/p0_infra_security_billing.test.ts`
+- **Why:** Cloudflare Automatic Web Analytics (RUM) injects `<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/...">` into any proxied `Content-Type: text/html` response — even when `Content-Disposition: attachment` is set — breaking our `"100% script-free"` guarantee on downloaded `*-WCAG-2.1-AA.html`, `*-accessible-web-form.html`, and `*-canvas-paste.html` files and leaking our analytics beacon token onto customer LMS/government sites.
+- **Changes Made:**
+  - Updated `buildDownloadHeaders` to serve non-inline (`attachment`) downloads of `html`, `webform`, and `canvas` with `Content-Type: application/octet-stream` (keeping `Content-Disposition: attachment; filename="...html"` and `X-Content-Type-Options: nosniff`) and `Cache-Control: private, no-store, no-transform`, while preserving `text/html; charset=utf-8` + `INLINE_HTML_SANDBOX_CSP` for `inline=1` previews and `text/plain; charset=utf-8` for `canvas&inline=1`.
+- **Result:** Locked in `web/tests/p0_infra_security_billing.test.ts`; `web` `pnpm typecheck` + `pnpm test` **`41 / 41` passed**.
+
+### 2. Universal Class-Level Form Fixes: Prefix-Glued/Plural Legal Captions, Side-by-Side Merged Fields & Multi-Space Padding
+- **Files:** `pdf-engine/app/source_layer.py`, `pdf-engine/app/normalizer.py`, `pdf-engine/tests/test_p4_structure_fidelity.py`
+- **Why:**
+  1. **Prefix-glued & plural legal party captions:** When Vision combined a jurisdiction blank line with a legal caption into one paragraph (e.g. `__________ District of __________ v. Plaintiff Civil Action No. Defendant`) or extracted plural `(s)` captions (`Plaintiff(s)` / `Defendant(s)` on `AO 440`, `Petitioner(s)` / `Respondent(s)`), strict full-paragraph matching and aggressive `)` stripping dropped all party and case-number inputs into plain prose.
+  2. **Merged side-by-side form fields & dual signatures:** When Vision merged two horizontal-row inputs into a single `FormFieldBlock` or `ParagraphBlock` (e.g. `Signature of Clerk or Deputy Clerk Attorney’s signature`, `Employee Signature Supervisor Signature`, `First Name Last Name`), `_convert_form_caption_and_signature_blocks` only inspected `ParagraphBlock`s with an `"of ..."` regex.
+  3. **Literal multi-space layout padding:** Non-code `TextRun`s containing 50+ visual layout spaces (e.g. `CLERK OF COURT                                                      OR`) leaked verbatim into HTML and AST text.
+- **Changes Made:**
+  - Added geometry-backed `_split_merged_horizontal_row_fields` + `_caption_under_widget` in `source_layer.py` to split any merged `FormFieldBlock` whose label matches 2+ consecutive same-row native AcroForm widgets' verbatim printed captions (zero hallucinations, zero form-specific keywords).
+  - Added universal widget-free `_split_dual_signature_label` in `normalizer.py` applied to both `FormFieldBlock` and `ParagraphBlock` (supporting `X Signature Y Signature`, `Signature of X Signature of Y`, and `Signature of X Y's signature` while rejecting prose sentences).
+  - Generalized `_extract_legal_party_caption_blocks` and `_convert_form_prompt_tables` in `normalizer.py` across `Plaintiff`/`Defendant`, `Petitioner`/`Respondent`, and `Appellant`/`Appellee` (preserving `(s)` balanced parentheses and splitting prefix-glued captions at clear blank/newline/brace boundaries without false-splitting prose).
+  - Collapsed `[ \t]{2,}` to a single space inside non-`code` `TextRun`s in `_clean_runs` (`normalizer.py`), preserving exact whitespace inside `code=True` runs and `CodeBlock`s.
+- **Result:** Locked in `test_p4_structure_fidelity.py::test_19_universal_form_caption_prefix_dual_signatures_horizontal_widgets_and_space_collapse`; full `pdf-engine` pytest **`90 / 90` passed**; live end-to-end verification passed with `0` veraPDF errors, `0` PAC issues, `0` visible label hallucinations, and `0` `<script>` tags across **`AO 88B`** (`4` pages, `18,921` passed checks, `34` widgets), **`AO 88`** (`4` pages, `18,092` passed checks, `28` widgets), and **`AO 440`** (`2` pages, `5,200` passed checks, `24` widgets, `Plaintiff(s)`/`Defendant(s)` preserved verbatim).
+
+---
+
 ## [2026-12-09] — PDFtoUA.com Self-Serve Launch Sprint (1-Doc Free Trial, P-Card Packs, Agency Subscription, Trust/VPAT & GEO)
 
 ### 1. Signed-In 1 Free Complete Document Trial (`<= 5 pages`) & 14-Day Auto-Retention

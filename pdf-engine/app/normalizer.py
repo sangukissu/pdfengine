@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import re
 from collections import Counter
+from collections.abc import Callable
 from copy import deepcopy
 
 from app.preprocess import (
@@ -345,6 +346,7 @@ def _clean_runs(
                 math_spoken_val = None
         if not run.code:
             clean_text = _tidy_line_breaks(strip_decorative_ascii_borders(clean_text))
+            clean_text = re.sub(r"[ \t]{2,}", " ", clean_text)
             clean_text = _normalize_prose_latex_and_dates(clean_text)
         # A footnote is one line of text: a newline in it would read as markup in the PDF.
         clean_fn = re.sub(r"\s+", " ", sanitize_pua_and_control(run.footnote_text or "")).strip() or None
@@ -582,6 +584,26 @@ def _strip_leading_chars(runs: list[TextRun], count: int) -> list[TextRun]:
                 out.append(run.model_copy(update={"text": rest}))
             continue
         out.append(run)
+    return out
+
+
+def _take_leading_chars(runs: list[TextRun], count: int) -> list[TextRun]:
+    """Keeps the first `count` characters of text across runs, preserving run styling."""
+    out: list[TextRun] = []
+    remaining = count
+    for run in runs:
+        if remaining <= 0:
+            break
+        t = run.text or ""
+        if not t:
+            continue
+        take = min(remaining, len(t))
+        remaining -= take
+        seg = t[:take]
+        if remaining == 0:
+            seg = seg.rstrip()
+        if seg:
+            out.append(run.model_copy(update={"text": seg}))
     return out
 
 
@@ -1497,15 +1519,25 @@ def _convert_form_prompt_tables(blocks: list[Block]) -> list[Block]:
         texts = [t for t in texts if t]
         if not texts:
             continue
-        line_tokens = [
-            s
-            for t in texts
-            for ln in t.splitlines()
-            if (s := re.sub(r"^[)|│┃\s]+|[)|│┃\s]+$", "", ln))
-        ]
-        norm_set = {ln.lower().rstrip(".:") for ln in line_tokens}
+        def _strip_edge_braces(ln: str) -> str:
+            s = ln.strip()
+            while s and s[0] in "|│┃)":
+                s = s[1:].lstrip()
+            while s and (s[-1] in "|│┃" or (s[-1] == ")" and s.count(")") > s.count("("))):
+                s = s[:-1].rstrip()
+            return s
+
+        line_tokens = [s for t in texts for ln in t.splitlines() if (s := _strip_edge_braces(ln))]
+        norm_set = {
+            re.sub(r"\(s\)$", "", ln.lower().rstrip(".:")).rstrip("s")
+            for ln in line_tokens
+        }
+        caption_pair = next(
+            (pair for pair in _CAPTION_PARTY_PAIRS if set(pair) <= norm_set),
+            None,
+        )
         is_colon_prompts = 1 <= len(texts) <= 12 and all(len(t) <= 60 and t.endswith(":") for t in texts)
-        is_caption_grid = len(blk.rows) <= 5 and len(line_tokens) <= 8 and {"plaintiff", "defendant"} <= norm_set
+        is_caption_grid = len(blk.rows) <= 5 and len(line_tokens) <= 8 and caption_pair is not None
         sig_sublines = [
             ln.strip()
             for t in texts
@@ -1526,14 +1558,26 @@ def _convert_form_prompt_tables(blocks: list[Block]) -> list[Block]:
                 for s in sig_sublines
             )
         )
-        if is_caption_grid:
-            has_case_no = any("action" in k or "case" in k for k in norm_set)
+        if is_caption_grid and caption_pair is not None:
+            p1_stem, p2_stem = caption_pair
+            p1_lbl = next(
+                (ln.rstrip(":").strip() for ln in line_tokens if ln.lower().startswith(p1_stem)),
+                p1_stem.title(),
+            )
+            p2_lbl = next(
+                (ln.rstrip(":").strip() for ln in line_tokens if ln.lower().startswith(p2_stem)),
+                p2_stem.title(),
+            )
+            has_case_no = any(
+                re.search(r"\b(?:civil\s+action|case|docket|file)\s+(?:no\.?|number)\b", ln, re.IGNORECASE)
+                for ln in line_tokens
+            )
             out.append(
                 FormFieldBlock(
                     id=f"{blk.id}-pl",
                     page=blk.page,
-                    field_name="plaintiff",
-                    label="Plaintiff",
+                    field_name=p1_stem,
+                    label=p1_lbl,
                     field_type="text",
                     source_field=False,
                 )
@@ -1543,22 +1587,27 @@ def _convert_form_prompt_tables(blocks: list[Block]) -> list[Block]:
                 FormFieldBlock(
                     id=f"{blk.id}-def",
                     page=blk.page,
-                    field_name="defendant",
-                    label="Defendant",
+                    field_name=p2_stem,
+                    label=p2_lbl,
                     field_type="text",
                     source_field=False,
                 )
             )
             if has_case_no:
                 case_lbl = next(
-                    (t.rstrip(":").strip() for t in texts if "action" in t.lower() or "case" in t.lower()),
+                    (
+                        ln.rstrip(":").strip()
+                        for ln in line_tokens
+                        if re.search(r"\b(?:civil\s+action|case|docket|file)\s+(?:no\.?|number)\b", ln, re.IGNORECASE)
+                    ),
                     "Civil Action No.",
                 )
+                case_slug = re.sub(r"[^a-z0-9]+", "_", case_lbl.lower()).strip("_") or "civil_action_no"
                 out.append(
                     FormFieldBlock(
                         id=f"{blk.id}-case",
                         page=blk.page,
-                        field_name="civil_action_no",
+                        field_name=case_slug,
                         label=case_lbl,
                         field_type="text",
                         source_field=False,
@@ -2249,6 +2298,25 @@ def _convert_ballot_box_paragraphs(blocks: list[Block]) -> list[Block]:
     return out
 
 
+_CAPTION_PARTY_PAIRS: tuple[tuple[str, str], ...] = (
+    ("plaintiff", "defendant"),
+    ("petitioner", "respondent"),
+    ("appellant", "appellee"),
+)
+_CAPTION_PARTY_WORDS: frozenset[str] = frozenset(w for pair in _CAPTION_PARTY_PAIRS for w in pair)
+_CAPTION_TOKEN_RE = re.compile(
+    r"\b(?:plaintiff(?:\(s\)|s)?|defendant(?:\(s\)|s)?|"
+    r"petitioner(?:\(s\)|s)?|respondent(?:\(s\)|s)?|"
+    r"appellant(?:\(s\)|s)?|appellee(?:\(s\)|s)?|"
+    r"civil\s+action\s+(?:no\.?|number)|case\s+(?:no\.?|number)|"
+    r"docket\s+(?:no\.?|number)|file\s+(?:no\.?|number)|"
+    r"vs?\.?)(?=\s|$|[)|,:;._])",
+    re.IGNORECASE,
+)
+_CAPTION_PREFIX_PROSE_END_RE = re.compile(
+    r"\b(?:the|a|an|by|to|for|of|on|in|at|as|against|between|from|with|and|or|is|are|was|were)\s*$",
+    re.IGNORECASE,
+)
 _CASE_NO_STANDALONE_RE = re.compile(
     r"^\s*(?P<lbl>(?:Civil\s+Action|Case|Docket|File)\s+(?:No\.?|Number))\s*:?\s*(?:_{2,})?\s*$",
     re.IGNORECASE,
@@ -2259,19 +2327,184 @@ _UNDERLINE_FIELD_CAPTION_RE = re.compile(
     r"street\s+address|city,\s*state.*)$",
     re.IGNORECASE,
 )
-_DUAL_SIG_CAPTION_RE = re.compile(
-    r"^(?P<left>.*?\bsignature(?:\s+of\s+[A-Za-z ]+?))(?:\s*(?-i:OR))?\s+(?P<right>[A-Z][A-Za-z'’ ]*\bsignature)\s*$",
+_SIG_WORD_RE = re.compile(r"\bsignature\b", re.IGNORECASE)
+_DUAL_SIG_PROSE_REJECT_RE = re.compile(
+    r"\b(?:is|are|was|were|must|shall|should|may|will|can|cannot|required|please|provide|"
+    r"before|after|submit|submitting|below|above|hereby|if|when|where|that|which|both|either)\b",
     re.IGNORECASE,
 )
 _PAREN_NUM_OUTLINE_RE = re.compile(r"^\s*\((\d{1,2})\)\s+(\S.*)$", re.DOTALL)
 
 
+def _split_dual_signature_label(text: str) -> tuple[str, str] | None:
+    """
+    Splits two side-by-side signature captions that Vision merged into one `FormFieldBlock` or
+    `ParagraphBlock` (e.g. `Signature of Clerk or Deputy Clerk Attorney's signature`,
+    `Employee Signature Supervisor Signature`, `Student Signature Parent/Guardian Signature`,
+    `Signature of Witness Signature of Notary Public`), while rejecting single signature prompts
+    and prose sentences.
+    """
+    clean = re.sub(r"\s+", " ", (text or "")).strip().rstrip(":").strip()
+    if not clean or len(clean) > 105 or clean.endswith((".", "?", "!", ";")):
+        return None
+    if _DUAL_SIG_PROSE_REJECT_RE.search(clean):
+        return None
+    sig_hits = list(_SIG_WORD_RE.finditer(clean))
+    if len(sig_hits) != 2:
+        return None
+
+    first_m, second_m = sig_hits[0], sig_hits[1]
+    left = ""
+    right = ""
+    after_first = clean[first_m.end() :].lstrip()
+
+    if not re.match(r"^of\b", after_first, re.IGNORECASE):
+        # Case 1: `X Signature [OR|/|;|,] Y Signature`
+        left = clean[: first_m.end()].strip(" /|;,-")
+        right = re.sub(r"^(?:OR\b|[/|;,])\s*", "", after_first).strip(" /|;,-")
+    else:
+        # Case 2: First label is `Signature of ...`
+        between = clean[first_m.end() : second_m.start()]
+        if (
+            not between.strip()
+            or re.search(r"(?:\bOR\b|[/|;,])\s*$", between)
+            or re.match(r"^\s*of\b", clean[second_m.end() :], re.IGNORECASE)
+        ):
+            left = re.sub(r"(?:\bOR\b|[/|;,])\s*$", "", clean[: second_m.start()]).strip()
+            right = clean[second_m.start() :].strip()
+        else:
+            m_sep = re.search(r"\s+(?:OR|[/|;])\s+", between)
+            if m_sep:
+                split_at = first_m.end() + m_sep.start()
+                left = clean[:split_at].strip()
+                right = clean[first_m.end() + m_sep.end() :].strip()
+            else:
+                m_poss = re.search(
+                    r"(?P<rhs>[A-Z][A-Za-z/'’-]*['’]s(?:\s+(?:or|and)\s+[A-Z][A-Za-z/'’-]*['’]s)?\s+[Ss]ignature)\s*$",
+                    clean[first_m.end() :],
+                )
+                if m_poss:
+                    split_at = first_m.end() + m_poss.start("rhs")
+                    left = re.sub(r"(?:\bOR\b|[/|;,])\s*$", "", clean[:split_at]).strip()
+                    right = m_poss.group("rhs").strip()
+
+    if not left or not right:
+        return None
+    if not (6 <= len(left) <= 65 and 6 <= len(right) <= 65):
+        return None
+    if not (re.match(r"^[A-Za-z]", left) and re.match(r"^[A-Za-z]", right)):
+        return None
+    if not (_SIG_WORD_RE.search(left) and _SIG_WORD_RE.search(right)):
+        return None
+    return left, right
+
+
+def _extract_legal_party_caption_blocks(
+    blk: ParagraphBlock,
+    make_ff: Callable[[str, int, str], FormFieldBlock],
+) -> list[Block] | None:
+    """
+    Detects standalone OR prefix-glued legal party-versus captions on form pages
+    (e.g. `Plaintiff(s) v. Civil Action No. Defendant(s)`,
+    `__________ District of __________ v. Plaintiff Civil Action No. Defendant`,
+    `Petitioner v. Respondent Case No.`) and emits the preserved header prefix (if any)
+    followed by cleanly ordered `FormFieldBlock`s + `v.` separator.
+    """
+    raw = _runs_text(blk.runs)
+    if not raw.strip():
+        return None
+
+    for m in _CAPTION_TOKEN_RE.finditer(raw):
+        prefix = raw[: m.start()]
+        tail = raw[m.start() :]
+        prefix_clean = re.sub(r"[\s)|]+$", "", prefix)
+        has_prefix = bool(re.search(r"[A-Za-z0-9_]", prefix_clean))
+        if has_prefix:
+            # A glued prefix MUST end on a clear layout boundary (fill-in blank, newline,
+            # or closing paren brace), never mid-sentence prose ("served on the Plaintiff...").
+            if not (
+                prefix.rstrip().endswith(("___", ")"))
+                or prefix.rstrip(" \t").endswith("\n")
+            ):
+                continue
+            if _CAPTION_PREFIX_PROSE_END_RE.search(prefix_clean):
+                continue
+
+        toks = [tm.group(0).strip() for tm in _CAPTION_TOKEN_RE.finditer(tail)]
+        if not toks:
+            continue
+        rem = _CAPTION_TOKEN_RE.sub("", tail)
+        if re.search(r"[a-z0-9]", rem, re.IGNORECASE):
+            continue
+
+        stems = {
+            re.sub(r"\(s\)$", "", t.lower().rstrip(".:")).rstrip("s")
+            for t in toks
+        }
+        has_vs = any(re.match(r"^vs?\.?$", t, re.IGNORECASE) for t in toks)
+        case_tok = next(
+            (
+                re.sub(r"\s+", " ", t).strip().rstrip(":")
+                for t in toks
+                if re.match(r"^(?:civil\s+action|case|docket|file)\s+", t, re.IGNORECASE)
+            ),
+            None,
+        )
+        matched_pair = next((p for p in _CAPTION_PARTY_PAIRS if set(p) <= stems), None)
+        single_party = next((w for w in _CAPTION_PARTY_WORDS if w in stems), None)
+
+        if matched_pair is None:
+            if case_tok is None or (single_party is None and (has_prefix or not has_vs)):
+                continue
+
+        emitted: list[Block] = []
+        if has_prefix:
+            pfx_runs = _take_leading_chars(blk.runs, m.start())
+            while pfx_runs and re.match(r"^[\s)|]+$", pfx_runs[-1].text or ""):
+                pfx_runs.pop()
+            if pfx_runs and pfx_runs[-1].text:
+                tail_t = pfx_runs[-1].text.rstrip()
+                while tail_t and (tail_t[-1] == "|" or (tail_t[-1] == ")" and tail_t.count(")") > tail_t.count("("))):
+                    tail_t = tail_t[:-1].rstrip()
+                pfx_runs[-1] = pfx_runs[-1].model_copy(update={"text": tail_t})
+            if pfx_runs and _runs_text(pfx_runs).strip():
+                emitted.append(ParagraphBlock(id=f"{blk.id}-hdr", page=blk.page, runs=pfx_runs))
+
+        def _printed_party(stem: str) -> str:
+            for t in toks:
+                if t.lower().startswith(stem):
+                    base = t.strip().rstrip(".:")
+                    return base[0].upper() + base[1:] if base else stem.title()
+            return stem.title()
+
+        if matched_pair is not None:
+            p1_stem, p2_stem = matched_pair
+            emitted.append(make_ff(f"{blk.id}-pl", blk.page, _printed_party(p1_stem)))
+            emitted.append(ParagraphBlock(id=f"{blk.id}-v", page=blk.page, runs=[TextRun(text="v.")]))
+            emitted.append(make_ff(f"{blk.id}-def", blk.page, _printed_party(p2_stem)))
+            if case_tok is not None:
+                emitted.append(make_ff(f"{blk.id}-case", blk.page, case_tok))
+            return emitted
+
+        # Partial row: single party and/or `v.` paired with `Civil Action No.` / `Case No.`
+        if single_party is not None:
+            emitted.append(make_ff(f"{blk.id}-pty", blk.page, _printed_party(single_party)))
+        if has_vs:
+            emitted.append(ParagraphBlock(id=f"{blk.id}-v", page=blk.page, runs=[TextRun(text="v.")]))
+        if case_tok is not None:
+            emitted.append(make_ff(f"{blk.id}-case", blk.page, case_tok))
+        return emitted
+
+    return None
+
+
 def _convert_form_caption_and_signature_blocks(blocks: list[Block]) -> list[Block]:
     """
     On form pages (pages with interactive `FormFieldBlock`s or multiple fill-in blanks),
-    converts court-caption party blocks (`Plaintiff v. Defendant` / `Civil Action No.`),
-    combined `Date: ______ <trailing>` lines, and italic under-line signature/name/address
-    sub-captions into clean aligned `FormFieldBlock`s.
+    converts court-caption party blocks (`Plaintiff v. Defendant` / `Civil Action No.`,
+    including prefix-glued captions), combined `Date: ______ <trailing>` lines, merged
+    dual-signature fields, and italic under-line signature/name/address sub-captions into
+    clean aligned `FormFieldBlock`s.
     """
     blank_counts: Counter[int] = Counter()
     form_pages: set[int] = set()
@@ -2301,12 +2534,38 @@ def _convert_form_caption_and_signature_blocks(blocks: list[Block]) -> list[Bloc
             source_field=False,
         )
 
-    # First pass: split `Date: ______ <trailing>` and convert court captions + standalone `Civil Action No.`
+    # First pass: split `Date: ______ <trailing>`, merged dual-signature fields, and legal captions
     stage1: list[Block] = []
     i = 0
     while i < len(blocks):
         blk = blocks[i]
         if blk.page not in form_pages:
+            stage1.append(blk)
+            i += 1
+            continue
+
+        if (
+            isinstance(blk, FormFieldBlock)
+            and not blk.source_field
+            and not blk.hide_label
+            and blk.field_type not in ("checkbox", "radio", "select")
+            and not blk.options
+        ):
+            dual_ff = _split_dual_signature_label(blk.label)
+            if dual_ff is not None:
+                left_l, right_l = dual_ff
+                stage1.append(
+                    _make_ff(f"{blk.id}-sig1", blk.page, left_l).model_copy(
+                        update={"field_type": "signature", "required": blk.required}
+                    )
+                )
+                stage1.append(
+                    _make_ff(f"{blk.id}-sig2", blk.page, right_l).model_copy(
+                        update={"field_type": "signature", "required": blk.required}
+                    )
+                )
+                i += 1
+                continue
             stage1.append(blk)
             i += 1
             continue
@@ -2356,50 +2615,27 @@ def _convert_form_caption_and_signature_blocks(blocks: list[Block]) -> list[Bloc
                 stage1.append(ParagraphBlock(id=f"{blk.id}-v", page=blk.page, runs=[TextRun(text="v.")]))
                 i += 1
                 continue
-            # Standalone court-caption party paragraph ("Plaintiff" or "Defendant") on a form page
-            t_party = re.sub(r"[\s_)|]+", " ", raw).strip().lower().rstrip(".:")
-            if t_party in ("plaintiff", "plaintiffs", "defendant", "defendants"):
-                party_lbl = "Plaintiff" if t_party.startswith("plaintiff") else "Defendant"
+            # Standalone court-caption party paragraph ("Plaintiff(s)", "Defendant(s)", "Petitioner", ...) on a form page
+            t_party = re.sub(r"[\s_|]+", " ", raw).strip().rstrip(".:")
+            while t_party and (t_party[-1] == ")" and t_party.count(")") > t_party.count("(")):
+                t_party = t_party[:-1].rstrip()
+            t_party_stem = re.sub(r"\(s\)$", "", t_party.lower()).rstrip("s")
+            if t_party_stem in _CAPTION_PARTY_WORDS:
+                party_lbl = t_party[0].upper() + t_party[1:] if t_party else t_party_stem.title()
+                if party_lbl.lower().endswith("s") and not party_lbl.lower().endswith("(s)"):
+                    party_lbl = t_party_stem.title()
                 stage1.append(_make_ff(f"{blk.id}-pty", blk.page, party_lbl))
                 i += 1
                 continue
 
-            # Single-block or partial-row court caption (`Plaintiff v. [Civil Action No.] Defendant` or `Plaintiff ) Civil Action No.`)
-            scrub_cap = re.sub(r"[|_(),:;]+", " ", raw)
-            scrub_cap = re.sub(r"\s+", " ", scrub_cap).strip()
-            cap_low = scrub_cap.lower()
-            rem_cap = re.sub(
-                r"\b(?:plaintiffs?|defendants?|v\.?|vs\.?|civil\s+action\s+no\.?|case\s+no\.?)\b",
-                "",
-                cap_low,
-            )
-            if (
-                "plaintiff" in cap_low
-                and "defendant" in cap_low
-                and not re.search(r"[a-z0-9]", rem_cap)
-            ):
-                stage1.append(_make_ff(f"{blk.id}-pl", blk.page, "Plaintiff"))
-                stage1.append(ParagraphBlock(id=f"{blk.id}-v", page=blk.page, runs=[TextRun(text="v.")]))
-                stage1.append(_make_ff(f"{blk.id}-def", blk.page, "Defendant"))
-                if "action" in cap_low or "case" in cap_low:
-                    stage1.append(_make_ff(f"{blk.id}-case", blk.page, "Civil Action No."))
-                i += 1
-                continue
-            if (
-                ("plaintiff" in cap_low or "defendant" in cap_low or bool(re.search(r"\bv\.?\b|\bvs\.?\b", cap_low)))
-                and ("action" in cap_low or "case" in cap_low)
-                and not re.search(r"[a-z0-9]", rem_cap)
-            ):
-                if "plaintiff" in cap_low or "defendant" in cap_low:
-                    party_lbl = "Plaintiff" if "plaintiff" in cap_low else "Defendant"
-                    stage1.append(_make_ff(f"{blk.id}-pty", blk.page, party_lbl))
-                if re.search(r"\bv\.?\b|\bvs\.?\b", cap_low):
-                    stage1.append(ParagraphBlock(id=f"{blk.id}-v", page=blk.page, runs=[TextRun(text="v.")]))
-                stage1.append(_make_ff(f"{blk.id}-case", blk.page, "Civil Action No."))
+            # Standalone, partial-row, or prefix-glued legal party caption (`[District of ___] v. Plaintiff Civil Action No. Defendant`)
+            cap_blocks = _extract_legal_party_caption_blocks(blk, _make_ff)
+            if cap_blocks is not None:
+                stage1.extend(cap_blocks)
                 i += 1
                 continue
 
-            # Standalone `Civil Action No.` paragraph
+            # Standalone `Civil Action No.` / `Case No.` / `Docket No.` paragraph
             m_case_p = _CASE_NO_STANDALONE_RE.match(raw)
             if m_case_p:
                 stage1.append(_make_ff(f"{blk.id}-case", blk.page, m_case_p.group("lbl")))
@@ -2419,7 +2655,7 @@ def _convert_form_caption_and_signature_blocks(blocks: list[Block]) -> list[Bloc
         stage1.append(blk)
         i += 1
 
-    # Second pass: convert italic under-line signature/name/address sub-captions on form pages
+    # Second pass: convert italic under-line signature/name/address sub-captions & dual-signature lines
     out: list[Block] = []
     for blk in stage1:
         if (
@@ -2446,6 +2682,8 @@ def _convert_form_caption_and_signature_blocks(blocks: list[Block]) -> list[Bloc
 
             def _is_sig_caption_line(lr: list[TextRun]) -> bool:
                 ln_t = re.sub(r"\s+", " ", _runs_text(lr)).strip()
+                if _split_dual_signature_label(ln_t) is not None:
+                    return True
                 return (
                     all(r.italic for r in lr if (r.text or "").strip())
                     and 3 <= len(ln_t) <= 55
@@ -2465,7 +2703,13 @@ def _convert_form_caption_and_signature_blocks(blocks: list[Block]) -> list[Bloc
             ):
                 for k, lr in enumerate(cleaned_lines, start=1):
                     if _is_sig_caption_line(lr):
-                        out.append(_make_ff(f"{blk.id}-ln{k}", blk.page, _runs_text(lr)))
+                        lr_txt = _runs_text(lr)
+                        dual_ln = _split_dual_signature_label(lr_txt)
+                        if dual_ln is not None:
+                            out.append(_make_ff(f"{blk.id}-ln{k}a", blk.page, dual_ln[0]))
+                            out.append(_make_ff(f"{blk.id}-ln{k}b", blk.page, dual_ln[1]))
+                        else:
+                            out.append(_make_ff(f"{blk.id}-ln{k}", blk.page, lr_txt))
                     else:
                         spaced_lr: list[TextRun] = []
                         for sr in lr:
@@ -2485,6 +2729,12 @@ def _convert_form_caption_and_signature_blocks(blocks: list[Block]) -> list[Bloc
             out.append(blk)
             continue
         if not all(r.italic for r in non_empty):
+            full_non_it = re.sub(r"\s+", " ", _runs_text(non_empty)).strip()
+            dual_non_it = _split_dual_signature_label(full_non_it)
+            if dual_non_it is not None:
+                out.append(_make_ff(f"{blk.id}-sig1", blk.page, dual_non_it[0]))
+                out.append(_make_ff(f"{blk.id}-sig2", blk.page, dual_non_it[1]))
+                continue
             tail_start = len(non_empty)
             while tail_start > 0 and non_empty[tail_start - 1].italic:
                 cand_txt = re.sub(r"[\s_]+", " ", (non_empty[tail_start - 1].text or "")).strip()
@@ -2492,7 +2742,7 @@ def _convert_form_caption_and_signature_blocks(blocks: list[Block]) -> list[Bloc
                     cand_txt
                     and (
                         bool(_UNDERLINE_FIELD_CAPTION_RE.match(cand_txt))
-                        or bool(_DUAL_SIG_CAPTION_RE.match(cand_txt))
+                        or _split_dual_signature_label(cand_txt) is not None
                     )
                 ):
                     tail_start -= 1
@@ -2516,10 +2766,10 @@ def _convert_form_caption_and_signature_blocks(blocks: list[Block]) -> list[Bloc
                     out.append(ParagraphBlock(id=f"{blk.id}-pre", page=blk.page, runs=prefix_runs))
                     for k, r in enumerate(non_empty[tail_start:], start=1):
                         rt = re.sub(r"\s+", " ", (r.text or "")).strip()
-                        md = _DUAL_SIG_CAPTION_RE.match(rt)
-                        if md:
-                            out.append(_make_ff(f"{blk.id}-tsig{k}a", blk.page, md.group("left")))
-                            out.append(_make_ff(f"{blk.id}-tsig{k}b", blk.page, md.group("right")))
+                        dual_r = _split_dual_signature_label(rt)
+                        if dual_r is not None:
+                            out.append(_make_ff(f"{blk.id}-tsig{k}a", blk.page, dual_r[0]))
+                            out.append(_make_ff(f"{blk.id}-tsig{k}b", blk.page, dual_r[1]))
                         else:
                             out.append(_make_ff(f"{blk.id}-tsig{k}", blk.page, rt))
                     continue
@@ -2539,10 +2789,10 @@ def _convert_form_caption_and_signature_blocks(blocks: list[Block]) -> list[Bloc
             for k, r in enumerate(non_empty, start=1):
                 out.append(_make_ff(f"{blk.id}-sig{k}", blk.page, (r.text or "").strip()))
             continue
-        m_dual = _DUAL_SIG_CAPTION_RE.match(full_txt)
-        if m_dual:
-            out.append(_make_ff(f"{blk.id}-sig1", blk.page, m_dual.group("left")))
-            out.append(_make_ff(f"{blk.id}-sig2", blk.page, m_dual.group("right")))
+        dual_it = _split_dual_signature_label(full_txt)
+        if dual_it is not None:
+            out.append(_make_ff(f"{blk.id}-sig1", blk.page, dual_it[0]))
+            out.append(_make_ff(f"{blk.id}-sig2", blk.page, dual_it[1]))
             continue
         if 3 <= len(full_txt) <= 55 and _UNDERLINE_FIELD_CAPTION_RE.match(full_txt):
             out.append(_make_ff(f"{blk.id}-sub", blk.page, full_txt))

@@ -78,7 +78,7 @@ export function buildDownloadHeaders(
     "content-disposition": allowInline
       ? `inline; filename="${spec.filename}"`
       : `attachment; filename="${spec.filename}"`,
-    "cache-control": "private, no-store",
+    "cache-control": "private, no-store, no-transform",
     "x-content-type-options": "nosniff",
   };
 
@@ -88,6 +88,14 @@ export function buildDownloadHeaders(
 
   if (allowInline && spec.format === "canvas") {
     contentType = "text/plain; charset=utf-8";
+  } else if (
+    !allowInline &&
+    (spec.format === "html" || spec.format === "webform" || spec.format === "canvas")
+  ) {
+    // Serve downloadable HTML source files as opaque bytes so edge HTML rewriters
+    // (Cloudflare Web Analytics beacon injection, Email Obfuscation, Auto Minify)
+    // never inject scripts or alter the customer's standalone 100% script-free file.
+    contentType = "application/octet-stream";
   }
 
   headers["content-type"] = contentType;

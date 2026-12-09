@@ -2076,6 +2076,219 @@ def test_18_class_level_form_mcid_struct_order_merged_prompt_split_and_y0_duplic
     assert "Applicant&#x27;s mailing address" in wf_edited or "Applicant's mailing address" in wf_edited
 
 
+def test_19_universal_form_caption_prefix_dual_signatures_horizontal_widgets_and_space_collapse(
+    tmp_path: Path,
+) -> None:
+    """
+    Universal class-level regression test covering 3 production extraction/normalization edge cases:
+      1. Prefix-glued & plural legal party captions (`___ District of ___ v. Plaintiff Civil Action No. Defendant`,
+         `County of ___\\nPetitioner(s) v. Case No. Respondent(s)`, and `Plaintiff(s)/Defendant(s)` tables)
+         recover all separate party + case fields in canonical order without false-splitting legal prose.
+      2. Side-by-side merged form fields split cleanly BOTH via geometry-backed horizontal-row AcroForm
+         widget under-captions (`First Name Last Name`, `Employee Signature Supervisor Signature`) AND
+         via widget-free dual-signature splitting (`Signature of Clerk or Deputy Clerk Attorney’s signature`,
+         `Student Signature Parent/Guardian Signature`, `Signature of Witness Signature of Notary Public`),
+         never splitting prose sentences mentioning two signatures.
+      3. Multi-space visual layout padding (`"CLERK OF COURT" + "   ...   OR"`) collapses to single spaces
+         in non-code prose while preserving exact whitespace inside `code=True` runs.
+    """
+    from app.compiler_html import compile_accessible_web_form, compile_wcag_html
+    from app.normalizer import compute_visible_label_hallucinations
+    from app.pac_checks import audit_and_heal_pac_wcag_pdf
+    from app.schemas import FormFieldBlock, TableBlock, TableCell
+    from app.source_layer import enrich_extracted_fields_from_widgets, prepare_page_widgets_in_memory
+
+    # 1. Geometry-backed horizontal-row AcroForm fixture (generic HR Onboarding Form — zero subpoena strings)
+    hr_pdf = tmp_path / "hr_onboarding.pdf"
+    doc = fitz.open()
+    pg = doc.new_page(width=612, height=792)
+    pg.insert_text((54, 52), "EMPLOYEE ONBOARDING ACKNOWLEDGMENT", fontsize=13)
+    pg.insert_text((54, 128), "First Name", fontsize=9)
+    pg.insert_text((310, 128), "Last Name", fontsize=9)
+    pg.insert_text((54, 218), "Employee Signature", fontsize=9)
+    pg.insert_text((310, 218), "Supervisor Signature", fontsize=9)
+
+    def _add_w(rect: tuple[float, float, float, float], name: str, label: str, wtype: int = fitz.PDF_WIDGET_TYPE_TEXT) -> None:
+        w = fitz.Widget()
+        w.rect = fitz.Rect(*rect)
+        w.field_name = name
+        w.field_label = label
+        w.field_type = wtype
+        pg.add_widget(w)
+
+    _add_w((54, 100, 280, 118), "Emp_First", "First name")
+    _add_w((310, 100, 540, 118), "Emp_Last", "Last name")
+    _add_w((54, 190, 280, 208), "Emp_Sig", "Employee signature", fitz.PDF_WIDGET_TYPE_SIGNATURE)
+    _add_w((310, 190, 540, 208), "Sup_Sig", "Supervisor signature", fitz.PDF_WIDGET_TYPE_SIGNATURE)
+    doc.save(str(hr_pdf))
+    doc.close()
+
+    with fitz.open(str(hr_pdf)) as check_doc:
+        snaps = prepare_page_widgets_in_memory(check_doc, [1])
+        hr_text = check_doc[0].get_text("text")
+        hr_words = check_doc[0].get_text("words")
+
+    hr_blocks: list = [
+        HeadingBlock(id="hr-h1", page=1, level=1, text="EMPLOYEE ONBOARDING ACKNOWLEDGMENT"),
+        # Vision merged both horizontal-row widgets into single FormFieldBlocks:
+        FormFieldBlock(id="hr-name", page=1, field_name="emp_name", label="First Name Last Name", field_type="text"),
+        FormFieldBlock(id="hr-sigs", page=1, field_name="sigs", label="Employee Signature Supervisor Signature", field_type="text"),
+    ]
+    enrich_extracted_fields_from_widgets(
+        hr_blocks, [sp for _, sp in snaps[1]], page_text=hr_text, page_words=hr_words
+    )
+    hr_norm = normalize_ast(DocumentAST(title="Employee Onboarding", lang="en", document_mode="web_form", blocks=hr_blocks))
+    assert normalize_ast(hr_norm).model_dump() == hr_norm.model_dump()
+    assert compute_visible_label_hallucinations(hr_text, hr_norm.blocks) == []
+    hr_ffs = [(b.label, b.field_type) for b in hr_norm.blocks if isinstance(b, FormFieldBlock) and not b.source_field]
+    assert hr_ffs == [
+        ("First Name", "text"),
+        ("Last Name", "text"),
+        ("Employee Signature", "signature"),
+        ("Supervisor Signature", "signature"),
+    ]
+
+    # 2. Prefix-glued legal captions, plural `(s)` parties, widget-free dual signatures, prose guards, and space collapse
+    mixed_ast = DocumentAST(
+        title="Civil & Family Forms",
+        lang="en",
+        document_mode="web_form",
+        blocks=[
+            HeadingBlock(id="m-h1", page=1, level=1, text="UNITED STATES DISTRICT COURT"),
+            ParagraphBlock(id="m-for", page=1, runs=[TextRun(text="for the")]),
+            # Exact collapsed caption regression shape (`District of ___` + scrambled `v. Plaintiff Civil Action No. Defendant`)
+            ParagraphBlock(
+                id="m-cap1",
+                page=1,
+                runs=[
+                    TextRun(text="__________ District of __________"),
+                    TextRun(text=" v.", italic=True),
+                    TextRun(text=" Plaintiff", italic=True),
+                    TextRun(text=" Civil Action No."),
+                    TextRun(text=" Defendant", italic=True),
+                ],
+            ),
+            # 54-space visual layout padding + merged FormFieldBlock dual signature
+            ParagraphBlock(
+                id="m-or",
+                page=1,
+                runs=[
+                    TextRun(text="CLERK OF COURT", italic=True),
+                    TextRun(text="                                                      OR"),
+                ],
+            ),
+            FormFieldBlock(
+                id="m-dual1",
+                page=1,
+                field_name="sig_merged",
+                label="Signature of Clerk or Deputy Clerk Attorney’s signature",
+                field_type="signature",
+            ),
+            # Additional universal dual-signature patterns (flat form, no native widgets)
+            FormFieldBlock(
+                id="m-dual2",
+                page=1,
+                field_name="stu_par_sig",
+                label="Student Signature Parent/Guardian Signature",
+                field_type="text",
+            ),
+            ParagraphBlock(
+                id="m-dual3",
+                page=1,
+                runs=[TextRun(text="Signature of Witness Signature of Notary Public", italic=True)],
+            ),
+            # Code run must preserve exact multi-space padding
+            ParagraphBlock(
+                id="m-code",
+                page=1,
+                runs=[TextRun(text="Format code: "), TextRun(text="A    B", code=True)],
+            ),
+            # Prose negative guards (MUST NOT be split into party fields or signature fields)
+            ParagraphBlock(
+                id="m-prose-party",
+                page=1,
+                runs=[TextRun(text="The order applies between the Plaintiff and Defendant in Case No.")],
+            ),
+            ParagraphBlock(
+                id="m-prose-sig",
+                page=1,
+                runs=[TextRun(text="The signature of the clerk and the signature of the attorney are required.")],
+            ),
+            # Page 2: Family-court prefix-glued plural caption + AO 440 plural `(s)` table caption
+            HeadingBlock(id="m-h2", page=2, level=2, text="FAMILY COURT PETITION"),
+            ParagraphBlock(
+                id="m-cap2",
+                page=2,
+                runs=[TextRun(text="County of ______\nPetitioner(s)\n)\nv.\nCase No.\nRespondent(s)")],
+            ),
+            TableBlock(
+                id="m-cap-tbl",
+                page=2,
+                header_rows=0,
+                rows=[
+                    [
+                        TableCell(text="Plaintiff(s)\nv.\nDefendant(s)"),
+                        TableCell(text=")\n)\n)"),
+                        TableCell(text="Civil Action No."),
+                    ]
+                ],
+            ),
+        ],
+    )
+    norm = normalize_ast(mixed_ast)
+    assert normalize_ast(norm).model_dump() == norm.model_dump()
+
+    p1_ffs = [(b.label, b.field_type) for b in norm.blocks if b.page == 1 and isinstance(b, FormFieldBlock)]
+    assert p1_ffs == [
+        ("Plaintiff", "text"),
+        ("Defendant", "text"),
+        ("Civil Action No.", "text"),
+        ("Signature of Clerk or Deputy Clerk", "signature"),
+        ("Attorney’s signature", "signature"),
+        ("Student Signature", "signature"),
+        ("Parent/Guardian Signature", "signature"),
+        ("Signature of Witness", "signature"),
+        ("Signature of Notary Public", "signature"),
+    ]
+
+    p1_paras = [_text(b.runs) for b in norm.blocks if b.page == 1 and isinstance(b, ParagraphBlock)]
+    assert "__________ District of __________" in p1_paras
+    assert "v." in p1_paras
+    assert "CLERK OF COURT OR" in p1_paras
+    assert not any("   " in p and "A    B" not in p for p in p1_paras)
+    assert "Format code: A    B" in p1_paras
+    assert "The order applies between the Plaintiff and Defendant in Case No." in p1_paras
+    assert "The signature of the clerk and the signature of the attorney are required." in p1_paras
+
+    p2_ffs = [(b.label, b.field_type) for b in norm.blocks if b.page == 2 and isinstance(b, FormFieldBlock)]
+    assert ("Petitioner(s)", "text") in p2_ffs
+    assert ("Respondent(s)", "text") in p2_ffs
+    assert ("Case No.", "text") in p2_ffs
+    assert ("Plaintiff(s)", "text") in p2_ffs
+    assert ("Defendant(s)", "text") in p2_ffs
+    assert ("Civil Action No.", "text") in p2_ffs
+
+    # Compile to PDF/UA-1 + WCAG HTML + Web Form HTML -> 0 veraPDF/PAC errors & 0 <script> tags
+    pdf_path, vp, repair_used, _ = _run(build_and_verify_zero_error_pdf(norm, tmp_path))
+    assert vp.is_compliant and vp.failed_checks == 0
+    assert repair_used is False
+    pac = audit_and_heal_pac_wcag_pdf(pdf_path, heal=False)
+    assert pac.is_clean, f"PAC issues: {pac.issues}"
+
+    page_html, _ = compile_wcag_html(norm)
+    wf_html = compile_accessible_web_form(norm)
+    assert "<script" not in page_html.lower()
+    assert "<script" not in wf_html.lower()
+    assert "CLERK OF COURT</em> OR</p>" in page_html
+    assert "CLERK OF COURT</em> OR</p>" in wf_html
+    assert ">Plaintiff</label>" in wf_html
+    assert ">Defendant</label>" in wf_html
+    assert ">Civil Action No.</label>" in wf_html
+    assert ">Signature of Clerk or Deputy Clerk</label>" in wf_html
+    assert ">Attorney’s signature</label>" in wf_html
+
+
+
 
 
 

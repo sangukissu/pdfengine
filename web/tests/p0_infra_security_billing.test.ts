@@ -949,6 +949,16 @@ test("Download headers enforce CSP: sandbox on inline HTML/WebForm, text/plain o
   assert.equal(canvasInline["content-type"], "text/plain; charset=utf-8");
   assert.equal(canvasInline["x-content-type-options"], "nosniff");
 
+  // Attachment downloads of HTML / WebForm / Canvas MUST use application/octet-stream + no-transform
+  // so CDN edge HTML rewriters (e.g. Cloudflare Web Analytics beacon.min.js) never inject scripts.
+  for (const spec of [htmlSpec, wfSpec, canvasSpec]) {
+    const dlHeaders = buildDownloadHeaders(spec, false, 2048);
+    assert.match(dlHeaders["content-disposition"], /^attachment; filename=".*\.html"$/);
+    assert.equal(dlHeaders["content-type"], "application/octet-stream");
+    assert.equal(dlHeaders["x-content-type-options"], "nosniff");
+    assert.match(dlHeaders["cache-control"], /\bno-transform\b/);
+  }
+
   // ZIP never served inline even if inline=1
   const zipSpec = resolveDownloadFormat(keys, "zip")!;
   const zipHeaders = buildDownloadHeaders(zipSpec, true, 99999);

@@ -868,6 +868,152 @@ def _split_colon_joined_form_prompts(page_blocks: list[Block]) -> None:
         idx += 1
 
 
+def _caption_under_widget(
+    words: list[tuple],
+    rect: fitz.Rect,
+    clip_x0: float,
+    clip_x1: float,
+) -> str | None:
+    """Short verbatim printed caption directly beneath a widget box on its first under-line."""
+    cands = [
+        w
+        for w in words
+        if len(w) >= 5
+        and (rect.y1 - 3.0) <= float(w[1]) <= (rect.y1 + 20.0)
+        and clip_x0 <= 0.5 * (float(w[0]) + float(w[2])) <= clip_x1
+    ]
+    if not cands:
+        return None
+    min_y = min(float(w[1]) for w in cands)
+    line = sorted((w for w in cands if float(w[1]) <= min_y + 6.0), key=lambda w: float(w[0]))
+    txt = _clean(" ".join(str(w[4]) for w in line)).rstrip(":").strip()
+    if 2 <= len(txt) <= 65 and re.search(r"[A-Za-z]{2}", txt):
+        return txt
+    return None
+
+
+def _split_merged_horizontal_row_fields(
+    page_blocks: list[Block],
+    widget_specs: list[dict],
+    page_words: list[tuple] | None,
+) -> None:
+    """
+    When two or more native AcroForm widgets sit side-by-side on the same horizontal row
+    (e.g. `Signature of Clerk or Deputy Clerk` | `Attorney's signature`, `First Name` | `Last Name`,
+    `Printed name of party` | `Printed name`) and Vision concatenated their printed captions into
+    one `FormFieldBlock`, splits that block into the individual fields using verbatim printed
+    captions and each widget's native type.
+    """
+    if not page_words or not widget_specs:
+        return
+    row_widgets = [
+        sp
+        for sp in widget_specs
+        if sp.get("type") not in ("checkbox", "radio")
+        and sp.get("rect") is not None
+        and hasattr(sp["rect"], "y0")
+    ]
+    if len(row_widgets) < 2:
+        return
+
+    # Group widgets into horizontal visual rows (same y0 within 14pt), sorted left-to-right by x0
+    row_widgets.sort(key=lambda sp: (float(sp["rect"].y0), float(sp["rect"].x0)))
+    rows: list[list[dict]] = []
+    for sp in row_widgets:
+        y0 = float(sp["rect"].y0)
+        if rows and abs(y0 - float(rows[-1][0]["rect"].y0)) <= 14.0:
+            rows[-1].append(sp)
+        else:
+            rows.append([sp])
+    multi_rows = [sorted(r, key=lambda sp: float(sp["rect"].x0)) for r in rows if len(r) >= 2]
+    if not multi_rows:
+        return
+
+    # Precompute verbatim printed caption for each widget on every multi-widget row
+    row_captions: list[list[tuple[dict, str, list[str]]]] = []
+    for row in multi_rows:
+        entries: list[tuple[dict, str, list[str]]] = []
+        for k, sp in enumerate(row):
+            r = sp["rect"]
+            clip_x0 = 0.5 * (float(row[k - 1]["rect"].x1) + float(r.x0)) if k > 0 else float(r.x0) - 12.0
+            clip_x1 = (
+                0.5 * (float(r.x1) + float(row[k + 1]["rect"].x0))
+                if k + 1 < len(row)
+                else float(r.x1) + 12.0
+            )
+            cap = _caption_under_widget(page_words, r, clip_x0, clip_x1) or _caption_left_of(page_words, r)
+            toks = _norm_match_token(cap).split() if cap else []
+            if cap and toks:
+                entries.append((sp, cap, toks))
+        if len(entries) >= 2:
+            row_captions.append(entries)
+    if not row_captions:
+        return
+
+    idx = 0
+    while idx < len(page_blocks):
+        blk = page_blocks[idx]
+        if (
+            not isinstance(blk, FormFieldBlock)
+            or blk.source_field
+            or blk.hide_label
+            or blk.field_type in ("checkbox", "radio", "select")
+            or blk.options
+        ):
+            idx += 1
+            continue
+        blk_toks = _norm_match_token(blk.label).split()
+        if len(blk_toks) < 2:
+            idx += 1
+            continue
+
+        matched_entries: list[tuple[dict, str, list[str]]] | None = None
+        for entries in row_captions:
+            n_ent = len(entries)
+            for start in range(n_ent - 1):
+                pos = 0
+                picked: list[tuple[dict, str, list[str]]] = []
+                for j in range(start, n_ent):
+                    sp_j, cap_j, cap_toks = entries[j]
+                    if picked and pos < len(blk_toks) and blk_toks[pos] == "or":
+                        pos += 1
+                    end_pos = pos + len(cap_toks)
+                    if end_pos <= len(blk_toks) and blk_toks[pos:end_pos] == cap_toks:
+                        picked.append((sp_j, cap_j, cap_toks))
+                        pos = end_pos
+                        if pos == len(blk_toks) and len(picked) >= 2:
+                            matched_entries = picked
+                            break
+                    else:
+                        break
+                if matched_entries is not None:
+                    break
+            if matched_entries is not None:
+                break
+
+        if matched_entries is not None:
+            repl: list[Block] = []
+            for k, (sp_j, cap_j, _) in enumerate(matched_entries, start=1):
+                sp_type = str(sp_j.get("type") or "text")
+                ftype = sp_type if sp_type != "text" else _infer_split_prompt_type(cap_j)
+                slug = re.sub(r"[^a-z0-9]+", "_", cap_j.lower()).strip("_")[:32] or f"field_{k}"
+                repl.append(
+                    FormFieldBlock(
+                        id=f"{blk.id}-hr{k}",
+                        page=blk.page,
+                        field_name=slug,
+                        label=cap_j,
+                        field_type=ftype,  # type: ignore[arg-type]
+                        required=bool(blk.required or sp_j.get("required")),
+                        source_field=False,
+                    )
+                )
+            page_blocks[idx : idx + 1] = repl
+            idx += len(repl)
+            continue
+        idx += 1
+
+
 def _map_blocks_to_source_y0(
     page_blocks: list[Block],
     page_words: list[tuple] | None,
@@ -1094,9 +1240,11 @@ def enrich_extracted_fields_from_widgets(
                             update={"text": last_r.text[: m_glitch.end(1)]}
                         )
 
-    # 0b. Split colon-joined multi-prompt lines or merged FormFieldBlock labels
+    # 0b. Split colon-joined multi-prompt lines/labels and merged horizontal-row AcroForm fields
     if widget_specs or any(isinstance(b, FormFieldBlock) and not b.source_field for b in page_blocks):
         _split_colon_joined_form_prompts(page_blocks)
+    if widget_specs and page_words:
+        _split_merged_horizontal_row_fields(page_blocks, widget_specs, page_words)
 
     # 1. Restore missing native `/Btn` checkboxes beside their printed statements
     if widget_specs:
