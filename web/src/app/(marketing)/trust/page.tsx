@@ -172,7 +172,15 @@ export default function TrustPage() {
                 Do not upload private student education records (FERPA), identifiable patient data (HIPAA/PHI), Social
                 Security numbers, or confidential legal filings.
               </strong>{" "}
-              We do not execute HIPAA Business Associate Agreements (BAAs).
+              We do not execute HIPAA Business Associate Agreements (BAAs). See our full{" "}
+              <Link href="/terms" className={INLINE_LINK}>
+                Terms of Service
+              </Link>{" "}
+              and{" "}
+              <Link href="/privacy#dpa" className={INLINE_LINK}>
+                Privacy Policy &amp; click-through DPA
+              </Link>
+              .
             </p>
           </div>
         </div>

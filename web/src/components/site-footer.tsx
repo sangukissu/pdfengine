@@ -96,7 +96,15 @@ export function SiteFooter() {
 
       <div className={SITE_COLUMN}>
         <div className="flex flex-col gap-2 border-t border-edge/[0.08] py-7 text-[13px] text-ink-6 sm:flex-row sm:items-center sm:justify-between">
-          <p suppressHydrationWarning>© {new Date().getFullYear()} {SITE_NAME}.</p>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <p suppressHydrationWarning>© {new Date().getFullYear()} {SITE_NAME}.</p>
+            <Link href="/terms" className={`rounded text-ink-5 hover:text-ink ${FOCUS}`}>
+              Terms of Service
+            </Link>
+            <Link href="/privacy" className={`rounded text-ink-5 hover:text-ink ${FOCUS}`}>
+              Privacy &amp; DPA
+            </Link>
+          </div>
           <p>First doc free (up to 5 pages). Packs from $24 · Agency $49/mo.</p>
         </div>
       </div>

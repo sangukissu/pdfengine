@@ -109,14 +109,14 @@ test("Brand is cleanly rebranded to PDFtoUA (https://pdftoua.com) with zero A11y
   }
 });
 
-test("SEO catalog contains 68 deep programmatic pages + 11 core/hub/trust/vpat/research routes = 79 sitemap URLs", () => {
+test("SEO catalog contains 68 deep programmatic pages + 13 core/hub/trust/legal/vpat/research routes = 81 sitemap URLs", () => {
   assert.equal(CORE_TOOL_LIST.length, 4);
   assert.equal(ALTERNATIVE_LIST.length, 7);
   assert.equal(GUIDE_LIST.length, 27);
   assert.equal(PDF_ERROR_LIST.length, 30);
 
   const entries = sitemap();
-  assert.equal(entries.length, 79);
+  assert.equal(entries.length, 81);
   const uniqueUrls = new Set(entries.map((e) => e.url));
   assert.equal(uniqueUrls.size, entries.length, "Sitemap must not contain duplicate URLs");
   for (const entry of entries) {
@@ -125,6 +125,8 @@ test("SEO catalog contains 68 deep programmatic pages + 11 core/hub/trust/vpat/r
   for (const mustHave of [
     "https://pdftoua.com/trust",
     "https://pdftoua.com/vpat",
+    "https://pdftoua.com/terms",
+    "https://pdftoua.com/privacy",
     "https://pdftoua.com/alternatives/docaccessible",
     "https://pdftoua.com/guides/hhs-section-504-healthcare-clinic-pdfs",
   ]) {

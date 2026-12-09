@@ -16,12 +16,14 @@
 
 ## Trust, Privacy, VPAT & Data Retention
 - [Trust, Privacy, Security & Subprocessors](/trust)
+- [Terms of Service (Acceptable Use, Billing & Liability Limits)](/terms)
+- [Privacy Policy & Click-Through Data Processing Terms (DPA)](/privacy)
 - [VPAT 2.5Rev Accessibility Conformance Report (WCAG 2.1 AA)](/vpat)
 - [Procurement, Invoices, POs & Tax-Exempt Billing](/procurement)
 - Encryption: TLS 1.3 in transit; private Cloudflare R2 AES-256 storage at rest.
 - Retention: files stay local during browser quick check; uploaded files auto-delete after 14 days, or purge immediately with "Delete my files now".
 - Zero AI training: pages are processed via Google's paid Gemini API under zero-training terms.
-- Active subprocessors: Cloudflare (Workers, D1, R2, Containers), Google (Paid Gemini API), Dodo Payments (Merchant of Record), Resend (transactional email), optional Google/GitHub OAuth.
+- Active subprocessors: Cloudflare (Workers, D1, R2, Containers), Google (Paid Gemini API), Dodo Payments (Merchant of Record), Resend (transactional email), optional Google/GitHub OAuth, Open Analytics (aggregate web analytics only; never touches PDFs).
 - Scope boundary: built for public, instructional, and blank-form files only — never upload private student records (FERPA), identifiable patient data (HIPAA/PHI), or SSNs.
 
 ## Core Tools & Calculators

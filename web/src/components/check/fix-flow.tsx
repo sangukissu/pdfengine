@@ -432,7 +432,11 @@ export function FixFlow({
           Files auto-delete after 14 days or immediately with{" "}
           <span className="text-ink">Delete my files now</span>.{" "}
           <Link href="/trust" className={INLINE_LINK}>
-            Trust &amp; privacy details
+            Trust &amp; privacy
+          </Link>{" "}
+          ·{" "}
+          <Link href="/terms" className={INLINE_LINK}>
+            Terms
           </Link>
           .
         </p>
