@@ -97,6 +97,12 @@ const SUBPROCESSORS_TABLE = {
       "Basic profile email & name for account sign-in",
       "Standard OAuth 2.0; never used unless you click Sign in with Google/GitHub",
     ],
+    [
+      "Open Analytics",
+      "Aggregate website traffic & conversion analytics",
+      "Page URLs, referrers & basic browser telemetry (never touches uploaded PDFs or file contents)",
+      "Zero third-party ad networks or ad-pixel resale; write-only public ingest key",
+    ],
   ],
 };
 
