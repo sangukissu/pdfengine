@@ -50,6 +50,7 @@ import {
   shardForEngineCall,
 } from "../src/lib/a11y/engine-client.ts";
 import { authorizeDocumentAccess, listUserDocuments } from "../src/lib/a11y/documents.ts";
+import { isLocalHostname, redirectHttpToHttps } from "../src/lib/cf/https-redirect.ts";
 
 // -----------------------------------------------------------------------------
 // In-Memory Spy R2 Bucket (tracks putCalls, supports paginated list with tiny page size)
@@ -1103,4 +1104,47 @@ test("r2SourceKey refcount protects shared source.pdf across Split-Part siblings
   assert.equal(listed.length, 1);
   assert.equal("auditBeforeJson" in listed[0]!, false);
   assert.equal("previewHtml" in listed[0]!, false);
+});
+
+test("Worker edge HTTPS redirect upgrades public HTTP requests and leaves HTTPS/local hosts untouched", () => {
+  // Public GET redirects 301 to HTTPS, preserving path and query string
+  const getRes = redirectHttpToHttps(new Request("http://pdftoua.com/sign-in?next=%2Fdashboard", { method: "GET" }));
+  assert.ok(getRes);
+  assert.equal(getRes.status, 301);
+  assert.equal(getRes.headers.get("location"), "https://pdftoua.com/sign-in?next=%2Fdashboard");
+
+  // Public HEAD also uses 301
+  const headRes = redirectHttpToHttps(new Request("http://pdftoua.com/", { method: "HEAD" }));
+  assert.ok(headRes);
+  assert.equal(headRes.status, 301);
+  assert.equal(headRes.headers.get("location"), "https://pdftoua.com/");
+
+  // Public POST uses 308 to preserve HTTP method
+  const postRes = redirectHttpToHttps(
+    new Request("http://pdftoua.com/api/auth/email-otp/send-verification-otp", { method: "POST" })
+  );
+  assert.ok(postRes);
+  assert.equal(postRes.status, 308);
+  assert.equal(postRes.headers.get("location"), "https://pdftoua.com/api/auth/email-otp/send-verification-otp");
+
+  // Already HTTPS: no redirect
+  assert.equal(redirectHttpToHttps(new Request("https://pdftoua.com/sign-in")), null);
+
+  // Local dev / preview hosts: no redirect
+  for (const url of [
+    "http://localhost:3000/sign-in",
+    "http://app.localhost:8787/",
+    "http://127.0.0.1:8787/sign-in",
+    "http://[::1]:8787/sign-in",
+    "http://0.0.0.0:3000/",
+    "http://192.168.1.42:3000/sign-in",
+    "http://10.0.0.5:3000/",
+    "http://172.16.0.10:3000/",
+  ]) {
+    assert.equal(redirectHttpToHttps(new Request(url)), null, `Expected no redirect for ${url}`);
+  }
+
+  // Non-RFC1918 172.x (e.g. Cloudflare edge IP 172.67.221.195) is NOT treated as local
+  assert.equal(isLocalHostname("172.67.221.195"), false);
+  assert.equal(isLocalHostname("pdftoua.com"), false);
 });

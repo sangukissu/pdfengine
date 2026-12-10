@@ -9,6 +9,7 @@
 // @ts-ignore: generated during `opennextjs-cloudflare build`
 import { default as next } from "./.open-next/worker.js";
 import type { D1Like, R2BucketLike } from "./src/lib/cf/bindings";
+import { redirectHttpToHttps } from "./src/lib/cf/https-redirect";
 import { handleInternalR2 } from "./src/lib/a11y/r2-handler";
 import { purgeExpiredDocuments, reapStaleJobs } from "./src/lib/a11y/maintenance";
 
@@ -27,6 +28,8 @@ type ScheduledController = {
 
 export default {
   async fetch(request: Request, env: WorkerEnv, ctx: WorkerContext): Promise<Response> {
+    const httpsRedirect = redirectHttpToHttps(request);
+    if (httpsRedirect) return httpsRedirect;
     const url = new URL(request.url);
     if (url.pathname === "/api/internal/r2") {
       return handleInternalR2(request, env.DOCS_BUCKET, env);

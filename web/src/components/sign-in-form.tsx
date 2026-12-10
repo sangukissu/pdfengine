@@ -11,6 +11,7 @@ function plainError(err: unknown, step: "email" | "otp"): string {
   const raw = authErrorMessage(err, "");
   if (/too many|rate/i.test(raw)) return "Too many tries. Wait a minute, then try again.";
   if (/expire/i.test(raw)) return "That code has expired. Send a new one.";
+  if (/origin/i.test(raw)) return "This page needs a secure HTTPS connection. Open it over https:// and try again.";
   if (step === "otp" && /invalid|incorrect|wrong/i.test(raw)) return "That code isn't right. Check it and try again.";
   if (step === "email" && /email/i.test(raw)) return "Check the email address and try again.";
   return step === "email" ? "Couldn't send the code. Try again." : "Couldn't sign you in. Try again.";
