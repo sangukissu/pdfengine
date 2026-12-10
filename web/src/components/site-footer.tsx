@@ -19,24 +19,25 @@ const TOOLS = [
 const ALTERNATIVES = [
   { href: "/alternatives", label: "All tools compared" },
   { href: "/alternatives/docaccessible", label: "vs. DocAccessible & Acrobat" },
+  { href: "/alternatives/accessibility-on-demand", label: "vs. Accessibility On Demand" },
+  { href: "/alternatives/pdfxt", label: "vs. PDFxt" },
   { href: "/alternatives/docaccess", label: "CivicPlus DocAccess alternative" },
   { href: "/alternatives/adobe-acrobat-accessibility", label: "Without Adobe Acrobat" },
   { href: "/alternatives/equidox", label: "Equidox alternative" },
   { href: "/alternatives/commonlook", label: "CommonLook alternative" },
   { href: "/alternatives/allyant-remediation-services", label: "Manual agencies alternative" },
-  { href: "/alternatives/grackledocs", label: "GrackleDocs alternative" },
 ];
 
 const GUIDES = [
-  { href: "/guides", label: "All 27 accessibility guides" },
+  { href: "/guides", label: "All 25 accessibility guides" },
   { href: "/research/2026-public-pdf-accessibility-study", label: "2026 Public PDF Study (100 PDFs)" },
-  { href: "/guides/ada-title-ii-april-2027-checklist", label: "ADA Title II 2027/2028 checklist" },
+  { href: "/guides/web-agency-pdf-remediation", label: "Web agencies ($49/mo plan)" },
+  { href: "/guides/special-district-ada-title-ii-pdf-compliance", label: "Small towns & special districts" },
   { href: "/guides/hhs-section-504-healthcare-clinic-pdfs", label: "HHS Section 504 clinic PDFs" },
   { href: "/guides/scanned-course-syllabi", label: "Scanned syllabus to Canvas" },
-  { href: "/guides/civicplus", label: "CivicPlus municipal PDFs" },
+  { href: "/guides/ada-title-ii-april-2027-checklist", label: "ADA Title II 2027/2028 checklist" },
   { href: "/guides/colorado-hb21-1110-pdf-compliance", label: "Colorado HB21-1110 guide" },
   { href: "/guides/wordpress", label: "WordPress PDF accessibility" },
-  { href: "/guides/municipal-board-agendas", label: "Board agendas & minutes" },
 ];
 
 const ERRORS = [

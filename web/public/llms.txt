@@ -38,6 +38,8 @@
 ## Software Comparisons
 - [All PDF Remediation Tools Compared (2026 Matrix)](/alternatives)
 - [PDFtoUA vs. DocAccessible vs. Adobe Acrobat (Honest 2026 Comparison)](/alternatives/docaccessible)
+- [PDFtoUA vs. Accessibility On Demand (AoD)](/alternatives/accessibility-on-demand)
+- [PDFtoUA vs. PDFxt](/alternatives/pdfxt)
 - [Affordable CivicPlus DocAccess Alternatives for Small Towns](/alternatives/docaccess)
 - [Make PDFs Accessible Without Adobe Acrobat Pro](/alternatives/adobe-acrobat-accessibility)
 - [PDFtoUA vs. Equidox](/alternatives/equidox)
@@ -45,20 +47,18 @@
 - [Alternative to $5–$25/Page Manual Remediation Agencies](/alternatives/allyant-remediation-services)
 - [PDFtoUA vs. GrackleDocs (Grackle Workspace)](/alternatives/grackledocs)
 
-## All 27 Compliance, Authoring, State-Law & Workflow Guides
-- [All 27 PDF Accessibility Guides](/guides)
+## All 25 Compliance, Agency, Local-Gov, Higher-Ed & Authoring Guides
+- [All 25 PDF Accessibility Guides](/guides)
+- [PDF Remediation for Small Web Agencies (WordPress & Drupal)](/guides/web-agency-pdf-remediation)
+- [Special District & Small-Town ADA Title II PDF Compliance (2028)](/guides/special-district-ada-title-ii-pdf-compliance)
 - [ADA Title II April 2027 & 2028 PDF Checklist](/guides/ada-title-ii-april-2027-checklist)
 - [HHS Section 504 Guide: Blank Patient Intake PDFs & Care Guides](/guides/hhs-section-504-healthcare-clinic-pdfs)
-- [Section 508 PDF Compliance Guide](/guides/section-508-pdf-compliance)
-- [European Accessibility Act (EAA) & EN 301 549 PDF Guide](/guides/eu-eaa-pdf-compliance)
-- [AODA Ontario PDF Compliance Guide](/guides/aoda-pdf-compliance)
 - [PDF/UA-1 (ISO 14289-1) vs. WCAG 2.1 AA Explained](/guides/pdf-ua-vs-wcag)
 - [Colorado HB21-1110 PDF Accessibility Guide ($3,500 Penalties)](/guides/colorado-hb21-1110-pdf-compliance)
-- [California AB 434 & Gov. Code § 7405 PDF Guide](/guides/california-ab-434-pdf-compliance)
-- [Texas 1 TAC 206 & 213 + HB 5195 PDF Compliance Guide](/guides/texas-1-tac-206-213-pdf-compliance)
+- [California AB 434 & Local Brown Act PDF Guide](/guides/california-ab-434-pdf-compliance)
+- [Texas 1 TAC 206 & 213 + Local Town / MUD / ISD PDF Guide](/guides/texas-1-tac-206-213-pdf-compliance)
 - [K-12 School District PDF Accessibility Guide](/guides/k12-school-district-pdfs)
 - [Nonprofit & Grant-Funded PDF Accessibility Guide](/guides/nonprofit-grant-pdf-accessibility)
-- [Court, Judicial & Legal PDF Accessibility Guide](/guides/court-legal-pdf-accessibility)
 - [Microsoft Word to Accessible PDF Guide](/guides/microsoft-word-to-accessible-pdf)
 - [Google Docs to Accessible PDF Guide](/guides/google-docs-to-accessible-pdf)
 - [Adobe InDesign to Accessible PDF Guide](/guides/indesign-to-accessible-pdf)
@@ -73,7 +73,7 @@
 - [CivicPlus Municipal PDF Accessibility](/guides/civicplus)
 - [Public Library PDF Accessibility Guide](/guides/public-library-pdfs)
 - [WordPress PDF Accessibility Guide](/guides/wordpress)
-- [Drupal PDF Accessibility Workflow](/guides/drupal)
+- [Drupal PDF Accessibility Workflow for Small Agencies](/guides/drupal)
 
 ## All 30 Plain-English PDF Accessibility & veraPDF Error Guides
 - [Search All 30 PDF Accessibility Error Fixes](/pdf-accessibility-errors)

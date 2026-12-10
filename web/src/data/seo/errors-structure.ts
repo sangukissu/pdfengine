@@ -454,7 +454,7 @@ export const STRUCTURE_METADATA_ERRORS: Record<string, PdfErrorPageSpec> = {
       { href: "/pdf-accessibility-errors/pdf-ua-identifier-missing", label: "PDF/UA identifier missing", note: "The compliance label check in PAC 2026" },
       { href: "/pdf-accessibility-errors/multiple-h1-or-missing-h1-heading", label: "Missing H1 heading", note: "Aligning page-1 heading with your Title" },
       { href: "/guides/microsoft-word-to-accessible-pdf", label: "Word to accessible PDF guide", note: "Setting Title & Language before export" },
-      { href: "/guides/aoda-pdf-compliance", label: "AODA bilingual PDF guide", note: "English/French Ontario language rules" },
+      { href: "/guides/ada-title-ii-april-2027-checklist", label: "ADA Title II 2027/2028 checklist", note: "Document metadata & language rules" },
     ],
   },
 

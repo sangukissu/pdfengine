@@ -1,3 +1,5 @@
+> **HISTORICAL / SUPERSEDED (2026-12-10):** This early `2026-12-05` design plan (A11yPDF, enterprise framing, compliance certificates, `$0.50/p`, 30-day retention, zero free-doc trial) has been superseded. Read [`docs/PRODUCT_AND_POSITIONING.md`](../PRODUCT_AND_POSITIONING.md) and [`docs/SYSTEM_ARCHITECTURE.md`](../SYSTEM_ARCHITECTURE.md) for current PDFtoUA.com positioning, audience, and architecture.
+
 # A11yPDF landing page: content overhaul and redesign plan (2026-12-05)
 
 Plan only, nothing built yet. This is also the design brief (the skill's `DESIGN.md`); the taste file and ledger it was checked against are in `.hairline/` at the repo root.

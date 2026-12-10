@@ -1,6 +1,16 @@
 # Accessibility Standards, Compliance Matrix & Pre-Payment Disclosures
 
-This document records every accessibility standard, technical checkpoint, and legal/operational boundary researched for A11yPDF (`pdf-engine/` + `web/`), marks our exact implementation status for each requirement, and provides ready-to-use customer disclaimers for `/fix`, pricing, and terms pages before payment.
+This document records every accessibility standard, technical checkpoint, and legal/operational boundary implemented in **PDFtoUA** (`PDFtoUA.com` — `pdf-engine/` + `web/`), marks our exact implementation status for each requirement, and provides ready-to-use customer disclaimers for `/fix`, pricing, `/trust`, and `/terms` before payment.
+
+> **Related Canonical Docs:** [`docs/PRODUCT_AND_POSITIONING.md`](./PRODUCT_AND_POSITIONING.md) (target audience, pricing, positioning & SEO audit) · [`docs/SYSTEM_ARCHITECTURE.md`](./SYSTEM_ARCHITECTURE.md) (end-to-end architecture & invariants) · Live customer pages: `/trust`, `/vpat`, `/terms`, `/privacy#dpa`.
+
+---
+
+## FTC & Matterhorn Honesty Rule (Mandatory Across All Copy)
+
+- **Never promise "100% automated ADA/WCAG compliance."** (The FTC finalized a $1M fine against accessiBe in April 2025 for deceptive automated compliance claims.)
+- **Matterhorn Protocol 1.1 defines 136 failure conditions across 31 checkpoints:** `87` (64.0%) are machine-checkable by automated software (`veraPDF` / `PAC`), `47` (34.6%) require human judgment (contextual alt text, complex reading order, scanned OCR verification), and `2` (1.5%) have no specific test.
+- **Required positioning:** *"Passes all 87 automated PDF/UA-1 checks + side-by-side Review Studio to verify reading order, tables, and alt text in 2 minutes."* Never reintroduce self-certified "compliance certificate" PDFs.
 
 ---
 
@@ -14,7 +24,7 @@ This document records every accessibility standard, technical checkpoint, and le
 
 ## 1. Architectural Scope: Semantic Reflow Rebuild vs. In-Place Tagging
 
-A11yPDF is a **semantic extraction and clean reflow remediation engine** (powered by PyMuPDF + Gemini Vision + AST v2 Normalizer + Typst 0.15.1 `--pdf-standard ua-1` + `pikepdf` PDF/UA-1 AcroForms + standalone WCAG 2.1 AA HTML5).
+PDFtoUA is a **semantic extraction and clean reflow remediation engine** (powered by PyMuPDF + Paid Gemini Vision API + AST v2 Normalizer + Typst 0.15.1 `--pdf-standard ua-1` + `pikepdf` PDF/UA-1 AcroForms + standalone WCAG 2.1 AA HTML5).
 
 - **Why we reflow:** Scanned PDFs, photocopies, broken-CMap (`mojibake`) exports, untagged Word/LaTeX PDFs, and flat forms often lack valid glyph mappings, clean reading streams, or sufficient visual contrast. Rebuilding from a normalized semantic AST guarantees 100% embedded Unicode fonts, >= 4.5:1 text contrast, >= 3:1 form-control contrast, valid tag trees, responsive HTML, and Canvas LMS output.
 - **What reflow changes:** Visual pagination, margins, typography, and exact `(x, y)` coordinates are cleanly reflowed rather than pinned millimeter-for-millimeter to the original page image. Every consequence of that design is disclosed below and in `/fix` prior to payment.
@@ -81,6 +91,7 @@ A11yPDF is a **semantic extraction and clean reflow remediation engine** (powere
 | **Owner Copy/Accessibility-Restricted PDFs** | Requires explicit authorization checkbox before payment (`requires_owner_ack`) | `FOLLOWED (AUTOMATED)` | User must attest authorization to remediate before upload/payment. |
 | **PDF Portfolios (`/Collection`) & Packets `> 150` Pages** | Portfolios & `> 150p` blocked at $0; `51–150p` split into `<= 50p` page-range jobs | `FOLLOWED (AUTOMATED)` | Guarantees deterministic verification latency and memory safety. |
 | **Client-Side JavaScript Calculations in AcroForms** | Stripped (`prepare_page_widgets_in_memory`); static prompts kept | `NOT SUPPORTED / DISCLOSED BEFORE PAYMENT` | Acrobat JavaScript (`AFSimple_Calculate`, viewer buttons) is non-portable across screen readers and mobile PDF viewers; `0.00` auto-sum placeholders and Print/Reset buttons are stripped cleanly. |
+| **FERPA Student Records, HIPAA/PHI Patient Data, SSNs, PCI & ITAR/CUI/FedRAMP** | Strictly prohibited in `/fix` guardrail, `/sign-in` click-wrap, `/trust`, and `/terms` | `PROHIBITED / NO HIPAA BAA` | PDFtoUA is built strictly for public, blank, and instructional files. We are **not** a HIPAA Business Associate and do not sign BAAs; blank clinic intake forms and patient care guides contain zero PHI and are supported, while completed patient or student records are strictly prohibited. Uploaded files auto-delete after 14 days or immediately via `"Delete my files now"`. |
 
 ---
 
@@ -89,7 +100,7 @@ A11yPDF is a **semantic extraction and clean reflow remediation engine** (powere
 Use the disclosures below verbatim wherever upfront customer expectations need to be set before checkout:
 
 ### A. General Pre-Payment Disclosure (All Documents)
-> **How A11yPDF fixes your file:** We extract every heading, paragraph, list, table, equation, figure, and form prompt from your PDF and rebuild a clean, reflowable **PDF/UA-1 (ISO 14289-1)** document, a **WCAG 2.1 AA web page**, and a **Canvas-ready HTML package**. Because your document is cleanly reflowed for accessibility and high contrast, page breaks and exact visual layout will adjust rather than staying pixel-identical to the original scan or design. Automated checks verify technical structure (`0` failed veraPDF & PAC checks); always review image descriptions, complex tables, and reading order in Review Studio before publishing.
+> **How PDFtoUA fixes your file:** We extract every heading, paragraph, list, table, equation, figure, and form prompt from your PDF and rebuild a clean, reflowable **PDF/UA-1 (ISO 14289-1)** document, a **WCAG 2.1 AA web page**, and a **Canvas-ready HTML package**. Because your document is cleanly reflowed for accessibility and high contrast, page breaks and exact visual layout will adjust rather than staying pixel-identical to the original scan or design. Automated checks verify all 87 machine-checkable ISO 14289-1 rules (`0` failed checks); Matterhorn Protocol 1.1 includes 47 checks requiring human judgment, so always review image descriptions, complex tables, and reading order in Review Studio before publishing.
 
 ### B. Fillable & Printable Forms Disclosure
 > **Form layout disclosure:** Forms are rebuilt into **both** a keyboard-fillable PDF/UA-1 document (with tagged `<Form>` fields and screen-reader tooltips) **and** a standalone, script-free WCAG 2.1 AA HTML5 web form. Input boxes are arranged in a clean, single-column accessible layout rather than preserving original fixed `(x, y)` coordinates or embedded Acrobat JavaScript calculations.
@@ -105,4 +116,4 @@ Use the disclosures below verbatim wherever upfront customer expectations need t
 
 
 
-> **Note on visual vs. programmatic list & form formatting:** Screen readers rely on the underlying PDF/UA-1 tag tree (`<L>`/`<LI>`/`<Lbl>`/`<LBody>` and `<Form>`/`/Widget`/`/TU`), while sighted, low-vision, and cognitive-accessibility readers rely on clear visual hierarchy. A11yPDF enforces **both** layers simultaneously: progressive layout-margin hanging indents on nested lists (never literal `\t` or space padding), enclosed `>= 3:1` form controls, and strict `hide_label` separation so synthesized accessible names populate `/TU` and `aria-label` without ever injecting non-source words into visible legal or academic text.
+> **Note on visual vs. programmatic list & form formatting:** Screen readers rely on the underlying PDF/UA-1 tag tree (`<L>`/`<LI>`/`<Lbl>`/`<LBody>` and `<Form>`/`/Widget`/`/TU`), while sighted, low-vision, and cognitive-accessibility readers rely on clear visual hierarchy. PDFtoUA enforces **both** layers simultaneously: progressive layout-margin hanging indents on nested lists (never literal `\t` or space padding), enclosed `>= 3:1` form controls, and strict `hide_label` separation so synthesized accessible names populate `/TU` and `aria-label` without ever injecting non-source words into visible legal or academic text.

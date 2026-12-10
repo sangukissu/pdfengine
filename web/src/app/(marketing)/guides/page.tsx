@@ -28,15 +28,15 @@ const PATH = "/guides";
 
 export const metadata: Metadata = buildSeoMetadata({
   path: PATH,
-  title: "27 PDF Accessibility Guides: Word, Google Docs, InDesign, ADA Title II & HHS 504",
+  title: "25 PDF Accessibility Guides: Web Agencies, Small Towns, Canvas & HHS 504",
   description:
-    "27 plain-English PDF accessibility playbooks covering Word, Google Docs, InDesign, Excel, ADA Title II, HHS Section 504 clinics, Colorado HB21-1110, California AB 434, and Canvas.",
+    "25 plain-English PDF accessibility playbooks covering WordPress/Drupal agencies, small towns & special districts, Canvas LMS, HHS Section 504 clinics, Word, and Google Docs.",
   keywords: [
     "pdf accessibility guides",
     "ada title ii pdf guide",
-    "microsoft word google docs indesign accessible pdf",
-    "colorado hb21-1110 california ab 434 texas 1 tac 206 pdf",
-    "k12 school district nonprofit court pdf accessibility",
+    "special district small town pdf accessibility",
+    "hhs section 504 clinic pdf guide",
+    "wordpress drupal agency canvas pdf accessibility",
   ],
 });
 
@@ -72,9 +72,9 @@ export default function GuidesHubPage() {
             <span className="text-ink-6"> Built for real workflows and real deadlines.</span>
           </h1>
           <p className={`mt-5 max-w-[43rem] ${LEAD}`}>
-            {GUIDE_LIST.length} practical playbooks covering Word, Google Docs, InDesign, Excel, ADA Title II, state
-            statutes (Colorado HB21-1110, California AB 434, Texas 1 TAC 206/213), K-12 districts, nonprofits, courts,
-            and LMS/CMS portals—paired with our{" "}
+            {GUIDE_LIST.length} practical playbooks for WordPress &amp; Drupal web agencies, small towns &amp; special
+            districts, college instructors on Canvas/Blackboard, and HHS Section 504 healthcare clinics — plus Word,
+            Google Docs, Excel, Canva, and Colorado HB21-1110 workflows, paired with our{" "}
             <Link href="/pdf-accessibility-errors" className={INLINE_LINK}>
               {PDF_ERROR_LIST.length}-error PDF troubleshooting encyclopedia
             </Link>{" "}

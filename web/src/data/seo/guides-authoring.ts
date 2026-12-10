@@ -359,7 +359,7 @@ export const AUTHORING_GUIDES: Record<string, GuidePageSpec> = {
       "In our 2026 public study, Adobe InDesign / Illustrator produced 34 of 100 audited PDFs: 70.6% were tagged, median 513 failed checks, and 0 of 34 reached zero ISO 14289-1 errors.",
       "Exporting via Adobe PDF (Print) with 'Create Tagged PDF' unchecked—or forgetting the Articles panel—turns beautiful multi-column reports into completely untagged or scrambled screen-reader mazes.",
       "Four InDesign panels control almost everything: Paragraph Styles (Export Tagging), Articles panel (Reading Order), Object Export Options (Alt Text & Artifacts), and File Info (Title & Language).",
-      "For archived InDesign PDFs where you no longer have the `.indd` package or fonts—or multi-column reports that still throw hundreds of PAC 2026 errors—PDFtoUA rebuilds them into zero-error PDF/UA-1 and WCAG 2.1 AA HTML.",
+      "Honest reflow vs. print layout rule: keep editing in InDesign/Acrobat whenever millimeter-exact graphic brochure branding cannot move. Use PDFtoUA when you lost the `.indd` source package or want to replace a rigid print PDF with a clean mobile WCAG 2.1 AA HTML page and reflowed PDF/UA-1.",
     ],
     sections: [
       {
@@ -419,18 +419,23 @@ export const AUTHORING_GUIDES: Record<string, GuidePageSpec> = {
           "Check table Header Scope (`Column` / `Row`) and multi-page table continuity in Adobe Acrobat Pro or PAC 2026.",
           "Add the PDF/UA-1 compliance identifier (`Set PDF/UA-1 entry` in Acrobat Preflight) ONLY after every structural warning is resolved.",
           "Double-check multi-column reading order with a real screen reader or PAC 2026's Screen Reader Preview so sidebars don't interrupt a sentence mid-thought.",
-          "Have an archive of 20 old InDesign brochures where the original design agency never sent the `.indd` files? Rebuild the finished PDFs directly in PDFtoUA instead of recreating layouts from scratch.",
+          "Have an archive of old InDesign brochures where the original design agency never sent the `.indd` files? Convert the finished PDF into a clean mobile WCAG 2.1 AA web page + reflowed PDF/UA-1 in PDFtoUA.",
         ],
+        callout: {
+          tone: "warn",
+          title: "When to stay in InDesign vs. when to use PDFtoUA",
+          body: "PDFtoUA uses Semantic Reflow Rebuild — it replaces decorative print page layouts with crisp, high-contrast accessible typography and responsive web HTML. If your brand team requires millimeter-exact print layout preservation, fix the source `.indd` file using the checklist above (or use manual in-place Acrobat/CommonLook tagging). Use PDFtoUA when the `.indd` is lost or you want a mobile-friendly HTML replacement alongside a clean PDF/UA-1.",
+        },
       },
     ],
     conversion: {
-      eyebrow: "No .indd source file—or PAC 2026 still shows 500 errors?",
-      heading: "Rebuild InDesign PDFs to zero ISO 14289-1 errors.",
-      headingAside: "1st doc free (≤5p) · packs from $24.",
-      body: "Get a clean, verified PDF/UA-1 file plus a responsive WCAG 2.1 AA web page from your exported brochure, annual report, or handbook.",
-      primaryLabel: "Get started",
-      secondaryHref: "/pdf-accessibility-errors/role-map-invalid-or-unmapped-tag",
-      secondaryLabel: "Fix InDesign custom tag errors",
+      eyebrow: "Lost the .indd source — or need a mobile HTML edition?",
+      heading: "Replace broken InDesign PDFs with WCAG HTML & PDF/UA-1.",
+      headingAside: "1st doc free (≤5p) · reflowed, not print-locked.",
+      body: "Turn legacy brochures, reports, and handbooks (where the `.indd` is gone or mobile reading matters most) into clean WCAG 2.1 AA HTML and rebuilt PDF/UA-1 passing all 87 automated checks.",
+      primaryLabel: "Test 1 legacy PDF free",
+      secondaryHref: "/examples",
+      secondaryLabel: "Preview reflowed before/after files first",
     },
     faqs: [
       {

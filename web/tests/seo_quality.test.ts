@@ -109,10 +109,10 @@ test("Brand is cleanly rebranded to PDFtoUA (https://pdftoua.com) with zero A11y
   }
 });
 
-test("SEO catalog contains 68 deep programmatic pages + 13 core/hub/trust/legal/vpat/research routes = 81 sitemap URLs", () => {
+test("SEO catalog contains 68 focused programmatic pages + 13 core/hub/trust/legal/vpat/research routes = 81 sitemap URLs", () => {
   assert.equal(CORE_TOOL_LIST.length, 4);
-  assert.equal(ALTERNATIVE_LIST.length, 7);
-  assert.equal(GUIDE_LIST.length, 27);
+  assert.equal(ALTERNATIVE_LIST.length, 9);
+  assert.equal(GUIDE_LIST.length, 25);
   assert.equal(PDF_ERROR_LIST.length, 30);
 
   const entries = sitemap();
@@ -128,9 +128,21 @@ test("SEO catalog contains 68 deep programmatic pages + 13 core/hub/trust/legal/
     "https://pdftoua.com/terms",
     "https://pdftoua.com/privacy",
     "https://pdftoua.com/alternatives/docaccessible",
+    "https://pdftoua.com/alternatives/accessibility-on-demand",
+    "https://pdftoua.com/alternatives/pdfxt",
     "https://pdftoua.com/guides/hhs-section-504-healthcare-clinic-pdfs",
+    "https://pdftoua.com/guides/web-agency-pdf-remediation",
+    "https://pdftoua.com/guides/special-district-ada-title-ii-pdf-compliance",
   ]) {
     assert.ok(uniqueUrls.has(mustHave), `Sitemap missing expected route: ${mustHave}`);
+  }
+  for (const pruned of [
+    "https://pdftoua.com/guides/eu-eaa-pdf-compliance",
+    "https://pdftoua.com/guides/aoda-pdf-compliance",
+    "https://pdftoua.com/guides/section-508-pdf-compliance",
+    "https://pdftoua.com/guides/court-legal-pdf-accessibility",
+  ]) {
+    assert.equal(uniqueUrls.has(pruned), false, `Pruned off-audience route must not appear in sitemap: ${pruned}`);
   }
 });
 

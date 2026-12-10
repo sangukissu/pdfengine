@@ -433,16 +433,21 @@ export const EDUCATION_GUIDES: Record<string, GuidePageSpec> = {
           "Complex data plots with exact numbers: Put the high-level trend in alt text and accompany it with a short data table or surrounding caption.",
           "In Review Studio: Open the Images tab to edit AI-drafted STEM descriptions directly beside each cropped figure and click Rebuild for free.",
         ],
+        callout: {
+          tone: "warn",
+          title: "Honest expectation check for dense scanned math & proofs",
+          body: "Standard syllabus equations, algebra, and clean digital LaTeX extract well into spoken PDF/UA-1 <Formula> tags and interactive W3C MathML HTML. However, crooked scans of dense multi-line calculus proofs, nested matrices, or handwritten derivations can still misread symbols — always test 1 short sample (<=5 pages) free first, favor the MathML HTML page for blind STEM students, and spot-check critical equations in Review Studio.",
+        },
       },
     ],
     conversion: {
-      eyebrow: "Built for STEM faculty & researchers",
-      heading: "Make LaTeX, math, and lab PDFs screen-reader ready.",
-      headingAside: "1st doc free (≤5p) · packs from $24.",
-      body: "No complex LaTeX tagpdf macros and no $20/page STEM remediation fees. Get spoken PDF/UA-1 formulas, W3C MathML HTML, and bulk figure review in one run.",
-      primaryLabel: "Get started",
+      eyebrow: "Built for STEM faculty & instructional designers",
+      heading: "Test 1 STEM handout free before fixing a full course.",
+      headingAside: "1st doc free (≤5p) · MathML HTML + PDF/UA-1.",
+      body: "Verify spoken PDF/UA-1 formulas, interactive W3C MathML HTML, and cropped diagram descriptions side by side in Review Studio — zero STEM surcharge.",
+      primaryLabel: "Try 1 STEM PDF free",
       secondaryHref: "/canvas-ally-pdf-fixer",
-      secondaryLabel: "Fix STEM files in Canvas",
+      secondaryLabel: "Fix course PDFs in Canvas",
     },
     faqs: [
       {

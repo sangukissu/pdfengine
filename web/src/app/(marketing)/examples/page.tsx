@@ -139,6 +139,12 @@ function ExampleCard({ ex }: { ex: Example }) {
               note="No original text layer to count against; verified side by side in Studio."
             />
           )}
+          {ex.slug === "subpoena-form" && (
+            <p className="plate-corners-xs border border-edge/[0.08] bg-surface-2 px-3.5 py-2.5 text-[12.5px] leading-[1.5] text-ink-5">
+              <strong className="font-medium text-ink">Scope note:</strong> Reflow &amp; HTML web-form benchmark only —
+              do not submit a reflowed PDF where court or tax rules mandate fixed original box geometry.
+            </p>
+          )}
           <div className="mt-auto pt-2">
             <p className="mb-2 text-[12px] font-medium text-ink-6">Download &amp; inspect unedited outputs</p>
             <ul className="flex flex-wrap gap-2">

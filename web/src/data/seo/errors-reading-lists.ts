@@ -416,8 +416,8 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
       headingAside: "1st doc free (≤5p) · packs from $24.",
       body: "Proper nested lists with real hanging indents—even across page breaks—verified to zero PDF/UA-1 errors.",
       primaryLabel: "Get started",
-      secondaryHref: "/guides/court-legal-pdf-accessibility",
-      secondaryLabel: "Legal & outline accessibility guide",
+      secondaryHref: "/guides/municipal-board-agendas",
+      secondaryLabel: "Ordinances & board packet workflow",
     },
     faqs: [
       {
@@ -443,7 +443,7 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
     ],
     relatedLinks: [
       { href: "/pdf-accessibility-errors/character-encoding-tounicode-failed", label: "Character encoding / Wingdings bullets", note: "Fixing gibberish bullet icons" },
-      { href: "/guides/court-legal-pdf-accessibility", label: "Legal briefs & nested outlines", note: "Handling (1)(A)(ii) outlines cleanly" },
+      { href: "/guides/municipal-board-agendas", label: "Municipal ordinances & nested outlines", note: "Handling (1)(A)(ii) council packets cleanly" },
       { href: "/pdf-accessibility-errors/empty-tags-and-blank-paragraphs", label: "Empty tags & blank paragraphs", note: "Cleaning stray blank list items" },
       { href: "/guides/microsoft-word-to-accessible-pdf", label: "Word to accessible PDF guide", note: "Using native Word list styles" },
     ],
@@ -774,7 +774,7 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
       { href: "/pdf-accessibility-errors/logical-reading-order-needs-manual-check", label: "Logical reading order check", note: "Fixing column & flow jumps" },
       { href: "/pdf-accessibility-errors/path-or-text-object-not-tagged", label: "Path or text object not tagged", note: "Artifacting rules cleanly" },
       { href: "/guides/scanned-course-syllabi", label: "Scanned course syllabi guide", note: "Cleaning JSTOR & photocopy stamps" },
-      { href: "/guides/court-legal-pdf-accessibility", label: "Legal briefs & Bates stamps", note: "Handling court stamps & captions" },
+      { href: "/guides/special-district-ada-title-ii-pdf-compliance", label: "Small towns & special districts", note: "Cleaning agenda headers & packet stamps" },
     ],
   },
 };

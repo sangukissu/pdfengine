@@ -29,6 +29,24 @@ export const MASTER_COMPARISON_TABLE: readonly MasterComparisonEntry[] = [
     bestFor: "High-volume monthly subscribers with very long 80–150+ page reports billed per doc",
   },
   {
+    slug: "accessibility-on-demand",
+    name: "Accessibility On Demand (AoD)",
+    pricingModel: "100p free; $0.30/p Standard ($0.25 at scale); $1.80/p Enhanced; $12/p Expert",
+    workflow: "Automated in-place tagging (Standard) up to PAC-checked (Enhanced) & manual Expert",
+    osRequirement: "Any browser",
+    outputs: "In-place tagged PDF (preserves original page layout)",
+    bestFor: "Teams needing exact visual layout lock who can pay $1.80+/page for verified files",
+  },
+  {
+    slug: "pdfxt",
+    name: "PDFxt",
+    pricingModel: "200p free; $100/200p ($0.50/p) down to $1,750/5,000p ($0.35/p)",
+    workflow: "Automated in-place tagging + EPUB conversion",
+    osRequirement: "Any browser",
+    outputs: "In-place tagged PDF + EPUB",
+    bestFor: "Publishers needing layout preservation or EPUB exports on larger budgets",
+  },
+  {
     slug: "equidox",
     name: "Equidox",
     pricingModel: "Custom annual SaaS / enterprise quote",
@@ -118,7 +136,7 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
       {
         criterion: "Contract & credit expiration",
         competitor: "Annual SaaS or enterprise license renewal",
-        pdftoua: "No subscription; purchased pages never expire",
+        pdftoua: "Optional — one-time packs never expire, or $49/mo Agency rolls over forever",
       },
       {
         criterion: "How documents are fixed",
@@ -237,7 +255,7 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
       { href: "/pdf-remediation-cost-calculator", label: "PDF remediation cost calculator", note: "Calculate exact savings for your page volume" },
       { href: "/alternatives/commonlook", label: "PDFtoUA vs. CommonLook", note: "Browser workflow vs. Windows Acrobat plugin" },
       { href: "/alternatives/docaccess", label: "PDFtoUA vs. DocAccess", note: "Owned HTML & PDFs vs. hosted viewer" },
-      { href: "/procurement", label: "Procurement, invoices & POs", note: "Data retention, P-card packs & vendor forms" },
+      { href: "/trust", label: "Trust, privacy & VPAT 2.5Rev", note: "Zero AI training, 14-day purge & subprocessors" },
     ],
   },
 
@@ -388,7 +406,7 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
       { href: "/alternatives/equidox", label: "PDFtoUA vs. Equidox", note: "Self-serve pricing vs. annual SaaS quotes" },
       { href: "/alternatives/allyant-remediation-services", label: "Alternative to manual agencies", note: "Cut $5–$25/page outsourcing costs" },
       { href: "/free-pdf-accessibility-checker", label: "ISO 14289-1 PDF checker", note: "Compare PAC 2026, Acrobat & PDFtoUA audits" },
-      { href: "/examples", label: "Real before and after files", note: "Test our raw outputs in your validator" },
+      { href: "/trust", label: "Trust, privacy & VPAT 2.5Rev", note: "Encryption, 14-day deletion & subprocessors" },
     ],
   },
 
@@ -832,7 +850,7 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
       { href: "/guides/ada-title-ii-april-2027-checklist", label: "ADA Title II triage checklist", note: "How to sort active vs. exempt legacy PDFs" },
       { href: "/alternatives/equidox", label: "PDFtoUA vs. Equidox", note: "Compare self-serve packs vs. SaaS contracts" },
       { href: "/alternatives/commonlook", label: "PDFtoUA vs. CommonLook", note: "Compare browser Studio vs. desktop Acrobat plugins" },
-      { href: "/procurement", label: "Procurement, invoices & POs", note: "P-card packs, POs & vendor forms" },
+      { href: "/trust", label: "Trust, privacy & VPAT 2.5Rev", note: "14-day auto-purge, zero AI training & subprocessors" },
     ],
   },
 
@@ -1125,6 +1143,295 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
       { href: "/alternatives/adobe-acrobat-accessibility", label: "Without Adobe Acrobat Pro", note: "Skip hours of manual tag-tree editing" },
       { href: "/pdf-remediation-cost-calculator", label: "Backlog cost calculator", note: "Compare packs, Agency plan & agencies" },
       { href: "/trust", label: "Trust, privacy & VPAT 2.5Rev", note: "Encryption, 14-day deletion & subprocessors" },
+    ],
+  },
+
+  "accessibility-on-demand": {
+    slug: "accessibility-on-demand",
+    path: "/alternatives/accessibility-on-demand",
+    competitorName: "Accessibility On Demand (AoD)",
+    competitorCategory: "Self-Serve In-Place Automated PDF Tagging",
+    title: "Accessibility On Demand (AoD) Alternative: 4.5x–10x Lower Validated Cost + HTML",
+    metaTitle: "Accessibility On Demand (AoD) Alternative (2026): Honest Comparison",
+    metaDescription:
+      "Compare PDFtoUA vs. Accessibility On Demand (AoD): $0.18–$0.40/p verified PDF/UA-1 + WCAG HTML vs. $1.80/p Enhanced in-place tagging, free trials & layout trade-offs.",
+    keywords: [
+      "accessibility on demand alternative",
+      "accessibility on demand pricing",
+      "caso comply alternative",
+      "accessibility on demand vs pdftoua",
+      "affordable verified pdf/ua tool",
+    ],
+    eyebrow: "Alternative to Accessibility On Demand",
+    h1: "PDFtoUA vs. Accessibility On Demand (AoD).",
+    h1Aside: "In-place layout preservation vs. dual HTML + PDF/UA-1.",
+    intro:
+      "Accessibility On Demand (AoD) is one of the strongest 2026 self-serve tools if you need to keep a PDF's exact original visual layout, offering 100 free trial pages and three tiers ($0.30/p Standard, $1.80/p Enhanced, $12/p Expert). Where PDFtoUA wins sharply is total value on everyday web and course files: every conversion passes all 87 automated ISO 14289-1 checks at $0.18–$0.40/page (4.5x to 10x cheaper than AoD's $1.80/p Enhanced tier) and delivers WCAG 2.1 AA HTML, Canvas snippets, HTML5 web forms, and Review Studio together.",
+    updatedAt: SEO_LAST_UPDATED,
+    verdictSummary:
+      "Choose Accessibility On Demand (AoD) when you must keep original print graphics or fixed coordinates untouched and are comfortable paying $1.80/page for Enhanced verification (or $12/page for human Expert review). Choose PDFtoUA when you want to replace broken public PDFs with clean WCAG 2.1 AA HTML pages, Canvas LMS snippets, fillable web forms, and rebuilt PDF/UA-1 files passing all 87 automated checks for $0.18–$0.40/page — with side-by-side Review Studio included.",
+    comparisonRows: [
+      {
+        criterion: "Published per-page pricing",
+        competitor: "$0.30/p Standard ($0.25 at scale); $1.80/p Enhanced; $12/p Expert",
+        pdftoua: "Packs $24 (60p, $0.40/p) to $899 (5,000p, $0.18/p); Agency $49/mo (200p/mo, $0.245/p)",
+      },
+      {
+        criterion: "Free trial allowance",
+        competitor: "100 free pages on Standard tier (generous volume trial)",
+        pdftoua: "1 complete document free (up to 5 pages) with Review Studio, PDF/UA-1, HTML & Canvas output",
+      },
+      {
+        criterion: "Original graphic layout preservation",
+        competitor: "Yes — tags your existing page layout in place without reflowing",
+        pdftoua: "No — Semantic Reflow Rebuild into crisp, high-contrast accessible typography",
+      },
+      {
+        criterion: "Automated PDF/UA-1 verification gate",
+        competitor: "Standard ($0.30/p) is unverified auto-tagging; PAC-verified Enhanced costs $1.80/p",
+        pdftoua: "Every single job ($0.18–$0.40/p) must pass all 87 automated ISO 14289-1 checks before download",
+      },
+      {
+        criterion: "WCAG 2.1 AA HTML, Canvas & Web Forms",
+        competitor: "Focused on tagged PDF output only",
+        pdftoua: "Rebuilt PDF/UA-1 + standalone WCAG 2.1 AA HTML + Canvas LMS snippet + script-free HTML5 web form",
+      },
+      {
+        criterion: "Built-in human review editor",
+        competitor: "Manual escalation jumps to $12/page Expert service",
+        pdftoua: "Side-by-side Review Studio (Text, Images, Tables, Form, Read aloud) with unlimited free rebuilds",
+      },
+    ],
+    costScenarios: [
+      {
+        scenario: "One semester of course PDFs or small town cleanup (300 pages)",
+        competitorCost: "$90 Standard (unverified) · $540 Enhanced (verified)",
+        pdftouaCost: "$89 once (Pro 300-page pack, all 87 automated checks verified)",
+        note: "Over 83% cheaper than AoD Enhanced while adding Canvas HTML and Review Studio.",
+      },
+      {
+        scenario: "Small town or agency annual backlog (1,500 pages)",
+        competitorCost: "$450 Standard · $2,700 Enhanced",
+        pdftouaCost: "$349 once (Office pack) or $49/mo Agency (200 rolling pages/mo)",
+        note: "Stays cleanly under $1,000 P-card single-transaction caps with zero annual contract.",
+      },
+      {
+        scenario: "Department backlog (5,000 pages)",
+        competitorCost: "$1,250 Standard · $9,000 Enhanced",
+        pdftouaCost: "$899 once (Department pack — $0.18/p, under $1,000 P-card limit)",
+        note: "Saves over $8,100 versus $1.80/page verified tiers and includes mobile web HTML.",
+      },
+    ],
+    chooseCompetitorWhen: [
+      "You publish branded brochures, print annual reports, or fixed-coordinate legal forms where the original visual layout cannot reflow at all.",
+      "You want to run a large 50–100 page batch test on unverified in-place auto-tagging before committing budget.",
+      "You need an optional $12/page human Expert remediation fallback inside the same portal for visually complex print PDFs.",
+    ],
+    choosePdftouaWhen: [
+      "You want strict zero-error ISO 14289-1 verification at $0.18–$0.40/page instead of paying $1.80/page for validated PDFs.",
+      "You want clean WCAG 2.1 AA HTML web pages, Canvas LMS paste snippets, and script-free HTML5 web forms so you can replace broken mobile PDFs instead of keeping rigid paper layouts.",
+      "You want your own faculty, clerks, or web agency to spot-check alt text, tables, and reading order in ~2 minutes inside Review Studio with unlimited free rebuilds.",
+    ],
+    sections: [
+      {
+        id: "standard-vs-verified-price-gap",
+        heading: "Why comparing $0.30 Standard tagging against $1.80 Enhanced matters",
+        summary:
+          "AoD's headline $0.30/page Standard tier runs fast automated tagging without guaranteeing clean PAC validation — stepping up to verified Enhanced output jumps 6x to $1.80/page.",
+        paragraphs: [
+          "On paper, $0.30/page looks identical to PDFtoUA's Pro pack ($0.30/page). The operational difference shows up the moment you drop the downloaded PDF into PAC 2026 or Canvas Ally: unverified in-place auto-tagging regularly leaves untagged border paths, skipped heading levels, missing table header scopes, or low-contrast scanned ink intact.",
+          "Because PDFtoUA compiles a clean semantic document from scratch and gates every download on passing all 87 automated ISO 14289-1 checks (returning credits automatically if verification fails), you get validated PDF/UA-1 plus responsive WCAG 2.1 AA HTML at $0.18–$0.40/page.",
+        ],
+      },
+      {
+        id: "layout-lock-vs-mobile-html",
+        heading: "The honest trade-off: fixed print layout vs. mobile HTML + PDF/UA-1",
+        summary:
+          "Over 91% of screen-reader users read on smartphones, where fixed-layout PDFs break magnification — making Semantic Reflow a major upgrade for syllabi, agendas, and clinic guides, but a non-starter for locked print brochures.",
+        paragraphs: [
+          "We never hide this architectural split. If a graphic designer or state filing rule demands exact millimeter box placement, AoD's in-place tagging (or manual Acrobat/CommonLook remediation) is the right tool. If you are fixing municipal agendas, Canvas readings, WordPress/Drupal client notices, or blank clinic intake packets, replacing broken fixed pages with clean WCAG HTML and a rebuilt PDF/UA-1 saves hours and slashes cost by 80%+.",
+        ],
+      },
+    ],
+    faqs: [
+      {
+        q: "How does Accessibility On Demand pricing compare to PDFtoUA for verified PDF/UA-1 files?",
+        a: "Accessibility On Demand lists $0.30/page for Standard auto-tagging, $1.80/page for Enhanced PAC-verified remediation, and $12/page for Expert manual review. PDFtoUA verifies all 87 automated ISO 14289-1 checks on every job for $0.18 to $0.40/page (with packs from $24 to $899) or $49/month on our Agency tier.",
+      },
+      {
+        q: "Why does Accessibility On Demand offer 100 free pages while PDFtoUA offers 1 free document up to 5 pages?",
+        a: "AoD uses a larger free page quota on its basic Standard auto-tagger. PDFtoUA gives every signed-in account 1 complete end-to-end document conversion (up to 5 pages) through our full verified pipeline — including Vision OCR, Review Studio, rebuilt PDF/UA-1, WCAG 2.1 AA HTML, Canvas snippet, and web forms — with zero credit card required.",
+      },
+      {
+        q: "Does PDFtoUA preserve original graphic PDF layouts like Accessibility On Demand?",
+        a: "No, and we disclose that upfront before spend. PDFtoUA uses Semantic Reflow Rebuild to generate high-contrast, mobile-friendly WCAG HTML and clean PDF/UA-1 documents. Choose AoD or manual tagging whenever exact original print layout or fixed statutory filing coordinates cannot change.",
+      },
+      {
+        q: "Which tool is better for WordPress, Drupal, or Canvas LMS publishing?",
+        a: "PDFtoUA is purpose-built for web and LMS replacement: every conversion exports standalone WCAG 2.1 AA HTML5, a clean Canvas/CMS paste snippet with zero CSS bloat, and a script-free HTML5 web form alongside the rebuilt PDF/UA-1.",
+      },
+      {
+        q: "How do both tools handle the 47 Matterhorn 1.1 checks that require human judgment?",
+        a: "AoD offers an optional $12/page Expert human service tier. PDFtoUA includes side-by-side Review Studio at zero extra cost so your own instructor, town clerk, or web agency can inspect cropped figure alt text, headings, tables, and the Read-aloud script in about 2 minutes with unlimited free rebuilds.",
+      },
+      {
+        q: "Can a small town or department buy PDFtoUA on a standard $1,000 P-card?",
+        a: "Yes. Every PDFtoUA one-time pack — Starter ($24 / 60p), Pro ($89 / 300p), Office ($349 / 1,500p), and Department ($899 / 5,000p) — fits safely under $1,000 single-transaction P-card caps with instant itemized receipts via Dodo Payments.",
+      },
+    ],
+    relatedLinks: [
+      { href: "/alternatives", label: "All PDF remediation tools compared", note: "Complete 2026 side-by-side matrix" },
+      { href: "/alternatives/pdfxt", label: "PDFtoUA vs. PDFxt", note: "Compare self-serve packs, P-card caps & HTML output" },
+      { href: "/alternatives/docaccessible", label: "PDFtoUA vs. DocAccessible & Acrobat", note: "Honest 3-way self-serve comparison" },
+      { href: "/pdf-to-accessible-html", label: "PDF to WCAG 2.1 AA HTML", note: "Inspect our standalone HTML5 & Canvas outputs" },
+      { href: "/trust", label: "Trust, privacy & VPAT 2.5Rev", note: "Zero AI training, 14-day deletion & subprocessors" },
+    ],
+  },
+
+  pdfxt: {
+    slug: "pdfxt",
+    path: "/alternatives/pdfxt",
+    competitorName: "PDFxt",
+    competitorCategory: "Self-Serve In-Place PDF/UA & EPUB Converter",
+    title: "PDFxt Alternative: Lower Per-Page Packs Under $1,000 + WCAG HTML & Review Studio",
+    metaTitle: "PDFxt Alternative (2026): Pricing, HTML Output & Review Studio Compared",
+    metaDescription:
+      "Compare PDFtoUA vs. PDFxt on paid pack cost ($899 vs. $1,750 for 5,000 pages), P-card ceilings, layout lock vs. semantic reflow, Canvas HTML, and Review Studio.",
+    keywords: [
+      "pdfxt alternative",
+      "pdfxt pricing",
+      "pdfxt vs pdftoua",
+      "pdfxt review",
+      "affordable pdf/ua remediation packs",
+    ],
+    eyebrow: "Alternative to PDFxt",
+    h1: "PDFtoUA vs. PDFxt.",
+    h1Aside: "Half the price at scale, plus WCAG HTML & Review Studio.",
+    intro:
+      "PDFxt is a capable 2026 self-serve accessibility platform offering 200 free trial pages, layout-preserving PDF tagging, and EPUB export. Once you move past its free trial, however, PDFxt's paid packs run $100 for 200 pages ($0.50/p) up to $1,750 for 5,000 pages ($0.35/p) — crossing standard $1,000 P-card caps. PDFtoUA cuts paid pack costs nearly in half ($24 for 60p down to $899 for 5,000p, $0.18/p) while adding WCAG 2.1 AA web pages, Canvas LMS snippets, fillable web forms, and Review Studio.",
+    updatedAt: SEO_LAST_UPDATED,
+    verdictSummary:
+      "Choose PDFxt if you need exact original print layout preservation or native EPUB output for digital publishing and have room for $0.35–$0.50/page packs. Choose PDFtoUA if you want lower per-page packs that all stay under $1,000 P-card limits ($24–$899, $0.40–$0.18/p) or a $49/month rolling Agency plan, clean WCAG 2.1 AA HTML and Canvas LMS snippets, keyboard-fillable PDF + HTML web forms, and side-by-side Review Studio to verify human checks in 2 minutes.",
+    comparisonRows: [
+      {
+        criterion: "Paid pack pricing",
+        competitor: "$100 / 200p ($0.50/p) down to $1,750 / 5,000p ($0.35/p; volume quotes lower)",
+        pdftoua: "$24 / 60p ($0.40/p), $89 / 300p ($0.30/p), $349 / 1,500p ($0.23/p), $899 / 5,000p ($0.18/p)",
+      },
+      {
+        criterion: "Under $1,000 P-card ceiling (5,000 pages)",
+        competitor: "No — 5,000 pages costs $1,750 (triggers PO / manager sign-off at $1,000 cap)",
+        pdftoua: "Yes — 5,000-page Department pack is $899 (fits cleanly under $1,000 P-card limits)",
+      },
+      {
+        criterion: "Free trial allowance",
+        competitor: "200 free pages (generous initial trial)",
+        pdftoua: "1 complete document free (up to 5 pages) testing full Review Studio + all outputs",
+      },
+      {
+        criterion: "Monthly agency option",
+        competitor: "Credit packs / custom volume tiers",
+        pdftoua: "Optional $49/month Agency / Team (200 pages/mo with forever rollover, cancel anytime)",
+      },
+      {
+        criterion: "Layout approach & EPUB",
+        competitor: "Preserves original fixed PDF layout + exports EPUB",
+        pdftoua: "Semantic Reflow Rebuild into high-contrast PDF/UA-1 + responsive WCAG 2.1 AA HTML",
+      },
+      {
+        criterion: "Canvas LMS, CMS HTML & Web Forms",
+        competitor: "Focused on tagged PDF and EPUB",
+        pdftoua: "Standalone WCAG 2.1 AA HTML + Canvas/WordPress/Drupal snippet + script-free HTML5 web form",
+      },
+      {
+        criterion: "Human verification workflow",
+        competitor: "Automated output validation",
+        pdftoua: "Built-in side-by-side Review Studio with free unlimited rebuilds for alt text, tables & reading order",
+      },
+    ],
+    costScenarios: [
+      {
+        scenario: "Small clinic, adjunct, or single backlog starter (60–200 pages)",
+        competitorCost: "Free up to 200p, then $100 minimum pack ($0.50/p)",
+        pdftouaCost: "$24 Starter (60p) or $89 Pro (300p, $0.30/p)",
+        note: "Lower entry cash outlay after trial — $24 vs. $100 minimum top-up.",
+      },
+      {
+        scenario: "Small town, college department, or agency (1,500 pages)",
+        competitorCost: "~$600–$750 in credit packs",
+        pdftouaCost: "$349 once (Office 1,500-page pack, $0.23/p)",
+        note: "Over 40% cheaper and includes clean HTML + fillable web forms.",
+      },
+      {
+        scenario: "Annual department or special-district cleanup (5,000 pages)",
+        competitorCost: "$1,750 ($0.35/p — exceeds $1,000 P-card cap)",
+        pdftouaCost: "$899 once ($0.18/p — safely under $1,000 P-card cap)",
+        note: "Saves $851 upfront and avoids purchase-order delays.",
+      },
+    ],
+    chooseCompetitorWhen: [
+      "You need native EPUB outputs for e-book or library publishing workflows.",
+      "You are remediating designed print publications where preserving exact original visual layout is non-negotiable.",
+      "You only have a single sub-200-page one-off batch and want to use a larger free starter allocation.",
+    ],
+    choosePdftouaWhen: [
+      "You want to pay 20% to 49% less per page on paid packs ($0.40 down to $0.18/p) and keep a 5,000-page pack under $1,000 P-card limits.",
+      "You are replacing broken PDFs on WordPress, Drupal, CivicPlus, or Canvas LMS and need clean WCAG 2.1 AA HTML + script-free HTML5 web forms alongside PDF/UA-1.",
+      "You want built-in Review Studio so staff verify alt text, tables, and scanned OCR side-by-side before publishing.",
+    ],
+    sections: [
+      {
+        id: "pcard-economics-at-volume",
+        heading: "Why the $1,000 P-card ceiling matters when buying 1,500–5,000 pages",
+        summary:
+          "Many municipal clerks and university department buyers hold a $1,000 single-transaction purchasing card limit — making $899 vs. $1,750 the difference between finishing today and waiting weeks for procurement.",
+        paragraphs: [
+          "PDFxt's 200-page free trial is great for testing, but once an agency, town, or college needs ongoing remediation volume, PDFxt's $0.50/page entry pack ($100 minimum) and $1,750 5,000-page pack push buyers past common micro-purchase card thresholds.",
+          "PDFtoUA keeps every self-serve pack under $1,000 (Starter $24, Pro $89, Office $349, Department $899 for 5,000 pages) and adds a $49/month Agency / Team tier (200 rolling pages/month) for web studios fixing client PDFs every month.",
+        ],
+      },
+      {
+        id: "html-replacement-vs-epub",
+        heading: "WCAG 2.1 AA web pages & Canvas HTML vs. EPUB",
+        summary:
+          "PDFxt focuses on tagged PDF and EPUB; PDFtoUA focuses on replacing broken website and LMS PDFs with clean HTML5 pages, Canvas snippets, and accessible HTML forms.",
+        paragraphs: [
+          "For publishers distributing e-books, EPUB is essential. For small towns, college instructors, clinics, and WordPress/Drupal agencies preparing for ADA Title II and HHS Section 504, clean HTML5 web pages and fillable web forms directly solve mobile accessibility without requiring an e-reader app.",
+        ],
+      },
+    ],
+    faqs: [
+      {
+        q: "Is PDFtoUA cheaper than PDFxt once you buy paid page credits?",
+        a: "Yes. PDFxt charges $100 for 200 pages ($0.50/p) down to $1,750 for 5,000 pages ($0.35/p). PDFtoUA packs start at $24 for 60 pages ($0.40/p), $89 for 300 pages ($0.30/p), $349 for 1,500 pages ($0.23/p), and $899 for 5,000 pages ($0.18/p) — saving nearly 50% at 5,000 pages.",
+      },
+      {
+        q: "Does PDFtoUA export EPUB files like PDFxt?",
+        a: "No. PDFtoUA exports rebuilt PDF/UA-1 (passing all 87 automated ISO 14289-1 checks), standalone WCAG 2.1 AA HTML5 web pages, Canvas/CMS paste snippets, and script-free WCAG HTML5 web forms. If your primary requirement is EPUB e-book distribution, PDFxt is better suited.",
+      },
+      {
+        q: "Does PDFtoUA keep the exact graphic layout of my original PDF like PDFxt?",
+        a: "No — PDFtoUA uses Semantic Reflow Rebuild to replace rigid print layouts with clean high-contrast typography and responsive web HTML. Always choose an in-place tool when exact brochure graphics or locked statutory form coordinates cannot move.",
+      },
+      {
+        q: "Why does PDFtoUA include Review Studio instead of stopping at automated output?",
+        a: "Matterhorn Protocol 1.1 defines 87 machine-checkable failure conditions and 47 checks requiring human judgment (chart alt text, reading flow on crooked scans, complex table semantics). Review Studio lets you verify and rebuild every format in about 2 minutes at zero extra cost.",
+      },
+      {
+        q: "Can a WordPress or Drupal agency use PDFtoUA across multiple client sites?",
+        a: "Yes. Both our non-expiring page packs ($24–$899) and our $49/month Agency / Team plan (200 rolling pages/month, cancel anytime) work across unlimited client domains with zero third-party scripts or vendor branding.",
+      },
+      {
+        q: "How quickly can I verify PDFtoUA's output quality before buying a pack?",
+        a: "Sign up free with no credit card to run unlimited local browser quick checks on Mac, Linux, or Windows and convert 1 complete document of up to 5 pages free through Review Studio, PDF/UA-1, WCAG HTML, and Canvas snippet export.",
+      },
+    ],
+    relatedLinks: [
+      { href: "/alternatives", label: "All PDF remediation tools compared", note: "Complete 2026 side-by-side matrix" },
+      { href: "/alternatives/accessibility-on-demand", label: "PDFtoUA vs. Accessibility On Demand", note: "Compare verified per-page rates & outputs" },
+      { href: "/alternatives/docaccessible", label: "PDFtoUA vs. DocAccessible & Acrobat", note: "Compare monthly per-doc vs. page packs" },
+      { href: "/guides/web-agency-pdf-remediation", label: "Web agency PDF workflow", note: "Clean CMS HTML & $49/mo Agency plan" },
+      { href: "/pdf-remediation-cost-calculator", label: "Backlog cost calculator", note: "Model exact pack savings vs. agencies" },
     ],
   },
 };

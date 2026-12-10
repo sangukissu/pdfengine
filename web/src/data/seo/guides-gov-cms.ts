@@ -315,7 +315,7 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
       },
       {
         q: "Can we test our library's main policy PDF before spending budget?",
-        a: "Yes. Every new account includes unlimited local pre-checks and one complete server-side ISO 14289-1 audit at no cost.",
+        a: "Yes. Every signed-in account gets unlimited local browser quick checks, 1 complete document conversion free (up to 5 pages — with Review Studio, rebuilt PDF/UA-1, and WCAG HTML), plus 1 free full server audit for longer files.",
       },
     ],
     relatedLinks: [
@@ -332,7 +332,7 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
     path: "/guides/wordpress",
     category: "Local Government & CMS",
     readingTime: "6 min read",
-    standards: ["WCAG 2.1 AA", "PDF/UA-1 (ISO 14289-1)", "ADA Title II & EAA"],
+    standards: ["WCAG 2.1 AA", "PDF/UA-1 (ISO 14289-1)", "ADA Title II & HHS 504"],
     title: "Accessible PDFs for WordPress Sites & Digital Agencies",
     metaTitle: "WordPress PDF Accessibility Guide for Site Admins & Agencies",
     metaDescription:
@@ -348,7 +348,7 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
     h1: "Accessible PDFs for WordPress sites.",
     h1Aside: "Built for site admins and agencies.",
     intro:
-      "WordPress powers a huge share of municipal, nonprofit, higher-ed, and European e-commerce websites—and almost every accessibility audit flags the same blind spot: dozens of untagged PDFs buried in `/wp-content/uploads/`. Here is how WordPress teams clean up Media Library PDFs without breaking inbound links or adding bloated overlay plugins.",
+      "WordPress powers a huge share of small-town, school, nonprofit, and healthcare clinic websites—and almost every accessibility audit flags the same blind spot: dozens of untagged PDFs buried in `/wp-content/uploads/`. Here is how WordPress teams clean up Media Library PDFs without breaking inbound links or adding bloated overlay plugins.",
     updatedAt: SEO_LAST_UPDATED,
     takeaways: [
       "WordPress accessibility plugins only scan HTML pages—they cannot remediate uploaded `.pdf` files in your Media Library.",
@@ -398,12 +398,12 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
     ],
     conversion: {
       eyebrow: "Built for WordPress teams & agencies",
-      heading: "Clean up client Media Libraries in one afternoon.",
-      headingAside: "1,500 pages for $349.",
-      body: "Export zero-error PDF/UA-1 files and clean Gutenberg-ready HTML with zero overlay scripts or recurring client fees.",
-      primaryLabel: "Get started",
-      secondaryHref: "/pdf-to-accessible-html",
-      secondaryLabel: "Inspect our HTML output",
+      heading: "Clean up client Media Libraries for $49/month.",
+      headingAside: "200 rolling pages/mo · or packs from $24.",
+      body: "Export rebuilt PDF/UA-1 files (passing all 87 automated checks), clean Gutenberg-ready HTML with zero CSS bloat, and script-free HTML5 web forms — test 1 client PDF (≤5p) free.",
+      primaryLabel: "Try 1 client PDF free",
+      secondaryHref: "/guides/web-agency-pdf-remediation",
+      secondaryLabel: "See the full agency margin playbook",
     },
     faqs: [
       {
@@ -427,16 +427,16 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
         a: "Embedded PDF iframes create keyboard traps and tiny scrollboxes on mobile devices. Either publish PDFtoUA's clean HTML directly as a native WordPress page or provide a descriptive link to the verified PDF/UA-1 file with file type and size noted.",
       },
       {
-        q: "Does PDFtoUA fix WordPress PDFs for European Accessibility Act (EAA) clients too?",
-        a: "Yes. Rebuilt files pass ISO 14289-1 and export WCAG 2.1 AA HTML aligned with EN 301 549 across European languages.",
+        q: "Does PDFtoUA work for WordPress healthcare clinic websites facing HHS Section 504?",
+        a: "Yes. WordPress agencies can convert blank patient intake PDFs, consent packets, and care guides into mobile-friendly WCAG 2.1 AA HTML pages, script-free HTML5 web forms, and rebuilt PDF/UA-1 files — strictly for blank public templates with zero patient PHI.",
       },
     ],
     relatedLinks: [
+      { href: "/guides/web-agency-pdf-remediation", label: "Web agency PDF remediation playbook", note: "Retainer margins, HTML cleanup & $49/mo plan" },
       { href: "/pdf-to-accessible-html", label: "PDF to accessible HTML", note: "See our clean semantic HTML5 output" },
-      { href: "/guides/drupal", label: "Drupal PDF accessibility guide", note: "Comparable CMS workflow for Drupal" },
-      { href: "/guides/eu-eaa-pdf-compliance", label: "European Accessibility Act guide", note: "EN 301 549 rules for EU client sites" },
+      { href: "/guides/drupal", label: "Drupal agency PDF workflow", note: "Comparable CMS workflow for Drupal agencies" },
+      { href: "/guides/hhs-section-504-healthcare-clinic-pdfs", label: "HHS Section 504 clinic PDFs", note: "May 2027/2028 rules for blank clinic forms" },
       { href: "/alternatives/docaccess", label: "Owned HTML vs. hosted viewers", note: "Why agencies avoid third-party PDF scripts" },
-      { href: "/pdf-remediation-cost-calculator", label: "Agency remediation calculator", note: "Quote client PDF backlogs accurately" },
     ],
   },
 
@@ -445,104 +445,227 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
     path: "/guides/drupal",
     category: "Local Government & CMS",
     readingTime: "6 min read",
-    standards: ["ADA Title II", "Section 508", "WCAG 2.1 AA", "PDF/UA-1"],
-    title: "Drupal PDF Accessibility Workflow for Universities & State Portals",
-    metaTitle: "Drupal PDF Accessibility Workflow: Media Library & HTML Migration",
+    standards: ["ADA Title II", "HHS Section 504", "WCAG 2.1 AA", "PDF/UA-1"],
+    title: "Drupal PDF Accessibility Workflow for Small Agencies & Local Gov Sites",
+    metaTitle: "Drupal PDF Accessibility for Agencies: Media Replace & CKEditor HTML",
     metaDescription:
-      "How university and state government Drupal teams audit Document media entities, replace failing PDFs with zero-error PDF/UA-1 files, and migrate text PDFs to Drupal nodes.",
+      "How small Drupal web agencies and local site admins migrate client PDFs into clean CKEditor 5 nodes, swap Document Media entities cleanly, and bill on a $49/mo plan.",
     keywords: [
       "drupal pdf accessibility",
+      "drupal agency pdf remediation",
       "drupal media library accessible pdf",
       "drupal ada title ii pdf",
       "convert drupal pdf to html node",
-      "higher ed drupal accessibility",
     ],
-    eyebrow: "CMS guide · Drupal",
-    h1: "Drupal PDF accessibility workflow.",
-    h1Aside: "Built for universities and state portals.",
+    eyebrow: "CMS guide · Drupal agencies",
+    h1: "Drupal PDF accessibility for agencies & local sites.",
+    h1Aside: "Clean CKEditor 5 HTML and Media Library swaps without custom modules.",
     intro:
-      "Drupal powers thousands of public university websites, state agency portals, and research institutions—where decentralized content editors upload thousands of unmanaged Document media entities every year. Here is how Drupal web teams systematically audit, convert, and replace failing PDFs ahead of the April 26, 2027 ADA Title II deadline.",
+      "Small Drupal shops and freelance site builders maintain thousands of municipal, special-district, library, college-department, and clinic websites where editors keep uploading untagged Document media files. Instead of installing brittle overlay scripts or turning away ADA Title II and HHS 504 cleanup projects, Drupal agencies can convert client PDFs into clean CKEditor 5 nodes and verified PDF/UA-1 downloads on a $49/month rolling plan.",
     updatedAt: SEO_LAST_UPDATED,
     takeaways: [
-      "Export a Drupal View of all Media entities of bundle 'Document' (`application/pdf`) sorted by download analytics or last-updated date to focus remediation on active public files.",
-      "Migrate text-only policies, handbooks, and FAQs into native Drupal Basic Page / Article nodes using PDFtoUA's clean semantic HTML snippet.",
-      "When a downloadable PDF must stay (board packets, research reports, printable forms), replace the file inside the existing Drupal Media entity with accessible.pdf so every Entity Reference and `/sites/default/files/` link stays intact.",
-      "Zero Drupal modules, external scripts, or security-review hurdles—every output is pure standards-compliant PDF/UA-1 and semantic HTML5.",
+      "Export a quick Drupal View of Media entities of bundle 'Document' (`application/pdf`) sorted by analytics or usage so clients only pay to fix active public files.",
+      "Migrate text-heavy policies, notices, and clinic care guides into native Drupal Basic Page / Article nodes using PDFtoUA's clean semantic HTML snippet — zero inline style bloat to strip out of your theme.",
+      "When a downloadable PDF must stay (board packets, schedules, blank printable forms), replace the file inside the existing Drupal Media entity with accessible.pdf so every Entity Reference and `/sites/default/files/` URL stays unbroken.",
+      "Swipe one agency card ($49/month for 200 rolling pages, $0.245/p, or non-expiring packs from $24 to $899) across unlimited client Drupal domains with zero third-party modules or per-site fees.",
     ],
     sections: [
       {
         id: "drupal-media-triage",
-        heading: "Triage Drupal Document media entities before remediating",
+        heading: "Triage client Drupal Document entities in 15 minutes",
         summary:
-          "Use Drupal's Media overview or a quick Views export to separate active, referenced Document entities from unreferenced legacy uploads sitting in `sites/default/files/`.",
+          "Use Drupal's Media overview or Entity Usage module to separate active, linked client PDFs from unreferenced legacy uploads sitting in `sites/default/files/` before quoting a cleanup sprint.",
         bullets: [
-          "Check Media usage (Entity Usage module): unpublish or archive PDFs with zero node references and minimal traffic.",
-          "Flag forms and active policies first: under ADA Title II, any PDF used to apply for or access current state or university services is never exempt regardless of upload year.",
-          "Split workflows by type: migrate narrative guides into Drupal CKEditor 5 HTML nodes, and replace downloadable reports/packets with verified PDF/UA-1 files.",
+          "Prune unreferenced files first: unpublish old event flyers and zero-reference PDFs to cut client remediation volume by 30–50% immediately.",
+          "Prioritize active forms, policies, and agendas: under ADA Title II and HHS Section 504, any PDF residents or patients use to access current services is never exempt.",
+          "Split deliverables cleanly: turn narrative policies into responsive Drupal HTML nodes and swap downloadable packets with rebuilt PDF/UA-1 files passing all 87 automated checks.",
         ],
       },
       {
         id: "ckeditor-and-media-replace",
         heading: "Publishing PDFtoUA files in Drupal 10 / 11 cleanly",
         summary:
-          "Drupal's CKEditor 5 Source view accepts PDFtoUA's clean semantic markup cleanly—preserving headings, tables with `<th scope>`, and lists without injecting custom inline styles.",
+          "Drupal's CKEditor 5 Source Editing view accepts PDFtoUA's semantic markup cleanly — keeping headings, `<th scope>` tables, and lists intact so content inherits your client's Twig theme automatically.",
         steps: [
           {
-            title: "Rebuild the legacy Drupal PDF in PDFtoUA",
-            detail: "Process files up to 150 pages in minutes, inspect word/number fidelity counts and cropped figure alt text in Review Studio, and download the bundle.",
+            title: "Rebuild the client PDF in PDFtoUA (1st doc ≤5p free)",
+            detail: "Process files up to 150 pages in minutes, inspect word/number fidelity counts and cropped figure alt text in Review Studio (~2 minutes), and download the clean bundle.",
           },
           {
-            title: "Replace the file on the existing Document Media entity",
-            detail: "Use the Media Entity File Replace module (or Drupal's Media edit screen) to swap in accessible.pdf while keeping the Media ID and canonical file path stable.",
+            title: "Swap the file inside the existing Document Media entity",
+            detail: "Use the Media Entity File Replace module (or Drupal's Media edit screen) to upload accessible.pdf while preserving the Media ID and canonical URL across every node reference.",
           },
           {
-            title: "Or migrate into a native Drupal Node",
-            detail: "Switch CKEditor 5 to Source Editing (under Full HTML / Basic HTML allowed tags), paste the clean semantic HTML snippet, upload any cropped figure PNGs as Drupal Image media entities with reviewed alt text, and set a 301 redirect from the retired PDF URL.",
+            title: "Or migrate directly into a native Drupal Node",
+            detail: "Open CKEditor 5 Source Editing, paste the clean semantic HTML snippet, upload any cropped figure PNGs as Drupal Image media entities with reviewed alt text, and set a 301 redirect from the retired PDF URL.",
           },
         ],
       },
     ],
     conversion: {
-      eyebrow: "Built for university & state Drupal teams",
-      heading: "Clear Drupal PDF backlogs at $0.18–$0.23 a page.",
-      headingAside: "Fits a department P-card or PO.",
-      body: "Get zero-error PDF/UA-1 files, clean CKEditor-ready HTML, and script-free web forms from one upload—no Drupal module lock-in.",
-      primaryLabel: "Get started",
-      secondaryHref: "/procurement",
-      secondaryLabel: "Procurement, POs & security notes",
+      eyebrow: "Built for Drupal agencies & site builders",
+      heading: "Fix client Drupal PDFs on a $49/month Agency plan.",
+      headingAside: "200 rolling pages/mo · test 1 file free.",
+      body: "Export rebuilt PDF/UA-1 files, clean CKEditor-ready HTML, and script-free web forms across unlimited client sites — zero Drupal module lock-in.",
+      primaryLabel: "Try 1 client PDF free",
+      secondaryHref: "/guides/web-agency-pdf-remediation",
+      secondaryLabel: "See agency retainer economics",
     },
     faqs: [
       {
         q: "Does PDFtoUA require installing a contributed Drupal module or external JavaScript?",
-        a: "No. PDFtoUA produces pure, self-contained ISO 14289-1 PDF files and clean semantic HTML5 that upload directly into Drupal's native Media Library and CKEditor 5 with zero external scripts or security surface area.",
+        a: "No. PDFtoUA outputs pure, self-contained ISO 14289-1 PDF files and clean semantic HTML5 that upload directly into Drupal's native Media Library and CKEditor 5 with zero external scripts, client-site lock-in, or security maintenance.",
       },
       {
         q: "Will CKEditor 5 strip tags from PDFtoUA's HTML snippet?",
-        a: "Standard semantic tags (<h2>–<h6>, <p>, <ul>, <ol>, <table>, <thead>, <th>, <td>, <blockquote>, <a>) are natively supported by Drupal's Basic HTML and Full HTML text formats. Use Full HTML (or add MathML tags to allowed elements) when pasting STEM documents with equations.",
+        a: "Standard semantic tags (<h2>–<h6>, <p>, <ul>, <ol>, <table>, <thead>, <th>, <td>, <blockquote>, <a>) work cleanly inside Drupal's Basic HTML and Full HTML text formats without cluttered inline styles.",
       },
       {
-        q: "How should Drupal universities handle thousands of decentralized department PDFs?",
-        a: "Buy a central Department pack ($899 / 5,000 pages — fits under $1,000 P-card caps) or request a custom volume quote for 5,000+ pages for your central web/accessibility office (or let individual colleges buy $349 / 1,500-page packs on department cards) and standardize on an HTML-first policy for new pages.",
+        q: "Can a small Drupal agency use one subscription or pack across multiple town and clinic clients?",
+        a: "Yes. Both our $49/month Agency / Team plan (200 pages/month with forever rollover, cancel anytime) and our one-time non-expiring packs ($24 to $899) are account-wide — use them across as many client Drupal sites as you maintain.",
       },
       {
         q: "Can Drupal Webform replace PDF intake forms using PDFtoUA?",
-        a: "Yes. Uploading a legacy intake PDF to PDFtoUA extracts every form prompt, field type, required flag, and option list into a clean script-free web-form.html blueprint plus a fillable PDF/UA-1—dramatically speeding up Drupal Webform migration.",
+        a: "Yes. Uploading a blank intake or permit PDF to PDFtoUA extracts every prompt, field type, required flag, and option list into a clean script-free web-form.html blueprint plus a fillable PDF/UA-1 — dramatically speeding up Drupal Webform migrations.",
       },
       {
-        q: "Does PDFtoUA support Drupal's automated accessibility scanners like Editoria11y?",
-        a: "Editoria11y flags links to PDFs inside Drupal nodes to remind authors to verify document accessibility. Replacing linked files with PDFtoUA's zero-error PDF/UA-1 or migrating them into clean Drupal nodes resolves those warnings permanently.",
+        q: "Does PDFtoUA resolve Editoria11y PDF warnings inside Drupal?",
+        a: "Editoria11y flags links to PDFs inside Drupal nodes so editors check document accessibility. Replacing linked PDFs with PDFtoUA's rebuilt PDF/UA-1 or migrating them into native Drupal HTML nodes fixes the root barrier permanently.",
       },
       {
-        q: "Are uploaded state or university documents kept private and deleted promptly?",
-        a: "Yes. Files stay local during pre-check, process via Google's paid Gemini API (zero AI model training on customer data), and auto-delete after 14 days — or immediately when you click 'Delete my files now'.",
+        q: "Are client Drupal documents deleted promptly after we finish a sprint?",
+        a: "Yes. Pre-checks stay local in your browser; uploaded files process through Google's paid Gemini API (zero AI training) and auto-delete after 14 days — or immediately when you click 'Delete my files now' right after downloading. Public/blank client files only (no FERPA or HIPAA/PHI).",
       },
     ],
     relatedLinks: [
+      { href: "/guides/web-agency-pdf-remediation", label: "Web agency PDF remediation playbook", note: "Pricing retainers & multi-client workflows" },
+      { href: "/guides/wordpress", label: "WordPress PDF accessibility", note: "Workflow for mixed WP/Drupal agencies" },
       { href: "/pdf-to-accessible-html", label: "PDF to accessible HTML", note: "Inspect our clean WCAG 2.1 AA HTML5 markup" },
-      { href: "/guides/ada-title-ii-april-2027-checklist", label: "ADA Title II 2027 checklist", note: "State portal & public university rules" },
-      { href: "/guides/wordpress", label: "WordPress PDF accessibility", note: "Workflow for mixed WP/Drupal campuses" },
-      { href: "/accessible-pdf-forms", label: "Accessible PDF & web forms", note: "Turn flat forms into web forms + PDF/UA-1" },
-      { href: "/procurement", label: "University & state procurement", note: "Invoices, POs, retention & W-9 info" },
+      { href: "/accessible-pdf-forms", label: "Accessible PDF & web forms", note: "Turn blank intake PDFs into web forms + PDF/UA-1" },
+      { href: "/trust", label: "Trust, privacy & VPAT 2.5Rev", note: "14-day purge, zero AI training & subprocessors" },
+    ],
+  },
+
+  "web-agency-pdf-remediation": {
+    slug: "web-agency-pdf-remediation",
+    path: "/guides/web-agency-pdf-remediation",
+    category: "Local Government & CMS",
+    readingTime: "6 min read",
+    standards: ["WCAG 2.1 AA", "PDF/UA-1 (ISO 14289-1)", "ADA Title II & HHS 504"],
+    title: "PDF Remediation for Small Web Agencies: Clean CMS HTML, Forms & Retainer Margins",
+    metaTitle: "PDF Remediation for Small WordPress & Drupal Agencies ($49/mo)",
+    metaDescription:
+      "Turn client PDF backlogs on town, school, nonprofit, and clinic websites into profitable retainers with clean zero-bloat CMS HTML, web forms, and $49/mo rolling pages.",
+    keywords: [
+      "pdf remediation for web agencies",
+      "wordpress drupal agency pdf accessibility",
+      "convert client pdfs to accessible html",
+      "replace client pdfs with html ada title ii",
+      "white label pdf accessibility workflow",
+    ],
+    eyebrow: "Agency playbook · WordPress & Drupal",
+    h1: "PDF accessibility for small web agencies.",
+    h1Aside: "Clean CMS HTML you own, plus healthy retainer margins.",
+    intro:
+      "Small WordPress and Drupal agencies maintaining local-town, school, nonprofit, and healthcare clinic websites keep hitting the exact same scope creep: you deliver a spotless WCAG 2.1 AA site, and the client uploads 40 broken PDFs into the Media Library. Instead of losing hours hand-retyping PDFs or handing away margin to $10/page vendors, PDFtoUA turns client PDFs into clean CMS HTML, script-free HTML5 web forms, and rebuilt PDF/UA-1 files at $0.18–$0.245/page.",
+    updatedAt: SEO_LAST_UPDATED,
+    takeaways: [
+      "Zero CSS cleanup headaches: PDFtoUA exports pure semantic HTML (`<h2>`, `<p>`, `<ul>`, `<th scope>`, `<figure>`) without absolute-positioned div soup or bloated inline font overrides, so it drops cleanly into client WordPress, Drupal, or CivicPlus themes.",
+      "High-margin agency unit economics: run client PDFs at $0.245/page on the $49/month Agency / Team plan (200 rolling pages/mo, unused pages never expire) or $0.18–$0.23/page on one-time packs — versus $5–$15/page outsourced remediation.",
+      "Zero vendor lock-in or third-party overlay scripts: every HTML page, web form, and PDF/UA-1 file belongs 100% to your client permanently with zero PDFtoUA badges or ongoing per-domain widget fees.",
+      "Own the scope boundary with clients upfront: ideal for policies, agendas, syllabi, care guides, and blank intake forms; quote manual Acrobat/InDesign tagging strictly for glossy print brochures or locked statutory tax/court filings.",
+    ],
+    sections: [
+      {
+        id: "agency-retainer-economics",
+        heading: "How small agencies package and price client PDF cleanups",
+        summary:
+          "Most small towns, clinics, and nonprofits have 50 to 400 active public PDF pages sitting on their WordPress or Drupal sites — big enough to justify a $500–$2,500 cleanup sprint or monthly care-plan add-on while costing your studio under $90 in tool credits.",
+        table: {
+          caption: "Illustrative agency project economics vs. manual outsourcing",
+          headers: ["Client website profile", "Typical active pages", "Your PDFtoUA cost", "Manual subcontractor ($8–$15/p)"],
+          rows: [
+            ["Local clinic (blank intake forms + care guides)", "60 pages", "$24 Starter or ~1/3 of $49/mo Agency", "$480 – $900"],
+            ["Small nonprofit or private school site", "180 pages", "$49/mo Agency (200 rolling pages)", "$1,440 – $2,700"],
+            ["Small town / special district website refresh", "400 pages", "$89 Pro + $24 Starter (or 2 mo Agency)", "$3,200 – $6,000"],
+            ["Agency handling 5–10 retainer clients/year", "1,500 pages", "$349 Office pack ($0.23/p) or Agency plan", "$12,000 – $22,500"],
+          ],
+        },
+      },
+      {
+        id: "what-agencies-deliver-to-clients",
+        heading: "What your studio hands off — and why clients love replacing PDFs",
+        summary:
+          "Over 91% of screen-reader users browse on smartphones, and DOJ Title II (`28 CFR § 35.202`) favors replacing broken PDFs over bolting on JavaScript overlay transcripts — giving agencies a clear, modern deliverable.",
+        bullets: [
+          "Clean CMS HTML paste snippet: drops directly into Gutenberg Custom HTML, Elementor/Bricks text widgets, or Drupal CKEditor 5 Source view and inherits your client's stylesheet automatically.",
+          "Script-free WCAG 2.1 AA HTML5 web form (`web-form.html`): gives your developers labeled `<input>`, `<select>`, `<fieldset>`, and `required` markup ready to wire into Gravity Forms, WPForms, CF7, or Drupal Webform.",
+          "Rebuilt PDF/UA-1 download (`accessible.pdf`): passes all 87 automated ISO 14289-1 checks with keyboard-fillable widgets on forms so clients can overwrite broken Media Library files and delete the inaccessible originals.",
+          "2-minute client/editor sign-off in Review Studio: check cropped figure alt text, headings, and Read-aloud sequence side-by-side and rebuild free as many times as needed before publishing.",
+        ],
+      },
+      {
+        id: "agency-scope-guardrails",
+        heading: "3 client guardrails that prevent scope creep and compliance risk",
+        summary:
+          "Set three plain-English boundaries in your agency proposal before touching a client's PDF folder so projects stay fast, profitable, and legally safe.",
+        steps: [
+          {
+            title: "1. Screen out FERPA, HIPAA/PHI, and locked statutory forms first",
+            detail: "Accept only public website PDFs, blank intake templates, and published care guides — never filled patient paperwork, student records, or court/IRS filings whose exact visual box geometry is legally locked.",
+          },
+          {
+            title: "2. Disclose semantic reflow vs. glossy print layout",
+            detail: "Show clients one real 5-page sample (free on your account) before quoting: policies, agendas, and guides look crisp and mobile-friendly when reflowed, whereas glossy InDesign print viewbooks should stay in InDesign or be converted strictly as companion web pages.",
+          },
+          {
+            title: "3. Never promise '100% automated ADA compliance' in client SOWs",
+            detail: "State accurately that every rebuilt PDF passes all 87 automated ISO 14289-1 checks and undergoes a human spot-check of reading order, tables, and image alt text in Review Studio before launch.",
+          },
+        ],
+      },
+    ],
+    conversion: {
+      eyebrow: "Built for WordPress, Drupal & freelance web studios",
+      heading: "Add profitable PDF accessibility to your care plans.",
+      headingAside: "$49/mo (200 rolling pages) · 1st doc free.",
+      body: "Test 1 real client PDF (up to 5 pages) free — inspect clean zero-bloat CMS HTML, script-free web forms, and Review Studio before swiping an agency card.",
+      primaryLabel: "Try 1 client PDF free",
+      secondaryHref: "/pricing",
+      secondaryLabel: "Compare Agency plan & one-time packs",
+    },
+    faqs: [
+      {
+        q: "Do unused pages on the $49/month Agency / Team plan expire if a client delays sending files?",
+        a: "No. Every monthly allocation of 200 pages ($0.245/page) rolls over forever in your account — even if you have a quiet month or cancel your subscription later via the self-serve billing portal.",
+      },
+      {
+        q: "Can our web agency use one PDFtoUA account across all our client WordPress and Drupal sites?",
+        a: "Yes. Credits belong to your agency account with zero per-domain licensing, zero embedded vendor scripts, and zero PDFtoUA branding inside exported HTML or PDF/UA-1 files.",
+      },
+      {
+        q: "Will PDFtoUA's exported HTML force ugly inline fonts or break our client's custom theme?",
+        a: "No. Unlike generic PDF-to-HTML converters that emit absolute-positioned divs and inline font tags, PDFtoUA's CMS snippet outputs clean semantic elements (<h2>–<h6>, <p>, <ul>, <table>, <figure>) that inherit your client's existing CSS.",
+      },
+      {
+        q: "How should our agency handle a client's blank patient intake PDF under HHS Section 504?",
+        a: "Confirm first that the PDF is an unfilled blank template posted publicly (zero patient names or PHI). Convert it in PDFtoUA to get both a keyboard-fillable PDF/UA-1 and a clean HTML5 web-form blueprint, publish it on their site, and click 'Delete my files now' immediately after download.",
+      },
+      {
+        q: "What if a client insists on keeping their exact glossy brochure graphic layout untouched?",
+        a: "Be upfront before quoting: PDFtoUA rebuilds documents cleanly via semantic reflow rather than tagging pixel-locked print artboards in place. Either sell a companion accessible HTML web edition alongside their print PDF, or quote manual Adobe Acrobat / InDesign remediation separately.",
+      },
+      {
+        q: "How does PDFtoUA compare to DocAccessible for small web agencies?",
+        a: "Both tools reflow broken PDFs into accessible HTML and PDF/UA. DocAccessible uses per-document monthly plans with hosted HTML, whereas PDFtoUA gives agencies self-hosted zero-bloat CMS HTML snippets, script-free HTML5 web forms, side-by-side Review Studio editing, forever page rollover on the $49/mo plan, and non-expiring one-time packs.",
+      },
+    ],
+    relatedLinks: [
+      { href: "/guides/wordpress", label: "WordPress Media Library workflow", note: "Replace failing PDFs without breaking URLs" },
+      { href: "/guides/drupal", label: "Drupal CKEditor & Media workflow", note: "Clean HTML nodes & Media Replace steps" },
+      { href: "/alternatives/docaccessible", label: "PDFtoUA vs. DocAccessible & Acrobat", note: "Honest agency pricing & output comparison" },
+      { href: "/guides/hhs-section-504-healthcare-clinic-pdfs", label: "HHS Section 504 clinic playbook", note: "Pitching blank-form cleanups to medical clients" },
+      { href: "/guides/special-district-ada-title-ii-pdf-compliance", label: "Small towns & special districts", note: "Winning April 2028 local-gov web clients" },
     ],
   },
 

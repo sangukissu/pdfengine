@@ -1,8 +1,23 @@
-# A11yPDF Engineering & Compliance Changelog
+# PDFtoUA (formerly A11yPDF) — Engineering & Compliance Changelog
 
 This file is the authoritative engineering record of major architectural, accessibility-engine, UX, and infrastructure changes across `pdf-engine/` and `web/`.
 
-**Purpose for future sessions & agents:** Read this file and `docs/COMPLIANCE_GUIDELINES.md` before modifying extraction, normalization, Typst/HTML compilation, AcroForm injection, triage, or Cloudflare bindings so hard-won accessibility and reliability invariants are never regressed.
+**Purpose for future sessions & agents:** Read this file alongside `docs/PRODUCT_AND_POSITIONING.md`, `docs/SYSTEM_ARCHITECTURE.md`, and `docs/COMPLIANCE_GUIDELINES.md` before modifying extraction, normalization, Typst/HTML compilation, AcroForm injection, triage, pricing, SEO copy, or Cloudflare bindings so hard-won accessibility, positioning, and reliability invariants are never regressed.
+
+---
+
+## [2026-12-10] — SEO Audience Alignment Restructure & Canonical Positioning/Architecture Docs
+
+### 1. Canonical Product, Positioning & Architecture Docs
+- **Files:** `docs/PRODUCT_AND_POSITIONING.md`, `docs/SYSTEM_ARCHITECTURE.md`, `docs/COMPLIANCE_GUIDELINES.md`, `README.md`, `docs/plans/pricing-and-funnel.md`, `docs/plans/landing-redesign.md`
+- **Changes Made:** Created canonical single-source-of-truth positioning, buyer-segment, pricing, GTM, and end-to-end architecture docs; rebranded remaining `A11yPDF` references in `docs/COMPLIANCE_GUIDELINES.md` and `README.md` to `PDFtoUA (PDFtoUA.com)`; marked superseded Dec 4–5 plans clearly so future sessions never read stale `$3`/`30-day`/certificate rules as current.
+
+### 2. SEO Portfolio Cleanup (Delete 4 Off-Audience Guides, Build 4 High-Intent Pages, Reframe 12 Existing Pages)
+- **Files:** `web/src/data/seo/guides-compliance.ts`, `web/src/data/seo/guides-gov-cms.ts`, `web/src/data/seo/guides-states-verticals.ts`, `web/src/data/seo/guides-authoring.ts`, `web/src/data/seo/guides-education.ts`, `web/src/data/seo/alternatives.ts`, `web/src/data/seo/errors-structure.ts`, `web/src/data/seo/errors-reading-lists.ts`, `web/src/data/seo/types.ts`, `web/src/app/(marketing)/guides/page.tsx`, `web/src/app/(marketing)/alternatives/page.tsx`, `web/src/app/(marketing)/examples/page.tsx`, `web/src/components/site-footer.tsx`, `web/public/llms.txt`, `web/tests/seo_quality.test.ts`
+- **Changes Made:**
+  - Removed 4 off-target guides prior to GSC indexing (no redirects needed): `/guides/eu-eaa-pdf-compliance`, `/guides/aoda-pdf-compliance`, `/guides/section-508-pdf-compliance`, and `/guides/court-legal-pdf-accessibility`.
+  - Built 4 high-intent pages mapped directly to our top 2026 self-serve rivals and Rank #1/#2 buyers: `/alternatives/accessibility-on-demand`, `/alternatives/pdfxt`, `/guides/web-agency-pdf-remediation`, and `/guides/special-district-ada-title-ii-pdf-compliance`.
+  - Reframed `/guides/drupal`, `/guides/wordpress`, `/guides/indesign-to-accessible-pdf`, `/guides/california-ab-434-pdf-compliance`, `/guides/texas-1-tac-206-213-pdf-compliance`, `/guides/stem-math-pdfs`, `/guides/nonprofit-grant-pdf-accessibility`, `/guides/public-library-pdfs`, `/guides/pdf-ua-vs-wcag`, `/alternatives/{equidox,commonlook,allyant-remediation-services}`, `/alternatives`, `/guides`, `/examples`, `site-footer.tsx`, `llms.txt`, and `sitemap.ts` (`81` focused URLs total: `13` core/trust/legal + `4` tools + `9` alternatives + `25` guides + `30` error pages).
 
 ---
 

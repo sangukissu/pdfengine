@@ -35,11 +35,11 @@ export const metadata: Metadata = buildSeoMetadata({
   path: PATH,
   title: "PDF Accessibility Remediation Software Compared (2026)",
   description:
-    "Honest side-by-side comparisons of PDFtoUA vs. DocAccessible, CivicPlus DocAccess, Equidox, CommonLook, Adobe Acrobat Pro, GrackleDocs, and manual remediation agencies.",
+    "Honest side-by-side comparisons of PDFtoUA vs. DocAccessible, Accessibility On Demand (AoD), PDFxt, CivicPlus DocAccess, Equidox, CommonLook, Acrobat Pro, and agencies.",
   keywords: [
     "pdf accessibility software comparison",
     "best pdf remediation software 2026",
-    "equidox vs commonlook vs adobe acrobat",
+    "docaccessible vs accessibility on demand vs pdfxt",
     "pdf remediation alternatives",
     "affordable pdf accessibility tools",
   ],
@@ -90,8 +90,8 @@ export default function AlternativesHubPage() {
           </h1>
           <p className={`mt-5 max-w-[43rem] ${LEAD}`}>
             Every PDF remediation tool makes a different trade-off between price, speed, layout preservation, and
-            vendor lock-in. Compare PDFtoUA against DocAccessible, CivicPlus DocAccess, Equidox, CommonLook, Adobe
-            Acrobat Pro, GrackleDocs, and manual remediation agencies before committing budget.
+            vendor lock-in. Compare PDFtoUA against DocAccessible, Accessibility On Demand (AoD), PDFxt, CivicPlus
+            DocAccess, Equidox, CommonLook, Adobe Acrobat Pro, GrackleDocs, and manual agencies before committing budget.
           </p>
           <div className="mt-7 flex flex-col gap-2.5 sm:flex-row">
             <Link href={GET_STARTED_HREF} className={PRIMARY}>
@@ -116,7 +116,7 @@ export default function AlternativesHubPage() {
         </p>
         <SeoDataTable
           table={{
-            caption: "Comparing the 8 main approaches to PDF accessibility remediation in 2026",
+            caption: `Comparing ${MASTER_COMPARISON_TABLE.length} approaches to PDF accessibility remediation in 2026`,
             headers: ["Tool / Service", "Pricing model", "Workflow", "OS / Setup", "Outputs", "Best fit"],
             rows: MASTER_COMPARISON_TABLE.map((row) => [
               row.name,
@@ -170,10 +170,10 @@ export default function AlternativesHubPage() {
       <ConversionBand
         spec={{
           eyebrow: "Test on your own PDF first",
-          heading: "Skip the sales demo—audit a real file today.",
-          headingAside: "First full check included.",
-          body: "Sign up in seconds, run a complete ISO 14289-1 check on your own PDF, and see exact page pricing before spending a dollar.",
-          primaryLabel: "Get started",
+          heading: "Skip the sales demo — convert 1 real file free.",
+          headingAside: "First document (up to 5 pages) free.",
+          body: "Sign up in seconds (no credit card), convert 1 complete document up to 5 pages free, and inspect Review Studio, rebuilt PDF/UA-1, WCAG HTML, and Canvas output.",
+          primaryLabel: "Try 1 document free",
           secondaryHref: "/examples",
           secondaryLabel: "Inspect before & after files",
         }}

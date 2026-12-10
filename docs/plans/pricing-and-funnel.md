@@ -1,3 +1,5 @@
+> **HISTORICAL / SUPERSEDED (2026-12-10):** This early `2026-12-04` plan (A11yPDF, `$3` pay-per-doc, `$1,200` 6,000p pack, compliance certificates, 30-day retention, zero free-doc trial) has been superseded. Read [`docs/PRODUCT_AND_POSITIONING.md`](../PRODUCT_AND_POSITIONING.md) and [`docs/SYSTEM_ARCHITECTURE.md`](../SYSTEM_ARCHITECTURE.md) for current PDFtoUA.com pricing, trial rules, audience, and architecture.
+
 # Pricing and funnel plan (2026-12-04)
 
 The rule: **the server does no paid work for anyone who hasn't paid,** with one exception: each account gets one free veraPDF check (31bbbb7). No free pages and no free preview. A fake account costs at most one container wake.
