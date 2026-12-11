@@ -12,31 +12,35 @@ import {
 import { ArrowChip, INLINE_LINK, MoreLink, PLATE, PRIMARY, RAISED, SECONDARY_SM } from "@/components/app/ui";
 
 const YOU_GET = [
-  "Passes all 87 automated PDF/UA-1 checks",
-  "Side-by-side Review Studio (verify alt text, tables & order in 2 min)",
-  "Clean WCAG 2.1 AA web page & Canvas LMS HTML snippet",
-  "Keyboard-fillable PDF/UA-1 + standalone HTML web form",
+  "A PDF/UA-1 file that passes all 87 automated checks",
+  "A web page that reads well on a phone (WCAG 2.1 AA)",
+  "A Canvas snippet, and a web form for form PDFs",
+  "Your file and ours side by side before you publish",
 ];
 
+/** Pages in the size buyers think in: a 20-page agenda packet, syllabus or care guide. */
+function asDocuments(pages: number) {
+  return `About ${Math.round(pages / 20).toLocaleString("en-US")} twenty-page documents`;
+}
+
 /** A pack on a public page. Buying happens in the account, behind sign-in. */
-function PackLink({ pack }: { pack: PagePack }) {
+function PackLink({ pack, as: Tag = "li" }: { pack: PagePack; as?: "li" | "div" }) {
   return (
-    <li className={`${RAISED} flex flex-col p-5`}>
-      <div className="flex items-baseline justify-between gap-2">
-        <h3 className="text-[15.5px] font-medium text-ink">{pack.name}</h3>
-        <span className="text-[13px] text-ink-6 tabular-nums">{pack.pages.toLocaleString("en-US")} pages</span>
-      </div>
-      <p className="mt-3 flex items-baseline gap-1.5">
-        <span className="text-[30px] font-medium tracking-[-0.04em] text-ink tabular-nums">
-          {formatUsd(pack.priceUsd)}
-        </span>
-        <span className="text-[14px] text-ink-6">{formatUsd(pack.perPageUsd)}/page</span>
+    <Tag className={`${RAISED} flex flex-col p-5`}>
+      <h3 className="text-[14px] font-medium text-ink-5">{pack.name}</h3>
+      <p className="mt-2 text-[30px] font-medium leading-none tracking-[-0.04em] text-ink tabular-nums">
+        {formatUsd(pack.priceUsd)}
       </p>
-      <p className="mt-2 flex-1 text-[14px] leading-[1.5] text-ink-5">{pack.audience}</p>
+      <p className="mt-3 text-[15px] font-medium text-ink tabular-nums">
+        {pack.pages.toLocaleString("en-US")} pages{" "}
+        <span className="font-normal text-ink-6">· {formatUsd(pack.perPageUsd)} a page</span>
+      </p>
+      <p className="mt-1 text-[13.5px] text-ink-6">{asDocuments(pack.pages)}</p>
+      <p className="mt-3 flex-1 text-[14px] leading-[1.5] text-ink-5">{pack.audience.split(" — ")[0]}</p>
       <Link href={`/credits?pack=${pack.code}`} className={`${SECONDARY_SM} mt-5 w-full`}>
-        Buy {pack.name} ({pack.pages.toLocaleString("en-US")}p)
+        Buy {pack.pages.toLocaleString("en-US")} pages
       </Link>
-    </li>
+    </Tag>
   );
 }
 
@@ -49,14 +53,14 @@ export function PricingGrid({ full = false }: { full?: boolean }) {
     <div className="flex flex-col gap-4">
       <div className={`${PLATE} grid gap-1.5 p-1.5 sm:gap-2 sm:p-2 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,2fr)]`}>
         <div className={`${RAISED} flex flex-col p-5 sm:p-6`}>
-          <h3 className="text-[15.5px] font-medium tracking-[-0.015em] text-ink">First document free</h3>
-          <p className="mt-4 flex items-baseline gap-1.5">
+          <h3 className="text-[14px] font-medium text-ink-5">First document</h3>
+          <p className="mt-2 flex items-baseline gap-2">
             <span className="text-[38px] font-medium leading-none tracking-[-0.045em] text-ink tabular-nums">$0</span>
-            <span className="text-[13.5px] text-ink-6">up to {FREE_TRIAL_PAGES} pages · signed-in account</span>
+            <span className="text-[13.5px] text-ink-6">up to {FREE_TRIAL_PAGES} pages, no card</span>
           </p>
-          <p className="mt-2 text-[14px] leading-[1.55] text-ink-5">
-            Convert one real document end-to-end before paying. Test Review Studio, rebuilt PDF/UA-1, and Canvas HTML
-            with no card required.
+          <p className="mt-3 text-[14px] leading-[1.55] text-ink-5">
+            <span className="text-ink">Fix one of your own PDFs before you pay.</span> You get every file a paid
+            document gets:
           </p>
           <ul className="mt-5 flex flex-1 flex-col gap-2 text-[14px] leading-[1.5] text-ink-3">
             {YOU_GET.map((line) => (
@@ -67,7 +71,7 @@ export function PricingGrid({ full = false }: { full?: boolean }) {
             ))}
           </ul>
           <Link href={GET_STARTED_HREF} className={`${PRIMARY} mt-6 w-full justify-between!`}>
-            Try 1 document free
+            Fix your first PDF
             <ArrowChip />
           </Link>
         </div>
@@ -82,58 +86,32 @@ export function PricingGrid({ full = false }: { full?: boolean }) {
       {full ? (
         <div className={`${PLATE} grid gap-1.5 p-1.5 sm:gap-2 sm:p-2 lg:grid-cols-3`}>
           {INSTITUTION_PACKS.map((pack) => (
-            <div key={pack.code} className={`${RAISED} flex flex-col p-5`}>
-              <div className="flex items-baseline justify-between gap-2">
-                <h3 className="text-[15.5px] font-medium text-ink">{pack.name}</h3>
-                <span className="text-[13px] text-ink-6 tabular-nums">
-                  {pack.pages.toLocaleString("en-US")} pages
-                </span>
-              </div>
-              <p className="mt-3 flex items-baseline gap-1.5">
-                <span className="text-[30px] font-medium tracking-[-0.04em] text-ink tabular-nums">
-                  {formatUsd(pack.priceUsd)}
-                </span>
-                <span className="text-[14px] text-ink-6">{formatUsd(pack.perPageUsd)}/page · one-time</span>
-              </p>
-              <p className="mt-2 flex-1 text-[14px] leading-[1.5] text-ink-5">{pack.audience}</p>
-              <Link href={`/credits?pack=${pack.code}`} className={`${SECONDARY_SM} mt-5 w-full`}>
-                Buy {pack.name} ({pack.pages.toLocaleString("en-US")}p)
-              </Link>
-            </div>
+            <PackLink key={pack.code} pack={pack} as="div" />
           ))}
 
           <div className={`${RAISED} flex flex-col p-5`}>
-            <div className="flex items-baseline justify-between gap-2">
-              <h3 className="text-[15.5px] font-medium text-ink">{AGENCY_SUBSCRIPTION.name}</h3>
-              <span className="text-[13px] text-ink-6 tabular-nums">
-                {AGENCY_SUBSCRIPTION.pagesPerMonth} pages/mo
-              </span>
-            </div>
-            <p className="mt-3 flex items-baseline gap-1.5">
-              <span className="text-[30px] font-medium tracking-[-0.04em] text-ink tabular-nums">
+            <h3 className="text-[14px] font-medium text-ink-5">{AGENCY_SUBSCRIPTION.name}</h3>
+            <p className="mt-2 flex items-baseline gap-1.5">
+              <span className="text-[30px] font-medium leading-none tracking-[-0.04em] text-ink tabular-nums">
                 {formatUsd(AGENCY_SUBSCRIPTION.priceUsd)}
               </span>
-              <span className="text-[14px] text-ink-6">
-                / month ({formatUsd(AGENCY_SUBSCRIPTION.perPageUsd)}/page)
-              </span>
+              <span className="text-[14px] text-ink-6">a month</span>
             </p>
-            <p className="mt-2 flex-1 text-[14px] leading-[1.5] text-ink-5">
-              {AGENCY_SUBSCRIPTION.audience}. Unused pages roll over forever; cancel anytime.
+            <p className="mt-3 text-[15px] font-medium text-ink tabular-nums">
+              {AGENCY_SUBSCRIPTION.pagesPerMonth} pages a month{" "}
+              <span className="font-normal text-ink-6">· {formatUsd(AGENCY_SUBSCRIPTION.perPageUsd)} a page</span>
             </p>
+            <p className="mt-1 text-[13.5px] text-ink-6">Unused pages roll over, cancel anytime</p>
+            <p className="mt-3 flex-1 text-[14px] leading-[1.5] text-ink-5">For agencies with client PDFs every month</p>
             <Link href={`/credits?plan=${AGENCY_SUBSCRIPTION.code}`} className={`${SECONDARY_SM} mt-5 w-full`}>
               Start {AGENCY_SUBSCRIPTION.name}
             </Link>
           </div>
 
           <div className={`${RAISED} flex flex-col p-5`}>
-            <div className="flex items-baseline justify-between gap-2">
-              <h3 className="text-[15.5px] font-medium text-ink">Need 5,000+ pages?</h3>
-              <span className="text-[13px] text-ink-6">Custom</span>
-            </div>
-            <p className="mt-3 flex items-baseline gap-1.5">
-              <span className="text-[30px] font-medium tracking-[-0.04em] text-ink">Invoice / PO</span>
-            </p>
-            <p className="mt-2 flex-1 text-[14px] leading-[1.5] text-ink-5">
+            <h3 className="text-[14px] font-medium text-ink-5">More than 5,000 pages</h3>
+            <p className="mt-2 text-[30px] font-medium leading-none tracking-[-0.04em] text-ink">Invoice or PO</p>
+            <p className="mt-3 flex-1 text-[14px] leading-[1.5] text-ink-5">
               A whole college, district, or municipal backlog with vendor forms and direct invoicing.
             </p>
             <Link href="/procurement#invoice" className={`${SECONDARY_SM} mt-5 w-full`}>
@@ -143,19 +121,18 @@ export function PricingGrid({ full = false }: { full?: boolean }) {
         </div>
       ) : (
         <div className="flex justify-center">
-          <MoreLink href="/pricing">Department pack ($899), Agency ($49/mo), and invoices</MoreLink>
+          <MoreLink href="/pricing">Department pack, Agency plan and invoices</MoreLink>
         </div>
       )}
 
       <div className="flex flex-col gap-1.5 px-1 text-center text-[13px] leading-[1.55] text-ink-6">
-        <p>1 page = 1 credit, scanned or not. One-time packs never expire and fit under $1,000 P-card limits.</p>
+        <p>One page is one credit, scanned or not. Packs never expire, and every pack is under $1,000.</p>
         <p>
-          Tax-exempt U.S. school, municipality, or nonprofit? Checkout runs through Dodo Payments (Merchant of Record) —
-          email{" "}
+          Tax-exempt school, town or nonprofit? Email{" "}
           <a href={`mailto:${SUPPORT_EMAIL}`} className={INLINE_LINK}>
             {SUPPORT_EMAIL}
           </a>{" "}
-          with your exemption certificate for tax removal or refund, or{" "}
+          your exemption certificate and we remove the tax, or{" "}
           <Link href="/procurement#invoice" className={INLINE_LINK}>
             request a direct invoice
           </Link>

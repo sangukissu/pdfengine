@@ -5,11 +5,10 @@ import { GET_STARTED_HREF, SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SUPPORT_EM
 import { buildSeoMetadata } from "@/lib/seo/metadata";
 import { buildFaqSchema, buildSoftwareApplicationSchema } from "@/lib/seo/schema";
 import { JsonLd } from "@/components/seo/seo-primitives";
-import { PricingGrid } from "@/components/pricing-grid";
 import { LiveShowcase } from "@/components/marketing/live-showcase";
-import { TownCanvas } from "@/components/marketing/town/town-canvas";
 import { WhoItsFor } from "@/components/marketing/town/who-its-for";
 import { CostScale } from "@/components/marketing/cost-scale";
+import { PricingGrid } from "@/components/pricing-grid";
 import { FaqAccordion, type FaqItem } from "@/components/marketing/faq-accordion";
 import { SectionHead } from "@/components/marketing/reveal";
 import {
@@ -45,46 +44,55 @@ const WORKFLOW_LINKS = [
 
 const HOME_FAQS: FaqItem[] = [
   {
-    q: "What do I get when I fix a PDF?",
-    a: "Dual outputs from one run: a rebuilt PDF/UA-1 file that passes all 87 automated ISO 14289-1 checks (with keyboard-fillable fields for forms), a clean mobile-friendly WCAG 2.1 AA web page, and a Canvas/CMS HTML snippet so you can replace broken PDFs instead of bolting on overlays. Form PDFs also export a standalone accessible HTML5 web form.",
+    q: "What do I get back?",
+    lead: "A fixed PDF and a web page, plus more for forms and courses.",
+    a: "The PDF/UA-1 file passes all 87 automated checks, and the web page reads well on a phone and meets WCAG 2.1 AA. Course files also get a snippet you paste into Canvas, and form PDFs get a web form people can fill in anywhere.",
   },
   {
-    q: "Does this mean 100% automated ADA Title II or WCAG compliance?",
-    a: "No — and be wary of any tool claiming 100% automated compliance. Matterhorn Protocol 1.1 defines 87 machine-checkable failure conditions and 47 checks requiring human judgment. PDFtoUA passes all 87 automated PDF/UA-1 checks and opens straight into side-by-side Review Studio so you verify reading order, tables, and alt text in about 2 minutes before publishing.",
+    q: "Is that enough for ADA Title II?",
+    lead: "It passes every check a machine can run. You check the rest in a couple of minutes.",
+    a: "PDF/UA has 87 automated checks and 47 that need a person, such as whether an image description is right. Every file passes the 87, then opens next to your original so you can check reading order, tables and image descriptions before you publish. Be wary of any tool that promises 100% automated compliance.",
   },
   {
-    q: "Can I test a real PDF before paying?",
-    a: "Yes. Sign in with a free account (no credit card required) to convert 1 complete document of up to 5 pages free — experiencing Review Studio, the rebuilt PDF/UA-1, WCAG 2.1 AA web page, and Canvas HTML snippet before buying a pack.",
+    q: "Can I try it on my own PDF first?",
+    lead: "Yes. One document, up to 5 pages, free.",
+    a: "Create an account, no card needed, and you get every file a paid document gets.",
   },
   {
-    q: "Does it work on scanned PDFs where I can't highlight text?",
-    a: "Yes. We read scanned pages via Vision OCR, pull out the text, headings, tables, and charts, exclude decorative stamps and letterheads, and show everything side by side with the scanned page in Review Studio so you can spot-check names, emails, and figures in minutes.",
+    q: "Does it work on scanned PDFs?",
+    lead: "Yes, scans come back as real, searchable text.",
+    a: "Headings and tables are rebuilt, stamps and letterheads are left out, and you see the text next to the scan so you can check names and numbers.",
   },
   {
-    q: "What happens if a PDF can't be fixed or already passes?",
-    a: "Password-locked PDFs, dynamic XFA forms, portfolios, blueprints, and files over 150 pages are blocked upfront at $0. Every job runs all 87 automated PDF/UA-1 checks first — if your file already passes or can't pass automated verification, your pages (or free trial) return automatically.",
+    q: "Will my PDF look exactly the same?",
+    lead: "No. It's rebuilt to read well, not to look identical.",
+    a: "Text, headings and tables come back clean and high-contrast, but a brochure's exact design changes. Don't use it for court or tax forms, signed contracts or print pieces whose layout must stay. The Examples page shows real before and after files.",
   },
   {
-    q: "Will my rebuilt PDF keep the exact graphic layout of a brochure or court form?",
-    a: "No, and we tell you upfront. PDFtoUA uses Semantic Reflow Rebuild to replace broken print layouts with clean, mobile-friendly HTML and high-contrast PDF/UA-1. Do not use reflowed PDFs for legally locked court/IRS forms, signed contracts, or branded print brochures — see real before and after files on /examples first.",
+    q: "What if a PDF can't be fixed, or already passes?",
+    lead: "You don't pay for it.",
+    a: "Password-locked files, dynamic XFA forms, portfolios and drawings are flagged when you add them, before you spend a page. If a file already passes, or can't pass the automated checks, its pages come back to you.",
   },
   {
-    q: "Do I need an annual contract or sales call to buy pages?",
-    a: "No. After your 1 free document (up to 5 pages), buy non-expiring packs from Starter ($24 / 60p) up to Department ($899 / 5,000p — safely under $1,000 P-card caps), or choose our $49/month Agency / Team plan (200 rolling pages/month, cancel anytime).",
+    q: "Do I need a contract or a sales call?",
+    lead: "No. Buy pages by card, or ask for an invoice.",
+    a: "Packs are one-time, from $24 for 60 pages to $899 for 5,000. They never expire and stay under $1,000 P-card limits. Agencies can pay $49 a month for 200 pages that roll over.",
   },
   {
-    q: "What happens to my file — and can I upload student or patient records?",
-    a: "Files stay on your device during the browser quick check. Uploaded files are encrypted in transit and at rest, processed via Google's paid Gemini API under zero-training terms, and auto-deleted after 14 days — or purged immediately with 'Delete my files now'. Public and instructional files only: never upload FERPA student records or HIPAA/PHI patient data.",
+    q: "What happens to my files?",
+    lead: "Public and teaching documents only, deleted after 14 days.",
+    a: "The first check runs in your browser, and nothing uploads until you start. Uploads are encrypted, read through Google's paid Gemini API, which doesn't train on them, and deleted after 14 days, or right away with Delete my files now. Never upload student records or patient data.",
   },
   {
-    q: "Can I edit image descriptions or headings after fixing?",
-    a: "Yes. Inside Review Studio you can edit text, headings, table headers, image descriptions, and reading order, then rebuild your PDF, web page, and Canvas files as many times as needed at zero extra cost.",
+    q: "Can I edit the result?",
+    lead: "Yes, as often as you need, at no extra cost.",
+    a: "Change text, headings, table headers, image descriptions or reading order, then rebuild the PDF, web page and Canvas files.",
   },
 ];
 
 export default function HomePage() {
   const faqSchema = buildFaqSchema(
-    HOME_FAQS.map((item) => ({ q: item.q, a: typeof item.a === "string" ? item.a : "" }))
+    HOME_FAQS.map((item) => ({ q: item.q, a: [item.lead, typeof item.a === "string" ? item.a : ""].filter(Boolean).join(" ") }))
   );
 
   return (
@@ -123,11 +131,11 @@ export default function HomePage() {
             <p className="mt-4 text-[13.5px] text-ink-6">Your first document is free, up to 5 pages. No sales call.</p>
           </div>
         </div>
-        {/* Phones: the town stands under the words; wider screens: it fills the hero behind them */}
-        <TownCanvas
-          view="hero"
-          eager
-          className="relative mt-4 h-[400px] w-full sm:absolute sm:inset-0 sm:-z-20 sm:mt-0 sm:h-full"
+        {/* The painting, for looks only: day in light, dusk in dark. Phones: under the words; wider: behind them.
+            Its sky fades into the page so the words sit on the page, not on the picture. */}
+        <div
+          aria-hidden="true"
+          className="relative mt-2 h-[330px] w-full bg-[url(/town/town-day-960.webp)] bg-[length:auto_128%] bg-[position:52%_100%] sm:bg-cover sm:bg-[position:53%_100%] bg-no-repeat [mask-image:linear-gradient(to_bottom,transparent_0%,#000_26%)] sm:absolute sm:inset-0 sm:-z-20 sm:mt-0 sm:h-full sm:[mask-image:linear-gradient(to_bottom,transparent_22%,#000_52%)] md:bg-[url(/town/town-day-1664.webp)] dark:bg-[url(/town/town-dusk-960.webp)] md:dark:bg-[url(/town/town-dusk-1664.webp)]"
         />
       </section>
 
@@ -145,10 +153,10 @@ export default function HomePage() {
         <SectionHead
           id="home-pricing"
           title={["First document free.", "Packs that fit under $1,000 P-cards."]}
-          lead="Convert 1 complete document (up to 5 pages) free, then pick non-expiring packs from $24 or our $49/month Agency plan."
+          lead="Fix one document free, then buy pages as you need them. Packs never expire, and none needs a contract."
         />
         <div className="mt-10 sm:mt-14">
-          <PricingGrid />
+          <PricingGrid full />
         </div>
       </section>
 
@@ -161,7 +169,7 @@ export default function HomePage() {
                 id="home-faq"
                 align="left"
                 title={["Questions,", "answered."]}
-                lead="How checking, editing, pages and refunds work, without the fine print."
+                lead="What you get, what it costs, and what happens to your files."
               />
 
               <div className="mt-8 rounded-2xl border border-edge/[0.07] bg-surface-2 p-5 sm:p-6">
@@ -229,7 +237,10 @@ export default function HomePage() {
               "linear-gradient(180deg, #0a3a8e 0%, #1248a1 18%, #2254ae 36%, #4961b0 52%, #6c68ab 62%, #a16d95 72%, #ca757b 80%)",
           }}
         >
-          <TownCanvas view="close" dusk className="absolute inset-0 -z-10 h-full w-full" />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 -z-10 bg-[url(/town/town-dusk-960.webp)] bg-cover bg-[position:50%_100%] bg-no-repeat md:bg-[url(/town/town-dusk-1664.webp)]"
+          />
           <h2 id="closing-title" className={`max-w-xl ${H2_DISPLAY}`} style={{ color: "#ffffff" }}>
             Fix your first PDF tonight.{" "}
             <span style={{ color: "rgba(255,255,255,0.7)" }}>The first document is on us.</span>

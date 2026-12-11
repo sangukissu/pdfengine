@@ -6,6 +6,8 @@ import { FOCUS, PLATE } from "@/components/app/ui";
 
 export interface FaqItem {
   q: string;
+  /** The short answer, in ink, before the detail. */
+  lead?: string;
   a: ReactNode;
 }
 
@@ -58,6 +60,7 @@ export function FaqAccordion({ items, idPrefix = "faq" }: { items: readonly FaqI
                     isOpen ? "opacity-100" : "opacity-0"
                   }`}
                 >
+                  {item.lead ? <span className="text-ink">{item.lead} </span> : null}
                   {item.a}
                 </div>
               </div>
@@ -68,3 +71,4 @@ export function FaqAccordion({ items, idPrefix = "faq" }: { items: readonly FaqI
     </div>
   );
 }
+
