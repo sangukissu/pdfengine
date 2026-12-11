@@ -1,23 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRightIcon, CheckIcon, FileCheckIcon, InfoIcon } from "@/components/icons";
+import { ArrowRightIcon } from "@/components/icons";
 import { GET_STARTED_HREF, SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SUPPORT_EMAIL } from "@/data/site";
 import { buildSeoMetadata } from "@/lib/seo/metadata";
 import { buildFaqSchema, buildSoftwareApplicationSchema } from "@/lib/seo/schema";
 import { JsonLd } from "@/components/seo/seo-primitives";
 import { PricingGrid } from "@/components/pricing-grid";
 import { LiveShowcase } from "@/components/marketing/live-showcase";
-import { HowItWorks } from "@/components/marketing/how-it-works";
-import { HeroWaveShowcase } from "@/components/marketing/hero-wave-showcase";
+import { TownCanvas } from "@/components/marketing/town/town-canvas";
+import { WhoItsFor } from "@/components/marketing/town/who-its-for";
 import { CostScale } from "@/components/marketing/cost-scale";
-import { DitherPattern } from "@/components/marketing/dither-pattern";
 import { FaqAccordion, type FaqItem } from "@/components/marketing/faq-accordion";
 import { SectionHead } from "@/components/marketing/reveal";
 import {
   ArrowChip,
-  BODY,
   FOCUS,
-  H2,
   H2_DISPLAY,
   INLINE_LINK,
   PRIMARY,
@@ -33,13 +30,6 @@ export const metadata: Metadata = {
   }),
   title: { absolute: `${SITE_NAME} — ${SITE_TAGLINE}` },
 };
-
-const HANDLES_WELL = [
-  "Course syllabi, scanned book chapters, lecture handouts, and Canvas pages",
-  "Small-town agendas, board minutes, public notices, fee schedules, and policies",
-  "Blank clinic intake forms, consent packets, and patient care guides (no PHI)",
-  "Dual output: clean WCAG 2.1 AA web page, Canvas HTML snippet, fillable web form, and rebuilt PDF/UA-1",
-];
 
 const WORKFLOW_LINKS = [
   { href: "/research/2026-public-pdf-accessibility-study", title: "2026 Public PDF Study", note: "99 of 100 real public PDFs failed — open CSV" },
@@ -101,23 +91,28 @@ export default function HomePage() {
     <div className="flex flex-col gap-24 pb-10 sm:gap-36">
       <JsonLd data={buildSoftwareApplicationSchema({ path: "/" })} />
       <JsonLd data={faqSchema} />
-      {/* Hero: crisp headline stack seated above full-bleed sculpted scan-to-accessible showcase */}
-      <section className="relative isolate flex min-h-[calc(100svh-56px)] flex-col justify-between overflow-clip">
-        <div className={`${SITE_COLUMN} relative z-[2] pt-14 sm:pt-[clamp(34px,5.4vh,64px)]`}>
-          <div className="mx-auto flex max-w-[52rem] flex-col items-center text-center">
-            <h1 className="text-balance text-[clamp(38px,5.1vw,62px)] font-medium leading-[1.02] tracking-[-0.05em] text-ink">
-              Replace broken PDFs with clean web pages and PDF/UA-1.
+      {/* Hero: the town written in its own documents, fixing itself from broken text into clean colour */}
+      <section className="relative isolate overflow-clip sm:min-h-[clamp(740px,calc(100svh-56px),900px)]">
+        <div className={`${SITE_COLUMN} relative pt-10 sm:pt-[clamp(40px,7vh,84px)]`}>
+          <div className="relative mx-auto flex max-w-[52rem] flex-col items-center text-center">
+            {/* The page's own ground behind the words, so they never sit on the painting */}
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute -inset-x-24 -top-16 bottom-0 -z-10 sm:-bottom-24"
+              style={{ background: "radial-gradient(closest-side, var(--surface) 72%, transparent)" }}
+            />
+            <h1 className="text-balance text-[clamp(42px,6.4vw,80px)] font-medium leading-[0.98] tracking-[-0.055em] text-ink">
+              Make your PDFs accessible.
             </h1>
 
-            <p className="mt-3.5 max-w-[44rem] text-pretty text-[15.5px] leading-[1.58] text-ink-5 sm:mt-4 sm:text-[16.5px]">
-              Passes all 87 automated PDF/UA-1 checks + side-by-side Review Studio to verify reading order, tables, and
-              alt text in 2 minutes. Export clean WCAG 2.1 AA HTML, Canvas LMS snippets, and rebuilt PDF/UA-1 — built
-              for agencies, small towns, instructors, and clinics without sales calls.
+            <p className="mt-5 max-w-[37rem] text-pretty text-[16px] leading-[1.55] text-ink-6 sm:mt-6 sm:text-[18px]">
+              <span className="text-ink">Upload a PDF, get back a PDF/UA-1 file and a clean web page.</span> Every file
+              passes all 87 automated checks, and you review it side by side before you publish.
             </p>
 
-            <div className="mt-5 flex w-full flex-col justify-center gap-2.5 sm:mt-6 sm:w-auto sm:flex-row">
+            <div className="mt-7 flex w-full flex-col justify-center gap-2.5 sm:mt-8 sm:w-auto sm:flex-row">
               <Link href={GET_STARTED_HREF} className={PRIMARY}>
-                Try 1 document free (up to 5 pages)
+                Get started
                 <ArrowChip />
               </Link>
               <Link href="#pricing" className={SECONDARY}>
@@ -125,77 +120,25 @@ export default function HomePage() {
               </Link>
             </div>
 
-            <p className="mt-3 text-[13px] text-ink-6">
-              1st document free (up to 5 pages, signed in) · Works on Mac, Linux &amp; Windows ·{" "}
-              <Link href="/trust" className={INLINE_LINK}>
-                Trust &amp; Privacy
-              </Link>
-            </p>
+            <p className="mt-4 text-[13.5px] text-ink-6">Your first document is free, up to 5 pages. No sales call.</p>
           </div>
         </div>
-        <HeroWaveShowcase />
+        {/* Phones: the town stands under the words; wider screens: it fills the hero behind them */}
+        <TownCanvas
+          view="hero"
+          eager
+          className="relative mt-4 h-[400px] w-full sm:absolute sm:inset-0 sm:-z-10 sm:mt-0 sm:h-full"
+        />
       </section>
 
       {/* Real before & after interactive showcase */}
       <LiveShowcase />
 
-      {/* How it works — 3 clean native steps */}
-      <HowItWorks />
+      {/* Who it's for: the town up close, one building per buyer, with the files that come back */}
+      <WhoItsFor />
 
       {/* Drawn to scale — cost & time comparison */}
       <CostScale />
-
-      {/* Built for real documents + Honest scope boundary (restored on-topic SEO copy in flat style) */}
-      <section id="scope" aria-labelledby="scope-title" className={`${SITE_COLUMN} scroll-mt-24`}>
-        <SectionHead
-          id="scope"
-          title={["Built for real documents.", "Honest about the rest."]}
-          lead="Designed for the everyday files sitting in your compliance backlog, with clear limits stated before you spend a page."
-        />
-
-        <div className="mt-10 grid gap-4 sm:mt-12 md:grid-cols-2">
-          <article className="flex flex-col rounded-2xl border border-edge/[0.06] bg-surface-2 p-6 sm:p-8">
-            <h3 className={H2}>What it handles well</h3>
-            <ul className="mt-5 flex flex-col gap-3.5 text-[15px] leading-[1.55] text-ink-3">
-              {HANDLES_WELL.map((line) => (
-                <li key={line} className="flex items-start gap-3">
-                  <span
-                    aria-hidden="true"
-                    className="mt-[3px] grid size-[18px] shrink-0 place-items-center rounded-full border border-edge/[0.07] bg-surface"
-                  >
-                    <CheckIcon size={12} className="size-3 text-good" />
-                  </span>
-                  <span>{line}</span>
-                </li>
-              ))}
-            </ul>
-          </article>
-
-          <article className="flex flex-col rounded-2xl border border-edge/[0.06] bg-surface-2 p-6 sm:p-8">
-            <h3 className={H2}>What we tell you upfront</h3>
-            <div className="mt-4 flex flex-col gap-3.5">
-              <p className={BODY}>
-                Instead of patching brittle internal tags inside a broken PDF, {SITE_NAME} reads your text, tables,
-                math, links and cropped images and builds a clean, readable, high-contrast accessible document and web
-                page.
-              </p>
-              <p className={BODY}>
-                If your file is a password-locked PDF, a large map or blueprint, or a poster whose millimeter-exact
-                graphic layout cannot change, you see that the moment you add it, before you pay.
-              </p>
-            </div>
-            <p className="mt-auto flex items-start gap-2.5 pt-6 text-[13.5px] leading-[1.5] text-ink-6">
-              <InfoIcon size={16} className="mt-[3px] size-4 shrink-0 text-ink-6" />
-              <span>
-                <Link href="/examples" className={INLINE_LINK}>
-                  See real before and after files
-                </Link>{" "}
-                to judge the rebuilt layout first.
-              </span>
-            </p>
-          </article>
-        </div>
-      </section>
 
       {/* Pricing */}
       <section id="pricing" aria-labelledby="home-pricing-title" className={`${SITE_COLUMN} scroll-mt-24`}>
@@ -276,58 +219,35 @@ export default function HomePage() {
         </ul>
       </section>
 
-      {/* Closing CTA — dark charcoal with crisp Bayer dither top pattern (zero blur) */}
+      {/* Closing: the same town at dusk, every window lit */}
       <section aria-labelledby="closing-title" className={SITE_COLUMN}>
         <div
-          className="relative flex flex-col items-center overflow-hidden border px-6 py-16 text-center text-white sm:py-24"
-          style={{ backgroundColor: "#14171a", borderRadius: 28, borderColor: "rgba(255,255,255,0.09)" }}
+          className="plate-corners relative isolate flex flex-col items-center overflow-hidden px-6 pt-14 text-center sm:pt-20"
+          style={{
+            minHeight: 660,
+            background:
+              "linear-gradient(180deg, #0a3a8e 0%, #1248a1 18%, #2254ae 36%, #4961b0 52%, #6c68ab 62%, #a16d95 72%, #ca757b 80%)",
+          }}
         >
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0"
-            style={{
-              opacity: 0.42,
-              maskImage: "linear-gradient(to bottom, #000 0%, transparent 62%)",
-              WebkitMaskImage: "linear-gradient(to bottom, #000 0%, transparent 62%)",
-            }}
-          >
-            <DitherPattern color="#0d8ea3" direction="down" cell={3} opacity={0.85} />
-          </span>
-
-          <span
-            className="relative z-10 inline-grid size-12 place-items-center rounded-2xl border border-white/15 bg-white/10 text-white"
-            aria-hidden="true"
-          >
-            <FileCheckIcon size={20} className="size-5" />
-          </span>
-
-          <h2
-            id="closing-title"
-            className={`relative z-10 mt-6 max-w-xl ${H2_DISPLAY}`}
-            style={{ color: "#ffffff" }}
-          >
-            Start with one PDF. <span style={{ color: "rgba(255,255,255,0.58)" }}>Review and publish with confidence.</span>
+          <TownCanvas view="close" dusk className="absolute inset-0 -z-10 h-full w-full" />
+          <h2 id="closing-title" className={`max-w-xl ${H2_DISPLAY}`} style={{ color: "#ffffff" }}>
+            Fix your first PDF tonight.{" "}
+            <span style={{ color: "rgba(255,255,255,0.7)" }}>The first document is on us.</span>
           </h2>
-
-          <p className="relative z-10 mt-4 max-w-md text-pretty text-[15.5px] leading-[1.6] text-white/75 sm:text-[16.5px]">
-            Try your first document free (up to 5 pages) and inspect Review Studio, rebuilt PDF/UA-1, and Canvas HTML
-            before buying a pack.
-          </p>
-
-          <div className="relative z-10 mt-8 flex w-full flex-col justify-center gap-2.5 sm:w-auto sm:flex-row">
+          <div className="mt-8 flex w-full flex-col justify-center gap-2.5 sm:w-auto sm:flex-row">
             <Link
               href={GET_STARTED_HREF}
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-white px-6 text-[14.5px] font-medium transition-colors hover:bg-white/90"
-              style={{ color: "#14171a" }}
+              className={`inline-flex h-11 items-center justify-center gap-2 rounded-full bg-white px-6 text-[15px] font-medium transition-colors hover:bg-white/90 ${FOCUS}`}
+              style={{ color: "#0b2a63" }}
             >
-              Try 1 document free
+              Get started
               <ArrowRightIcon size={16} className="size-4" />
             </Link>
             <Link
-              href="/pricing"
-              className="inline-flex h-11 items-center justify-center rounded-full border border-white/25 bg-white/10 px-6 text-[14.5px] font-medium text-white transition-colors hover:bg-white/15"
+              href="/examples"
+              className={`inline-flex h-11 items-center justify-center rounded-full bg-white/15 px-6 text-[15px] font-medium text-white transition-colors hover:bg-white/25 ${FOCUS}`}
             >
-              View pricing
+              See real examples
             </Link>
           </div>
         </div>
