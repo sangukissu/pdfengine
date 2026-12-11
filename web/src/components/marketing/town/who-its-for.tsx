@@ -15,7 +15,34 @@ import {
   SITE_COLUMN,
 } from "@/components/app/ui";
 import { SectionHead } from "../reveal";
-import { TownCanvas, type TownView } from "./town-canvas";
+type TownView = "hall" | "school" | "clinic" | "town";
+
+/** Where each place sits in the painting: [centre x, centre y, part of the painting's width shown]. */
+const FOCUS: Record<TownView, readonly [number, number, number]> = {
+  hall: [0.53, 0.56, 0.32],
+  school: [0.8, 0.57, 0.39],
+  clinic: [0.31, 0.63, 0.34],
+  town: [0.5, 0.5, 0.94],
+};
+
+/**
+ * The painting, framed on one place: day in light, dusk in dark. The picture is sized by the part of the
+ * width to show, or by the bay's height when that is larger, and centred on the place.
+ */
+function Painting({ view }: { view: TownView }) {
+  const [x, y, w] = FOCUS[view];
+  return (
+    <div aria-hidden="true" className="absolute inset-0 overflow-hidden [container-type:size]">
+      <div
+        className="absolute left-1/2 top-1/2 aspect-[1664/943] bg-[url(/town/town-day-1664.webp)] bg-cover dark:bg-[url(/town/town-dusk-1664.webp)]"
+        style={{
+          width: `max(${100 / w}cqw, ${(1664 / 943) * 100}cqh)`,
+          transform: `translate(-${x * 100}%, -${y * 100}%)`,
+        }}
+      />
+    </div>
+  );
+}
 
 type Output = { file: string; what: string; icon: ComponentType<IconProps> };
 
@@ -119,7 +146,7 @@ export function WhoItsFor() {
           className="grid gap-1.5 sm:gap-2 lg:grid-cols-[1.3fr_1fr]"
         >
           <div className={`${RAISED} relative aspect-[4/3] overflow-hidden lg:aspect-auto lg:min-h-[440px]`}>
-            <TownCanvas view={place.id} className="absolute inset-0 h-full w-full" />
+            <Painting view={place.id} />
           </div>
 
           <div className="flex flex-col p-4 sm:p-6">
