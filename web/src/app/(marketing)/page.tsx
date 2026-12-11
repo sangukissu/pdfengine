@@ -127,7 +127,7 @@ export default function HomePage() {
         <TownCanvas
           view="hero"
           eager
-          className="relative mt-4 h-[400px] w-full sm:absolute sm:inset-0 sm:-z-10 sm:mt-0 sm:h-full"
+          className="relative mt-4 h-[400px] w-full sm:absolute sm:inset-0 sm:-z-20 sm:mt-0 sm:h-full"
         />
       </section>
 
