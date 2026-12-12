@@ -10,22 +10,20 @@ import { INLINE_LINK } from "@/components/app/ui";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Sign in" };
 
-export default async function SignInPage(context: { searchParams: Promise<{ next?: string; trial?: string }> }) {
+export default async function SignInPage(context: { searchParams: Promise<{ next?: string }> }) {
   const sp = await context.searchParams;
   const nextPath = safeNext(sp.next, "/dashboard");
   const session = await getSession();
   if (session) redirect(nextPath);
 
   const fixing = nextPath === "/fix";
-  const trial = fixing && sp.trial === "1";
   return (
     <EntryLayout>
       <SignInForm
         methods={signInMethods()}
         nextPath={nextPath}
-        title={trial ? "Fix your first PDF for free." : fixing ? "Continue with your PDF." : "Sign in to PDFtoUA."}
-        intro={trial ? "Enter your email to continue with your PDF. We’ll send a sign-in code. No card required." :
-          "Enter your email to sign in or create an account. We’ll send you a code."}
+        title={fixing ? "Fix your first PDF for free." : "Sign in to PDFtoUA."}
+        intro="Enter your email to sign in or create an account. We’ll send you a code."
       />
       <p className="entry-note">
         By signing in, you agree to our <Link href="/terms" className={INLINE_LINK}>Terms of Service</Link>
