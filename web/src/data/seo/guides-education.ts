@@ -68,7 +68,7 @@ export const EDUCATION_GUIDES: Record<string, GuidePageSpec> = {
             detail: "Upload the failing PDF inside /fix. PDFtoUA extracts text, splits two-page scans, strips JSTOR/ERIC library stamps, normalizes headings and table headers, and validates to 0 ISO 14289-1 errors.",
           },
           {
-            title: "Review images and Read-aloud script in Review Studio",
+            title: "Review images and reading order in Review Studio",
             detail: "Faculty confirm subject-specific chart descriptions in the bulk Images tab and spot-check OCR text on scanned pages—rebuilds are free.",
           },
           {
@@ -184,7 +184,7 @@ export const EDUCATION_GUIDES: Record<string, GuidePageSpec> = {
           },
           {
             title: "Confirm figure descriptions in Review Studio",
-            detail: "Check the Images tab to refine any technical diagram descriptions or mark purely decorative borders, and preview the Read-aloud order.",
+            detail: "Check the Images tab to refine any technical diagram descriptions or mark purely decorative borders, and preview the reading order.",
           },
           {
             title: "Upload into Blackboard Ally's replacement drop zone",
@@ -456,7 +456,7 @@ export const EDUCATION_GUIDES: Record<string, GuidePageSpec> = {
       },
       {
         q: "Can I edit the spoken math description if an equation uses specialized notation?",
-        a: "Yes. Inside Review Studio you can inspect the exact Read-aloud script and edit spoken descriptions (for example, clarifying whether 'v' means velocity or volume, or reading a physics notation in your course's exact convention) and rebuild for free.",
+        a: "Yes. Inside Review Studio you can inspect the reading order and edit spoken descriptions (for example, clarifying whether 'v' means velocity or volume, or reading a physics notation in your course's exact convention) and rebuild for free.",
       },
       {
         q: "Does PDFtoUA charge a higher rate for STEM math PDFs?",

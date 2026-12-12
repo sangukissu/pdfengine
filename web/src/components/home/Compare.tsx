@@ -1,29 +1,20 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { PACKS } from "@/data/plans";
 import { site } from "./content";
 import { Check, Head } from "./Mark";
 import "./compare.css";
 
-/*
- * Why switch: one 20-page document, fixed three ways, against one clock. Time runs on a log scale from a minute to two
- * weeks, and the scroll drives it: a hairline sweeps the axis with the time passed, each lane's bar runs until its
- * job is done, and a lane's range (Acrobat's 5 to 15 hours, a vendor's 3 to 10 business days) shows as a lighter
- * stretch. Every figure comes from each option's public pricing; PDFtoUA's lane is the time you spend reviewing.
- * Reduced motion shows the clock at two weeks.
- */
+// Only hands-on estimates share the clock. Vendor delivery is shown separately.
 const c = site.compare;
-const END = 20160;
+const END = Math.max(...c.lanes.map(lane => lane.hi));
 const pos = (min: number) => Math.log(Math.max(1, min)) / Math.log(END);
 
 function clock(min: number) {
   if (min < 59.5) return `${Math.max(1, Math.round(min))} min`;
-  if (min < 1440) {
-    const h = Math.round(min / 60);
-    return `${h} ${h === 1 ? "hour" : "hours"}`;
-  }
-  const d = Math.round(min / 1440);
-  return `${d} ${d === 1 ? "day" : "days"}`;
+  const h = Math.round(min / 60);
+  return `${h} ${h === 1 ? "hour" : "hours"}`;
 }
 
 export function Compare() {
@@ -37,7 +28,7 @@ export function Compare() {
     const show = (q: number) => {
       if (Math.abs(q - last) < 0.0005) return;
       last = q;
-      const t = Math.exp(q * Math.log(END));
+      const t = q === 1 ? END : Math.exp(q * Math.log(END));
       el.style.setProperty("--now", q.toFixed(4));
       now.current!.textContent = clock(t);
       c.lanes.forEach((lane, i) => {
@@ -106,8 +97,21 @@ export function Compare() {
                 </div>
               </li>
             ))}
-            <span className="cm-now" aria-hidden="true" />
           </ol>
+          <div className="cm-lane cm-vendor">
+            <div className="cm-who">
+              <h3>{c.vendor.name}</h3>
+              <p>{c.vendor.price}</p>
+            </div>
+            <div>
+              <strong>{c.vendor.delivery}</strong>
+              <p>{c.vendor.note}</p>
+            </div>
+          </div>
+          <p className="cm-note">
+            The 20-page estimate uses the per-page rate of each pack. The smallest pack costs ${PACKS[0].priceUsd} for {PACKS[0].pages} pages.
+            {" "}<a href="#pricing">Compare page packs</a>
+          </p>
         </div>
       </div>
     </section>

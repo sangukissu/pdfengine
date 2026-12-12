@@ -187,7 +187,7 @@ export const STRUCTURE_METADATA_ERRORS: Record<string, PdfErrorPageSpec> = {
       },
     ],
     automatedRebuildDetail:
-      "When you don't have the original Word or InDesign file—or Acrobat's auto-tagger turns tables and columns into a mess—PDFtoUA reads every page cleanly, builds a complete ISO 14289-1 tag tree from scratch, verifies zero failed checks, and lets you inspect the exact Read-aloud order side by side.",
+      "When you don't have the original Word or InDesign file—or Acrobat's auto-tagger turns tables and columns into a mess—PDFtoUA reads every page cleanly, builds a complete ISO 14289-1 tag tree from scratch, verifies zero failed checks, and lets you inspect the reading order side by side.",
     verificationChecklist: [
       "Opening the Tags sidebar in Acrobat shows real tags (<H1>, <P>, <L>, <Table>) instead of 'No Tags Available'.",
       "Pressing H in a screen reader jumps cleanly between section headings.",
@@ -524,7 +524,7 @@ export const STRUCTURE_METADATA_ERRORS: Record<string, PdfErrorPageSpec> = {
     verificationChecklist: [
       "Zero empty `<H1>`–`<H6>` heading tags exist in the Tags panel.",
       "Page transitions use real page breaks and paragraph spacing instead of stacked blank lines.",
-      "Reading through the document in NVDA or Review Studio's Read-aloud tab produces zero 'blank' interruptions.",
+      "Check the reading order in Review Studio, then listen for unexpected blank lines in NVDA.",
     ],
     conversion: {
       eyebrow: "Dozens of blank tags in a long Word export?",

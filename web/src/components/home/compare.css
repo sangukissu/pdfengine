@@ -1,4 +1,4 @@
-/* Why switch: three lanes against one clock on a log scale (Compare.tsx). */
+/* Why switch: hands-on time against one clock on a log scale (Compare.tsx). */
 .cm-race { --who: 250px; margin-top: 72px; }
 .cm-axis { display: grid; grid-template-columns: var(--who) minmax(0, 1fr); align-items: end; column-gap: 28px; }
 .cm-clock { font-size: 13.5px; font-weight: 600; color: var(--night-2); }
@@ -6,13 +6,13 @@
 .cm-ticks { position: relative; height: 22px; }
 .cm-ticks span { position: absolute; left: calc(var(--at) * 100%); bottom: 0; translate: -50% 0; font-size: 12px; font-weight: 600; color: var(--night-2); white-space: nowrap; }
 .cm-ticks span:first-child { translate: 0 0; }
-.cm-ticks span:last-child { translate: -100% 0; }
+.cm-ticks span:last-child { left: auto; right: 0; translate: none; }
 
 .cm-lanes { --track: calc(100% - var(--who) - 28px); position: relative; margin-top: 14px; border-top: 1px solid var(--night-line); }
 .cm-lane { display: grid; grid-template-columns: var(--who) minmax(0, 1fr); column-gap: 28px; align-items: center; padding: 26px 0; border-bottom: 1px solid var(--night-line); }
 .cm-who h3 { font-size: 20px; font-weight: 600; letter-spacing: -0.03em; }
 .cm-who p { margin-top: 4px; font-size: 13.5px; line-height: 1.35; color: var(--night-2); }
-.cm-lane.us .cm-who p { color: var(--signal); }
+.cm-lane.us .cm-who p { color: var(--signal-text); }
 
 .cm-track { position: relative; height: 64px; }
 .cm-bar, .cm-range { position: absolute; left: 0; top: 0; height: 26px; border-radius: 13px; }
@@ -20,14 +20,13 @@
 .cm-lane.us .cm-bar { background: var(--signal); }
 .cm-range { left: calc(var(--lo) * 100%); width: calc((var(--hi) - var(--lo)) * 100%); background: repeating-linear-gradient(-45deg, rgb(255 255 255 / 0.14) 0 4px, transparent 4px 8px); }
 .cm-lane.us .cm-range { display: none; }
-.cm-done { position: absolute; left: calc(var(--hi) * 100%); top: 36px; translate: -100% 0; display: inline-flex; align-items: center; gap: 7px; font-size: 13.5px; color: var(--night-2); white-space: nowrap; opacity: 0; transform: translateY(4px); transition: opacity 0.3s ease, transform 0.3s ease; }
-.cm-lane.us .cm-done { left: 0; translate: 0 0; }
+.cm-done { position: absolute; right: 0; top: 36px; display: inline-flex; align-items: center; gap: 7px; font-size: 13.5px; color: var(--night-2); white-space: nowrap; opacity: 0; transform: translateY(4px); transition: opacity 0.3s ease, transform 0.3s ease; }
+.cm-lane.us .cm-done { left: 0; right: auto; }
 .cm-done b { font-weight: 600; color: #fff; }
-.cm-done svg { width: 16px; height: 16px; color: var(--signal); --check-tick: var(--night); }
+.cm-done svg { width: 16px; height: 16px; color: var(--signal-text); --check-tick: var(--night); }
 .cm-lane[data-done] .cm-done { opacity: 1; transform: none; }
 
-.cm-now { position: absolute; top: -10px; bottom: 0; left: calc(var(--who) + 28px + var(--now, 0) * var(--track)); width: 1px; background: rgb(255 255 255 / 0.5); pointer-events: none; }
-.cm-now::before { content: ""; position: absolute; top: 0; left: -3px; width: 7px; height: 7px; border-radius: 50%; background: #fff; }
+.cm-lanes::after { content: ""; position: absolute; top: -10px; bottom: 0; left: calc(var(--who) + 28px + var(--now, 0) * var(--track)); width: 1px; background: rgb(255 255 255 / 0.5); pointer-events: none; }
 .cm-race { --now: 0; }
 
 @media (max-width: 860px) {
@@ -35,7 +34,14 @@
   .cm-axis { grid-template-columns: minmax(0, 1fr); row-gap: 18px; column-gap: 0; }
   .cm-lanes { --track: 100%; }
   .cm-lane { grid-template-columns: minmax(0, 1fr); column-gap: 0; row-gap: 12px; padding: 22px 0 18px; }
-  .cm-now { left: calc(var(--now, 0) * var(--track)); }
-  .cm-ticks span:nth-child(2), .cm-ticks span:nth-child(4) { display: none; }
-  .cm-done { left: 0; translate: 0 0; font-size: 12.5px; white-space: normal; }
+  .cm-lanes::after { left: calc(var(--now, 0) * var(--track)); }
+  .cm-ticks span:nth-child(4) { display: none; }
+  .cm-track { height: auto; padding-top: 36px; }
+  .cm-done { position: static; left: 0; translate: 0 0; font-size: 14px; display: block; white-space: normal; }
 }
+
+.cm-vendor strong { font-size: 20px; font-weight: 600; }
+.cm-vendor p, .cm-note { font-size: 15px; color: var(--night-2); }
+.cm-note { margin-top: 24px; text-wrap: pretty; }
+.cm-note a { color: white; text-decoration: underline; text-underline-offset: 4px; }
+.cm-done svg { display: inline-block; vertical-align: middle; margin-right: 4px; }

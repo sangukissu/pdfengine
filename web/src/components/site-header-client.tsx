@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowRightIcon } from "@/components/icons";
-import { BrandLogo, ThemeSwitch } from "@/components/app/brand";
+import { BrandLogo } from "@/components/app/brand";
 import { FOCUS, PRIMARY_PLAIN_SM, SECONDARY_SM } from "@/components/app/ui";
 import { GET_STARTED_HREF } from "@/data/site";
 
@@ -118,7 +118,7 @@ export function SiteHeaderClient({ signedIn, credits }: { signedIn: boolean; cre
   // The bar's action folds away while the phone menu is open: the menu carries it at its foot.
   const foldWhileOpen = menu ? { tabIndex: -1, "aria-hidden": true } : {};
   const foldClass = menu ? "max-lg:pointer-events-none max-lg:scale-90 max-lg:opacity-0" : "";
-  const lastSlot = NAV_LINKS.length + 2;
+  const lastSlot = NAV_LINKS.length + 1;
 
   return (
     <header
@@ -162,10 +162,6 @@ export function SiteHeaderClient({ signedIn, credits }: { signedIn: boolean; cre
             })}
           </ul>
           <div className="nav-sheet-item mx-3 my-2 h-px bg-edge/[0.07]" style={slot(NAV_LINKS.length)} />
-          <div className="nav-sheet-item flex h-12 items-center justify-between px-3" style={slot(NAV_LINKS.length + 1)}>
-            <span className="text-[15px] text-ink-5">Theme</span>
-            <ThemeSwitch />
-          </div>
           <div className="nav-sheet-item mt-2 grid grid-cols-2 gap-2 p-1" style={slot(lastSlot)}>
             {signedIn ? (
               <>
@@ -233,10 +229,6 @@ export function SiteHeaderClient({ signedIn, credits }: { signedIn: boolean; cre
           </nav>
 
           <div className="ml-auto flex items-center gap-2">
-            <div className="hidden lg:block">
-              <ThemeSwitch compact />
-            </div>
-
             {signedIn ? (
               <>
                 <Link

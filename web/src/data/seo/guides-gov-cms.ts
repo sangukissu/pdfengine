@@ -601,7 +601,7 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
           "Clean CMS HTML paste snippet: drops directly into Gutenberg Custom HTML, Elementor/Bricks text widgets, or Drupal CKEditor 5 Source view and inherits your client's stylesheet automatically.",
           "Script-free WCAG 2.1 AA HTML5 web form (`web-form.html`): gives your developers labeled `<input>`, `<select>`, `<fieldset>`, and `required` markup ready to wire into Gravity Forms, WPForms, CF7, or Drupal Webform.",
           "Rebuilt PDF/UA-1 download (`accessible.pdf`): passes all 87 automated ISO 14289-1 checks with keyboard-fillable widgets on forms so clients can overwrite broken Media Library files and delete the inaccessible originals.",
-          "2-minute client/editor sign-off in Review Studio: check cropped figure alt text, headings, and Read-aloud sequence side-by-side and rebuild free as many times as needed before publishing.",
+          "2-minute client/editor sign-off in Review Studio: check cropped figure alt text, headings, and reading order side-by-side and rebuild free as many times as needed before publishing.",
         ],
       },
       {

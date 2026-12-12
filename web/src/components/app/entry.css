@@ -1,0 +1,59 @@
+.entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.04fr);
+  min-height: 100dvh;
+  font-family: var(--font-inrond), system-ui, sans-serif;
+  font-weight: 500;
+  letter-spacing: -.03em;
+  background: var(--surface);
+  color: var(--ink);
+}
+.entry-left {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: clamp(24px, 3vw, 56px) clamp(28px, 4vw, 80px);
+}
+.entry header, .entry footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.entry footer, .entry-note {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink-5);
+}
+.entry-body { margin: auto; width: min(100%, 414px); padding: 64px 0; }
+.entry-body h1 {
+  font-size: clamp(36px, 3.6vw, 58px);
+  line-height: 1.04;
+  font-weight: 600;
+  letter-spacing: -.045em;
+  text-wrap: balance;
+}
+.entry-intro { font-size: 17px; line-height: 1.5; color: var(--ink-5); margin: 18px 0 32px; text-wrap: pretty; }
+.entry-note { margin-top: 22px; text-wrap: pretty; }
+.entry-note + .entry-note { margin-top: 10px; }
+.entry form input { height: 50px; font-size: 16px; padding-inline: 20px; }
+.entry form input::placeholder { color: var(--ink-6); }
+.entry form [type=submit] { height: 50px; padding-right: 8px; font-size: 16px; }
+.entry form p { overflow-wrap: anywhere; }
+.entry :focus-visible { outline: 2px solid var(--primary-text); outline-offset: 3px; }
+.entry-art {
+  position: sticky;
+  top: 14px;
+  height: calc(100dvh - 28px);
+  margin: 14px 14px 14px 0;
+  border-radius: 28px;
+  background: #10182e url(/home/court-book.webp) 50% 54% / cover no-repeat;
+}
+@media (max-width: 859px) {
+  .entry { grid-template-columns: minmax(0, 1fr); }
+  .entry-left { padding: 22px clamp(18px, 6vw, 42px) 30px; }
+  .entry-body { padding: clamp(40px, 9svh, 84px) 0; }
+  .entry-body h1 { font-size: clamp(34px, 9vw, 46px); }
+  .entry-art { display: none; }
+}

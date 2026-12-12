@@ -384,7 +384,7 @@ export function ReviewStudio({
     if (hasImages) list.push({ key: "images", label: "Images" });
     list.push({ key: "details", label: "Details" });
     if (showFormTab) list.push({ key: "form", label: "Form" });
-    list.push({ key: "read", label: "Read aloud" });
+    list.push({ key: "read", label: "Reading order" });
     return list;
   }, [hasImages, showFormTab]);
 
@@ -410,7 +410,7 @@ export function ReviewStudio({
     });
   }, [ast, currentPage, flaggedOnly, flaggedPages, searchQuery]);
 
-  const readAloud = useMemo(() => (ast && tab === "read" ? buildScreenReaderScript(ast) : []), [ast, tab]);
+  const readingOrder = useMemo(() => (ast && tab === "read" ? buildScreenReaderScript(ast) : []), [ast, tab]);
   const formSrcDoc = useMemo(
     () => (ast && tab === "form" ? buildScriptFreeWebFormHtml(ast.title, ast.lang, formFields) : ""),
     [ast, formFields, tab]
@@ -1173,10 +1173,10 @@ export function ReviewStudio({
           {tab === "read" && (
             <div className="flex flex-col gap-3">
               <p className="text-[14px] leading-[1.55] text-ink-5">
-                The order a screen reader reads it in. Click a line to change it.
+                Preview the order of the rebuilt content. Select a line to edit it. Test the downloaded PDF with a screen reader to verify navigation.
               </p>
               <ol className="flex flex-col">
-                {readAloud.map((line) => (
+                {readingOrder.map((line) => (
                   <li key={line.id}>
                     <button
                       type="button"

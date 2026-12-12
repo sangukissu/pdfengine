@@ -125,7 +125,7 @@ export function buildSoftwareApplicationSchema(options?: {
             "Canvas, Blackboard, WordPress, Drupal, and CivicPlus paste-ready HTML",
             "Fillable PDF/UA-1 form fields and script-free WCAG 2.1 AA HTML5 web forms",
             "Vision OCR for scanned PDFs with two-page spread splitting and deskewing",
-            "Side-by-side Review Studio for alt text, headings, tables, and screen-reader script",
+            "Side-by-side Review Studio for alt text, headings, tables, and reading order",
           ],
         }),
   };

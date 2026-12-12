@@ -62,7 +62,7 @@ export function GuidesDirectory({ items }: { items: readonly GuideDirectoryItem[
           aria-pressed={selected === "All"}
           className={`touch-target relative rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors ${FOCUS} ${
             selected === "All"
-              ? "bg-primary text-primary-ink"
+              ? "bg-primary text-primary-foreground"
               : "border border-edge/[0.1] bg-surface-2 text-ink-4 hover:text-ink"
           }`}
         >
@@ -79,7 +79,7 @@ export function GuidesDirectory({ items }: { items: readonly GuideDirectoryItem[
               aria-pressed={active}
               className={`touch-target relative rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors ${FOCUS} ${
                 active
-                  ? "bg-primary text-primary-ink"
+                  ? "bg-primary text-primary-foreground"
                   : "border border-edge/[0.1] bg-surface-2 text-ink-4 hover:text-ink"
               }`}
             >

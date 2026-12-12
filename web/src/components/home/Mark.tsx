@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ArrowRightIcon } from "@/components/icons";
+import { ArrowRightIcon, ChevronRightIcon } from "@/components/icons";
 import { site } from "./content";
 
 /** The product's logo mark (public/brand). */
@@ -26,13 +26,13 @@ export function Cta({ dark = false }: { dark?: boolean }) {
   );
 }
 
-/** The site's main button: the teal pill with the round arrow chip (see .go in home.css). */
+/** The site's main button: the orange pill with the round chevron chip (see .go in home.css). */
 export function Go({ href, small = false, className = "", children }: { href: string; small?: boolean; className?: string; children: ReactNode }) {
   return (
     <a className={`go${small ? " sm" : ""}${className ? ` ${className}` : ""}`} href={href}>
       {children}
       <span className="go-chip" aria-hidden="true">
-        <ArrowRightIcon size={small ? 14 : 16} />
+        <ChevronRightIcon size={small ? 18 : 20} />
       </span>
     </a>
   );

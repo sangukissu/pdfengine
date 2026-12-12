@@ -17,7 +17,14 @@ function plainError(err: unknown, step: "email" | "otp"): string {
   return step === "email" ? "Couldn't send the code. Try again." : "Couldn't sign you in. Try again.";
 }
 
-export function SignInForm({ methods, nextPath }: { methods: SignInMethod[]; nextPath: string }) {
+type SignInProps = {
+  methods: SignInMethod[];
+  nextPath: string;
+  title: string;
+  intro: string;
+};
+
+export function SignInForm({ methods, nextPath, title, intro }: SignInProps) {
   const [step, setStep] = useState<"email" | "otp">("email");
   const [email, setEmail] = useState("");
   const [otp, setOtp] = useState("");
@@ -68,6 +75,12 @@ export function SignInForm({ methods, nextPath }: { methods: SignInMethod[]; nex
 
   return (
     <div className="flex flex-col gap-5">
+      <div>
+        <h1>{step === "email" ? title : "Check your email."}</h1>
+        <p className="entry-intro mb-2! [overflow-wrap:anywhere]">
+          {step === "email" ? intro : `Enter the 6-digit code we sent to ${email.trim()}.`}
+        </p>
+      </div>
       {error && (
         <p role="alert" className="text-[14px] leading-[1.5] text-bad">
           {error}
@@ -80,6 +93,7 @@ export function SignInForm({ methods, nextPath }: { methods: SignInMethod[]; nex
             Email
             <input
               type="email"
+              disabled={busy}
               required
               autoComplete="email"
               value={email}
@@ -89,7 +103,7 @@ export function SignInForm({ methods, nextPath }: { methods: SignInMethod[]; nex
             />
           </label>
           <button type="submit" disabled={busy} className={`${PRIMARY} w-full justify-between!`}>
-            Send code
+            {busy ? "Sending…" : "Email me a code"}
             {busy ? (
               <span className="grid size-[33px] place-items-center">
                 <LoaderIcon size={16} className="size-4 animate-spin" />
@@ -101,14 +115,12 @@ export function SignInForm({ methods, nextPath }: { methods: SignInMethod[]; nex
         </form>
       ) : (
         <form onSubmit={verifyCode} className="flex flex-col gap-4">
-          <p className="text-[14.5px] leading-[1.55] text-ink-5">
-            We sent a 6-digit code to <span className="font-medium text-ink">{email}</span>.
-          </p>
           <label className={LABEL}>
             Code
             <input
               type="text"
               inputMode="numeric"
+              disabled={busy}
               autoComplete="one-time-code"
               pattern="[0-9]{6}"
               maxLength={6}
@@ -116,11 +128,11 @@ export function SignInForm({ methods, nextPath }: { methods: SignInMethod[]; nex
               autoFocus
               value={otp}
               onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
-              className={`${FIELD} mt-1.5 h-12! text-center font-mono text-[20px]! tracking-[0.3em]`}
+              className={`${FIELD} mt-1.5 h-12! text-center tabular-nums text-[20px]! tracking-[0.3em]`}
             />
           </label>
           <button type="submit" disabled={busy || otp.length !== 6} className={`${PRIMARY} w-full justify-between!`}>
-            Sign in
+            {busy ? "Signing in…" : "Sign in"}
             {busy ? (
               <span className="grid size-[33px] place-items-center">
                 <LoaderIcon size={16} className="size-4 animate-spin" />
@@ -131,6 +143,7 @@ export function SignInForm({ methods, nextPath }: { methods: SignInMethod[]; nex
           </button>
           <button
             type="button"
+            disabled={busy}
             onClick={() => {
               setStep("email");
               setOtp("");

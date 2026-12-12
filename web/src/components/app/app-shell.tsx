@@ -12,6 +12,7 @@ import {
   LogOutIcon,
   type IconProps,
 } from "@/components/icons";
+import { THEME_SCRIPT, ThemeSync } from "@/lib/ui/theme";
 import { authClient } from "@/lib/accounts/client";
 import { BrandLogo, ThemeSwitch } from "./brand";
 import {
@@ -212,11 +213,17 @@ export function AppShell({ user, children }: { user: AppUser | null; children: R
       <a href="#main-content" className="skip-link">
         Skip to content
       </a>
-      <header className="mx-auto flex h-16 w-full max-w-[1400px] items-center justify-between gap-4 px-4 sm:px-6">
-        <BrandLogo href={user ? "/dashboard" : "/"} />
-        <ThemeSwitch />
-      </header>
-      <main id="main-content" tabIndex={-1} className={`flex-1 outline-none ${user ? "pb-28 sm:pb-32" : "pb-16"}`}>
+      {user && (
+        <>
+          <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+          <ThemeSync />
+          <header className="mx-auto flex h-16 w-full max-w-[1400px] items-center justify-between gap-4 px-4 sm:px-6">
+            <BrandLogo href="/dashboard" />
+            <ThemeSwitch />
+          </header>
+        </>
+      )}
+      <main id="main-content" tabIndex={-1} className={`flex-1 outline-none ${user ? "pb-28 sm:pb-32" : ""}`}>
         {children}
       </main>
       {user && <AppDock user={user} />}

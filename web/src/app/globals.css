@@ -3,21 +3,38 @@
 /* Dark mode follows a `.dark` class set before first paint (see lib/ui/theme.ts). */
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* The site's palette: one ink with every grey drawn from it, white page, grey plates, one cyan.
+/* The site's palette: one ink with every grey drawn from it, white page, grey plates, one orange.
    Greys are tuned so ink-6 still passes WCAG AA (4.5:1) on both the page and a plate.
    The colour lives only in the action, its links and the room's light; surfaces stay neutral.
    Elevation uses tonal plates and crisp 1px hairlines — never heavy outer drop shadows. */
 :root {
   color-scheme: light;
 
-  /* Deep teal in light: white label on the button passes AA (4.97:1 on its fill). */
-  --primary: #0a7f92;
-  --primary-text: #076f80;
+  /* The brand: #fc6635 and its steps, the same hue at other lightnesses. This is the only place a brand colour is
+     written; everything else (the app, the home page, the marketing pages) reads these or the roles below.
+     The accent is 500 (#fc6635) everywhere: fills, links, marks, in both themes. It takes a white label and a white arrow
+     chip (3:1: AA for large text only; 950 would give 6.5:1). As text on white it is 3:1, under AA's 4.5:1 for body copy; 600 (5.3:1) is the step
+     to reach for where a small accent word must pass. */
+  --brand-50: #fff4f0;
+  --brand-100: #ffe8e1;
+  --brand-200: #fed9cd;
+  --brand-300: #fdab90;
+  --brand-400: #fd8d68;
+  --brand-500: #fc6635;
+  --brand-600: #c93403;
+  --brand-700: #ab2c03;
+  --brand-800: #7e2002;
+  --brand-900: #4b1301;
+  --brand-950: #1e0800;
+
+  /* The roles: all of them are the brand itself. */
+  --primary: var(--brand-500);
+  --primary-text: var(--brand-500);
   --primary-foreground: #ffffff;
   /* A deeper step of the same colour, for the button's edge and fill (never navy or grey). */
-  --primary-shade: #034955;
+  --primary-shade: var(--brand-700);
   /* The light that falls into the top of marketing pages. */
-  --room-light: #19b6cf;
+  --room-light: var(--brand-400);
 
   --ink: #232323;
   --ink-2: #333333;
@@ -46,12 +63,12 @@
 .dark {
   color-scheme: dark;
 
-  /* Bright cyan in dark: it takes a near-black label (8.9:1 on its fill), not white. */
-  --primary: #22cfe6;
-  --primary-text: #62e0f1;
-  --primary-foreground: #021a1f;
-  --primary-shade: #107a89;
-  --room-light: #16bcd6;
+  /* On dark pages the accent stays the brand (6.2:1 on the page). */
+  --primary: var(--brand-500);
+  --primary-text: var(--brand-500);
+  --primary-foreground: #ffffff;
+  --primary-shade: var(--brand-700);
+  --room-light: var(--brand-500);
 
   --ink: #ededed;
   --ink-2: #dedede;
@@ -81,6 +98,17 @@
   --color-primary-text: var(--primary-text);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary-shade: var(--primary-shade);
+  --color-brand-50: var(--brand-50);
+  --color-brand-100: var(--brand-100);
+  --color-brand-200: var(--brand-200);
+  --color-brand-300: var(--brand-300);
+  --color-brand-400: var(--brand-400);
+  --color-brand-500: var(--brand-500);
+  --color-brand-600: var(--brand-600);
+  --color-brand-700: var(--brand-700);
+  --color-brand-800: var(--brand-800);
+  --color-brand-900: var(--brand-900);
+  --color-brand-950: var(--brand-950);
   --color-ink: var(--ink);
   --color-ink-2: var(--ink-2);
   --color-ink-3: var(--ink-3);
@@ -546,7 +574,7 @@
   opacity: 1;
 }
 
-/* Hero eyebrow badge: mirrors the nested pill-in-pill rhythm of the CTA with a cyan-tinted frosted glass border. */
+/* Hero eyebrow badge: mirrors the nested pill-in-pill rhythm of the CTA with a brand-tinted frosted glass border. */
 .hero-badge {
   background: color-mix(in srgb, var(--surface) 84%, var(--room-light) 4%);
   backdrop-filter: blur(10px);
@@ -659,7 +687,7 @@
   }
 }
 
-/* The centre: miniature woven guilloche wreath + minted teal enamel verification jewel. */
+/* The centre: miniature woven guilloche wreath + minted brand-orange enamel verification jewel. */
 .seal-core {
   position: absolute;
   left: 50%;
@@ -690,16 +718,16 @@
   stop-color: #1a1a1a;
 }
 .seal-check-top {
-  stop-color: #18a6bc;
+  stop-color: var(--brand-500);
 }
 .seal-check-bot {
-  stop-color: #044e5b;
+  stop-color: var(--brand-700);
 }
 .dark .seal-check-top {
-  stop-color: #7ae9f7;
+  stop-color: var(--brand-300);
 }
 .dark .seal-check-bot {
-  stop-color: #119db1;
+  stop-color: var(--brand-500);
 }
 .seal-check-outer {
   animation: seal-fade 600ms ease-out 240ms backwards;

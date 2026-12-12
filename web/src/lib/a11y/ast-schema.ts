@@ -481,7 +481,7 @@ function languageName(code: string): string {
   }
 }
 
-/** What a screen reader says, in reading order: one line per block, in plain words for the person checking it. */
+/** A text outline of the rebuilt blocks in reading order. Actual screen reader output varies. */
 export function buildScreenReaderScript(
   ast: DocumentAST
 ): Array<{ id: string; role: string; spoken: string }> {

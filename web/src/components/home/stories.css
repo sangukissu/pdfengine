@@ -6,7 +6,7 @@
 .st-pages { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; padding: 30px 28px 0; border-radius: 20px; background: var(--floor); overflow: hidden; }
 .st-pages figure { display: grid; align-content: start; gap: 10px; min-width: 0; }
 .st-pages figcaption { order: -1; font-size: 13px; font-weight: 600; color: var(--ink-3); }
-.st-pages figcaption.on { color: var(--signal); }
+.st-pages figcaption.on { color: var(--signal-text); }
 .st-pages img { width: 100%; height: auto; border-radius: 3px 3px 0 0; background: #fff; box-shadow: 0 0 0 1px rgb(12 12 14 / 0.07); }
 
 .st-receipt { min-width: 0; display: flex; flex-direction: column; padding: 22px 24px 20px 14px; }
@@ -24,7 +24,7 @@
 .st-facts dd { margin-top: 4px; font-size: 17px; font-weight: 600; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
 .st-files { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 6px; }
 .st-files li { height: 32px; padding: 0 13px 0 7px; display: inline-flex; align-items: center; gap: 7px; border-radius: 16px; background: var(--floor); font-size: 13.5px; font-weight: 600; }
-.st-files svg { width: 18px; height: 18px; color: var(--signal); }
+.st-files svg { width: 18px; height: 18px; color: var(--signal-text); }
 
 @media (max-width: 959px) {
   .st-card { height: auto; grid-template-columns: 1fr; top: calc(84px + var(--i) * 14px); }

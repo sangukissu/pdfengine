@@ -68,15 +68,15 @@ async function withStore<T>(mode: IDBTransactionMode, run: (store: IDBObjectStor
   }
 }
 
-export async function savePendingFile(file: File, choice: PendingChoice | null = null): Promise<void> {
+export async function savePendingFile(file: File, choice: PendingChoice | null = null, result: BrowserCheckResult | null = null): Promise<void> {
   const record: StoredRecord = {
     blob: file,
     name: file.name,
     type: file.type || "application/pdf",
     lastModified: file.lastModified,
     choice,
-    result: null,
-    resultVersion: null,
+    result,
+    resultVersion: result ? CHECK_RESULT_VERSION : null,
     savedAt: Date.now(),
   };
   await withStore("readwrite", (s) => s.put(record, KEY));

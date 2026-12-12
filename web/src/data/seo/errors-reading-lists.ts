@@ -292,17 +292,17 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
       },
     ],
     automatedRebuildDetail:
-      "PDFtoUA's column-zone detector automatically separates multi-column pages into clean top-to-bottom reading order, strips running headers/footers, and gives you a dedicated Read-aloud tab inside Review Studio where you can read the exact linear screen-reader script and reorder any block with one click.",
+      "PDFtoUA's column-zone detector automatically separates multi-column pages into clean top-to-bottom reading order, strips running headers/footers, and gives you a Reading order tab in Review Studio where you can inspect the sequence of blocks.",
     verificationChecklist: [
       "Stepping down the Tags tree highlights every heading, paragraph, column, and table in logical human sequence.",
       "Running page headers, footers, and page numbers never interrupt mid-sentence.",
-      "Listening in NVDA, VoiceOver, or Review Studio's Read-aloud tab sounds natural from start to finish.",
+      "Check the order in Review Studio, then listen to the downloaded PDF in NVDA or VoiceOver.",
     ],
     conversion: {
       eyebrow: "Scrambled multi-column brochures or articles?",
       heading: "Fix reading order and inspect the spoken script side by side.",
       headingAside: "1st doc free (≤5p) · packs from $24.",
-      body: "Review Studio shows the exact linear Read-aloud script next to your original page so verifying reading order takes seconds.",
+      body: "Review Studio shows a text preview of the reading order next to your original page so verifying reading order takes seconds.",
       primaryLabel: "Get started",
       secondaryHref: "/examples",
       secondaryLabel: "See real before & after files",
@@ -318,7 +318,7 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
       },
       {
         q: "How do I test reading order on a Mac without installing NVDA?",
-        a: "Use PAC 2026's Screen Reader Preview (Windows), macOS built-in VoiceOver (`Cmd+F5`), or PDFtoUA's browser-based Read-aloud tab inside Review Studio.",
+        a: "Use PAC 2026's Screen Reader Preview (Windows), macOS built-in VoiceOver (`Cmd+F5`), or another screen reader. Review Studio’s Reading order tab gives you a text preview.",
       },
       {
         q: "Why do two-page scanned book chapters always fail reading order?",
@@ -737,7 +737,7 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
     verificationChecklist: [
       "Sentences wrapping across pages read continuously without header/footer interruptions.",
       "Page numbers, watermarks, and library stamps are marked as background Artifacts.",
-      "Review Studio's Read-aloud script flows cleanly across page boundaries.",
+      "Review Studio's reading order flows cleanly across page boundaries.",
     ],
     conversion: {
       eyebrow: "Scanned articles, council packets, or Bates-stamped briefs?",

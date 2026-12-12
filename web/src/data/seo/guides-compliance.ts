@@ -171,7 +171,7 @@ export const COMPLIANCE_GUIDES: Record<string, GuidePageSpec> = {
       },
       {
         q: "Is automated PDF remediation legally sufficient on its own for ADA Title II?",
-        a: "No automated tool alone can guarantee legal compliance because contextual alt text, scanned OCR accuracy, and complex reading order require human verification. PDFtoUA enforces zero failed automated ISO 14289-1 structural checks and includes Review Studio so staff can verify images and read-aloud order before publishing.",
+        a: "No automated tool alone can guarantee legal compliance because contextual alt text, scanned OCR accuracy, and complex reading order require human verification. PDFtoUA enforces zero failed automated ISO 14289-1 structural checks and includes Review Studio so staff can verify images and reading order before publishing.",
       },
     ],
     relatedLinks: [

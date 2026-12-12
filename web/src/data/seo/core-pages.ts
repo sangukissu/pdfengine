@@ -115,7 +115,7 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
             ["Catches untagged paths & font CMaps", "Frequently missed", "Yes", "Yes"],
             ["Flags statutory / XFA / locked forms", "No upfront triage", "Error codes only", "Plain-English triage before spend"],
             ["Fixes errors automatically", "Manual tag-tree work required", "Checker only (cannot fix)", "Rebuilds PDF/UA-1 + WCAG HTML + Web Form"],
-            ["Human review workflow", "Tag tree & Reading Order panels", "Screen Reader Preview", "Side-by-side Studio + Read-aloud script"],
+            ["Human review workflow", "Tag tree & Reading Order panels", "Screen Reader Preview", "Side-by-side Studio + reading order"],
           ],
         },
       },
@@ -358,7 +358,7 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
       },
       {
         title: "Review and refine in Review Studio",
-        detail: "Check headings, table headers, cropped image descriptions, and the Read-aloud screen-reader script side by side with the original pages—rebuilds are unlimited and free.",
+        detail: "Check headings, table headers, cropped image descriptions, and the reading order side by side with the original pages—rebuilds are unlimited and free.",
       },
       {
         title: "Download standalone HTML, Canvas snippet, and PDF/UA-1",
@@ -537,7 +537,7 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
       },
       {
         title: "Spot-check figures and reading order in Review Studio",
-        detail: "Open the Images tab to confirm or tweak descriptions on charts and diagrams, and skim the Read-aloud tab—especially on scanned chapters.",
+        detail: "Open the Images tab to confirm or tweak descriptions on charts and diagrams, and skim the Reading order tab—especially on scanned chapters.",
       },
       {
         title: "Upload the fixed PDF through the Ally feedback panel",

@@ -1,31 +1,4 @@
-/* The last call, on the dark panel the footer closes (End.tsx; the footer is in footer.css). */
-.end-call { position: relative; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 56px 96px; align-items: center; padding: clamp(120px, 12vw, 168px) 0 clamp(110px, 10vw, 148px); }
-.end-call h2 { max-width: 12ch; font-size: clamp(44px, 5.6vw, 84px); line-height: 0.98; letter-spacing: -0.05em; font-weight: 600; text-wrap: balance; }
-.end-lead { margin-top: 24px; max-width: 28em; font-size: clamp(16.5px, 1.3vw, 19px); line-height: 1.5; font-weight: 500; color: var(--night-2); }
-.end-actions { margin-top: 36px; }
-.end-actions .cta-note { color: rgb(255 255 255 / 0.55); }
-
-/* the same words, as a screen reader reads them */
-.end-read-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.end-read-head p { font-size: 14.5px; font-weight: 600; color: var(--night-2); }
-.end-read-head .pill { height: 40px; padding: 0 16px; font-size: 14px; }
-.end-read-head .pill svg { width: 13px; height: 13px; }
-.end-lines { margin-top: 18px; border-top: 1px solid var(--night-line); }
-.end-lines li { display: grid; gap: 8px; padding: 22px 0; border-bottom: 1px solid var(--night-line); transition: opacity 0.3s ease; }
-.end-lines b { font-size: 13px; font-weight: 600; letter-spacing: 0; color: var(--signal); }
-.end-lines span { font-size: 18px; line-height: 1.45; color: rgb(255 255 255 / 0.86); text-wrap: pretty; }
-.end-lines li:first-child span { font-size: 22px; line-height: 1.3; font-weight: 600; letter-spacing: -0.03em; color: #fff; }
-.end-read[data-playing] .end-lines li { opacity: 0.38; }
-.end-read[data-playing] .end-lines li[data-now] { opacity: 1; }
-
-/* the ring a screen reader would show, only while the page is being read */
-.end-ring { position: absolute; left: 0; top: 0; width: 0; height: 0; border-radius: 16px; box-shadow: 0 0 0 3px var(--signal); opacity: 0; pointer-events: none; transition: transform 0.55s var(--spring), width 0.55s var(--spring), height 0.55s var(--spring), border-radius 0.55s ease, opacity 0.3s ease; }
-
-@media (max-width: 959px) {
-  .end-call { grid-template-columns: minmax(0, 1fr); padding: 110px 0 90px; }
-  .end-call h2 { font-size: clamp(40px, 10vw, 64px); }
-}
-@media (max-width: 759px) {
-  .end-lines span { font-size: 16px; }
-  .end-lines li:first-child span { font-size: 19px; }
-}
+.end-call { text-align: center; padding: clamp(80px, 10vw, 148px) 0; }
+.end-call h2 { margin: auto; max-width: 17ch; font-size: clamp(36px, 6vw, 84px); line-height: 1; letter-spacing: -.045em; font-weight: 600; text-wrap: balance; }
+.end-lead { margin: 22px auto 32px; max-width: 30em; font-size: clamp(16px, 1.3vw, 19px); line-height: 1.5; color: var(--night-2); text-wrap: balance; }
+.end-call .cta { justify-content: center; }

@@ -71,7 +71,7 @@ const WCAG_LEVEL_AA_TABLE = {
     ["2.4.6 Headings and Labels", "Supports", "Section headings and form controls clearly describe their topic or purpose."],
     ["2.4.7 Focus Visible", "Supports", "All focusable elements display a high-contrast 3px :focus-visible ring."],
     ["4.1.3 Status Messages", "Supports", "Upload progress, check states, checkout polling, and copy confirmations announce via aria-live='polite' or role='alert'."],
-    ["Review Studio Canvas Preview", "Partially Supports", "The side-by-side visual PDF page preview renders a visual reference of the original source PDF; full accessible text, editing controls, and a plain-text Read-aloud script are available beside it via keyboard and screen reader."],
+    ["Review Studio Canvas Preview", "Partially Supports", "The side-by-side visual PDF page preview renders a visual reference of the original source PDF; full accessible text, editing controls, and a plain-text reading order preview are available beside it via keyboard and screen reader."],
   ],
 };
 

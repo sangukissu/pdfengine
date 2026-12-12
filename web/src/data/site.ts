@@ -14,10 +14,7 @@ export const SITE_TAGLINE =
 export const SITE_DESCRIPTION =
   "Passes all 87 automated PDF/UA-1 checks + side-by-side Review Studio to verify reading order, tables, and alt text in 2 minutes. Rebuilt PDF/UA-1, WCAG 2.1 AA HTML, and Canvas snippets — first document (up to 5 pages) free.";
 
-/**
- * Where every "Get started" goes. /fix asks a signed-out visitor to sign in and brings them back,
- * so one link serves both.
- */
+/** Guests can check locally before signing in to start a fix. */
 export const GET_STARTED_HREF = "/fix";
 
 export function absoluteUrl(path: string): string {

@@ -22,10 +22,6 @@ export const metadata: Metadata = {
   title: { absolute: `${SITE_NAME} — ${SITE_TAGLINE}` },
 };
 
-/*
- * The home page tells one story: the problem (a PDF read out of order), how PDFtoUA fixes it, real files before and
- * after, why switch from fixing by hand, pricing, questions, and the last call.
- */
 export default function HomePage() {
   const faqSchema = buildFaqSchema(site.faq.items.map((item) => ({ q: item.q, a: `${item.lead} ${item.a}` })));
   return (

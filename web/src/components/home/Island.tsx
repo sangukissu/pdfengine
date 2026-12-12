@@ -8,8 +8,7 @@ import "./island.css";
 
 /*
  * The island: one black capsule at the top of the page that changes shape for whatever the visitor does.
- * On a desktop it grows into each menu, on a phone into the whole menu, and while the page is being read aloud it
- * becomes the player. It never moves on its own.
+ * On a desktop it grows into each menu, on a phone into the whole menu. It never moves on its own.
  * Its width, height and corner radius come from the layer it shows (sizeIsland), and CSS springs carry it between them.
  */
 
@@ -85,9 +84,6 @@ export function Island({ home = false }: { home?: boolean }) {
     const menuEl = q<HTMLElement>(".isl-menu");
     const menuBtn = q<HTMLButtonElement>(".isl-open");
     const scrim = document.querySelector<HTMLElement>(".isl-scrim")!;
-    const playEl = q<HTMLElement>(".isl-play");
-    const playLabel = q<HTMLElement>(".isl-ptext span");
-    const playText = q<HTMLElement>(".isl-ptext b");
     const panels = Object.fromEntries(ORDER.map((k) => [k, q<HTMLElement>(`[data-panel="${k}"]`)]));
     const triggers = [...navWide.querySelectorAll<HTMLButtonElement>(".isl-trig")];
     const groups = [...menuEl.querySelectorAll<HTMLElement>(".isl-g")];
@@ -102,7 +98,6 @@ export function Island({ home = false }: { home?: boolean }) {
       const navW = wide ? navWide.offsetWidth : navCompact.querySelector<HTMLElement>(".isl-brand")!.offsetWidth + menuBtn.offsetWidth + 15 + 6 + 18;
       const lw = wide ? navW : Math.min(W - 20, 380);
       let w = navW, h = rowH, r = rowH / 2;
-      if (s === "player") { w = Math.min(W - 16, 660); h = playEl.offsetHeight; r = Math.min(h / 2, 28); }
       if (panels[s] && wide) { const p = panels[s]; w = Math.max(navW, p.offsetWidth); h = rowH + p.offsetHeight; r = 26; }
       if (s === "menu") {
         // the menu's height without its groups' lists, plus the one list that is open
@@ -117,7 +112,6 @@ export function Island({ home = false }: { home?: boolean }) {
       st.setProperty("--navw", `${navW}px`);
       st.setProperty("--lw", `${lw}px`);
       st.setProperty("--mw", `${W - 16}px`);
-      st.setProperty("--plw", `${Math.min(W - 16, 660)}px`);
       st.setProperty("--iw", `${w}px`);
       st.setProperty("--ih", `${h}px`);
       st.setProperty("--ir", `${r}px`);
@@ -222,21 +216,6 @@ export function Island({ home = false }: { home?: boolean }) {
     mq.addEventListener("change", onMq);
     off.push(() => mq.removeEventListener("change", onMq));
 
-    /* read aloud: a section sends what is being said (see Tour.tsx); the island shows it, with a way to stop */
-    on(window, "level:player", (e: CustomEvent<{ label: string; text: string } | null>) => {
-      const d = e.detail;
-      if (!d) {
-        if (state() === "player") setState("nav");
-        return;
-      }
-      if (state() === "menu") setMenu(false);
-      playLabel.textContent = d.label;
-      playText.textContent = d.text;
-      if (state() !== "player") setState("player");
-      else sizeIsland();
-    });
-    on(q<HTMLElement>(".isl-pstop"), "click", () => window.dispatchEvent(new CustomEvent("level:stop")));
-
     /* start */
     let raf = 0;
     on(window, "resize", () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(sizeIsland); });
@@ -293,15 +272,6 @@ export function Island({ home = false }: { home?: boolean }) {
             <Card card={m.card} />
           </div>
         ))}
-
-        <div className="isl-layer isl-play" aria-live="polite">
-          <span className="isl-pdot" aria-hidden="true" />
-          <div className="isl-ptext">
-            <span />
-            <b />
-          </div>
-          <button className="isl-open isl-pstop">{nav.stop}</button>
-        </div>
 
         <div className="isl-layer isl-menu" id="isl-menu" inert>
           <div className="isl-mtop">

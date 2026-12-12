@@ -7,7 +7,6 @@ import { GET_STARTED_HREF, SITE_NAME, SUPPORT_EMAIL } from "@/data/site";
 
 export type Link = { label: string; href: string };
 export type MenuItem = { title: string; text: string; href: string };
-/** A menu's card: "sample" shows two sheets on a patch of the courtyard wall, "stat" one big number. */
 export type MenuCard = { kind: "sample" | "stat"; title: string; text: string; cta: string; href: string };
 export type Menu = { id: string; label: string; items: MenuItem[]; card?: MenuCard };
 export type Faq = { q: string; lead: string; a: string };
@@ -20,8 +19,8 @@ const FAQS = [
   },
   {
     q: "Is that enough for ADA Title II?",
-    lead: "It passes every check a machine can run. You check the rest in a couple of minutes.",
-    a: "PDF/UA has 87 automated checks and 47 that need a person, such as whether an image description is right. Every file passes the 87, then opens next to your original so you can check reading order, tables and image descriptions before you publish. Be wary of any tool that promises 100% automated compliance.",
+    lead: "Automated checks are only part of the review.",
+    a: "PDF/UA has 87 automated checks and 47 that need a person, such as whether an image description is right. Review the rebuilt file beside your original. Check reading order, tables and image descriptions before you publish. Be wary of any tool that promises 100% automated compliance.",
   },
   {
     q: "Can I try it on my own PDF first?",
@@ -66,7 +65,6 @@ export const site = {
   brand: SITE_NAME,
 
   links: {
-    /** Every "Fix a PDF" button. /fix asks a signed-out visitor to sign in first and brings them back. */
     upload: GET_STARTED_HREF,
     signin: "/sign-in",
     examples: "/examples",
@@ -117,25 +115,23 @@ export const site = {
     upload: "Fix a PDF",
     menu: "Menu",
     close: "Close",
-    /** The island while the page is read aloud. */
-    stop: "Stop",
   },
 
   hero: {
-    title: "Make your PDFs accessible.",
-    /** Words in `keep` never break across lines. */
-    lead: "Upload a PDF, get back a PDF/UA-1 file and a clean web page. Every file passes all 87 automated checks, and you review it side by side before you publish.",
-    keep: ["PDF/UA-1"],
-    cta: "Fix a PDF",
-    more: { label: "See before and after", href: "/examples" },
-    free: "Your first document, up to 5 pages, is free.",
+    title: "Make your PDFs",
+    outcome: "accessible.",
+    benefit: "Skip the manual tagging.",
+    lead: "Get a tagged PDF/UA‑1 file and a mobile‑friendly web page. Compare the result with your original before publishing.",
+    cta: "Fix my PDF for free",
+    more: { label: "See real results", href: "/examples" },
+    free: "First PDF free, up to 5 pages. No card required.",
     proof: {
       lead: "Made for the people who post PDFs",
       names: ["Web agencies", "Towns and special districts", "College instructors", "Clinics"],
     },
   },
 
-  /** The one document shown everywhere: in the hero's review window, the two outputs, the reading order and the alt text. */
+  /** Sample document shared by the product tour. */
   report: {
     file: "Water rate notice 2027.pdf",
     pages: 6,
@@ -170,87 +166,39 @@ export const site = {
     publish: "Download",
   },
 
-  /**
-   * 1. How it works: four steps beside one Review Studio window, which shows each step's real screen as you reach it
-   * (Tour.tsx). The window mirrors the app's own: the Fix / Check / Download steps, the Text, Images, Details and Read
-   * aloud tabs, the downloads.
-   */
+  /** The walkthrough uses the same water notice at each step. */
   tour: {
     chip: "How it works",
-    title: "One upload. Every file you need.",
-    lead: "PDFtoUA doesn’t patch the old file. It builds a new one, puts it beside the original for you to check, and only lets you download it once it passes.",
+    title: "One PDF in.",
+    outcome: "Accessible files out.",
     steps: [
-      { name: "Rebuild", text: "Add a PDF. PDFtoUA builds a new file with every heading, list, table and image marked, in the order it should be read. Scans come back as real text." },
-      { name: "Review", text: "See the new file beside the original. Fix a heading, edit a chart’s description, or hear the page read aloud." },
-      { name: "Check", text: "All 87 automated PDF/UA-1 checks run on the new file. The download stays locked until every one passes." },
-      { name: "Download", text: "Get the PDF/UA-1 file and a web page that reads on a phone. Course files get a Canvas snippet, form PDFs a web form." },
+      { name: "Rebuild", detail: "the PDF", text: "PDFtoUA tags headings, lists, tables and images in reading order. Scanned pages become searchable text." },
+      { name: "Review", detail: "the details", text: "Compare the rebuilt file with your original. Correct a heading, adjust the reading order or edit a chart description." },
+      { name: "Check", detail: "the result", text: "All 87 automated PDF/UA-1 checks must pass before download. You still decide whether the content reads correctly." },
+      { name: "Download", detail: "your files", text: "Get a tagged PDF and a mobile-friendly web page. Course files also include a Canvas snippet, and blank forms get a web form." },
     ],
     win: {
-      steps: ["Fix", "Check", "Download"],
-      tabs: ["Text", "Images", "Details", "Read aloud"],
-      download: "Download",
-      order: [
-        ["Heading 1", "Water rates for 2027"],
-        ["Heading 2", "Where your water bill goes"],
-        ["Paragraph", "The average home pays $58.40 a month…"],
-        ["Chart", "Share of the average bill"],
-        ["Table", "Monthly charge, 2026 and 2027"],
-        ["Heading 2", "Public hearing"],
-      ] as [string, string][],
-      left: ["Page footer", "Left out, not read"],
       alt: {
-        title: "Chart on page 2",
-        label: "Description",
-        text: "Bar chart of the average water bill in 2027: pipes and mains 38%, treatment 24%, wastewater 16%, meters and billing 9%, reserves 7%, everything else 6%.",
+        title: "Chart description",
+        label: "Alternative text",
+        text: "Pipes and mains account for 38% of the average water bill, followed by treatment at 24%, wastewater at 16%, meters and billing at 9%, reserves at 7%, and other costs at 6%.",
         max: 250,
-        edit: "Edit",
-        hear: "Hear it",
       },
       checks: {
         n: 87,
         label: "automated PDF/UA-1 checks passed",
         groups: ["Title and language", "Headings", "Reading order", "Tables", "Images and charts", "Fonts and text"],
-        unlocked: "Download unlocked",
       },
       files: [
-        { name: "accessible.pdf", text: "PDF/UA-1, tagged" },
-        { name: "accessible.html", text: "WCAG 2.1 AA web page" },
-        { name: "canvas-snippet.html", text: "For Canvas or a CMS" },
-        { name: "web-form.html", text: "For form PDFs" },
-      ],
-    },
-  },
-  /** The two versions read aloud in the browser's own voice: what a screen reader says, piece by piece, and the parts of the page each piece belongs to. */
-  listen: {
-    original: { button: "Hear the original", label: "The original PDF" },
-    level: { button: "Hear PDFtoUA’s version", label: "PDFtoUA’s version" },
-    stop: "Stop",
-    silent: "Your browser can’t speak, so the words appear in the bar at the top instead.",
-    pieces: {
-      original: [
-        { say: "Town of Alder Creek. 2. Water rates for 2027 Where your water bill goes", el: ["mast", "title", "section"] },
-        { say: "The average home pays dollar 58.40 a month for water. Most of it pays for pipes, mains and", el: ["body"] },
-        { say: "Water rate notice 2027, aldercreekco dot gov, 2", el: ["foot"] },
-        { say: "Pipes and mains Treatment Wastewater Meters and billing Reserves Everything else 38 24 16 9 7 6", el: ["chart"] },
-        { say: "Monthly charge 2026 2027 Base charge dollar 18.50 dollar 19.75 Per 1,000 gallons", el: ["table"] },
-        { say: "treating the water you drink.", el: ["body"] },
-        { say: "Image. Image.", el: ["chart"] },
-        { say: "Public hearing Comment at the Town Council meeting on January 12, 2027, at 7 pm in Town Hall.", el: ["next", "nextbody"] },
-      ],
-      level: [
-        { say: "Water rates for 2027. Heading level 1.", el: ["title"] },
-        { say: "Where your water bill goes. Heading level 2.", el: ["section"] },
-        { say: "The average home pays 58 dollars 40 a month for water. Most of it pays for pipes, mains and treating the water you drink.", el: ["body"] },
-        { say: "Figure. Share of the average bill. Pipes and mains 38 percent, treatment 24 percent, wastewater 16 percent, meters and billing 9 percent, reserves 7 percent, everything else 6 percent.", el: ["chart"] },
-        { say: "Table, 4 rows, 3 columns. Base charge: 18 dollars 50 in 2026, 19 dollars 75 in 2027.", el: ["table"] },
-        { say: "Public hearing. Heading level 2. Comment at the Town Council meeting on January 12, 2027, at 7 pm in Town Hall.", el: ["next", "nextbody"] },
+        { name: "accessible.pdf", text: "Tagged PDF/UA-1" },
+        { name: "accessible.html", text: "Mobile-friendly web page" },
       ],
     },
   },
   /** 3. Real public PDFs as posted, and what PDFtoUA made of them (data/examples.json): one ledger line each. */
   proof: {
     chip: "Before and after",
-    title: "Real public PDFs, rebuilt.",
+    title: "See exactly what changes.",
     lead: "Files from a federal court, the IRS, a university and NASA, run through PDFtoUA as they were posted.",
     cta: { label: "See every example", href: "/examples" },
     files: [
@@ -269,58 +217,38 @@ export const site = {
     outputs: ["PDF/UA-1", "Web page"],
     form: "Web form",
   },
-  /**
-   * 4. One 20-page document, fixed three ways, on a clock (Compare.tsx). Every figure is from each option's public
-   * pricing (data/seo/alternatives.ts) or PDFtoUA's own docs; PDFtoUA's processing time isn't claimed, only review.
-   */
   compare: {
     chip: "Why switch",
     title: "Stop fixing PDFs by hand.",
-    lead: "One 20-page syllabus, fixed three ways. Times and prices from each option’s public pricing.",
-    clock: "Time passed",
+    lead: "For a 20-page syllabus, compare the work you do, the time you wait and what you pay. These are estimates. Complex files take longer.",
+    clock: "Hands-on time",
     lanes: [
-      { name: "PDFtoUA", price: "$3.60–$8 for 20 pages", what: "of your time, reviewing", lo: 2, hi: 2, done: "About 2 minutes" },
-      { name: "Acrobat Pro, by hand", price: "~$20 a month a seat, plus staff time", what: "of staff time, tagging page by page", lo: 300, hi: 900, done: "5–15 hours" },
-      { name: "Remediation vendor", price: "$60–$500+ for 20 pages", what: "of waiting for the file", lo: 4320, hi: 20160, done: "3–10 business days" },
+      { name: "PDFtoUA", price: "$3.60–$8 in page credits", what: "to review, excluding processing", lo: 2, hi: 2, done: "About 2 minutes" },
+      { name: "Acrobat Pro, by hand", price: "About $20 per seat per month, plus staff time", what: "for manual tagging", lo: 300, hi: 900, done: "5–15 hours" },
     ],
-    /** Minutes, on a log scale from one minute to two weeks. */
     ticks: [
-      [1, "1 min"],
-      [10, "10 min"],
-      [60, "1 hour"],
-      [480, "8 hours"],
-      [1440, "1 day"],
-      [20160, "2 weeks"],
+      [1, "1 min"], [10, "10 min"], [60, "1 hour"], [300, "5 hours"], [900, "15 hours"],
     ] as [number, string][],
+    vendor: { name: "Remediation vendor", price: "$60–$500+ for 20 pages", delivery: "3–10 business days", note: "Estimated turnaround from the vendor. Your review time is separate." },
   },
+
   pricing: {
     chip: "Pricing",
-    title: "Pay by the page.",
-    lead: "One page is one credit, for digital text, scans, tables and forms alike. Packs never expire and stay under $1,000 P-card limits.",
-    free: "Your first document, up to 5 pages, is free.",
+    title: "Pay once. Keep your files forever.",
+    lead: "Download your PDF and HTML files and host them yourself. No subscription required. Page packs never expire. We delete our copies after 14 days.",
+    free: "First PDF free, up to 5 pages. No card required.",
     custom: { text: "More than 5,000 pages?", label: "Ask for an invoice", href: "/procurement" },
   },
 
   faq: {
     chip: "Questions",
-    title: "Before you fix a PDF.",
+    title: "Questions before you upload?",
     items: FAQS as Faq[],
   },
 
   end: {
-    title: "Make the next PDF you post accessible.",
-    lead: "Add a PDF, check it beside the original, and download a PDF/UA-1 file and a web page.",
-    /** The last call as a screen reader reads it (End.tsx): what each part is, and what is said. */
-    read: {
-      title: "This page, read aloud",
-      hear: "Hear it",
-      label: "This page",
-      lines: [
-        { kind: "Heading", say: "Heading level 2. Make the next PDF you post accessible.", target: "h2" },
-        { kind: "Text", say: "Add a PDF, check it beside the original, and download a PDF/UA-1 file and a web page.", target: ".end-lead" },
-        { kind: "Link", say: "Link. Fix a PDF.", target: ".cta-go" },
-      ],
-    },
+    title: "Fix your first PDF for free.",
+    lead: "Start with a free check in your browser. Sign in when you’re ready to fix your PDF.",
   },
 
   footer: {

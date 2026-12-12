@@ -1,7 +1,6 @@
 "use client";
 
-import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useLayoutEffect, useSyncExternalStore } from "react";
 
 /**
  * The theme: System by default, or Light / Dark chosen in the app's top bar. Only the signed-in app follows it; the
@@ -10,12 +9,8 @@ import { useCallback, useEffect, useLayoutEffect, useState, useSyncExternalStore
 export type ThemeChoice = "system" | "light" | "dark";
 export const THEME_KEY = "pdftoua-theme";
 
-/** The app's routes, the only ones that follow the theme choice. */
-const APP_PATHS = "^/(dashboard|fix|credits|documents|admin|sign-in)(/|$)";
-const inApp = (path: string) => new RegExp(APP_PATHS).test(path);
-
 /** Runs before paint on a full page load, so a dark choice never flashes white. */
-export const THEME_SCRIPT = `(function(){try{var c=localStorage.getItem("${THEME_KEY}");var d=new RegExp("${APP_PATHS}").test(location.pathname)&&(c==="dark"||((c!=="light")&&window.matchMedia("(prefers-color-scheme: dark)").matches));var r=document.documentElement;r.classList.toggle("dark",d);r.style.colorScheme=d?"dark":"light";}catch(e){}})();`;
+export const THEME_SCRIPT = `(function(){try{var c=localStorage.getItem("${THEME_KEY}");var d=c==="dark"||(c!=="light"&&window.matchMedia("(prefers-color-scheme: dark)").matches);var r=document.documentElement;r.classList.toggle("dark",d);r.style.colorScheme=d?"dark":"light";}catch(e){}})();`;
 
 function readChoice(): ThemeChoice {
   try {
@@ -31,10 +26,11 @@ function systemDark(): boolean {
 }
 
 function apply(choice: ThemeChoice) {
-  const dark = inApp(location.pathname) && (choice === "dark" || (choice === "system" && systemDark()));
+  const dark = choice === "dark" || (choice === "system" && systemDark());
   const root = document.documentElement;
   root.classList.toggle("dark", dark);
   root.style.colorScheme = dark ? "dark" : "light";
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#161616" : "#ffffff");
 }
 
 const listeners = new Set<() => void>();
@@ -63,26 +59,19 @@ export function useThemeChoice(): [ThemeChoice, (next: ThemeChoice) => void] {
 
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
-/** Mounted in the root layout: applies the theme and follows OS changes when set to System. */
+/** Only mounted for a signed-in account. Leaving the app restores daylight without changing the saved choice. */
 export function ThemeSync() {
   const [choice] = useThemeChoice();
-  const [, force] = useState(0);
-  // moving between the app and the public pages without a reload switches between the choice and light
-  const path = usePathname();
 
   useIsoLayoutEffect(() => {
     apply(choice);
-  }, [choice, path]);
-
-  useEffect(() => {
-    if (choice !== "system") return;
-    const mq = window.matchMedia("(prefers-color-scheme: dark)");
-    const onChange = () => {
-      apply("system");
-      force((n) => n + 1);
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    const sync = () => apply(choice);
+    if (choice === "system") media.addEventListener("change", sync);
+    return () => {
+      media.removeEventListener("change", sync);
+      apply("light");
     };
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
   }, [choice]);
 
   return null;

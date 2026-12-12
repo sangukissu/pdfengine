@@ -3,7 +3,6 @@ import localFont from "next/font/local";
 import Script from "next/script";
 import "./globals.css";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SITE_URL } from "@/data/site";
-import { THEME_SCRIPT, ThemeSync } from "@/lib/ui/theme";
 import { buildOrganizationSchema, buildWebsiteSchema, serializeJsonLd } from "@/lib/seo/schema";
 
 /* Inrond: rounded Inter (OFL, see fonts/inrond-OFL.txt), used across both marketing and app. */
@@ -18,10 +17,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#161616" },
-  ],
+  themeColor: "#ffffff",
 };
 
 export const metadata: Metadata = {
@@ -71,8 +67,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={inrond.variable} suppressHydrationWarning>
       <head>
-        {/* Before paint on a full load, so a dark choice never flashes white. */}
-        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: serializeJsonLd(buildOrganizationSchema()) }}
@@ -83,7 +77,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body>
-        <ThemeSync />
         {children}
         <Script
           async

@@ -6,11 +6,13 @@
 .faq-list li { border-top: 1px solid var(--line); }
 .faq-list h3 { font: inherit; }
 .faq-list button { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 24px 0; font-size: 19px; line-height: 1.35; font-weight: 600; letter-spacing: -0.015em; }
-.faq-pm { position: relative; flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--floor); transition: background-color 0.25s ease, rotate 0.4s var(--out); }
+.faq-pm { position: relative; flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--floor); transition: background-color 0.25s ease; }
 .faq-pm::before, .faq-pm::after { content: ""; position: absolute; left: 50%; top: 50%; width: 12px; height: 1.8px; margin: -0.9px 0 0 -6px; border-radius: 1px; background: currentColor; transition: rotate 0.4s var(--out); }
 .faq-pm::after { rotate: 90deg; }
 .faq-list button:hover .faq-pm { background: #e6e6ea; }
-.faq-list li.on .faq-pm { rotate: 45deg; background: var(--ink); color: #fff; }
+.faq-list li.on .faq-pm::before { rotate: 45deg; }
+.faq-list li.on .faq-pm::after { rotate: 135deg; }
+.faq-list li.on .faq-pm { background: var(--ink); color: #fff; }
 .faq-a { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.45s var(--out); }
 .faq-a > div { min-height: 0; overflow: hidden; visibility: hidden; transition: visibility 0s linear 0.45s; }
 .faq-a p { padding: 0 56px 26px 0; max-width: 40em; font-size: 16.5px; line-height: 1.55; font-weight: 500; color: var(--ink-2); }

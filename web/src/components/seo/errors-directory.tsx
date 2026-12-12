@@ -121,7 +121,7 @@ export function ErrorsDirectory({ items }: { items: readonly ErrorDirectoryItem[
                     aria-pressed={active}
                     className={`touch-target relative rounded-full px-3 py-1.5 text-[12.5px] font-medium transition-colors ${FOCUS} ${
                       active
-                        ? "bg-primary text-primary-ink"
+                        ? "bg-primary text-primary-foreground"
                         : "border border-edge/[0.1] bg-surface-2 text-ink-4 hover:text-ink"
                     }`}
                   >

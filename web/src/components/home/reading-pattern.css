@@ -1,0 +1,84 @@
+.hero-pattern {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: -1;
+  height: var(--reading-height);
+  display: grid;
+  align-items: stretch;
+  pointer-events: none;
+  color: var(--signal-text);
+  mask-image: linear-gradient(to right, #0005, #000 14%, #000 86%, #0005);
+  --mark-space: clamp(66px, 5.7vw, 110px);
+  --tag-width: clamp(62px, 5.4vw, 90px);
+  --output-width: 24%;
+  grid-template-columns: calc(50% - var(--mark-space) / 2) var(--mark-space) minmax(0, 1fr) var(--output-width);
+}
+.hero-pattern svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke-linecap: round;
+}
+.reading-source { stroke: #63717c; stroke-width: 1.55; }
+.reading-mark {
+  position: absolute;
+  left: 50%;
+  top: 62%;
+  width: calc(var(--mark-space) * .68);
+  transform: translate(-50%, -50%);
+}
+.reading-mark img { width: 100%; height: auto; }
+.hero-pattern .reading-branches {
+  grid-column: 3;
+  stroke: currentColor;
+  stroke-opacity: .46;
+}
+.reading-branches path { vector-effect: non-scaling-stroke; }
+.reading-tags {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: var(--output-width);
+}
+.reading-tag {
+  position: absolute;
+  display: grid;
+  grid-template-columns: var(--tag-width) minmax(0, 1fr);
+  align-items: center;
+  width: 100%;
+  height: clamp(28px, 3vw, 48px);
+  transform: translateY(-50%);
+  font: 500 clamp(11px, .95vw, 15px)/1 ui-monospace, monospace;
+  letter-spacing: -.04em;
+}
+.reading-tag::before {
+  content: "";
+  position: absolute;
+  left: -2px;
+  width: 4px;
+  height: 4px;
+  border-radius: 100%;
+  background: currentColor;
+}
+.reading-tag svg { stroke: currentColor; opacity: .55; }
+@media (prefers-reduced-motion: no-preference) {
+  .reading-source g { animation: trace-input 1.7s ease-out; }
+  .reading-branches { animation: tag-output .9s .45s ease-out backwards; }
+  .reading-tags { animation: tag-output .8s 1s ease-out backwards; }
+}
+@keyframes trace-input {
+  from { transform: translateX(-26px); opacity: .45; }
+  to { transform: none; opacity: 1; }
+}
+@keyframes tag-output {
+  from { opacity: .25; clip-path: inset(0 100% 0 0); }
+  to { opacity: 1; clip-path: inset(0); }
+}
+@media (max-width: 850px) {
+  .hero-pattern { --mark-space: 48px; --tag-width: 51px; --output-width: 33%; }
+  .reading-tag { height: 24px; font-size: 10px; }
+  .reading-tag svg { width: max(100%, 136px); }
+  .reading-tags { overflow: clip; }
+  .reading-tag::before { left: 0; width: 3px; height: 3px; }
+  .reading-source { stroke-width: 2.5; }
+}

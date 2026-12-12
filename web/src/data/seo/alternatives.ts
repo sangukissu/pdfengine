@@ -161,7 +161,7 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
       {
         criterion: "Staff training required",
         competitor: "Low-to-moderate training to draw/adjust reading, list & table zones",
-        pdftoua: "Minimal: review headings, cropped image alt text & Read-aloud script side by side",
+        pdftoua: "Minimal: review headings, cropped image alt text & reading order side by side",
       },
       {
         criterion: "Purchasing card (P-card) checkout",
@@ -231,7 +231,7 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
       },
       {
         q: "Can non-technical faculty or city clerks use PDFtoUA without PDF/UA training?",
-        a: "Yes. Instead of drawing bounding zones or configuring tag properties, staff review clean headings, cropped image descriptions, form labels, and the plain-English Read-aloud screen-reader script side by side with the original page.",
+        a: "Yes. Instead of drawing bounding zones or configuring tag properties, staff review clean headings, cropped image descriptions, form labels, and the reading order side by side with the original page.",
       },
       {
         q: "Does PDFtoUA verify PDF/UA-1 compliance automatically before I download?",
@@ -297,7 +297,7 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
       {
         criterion: "Learning curve",
         competitor: "Steep; designed for dedicated PDF/UA specialists (certification courses common)",
-        pdftoua: "Plain-English visual Studio (Text, Images, Details, Form, Read-aloud tabs)",
+        pdftoua: "Plain-English visual Studio (Text, Images, Details, Form, Reading order tabs)",
       },
       {
         criterion: "Layout approach",
@@ -1038,7 +1038,7 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
       {
         criterion: "Human verification workflow",
         competitor: "DocAccessible: Automated output · Acrobat: Raw technical Tags & Order panels (steep curve, fragile Undo)",
-        pdftoua: "Built-in side-by-side Review Studio (Text, Images, Tables, Form, Read-aloud script) with unlimited free rebuilds",
+        pdftoua: "Built-in side-by-side Review Studio (Text, Images, Tables, Form, Reading order) with unlimited free rebuilds",
       },
       {
         criterion: "Outputs included",
@@ -1199,7 +1199,7 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
       {
         criterion: "Built-in human review editor",
         competitor: "Manual escalation jumps to $12/page Expert service",
-        pdftoua: "Side-by-side Review Studio (Text, Images, Tables, Form, Read aloud) with unlimited free rebuilds",
+        pdftoua: "Side-by-side Review Studio (Text, Images, Tables, Form, Reading order) with unlimited free rebuilds",
       },
     ],
     costScenarios: [
@@ -1272,7 +1272,7 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
       },
       {
         q: "How do both tools handle the 47 Matterhorn 1.1 checks that require human judgment?",
-        a: "AoD offers an optional $12/page Expert human service tier. PDFtoUA includes side-by-side Review Studio at zero extra cost so your own instructor, town clerk, or web agency can inspect cropped figure alt text, headings, tables, and the Read-aloud script in about 2 minutes with unlimited free rebuilds.",
+        a: "AoD offers an optional $12/page Expert human service tier. PDFtoUA includes side-by-side Review Studio at zero extra cost so your own instructor, town clerk, or web agency can inspect cropped figure alt text, headings, tables, and the reading order in about 2 minutes with unlimited free rebuilds.",
       },
       {
         q: "Can a small town or department buy PDFtoUA on a standard $1,000 P-card?",

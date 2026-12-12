@@ -3,6 +3,7 @@ import Link from "next/link";
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
+  ChevronRightIcon,
   CircleCheckIcon,
   CircleXIcon,
   InfoIcon,
@@ -40,14 +41,14 @@ const PRESS =
   "transition-[background-color,translate,scale,opacity] duration-150 active:translate-y-px active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 disabled:pointer-events-none disabled:opacity-50";
 
 /** The one accent: a pressed pill in the site colour, for the action a screen exists for (inset bevel only, no outer drop shadow). */
-export const PRIMARY = `group inline-flex h-11 select-none items-center justify-center gap-3 whitespace-nowrap rounded-full border border-[color-mix(in_srgb,var(--primary)_76%,var(--primary-shade))] bg-[color-mix(in_srgb,var(--primary)_92%,var(--primary-shade))] pl-5 pr-[5px] text-[15px] font-medium text-primary-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.22),inset_0_-1px_0_rgba(0,0,0,0.2)] hover:bg-primary ${PRESS} ${FOCUS}`;
-export const PRIMARY_SM = `touch-target group relative inline-flex h-9 select-none items-center justify-center gap-2.5 whitespace-nowrap rounded-full border border-[color-mix(in_srgb,var(--primary)_76%,var(--primary-shade))] bg-[color-mix(in_srgb,var(--primary)_92%,var(--primary-shade))] pl-4 pr-1 text-[14px] font-medium text-primary-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.22),inset_0_-1px_0_rgba(0,0,0,0.2)] hover:bg-primary ${PRESS} ${FOCUS}`;
+export const PRIMARY = `group inline-flex h-11 select-none items-center justify-center gap-3 whitespace-nowrap rounded-full border border-[color-mix(in_srgb,var(--primary)_76%,var(--primary-shade))] bg-primary pl-5 pr-[5px] text-[15px] font-medium text-primary-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.22),inset_0_-1px_0_rgba(0,0,0,0.2)] hover:bg-[color-mix(in_srgb,var(--primary)_88%,#fff)] ${PRESS} ${FOCUS}`;
+export const PRIMARY_SM = `touch-target group relative inline-flex h-9 select-none items-center justify-center gap-2.5 whitespace-nowrap rounded-full border border-[color-mix(in_srgb,var(--primary)_76%,var(--primary-shade))] bg-primary pl-4 pr-1 text-[14px] font-medium text-primary-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.22),inset_0_-1px_0_rgba(0,0,0,0.2)] hover:bg-[color-mix(in_srgb,var(--primary)_88%,#fff)] ${PRESS} ${FOCUS}`;
 /** The accent pill without an arrow chip, for actions that don't go anywhere (Save, Upload). */
-export const PRIMARY_PLAIN_SM = `touch-target group relative inline-flex h-9 select-none items-center justify-center gap-2 whitespace-nowrap rounded-full border border-[color-mix(in_srgb,var(--primary)_76%,var(--primary-shade))] bg-[color-mix(in_srgb,var(--primary)_92%,var(--primary-shade))] px-4 text-[14px] font-medium text-primary-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.22),inset_0_-1px_0_rgba(0,0,0,0.2)] hover:bg-primary ${PRESS} ${FOCUS}`;
+export const PRIMARY_PLAIN_SM = `touch-target group relative inline-flex h-9 select-none items-center justify-center gap-2 whitespace-nowrap rounded-full border border-[color-mix(in_srgb,var(--primary)_76%,var(--primary-shade))] bg-primary px-4 text-[14px] font-medium text-primary-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.22),inset_0_-1px_0_rgba(0,0,0,0.2)] hover:bg-[color-mix(in_srgb,var(--primary)_88%,#fff)] ${PRESS} ${FOCUS}`;
 
 export function ArrowChip({
   small = false,
-  icon: Icon = ArrowRightIcon,
+  icon: Icon = ChevronRightIcon,
 }: {
   small?: boolean;
   icon?: ComponentType<IconProps>;
@@ -58,8 +59,8 @@ export function ArrowChip({
       className={`grid shrink-0 place-items-center rounded-full bg-primary-foreground text-primary ${small ? "size-7" : "size-[33px]"}`}
     >
       <Icon
-        size={small ? 14 : 16}
-        className={`transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none ${small ? "size-3.5" : "size-4"}`}
+        size={small ? 18 : 20}
+        className={`transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none ${small ? "size-[18px]" : "size-5"}`}
       />
     </span>
   );
