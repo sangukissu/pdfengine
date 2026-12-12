@@ -1,0 +1,44 @@
+/* The report as a printed page. Everything is in em of --fs, so the page scales as one. */
+.rp-paper { --fs: 7.6px; position: relative; font-size: var(--fs); width: 43.4em; height: 61.4em; padding: 3.42em 3.42em 0; line-height: 1.45; color: #26262b; background: #fff; border-radius: 2px; }
+.rp-paper .rp-mast { display: flex; justify-content: space-between; font-size: 0.895em; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: #6b6b72; padding-bottom: 1.03em; border-bottom: 1px solid #26262b; }
+.rp-paper h3 { font-size: 2.5em; line-height: 1.05; letter-spacing: -0.02em; font-weight: 600; }
+.rp-paper h4 { font-size: 1.316em; font-weight: 600; }
+.rp-paper .rp-bars { display: grid; gap: 0.526em; }
+.rp-paper .rp-bar { display: grid; grid-template-columns: 10.8em 1fr 3.2em; align-items: center; gap: 0.79em; }
+.rp-paper .rp-bar b { display: block; height: 0.79em; background: var(--chart); border-radius: 1px; }
+.rp-paper .rp-gap-s { height: 1.05em; }
+.rp-paper .rp-gap-m { height: 1.71em; }
+.rp-paper th, .rp-paper td { padding: 0.4em 0; border-bottom: 1px solid #e6e6e9; }
+.rp-paper .rp-foot { position: absolute; left: 3.42em; right: 3.42em; bottom: 2.6em; display: flex; justify-content: space-between; padding-top: 0.8em; border-top: 1px solid #e6e6e9; font-size: 0.86em; font-weight: 500; color: #8b8b93; }
+
+/* The same report as a web page. */
+.rp-web { --fs: 13.5px; position: relative; font-size: var(--fs); line-height: 1.55; color: #1c1c20; }
+.rp-web .rp-crumb { font-size: 0.852em; font-weight: 500; color: var(--w-ink-3); margin-bottom: 0.6em; }
+.rp-web h3 { font-size: 1.926em; line-height: 1.08; letter-spacing: -0.025em; font-weight: 600; }
+.rp-web h4 { font-size: 1.185em; font-weight: 600; }
+.rp-web .rp-bars { display: grid; gap: 0.52em; }
+.rp-web .rp-bar { display: grid; grid-template-columns: 10.9em 1fr 2.72em; align-items: center; gap: 0.8em; font-size: 0.926em; }
+.rp-web .rp-bar b { display: block; height: 0.72em; background: var(--chart); border-radius: 2px; }
+.rp-web .rp-bar span:last-child { font-weight: 600; }
+.rp-web th, .rp-web td { padding: 0.4em 0; border-bottom: 1px solid #ececef; font-size: 0.926em; }
+.rp-web .rp-gap-s { height: 0.74em; }
+.rp-web .rp-gap-m { height: 1.33em; }
+
+.rp-paper p, .rp-web p { margin: 0; }
+.rp-bar span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.rp-paper table, .rp-web table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.rp-paper th, .rp-paper td, .rp-web th, .rp-web td { text-align: left; font-weight: 500; }
+.rp-paper th, .rp-web th { font-weight: 600; }
+.rp-paper td:not(:first-child), .rp-paper th:not(:first-child), .rp-web td:not(:first-child), .rp-web th:not(:first-child) { text-align: right; }
+
+/* what a screen reader is reading */
+.rp-ring { position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; pointer-events: none; border: max(1.5px, 0.2em) solid var(--signal); border-radius: 0.5em;
+  transition: transform 0.65s cubic-bezier(0.65, 0, 0.25, 1), width 0.65s cubic-bezier(0.65, 0, 0.25, 1), height 0.65s cubic-bezier(0.65, 0, 0.25, 1), opacity 0.3s ease; }
+.rp-web .rp-ring { border-width: 2px; border-radius: 0.45em; }
+
+/* the tags a screen reader reads by, set in the page's left margin */
+.rp-tags { position: absolute; inset: 0; pointer-events: none; }
+.rp-tag { position: absolute; right: calc(100% + 1.6em); top: var(--y, 0); translate: 0 -50%; display: inline-flex; align-items: center; height: 2.6em; padding: 0 0.9em;
+  border-radius: 0.7em; background: var(--ink); color: #fff; font-family: var(--hp-mono), ui-monospace, monospace; font-size: max(10px, 1.18em); font-weight: 500; letter-spacing: 0.01em; white-space: nowrap; }
+.rp-tag::after { content: ""; position: absolute; left: 100%; top: 50%; width: 1.6em; height: 1px; background: var(--ink); opacity: 0.45; }
+.rp-tag[data-tag="foot"] { background: #e4e4e8; color: var(--ink-2); }

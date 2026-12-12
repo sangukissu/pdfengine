@@ -1,0 +1,35 @@
+/* How it works: the steps, and one Review Studio window in the hero's evening light (Tour.tsx). */
+.hw-grid { margin-top: 80px; display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 64px; align-items: start; }
+
+/* the steps: always all there; the one the window shows is in full ink */
+.hw-step { min-height: 54vh; padding-top: 6px; }
+.hw-step:last-child { min-height: 0; padding-bottom: 18vh; }
+.hw-n { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: var(--floor); font-size: 13px; font-weight: 600; letter-spacing: 0; color: var(--ink-3); transition: background-color 0.3s ease, color 0.3s ease; }
+.hw-step h3 { margin-top: 18px; font-size: clamp(26px, 2.4vw, 34px); line-height: 1.05; font-weight: 600; letter-spacing: -0.04em; color: var(--ink-3); transition: color 0.3s ease; }
+.hw-text { margin-top: 12px; font-size: 17px; line-height: 1.5; color: var(--ink-3); text-wrap: pretty; transition: color 0.3s ease; }
+.hw-step[data-on] .hw-n { background: var(--signal); color: var(--on-signal); }
+.hw-step[data-on] h3 { color: var(--ink); }
+.hw-step[data-on] .hw-text { color: var(--ink-2); }
+.hw-hear { margin-top: 22px; display: flex; flex-wrap: wrap; gap: 8px; }
+.hw-hear .pill { height: 42px; padding: 0 16px; font-size: 14.5px; }
+.hw-hear .pill svg { width: 14px; height: 14px; }
+.hw-silent { flex-basis: 100%; font-size: 13.5px; color: var(--ink-3); }
+.hw-still { display: none; }
+
+/* the window on a plate of the hero's sky (.dusk, home.css) */
+.hw-stage { position: sticky; top: calc(50vh - 290px); }
+.hw-plate { padding: 52px 44px; border-radius: 30px; }
+
+@media (max-width: 1100px) and (min-width: 960px) {
+  .hw-grid { grid-template-columns: minmax(0, 290px) minmax(0, 1fr); gap: 40px; }
+  .hw-plate { padding: 40px 28px; }
+}
+@media (max-width: 959px) {
+  .hw-grid { margin-top: 48px; display: block; }
+  .hw-stage { display: none; }
+  .hw-step, .hw-step:last-child { min-height: 0; padding: 0 0 56px; }
+  .hw-step h3 { color: var(--ink); }
+  .hw-text { color: var(--ink-2); }
+  .hw-n { background: var(--signal); color: var(--on-signal); }
+  .hw-still { display: block; margin-top: 22px; padding: 22px 16px; border-radius: 22px; }
+}

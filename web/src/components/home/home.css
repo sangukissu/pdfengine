@@ -1,0 +1,140 @@
+/*
+ * The home page's own look. Everything is scoped to .hp (the page's root), so none of it reaches the rest of the
+ * site, which keeps its own theme. The photographs carry the warmth; everything drawn on them is neutral, with the
+ * brand's teal as the one accent (--signal; the brighter --signal on dark panels). Type is the site's own Inrond.
+ */
+.hp {
+  --ink: #0c0c0e;
+  --ink-2: rgb(12 12 14 / 0.74);
+  --ink-3: rgb(12 12 14 / 0.62);
+  --signal: #0a7f92;
+  --on-signal: #ffffff;
+  --signal-shade: #034955;
+  --fault: #d93b3b;
+  --hp-sans: var(--font-inrond);
+  --hp-mono: var(--font-inrond);
+
+  --page: #ffffff;
+  --floor: #f3f3f5;
+  --line: #e6e6ea;
+  --night: #0c0c0e;
+  --night-2: rgb(255 255 255 / 0.66);
+  --night-line: rgb(255 255 255 / 0.1);
+
+  /* the product's own window */
+  --w-bg: #ffffff;
+  --w-bar: #fafafa;
+  --w-line: #e8e8eb;
+  --w-canvas: #f1f1f3;
+  --w-ink: #0c0c0e;
+  --w-ink-2: #55555c;
+  --w-ink-3: #8b8b93;
+  --chart: #3a3a41;
+
+  --spring: cubic-bezier(0.3, 1.2, 0.42, 1);
+  --out: cubic-bezier(0.16, 1, 0.3, 1);
+
+  min-height: 100dvh;
+  background: var(--page);
+  color: var(--ink);
+  color-scheme: light;
+  font-family: var(--font-inrond), system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  -webkit-font-smoothing: antialiased;
+}
+html:has(.hp) { scroll-behavior: smooth; background: #fff; }
+/* the island and footer worn by the other public pages: only the tokens and type, not the page */
+.hp.hp-part { min-height: 0; background: transparent; }
+html.menu-open { overflow: hidden; }
+@media (prefers-reduced-motion: reduce) { html:has(.hp) { scroll-behavior: auto; } }
+
+/* base rules carry no weight (:where), so every component's own class wins over them */
+:where(.hp) *, :where(.hp) *::before, :where(.hp) *::after { box-sizing: border-box; }
+:where(.hp) a { color: inherit; text-decoration: none; }
+:where(.hp) :is(button, textarea) { font: inherit; color: inherit; }
+:where(.hp) button { background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
+:where(.hp) :is(a, button) { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+:where(.hp) :focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+:where(.hp) :is(h1, h2, h3, h4, p, ul, ol, dl, dd, figure, blockquote) { margin: 0; }
+:where(.hp) :is(ul, ol) { padding: 0; list-style: none; }
+:where(.hp) img { display: block; max-width: 100%; }
+:where(.hp) .nw { white-space: nowrap; }
+:where(.hp) .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* every section below the courtyard */
+:where(.hp) .sec { position: relative; padding: 148px 24px; scroll-margin-top: 40px; }
+:where(.hp) .wrap { max-width: 1180px; margin: 0 auto; }
+:where(.hp) .head { max-width: 760px; margin: 0 auto; text-align: center; }
+:where(.hp) .head h2, :where(.hp) .h2 { font-size: clamp(36px, 4.4vw, 62px); line-height: 1.04; letter-spacing: -0.032em; font-weight: 600; text-wrap: balance; }
+:where(.hp) .head p, :where(.hp) .lead { margin-top: 18px; font-size: clamp(16.5px, 1.3vw, 19px); line-height: 1.5; font-weight: 500; color: var(--ink-2); text-wrap: pretty; }
+:where(.hp) .head p { margin-inline: auto; max-width: 38em; }
+@media (max-width: 759px) { :where(.hp) .sec { padding: 96px 20px; } }
+
+/* The page's one structure. Sections are rounded panels inset from the screen's edge (dark ink, light mist) or open
+   white; every one opens the same way: a chip with its number in the page's reading order, set like a stop on the
+   thread, a big statement, and an aside. */
+:where(.hp) .panel { position: relative; margin: 12px 12px 0; padding: 140px 24px; border-radius: 32px; scroll-margin-top: 0; }
+:where(.hp) .panel.ink { background: var(--night); color: #fff; --signal: #22cfe6; --on-signal: #021a1f; --signal-shade: #107a89; --fault: #ff6b6b; }
+:where(.hp) .panel.mist { background: var(--floor); }
+/* the hero's sky going to its evening sun: the plate the product window stands on below the hero */
+:where(.hp) .dusk { position: relative; overflow: hidden; isolation: isolate; background: linear-gradient(172deg, #7c8fae 0%, #a3a5bd 38%, #d2b0a8 70%, #ecbd99 100%); }
+:where(.hp) .dusk::before { content: ""; position: absolute; z-index: -1; right: -12%; bottom: -30%; width: 70%; height: 80%; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 214 170 / 0.75), rgb(255 214 170 / 0)); }
+:where(.hp) .h2 { font-size: clamp(40px, 5.4vw, 80px); line-height: 0.98; letter-spacing: -0.048em; font-weight: 600; text-wrap: balance; }
+:where(.hp) .chip { display: inline-flex; align-items: center; gap: 10px; height: 32px; padding: 0 14px 0 5px; border-radius: 16px; background: var(--floor); font-size: 13.5px; font-weight: 600; letter-spacing: -0.005em; white-space: nowrap; }
+:where(.hp) .chip b { width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; background: var(--signal); color: var(--on-signal); font-family: var(--hp-mono), ui-monospace, monospace; font-size: 12px; font-weight: 600; }
+:where(.hp) .ink .chip { background: rgb(255 255 255 / 0.1); color: #fff; }
+:where(.hp) .mist .chip { background: #fff; }
+:where(.hp) .sh { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 28px 72px; align-items: end; }
+:where(.hp) .sh .h2 { margin-top: 26px; }
+:where(.hp) .sh-aside { max-width: 30em; padding-bottom: 6px; }
+:where(.hp) .sh-aside p { font-size: clamp(16.5px, 1.3vw, 18.5px); line-height: 1.5; font-weight: 500; color: var(--ink-2); text-wrap: pretty; }
+:where(.hp) .ink .sh-aside p { color: var(--night-2); }
+:where(.hp) .sh-aside .cta-more { display: inline-block; margin-top: 18px; }
+@media (max-width: 959px) { :where(.hp) .sh { grid-template-columns: 1fr; } }
+@media (max-width: 759px) {
+  :where(.hp) .panel { margin: 8px 8px 0; padding: 96px 20px; border-radius: 26px; }
+  :where(.hp) .h2 { font-size: 40px; }
+  :where(.hp) .sh .h2 { margin-top: 20px; }
+}
+
+/* the main action and its quiet second link */
+:where(.hp) .cta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; }
+/* The site's main button: a pressed pill in the brand teal with a round chip carrying the Hairline arrow. On dark
+ * panels the brighter teal with dark type, as the site does in its dark theme (both come from --signal). */
+:where(.hp) .go { height: 44px; padding: 0 5px 0 20px; display: inline-flex; align-items: center; gap: 12px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--signal) 76%, var(--signal-shade)); background: color-mix(in srgb, var(--signal) 92%, var(--signal-shade)); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), inset 0 -1px 0 rgb(0 0 0 / 0.2); color: var(--on-signal); font-size: 15px; font-weight: 500; letter-spacing: -0.01em; white-space: nowrap; transition: background-color 0.15s ease, translate 0.15s ease, scale 0.15s ease; }
+:where(.hp) .go:hover { background: var(--signal); }
+:where(.hp) .go:active { translate: 0 1px; scale: 0.98; }
+:where(.hp) .go-chip { width: 33px; height: 33px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--on-signal); color: var(--signal); }
+:where(.hp) .go-chip svg { width: 16px; height: 16px; transition: translate 0.2s ease; }
+:where(.hp) .go:hover .go-chip svg { translate: 2px 0; }
+:where(.hp) .go.sm { height: 36px; padding: 0 4px 0 16px; gap: 10px; font-size: 14px; }
+:where(.hp) .go.sm .go-chip { width: 28px; height: 28px; }
+:where(.hp) .go.sm .go-chip svg { width: 14px; height: 14px; }
+@media (prefers-reduced-motion: reduce) { :where(.hp) .go, :where(.hp) .go-chip svg { transition: none; } :where(.hp) .go:active { translate: none; scale: none; } }
+:where(.hp) .cta-more { font-size: 15px; font-weight: 500; color: var(--ink); text-decoration: underline; text-decoration-color: rgb(12 12 14 / 0.3); text-underline-offset: 4px; }
+:where(.hp) .cta-more:hover { text-decoration-color: var(--ink); }
+:where(.hp) .cta-note { flex-basis: 100%; font-size: 14px; font-weight: 500; color: var(--ink-3); }
+:where(.hp) .cta.onink .cta-more { color: #fff; text-decoration-color: rgb(255 255 255 / 0.4); }
+:where(.hp) .cta.onink .cta-note { color: rgb(255 255 255 / 0.72); }
+
+/* a pill button, the island's shape */
+:where(.hp) .pill { height: 40px; padding: 0 18px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 20px; font-size: 14.5px; font-weight: 500; letter-spacing: -0.01em; white-space: nowrap; transition: background-color 0.2s ease, color 0.2s ease, scale 0.15s ease; }
+:where(.hp) .pill:active { scale: 0.98; }
+:where(.hp) .pill.ink { background: var(--ink); color: #fff; }
+:where(.hp) .pill.ink:hover { background: #26262b; }
+:where(.hp) .pill.grey { background: #ececef; color: var(--ink); }
+:where(.hp) .pill.grey:hover { background: #e1e1e5; }
+:where(.hp) .pill.white { background: #fff; color: var(--ink); }
+:where(.hp) .pill.white:hover { background: #e6e6ea; }
+:where(.hp) .pill.glass { background: rgb(255 255 255 / 0.12); color: #fff; }
+:where(.hp) .pill.glass:hover { background: rgb(255 255 255 / 0.18); }
+:where(.hp) .pill.signal { background: var(--signal); color: var(--on-signal); }
+:where(.hp) .pill.signal:hover { background: color-mix(in srgb, var(--signal) 86%, #fff); }
+:where(.hp) .pill svg { width: 13px; height: 13px; flex: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  :where(.hp) *, :where(.hp) *::before, :where(.hp) *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-delay: 0s !important; }
+}

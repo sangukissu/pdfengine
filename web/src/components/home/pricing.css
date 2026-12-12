@@ -1,0 +1,30 @@
+.pri-row { max-width: 1320px; margin-top: 72px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; align-items: stretch; }
+.pri-plan { display: flex; flex-direction: column; padding: 28px 24px 26px; border-radius: 26px; background: #fff; }
+/* the agency plan is the island: the same black, the same white pill */
+.pri-plan.on { background: var(--night); color: #fff; }
+.pri-plan h3 { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
+.pri-price { margin-top: 18px; display: flex; align-items: baseline; gap: 8px; }
+.pri-price b { font-size: 44px; line-height: 1; font-weight: 600; letter-spacing: -0.04em; }
+.pri-price span { font-size: 14px; font-weight: 500; color: var(--ink-3); }
+.pri-pages { margin-top: 12px; font-size: 14.5px; line-height: 1.4; font-weight: 500; color: var(--ink-3); }
+.pri-pages b { font-weight: 600; color: var(--ink); }
+/* one small page per twenty-page document */
+.pri-docs { margin-top: 18px; min-height: 52px; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 3px; }
+.pri-docs i { width: 5px; height: 7px; border-radius: 1px 2px 1px 1px; background: var(--ink); }
+.pri-about { margin-top: 12px; font-size: 13.5px; font-weight: 500; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.pri-text { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 14.5px; line-height: 1.45; font-weight: 500; color: var(--ink-2); flex: 1; }
+.pri-plan .pill { margin-top: 22px; width: 100%; height: 44px; padding: 0 14px; font-size: 14.5px; }
+.pri-plan.on :is(.pri-price span, .pri-pages, .pri-about) { color: var(--night-2); }
+.pri-plan.on .pri-pages b { color: #fff; }
+.pri-plan.on .pri-docs i { background: #fff; }
+.pri-plan.on .pri-text { color: rgb(255 255 255 / 0.82); border-color: var(--night-line); }
+.pri-foot { margin-top: 36px; text-align: center; font-size: 15px; font-weight: 500; color: var(--ink-3); }
+.pri-foot .cta-more { font-size: 15px; }
+
+@media (max-width: 1240px) {
+  .pri-row { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 980px; }
+}
+@media (max-width: 759px) {
+  .pri-row { grid-template-columns: 1fr; max-width: 480px; margin-inline: auto; margin-top: 48px; }
+  .pri-docs { min-height: 0; }
+}

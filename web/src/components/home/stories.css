@@ -1,0 +1,40 @@
+/* Before and after: the real files, one card each, sticking and stacking as the page scrolls (Stories.tsx). */
+.st-stack { margin-top: 72px; display: grid; gap: 32px; }
+.st-card { position: sticky; top: calc(104px + var(--i) * 22px); height: 560px; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 12px; padding: 12px; border-radius: 30px; background: #fff; box-shadow: 0 0 0 1px var(--line); }
+
+/* the two pages, cut off by the bottom edge like sheets on a desk */
+.st-pages { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; padding: 30px 28px 0; border-radius: 20px; background: var(--floor); overflow: hidden; }
+.st-pages figure { display: grid; align-content: start; gap: 10px; min-width: 0; }
+.st-pages figcaption { order: -1; font-size: 13px; font-weight: 600; color: var(--ink-3); }
+.st-pages figcaption.on { color: var(--signal); }
+.st-pages img { width: 100%; height: auto; border-radius: 3px 3px 0 0; background: #fff; box-shadow: 0 0 0 1px rgb(12 12 14 / 0.07); }
+
+.st-receipt { min-width: 0; display: flex; flex-direction: column; padding: 22px 24px 20px 14px; }
+.st-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.st-kind { height: 28px; padding: 0 12px; display: inline-flex; align-items: center; border-radius: 14px; background: var(--floor); font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st-n { font-family: var(--hp-mono), ui-monospace, monospace; font-size: 13px; font-weight: 600; color: var(--ink-3); }
+.st-receipt h3 { margin-top: 24px; font-size: clamp(26px, 2.5vw, 36px); line-height: 1.04; font-weight: 600; letter-spacing: -0.035em; text-wrap: balance; }
+.st-origin { margin-top: 10px; font-size: 15px; line-height: 1.45; font-weight: 500; color: var(--ink-3); }
+.st-score { margin-top: auto; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 16px; }
+.st-score :is(s, b) { font-family: var(--hp-mono), ui-monospace, monospace; font-size: clamp(48px, 5vw, 72px); line-height: 1; font-weight: 600; letter-spacing: -0.05em; font-variant-numeric: tabular-nums; }
+.st-score s { color: rgb(12 12 14 / 0.26); text-decoration-color: var(--signal); text-decoration-thickness: 4px; }
+.st-score span { flex-basis: 100%; margin-top: 8px; font-size: 14px; font-weight: 600; color: var(--ink-3); }
+.st-facts { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--line); display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.st-facts dt { font-size: 13px; font-weight: 600; color: var(--ink-3); }
+.st-facts dd { margin-top: 4px; font-size: 17px; font-weight: 600; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.st-files { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 6px; }
+.st-files li { height: 32px; padding: 0 13px 0 7px; display: inline-flex; align-items: center; gap: 7px; border-radius: 16px; background: var(--floor); font-size: 13.5px; font-weight: 600; }
+.st-files svg { width: 18px; height: 18px; color: var(--signal); }
+
+@media (max-width: 959px) {
+  .st-card { height: auto; grid-template-columns: 1fr; top: calc(84px + var(--i) * 14px); }
+  .st-pages { height: 300px; padding: 22px 18px 0; gap: 12px; }
+  .st-receipt { padding: 18px 12px 12px; }
+  .st-score { margin-top: 28px; }
+}
+@media (max-width: 759px) {
+  .st-stack { margin-top: 44px; gap: 20px; }
+  .st-card { border-radius: 24px; padding: 8px; }
+  .st-pages { height: 230px; border-radius: 18px; }
+  .st-receipt h3 { margin-top: 16px; }
+}

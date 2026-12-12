@@ -1,0 +1,28 @@
+/* The site footer on its dark panel (Footer.tsx). */
+.end { margin-bottom: 12px; padding: 0 24px; overflow: hidden; }
+.end.solo { padding-top: 8px; }
+.end.solo .ft { border-top: 0; }
+.ft { border-top: 1px solid var(--night-line); }
+.ft-grid { display: grid; grid-template-columns: 1.4fr repeat(4, minmax(0, 1fr)); gap: 40px 32px; padding: 64px 0 40px; }
+.ft-logo { display: inline-flex; align-items: center; gap: 9px; font-size: 18px; font-weight: 600; letter-spacing: -0.02em; }
+.ft-mark { display: block; width: 26px; height: 26px; }
+.ft-mark img { width: 100%; height: 100%; border-radius: 7px; }
+.ft-brand p { margin-top: 14px; max-width: 18em; font-size: 15px; line-height: 1.5; font-weight: 500; color: var(--night-2); }
+.ft-col h2 { font-size: 14px; font-weight: 600; color: #fff; }
+.ft-col ul { margin-top: 14px; display: grid; gap: 10px; }
+.ft-col a { font-size: 14.5px; font-weight: 500; color: var(--night-2); transition: color 0.2s; }
+.ft-col a:hover { color: #fff; }
+/* the last line, marked the way PDFtoUA marks a running footer: an artifact, not read */
+.ft-run { position: relative; margin: 8px 0 28px; padding: 18px 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; border-radius: 14px; outline: 1px dashed rgb(255 255 255 / 0.28); outline-offset: -1px; font-size: 13.5px; font-weight: 500; color: rgb(255 255 255 / 0.55); }
+.ft-art { position: absolute; left: 14px; top: -10px; height: 20px; padding: 0 8px; display: grid; place-items: center; border-radius: 6px; background: var(--night); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.3); color: var(--night-2); font-size: 11px; font-weight: 600; letter-spacing: 0; }
+.ft-note { margin-left: auto; }
+
+@media (max-width: 959px) {
+  .ft-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ft-brand { grid-column: 1 / -1; }
+}
+@media (max-width: 759px) {
+  .end { padding: 0 20px; }
+  .ft-run { padding: 18px 16px 16px; }
+  .ft-note { margin-left: 0; }
+}
