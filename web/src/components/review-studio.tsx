@@ -648,6 +648,11 @@ export function ReviewStudio({
       }
       if (!res.ok || !data.verifiedZeroErrors) {
         console.error("[studio] compile failed:", res.status, data);
+        if (res.status === 402) {
+          setBuilding(false);
+          setMessage({ tone: "bad", text: data.error || "Start a new fix for this PDF." });
+          return;
+        }
         if (res.status === 400 && data.issues?.some((i) => i.path?.[0] === "title")) {
           setBuilding(false);
           setMessage({ tone: "bad", text: "Add a title in Details before making your files." });

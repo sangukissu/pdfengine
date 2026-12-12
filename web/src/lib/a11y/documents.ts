@@ -1,4 +1,5 @@
 import type { D1Like } from "../cf/bindings";
+import { FREE_TRIAL_MAX_PAGES, findFreeTrialByDocument } from "./free-trial";
 import {
   triageSchema,
   type AuditReport,
@@ -188,6 +189,22 @@ export async function authorizeDocumentAccess(
   if (!userId) return null;
   const doc = await getDocumentById(db, documentId);
   return doc && doc.userId === userId ? doc : null;
+}
+
+/** Once ownership is checked, both compilation and download use the same fix. */
+export async function hasDocumentFix(db: D1Like, doc: DocumentRow): Promise<boolean> {
+  if (!doc.userId || doc.creditsRefunded !== 0) return false;
+  if (doc.creditsCharged > 0) return true;
+
+  // Free jobs never debit the wallet. Only the original, complete PDF owns the claim.
+  if (
+    doc.creditsCharged !== 0 || doc.parentDocumentId ||
+    doc.pageCount < 1 || doc.pageCount > FREE_TRIAL_MAX_PAGES ||
+    doc.pageRangeStart !== 1 || doc.pageRangeEnd !== doc.pageCount
+  ) return false;
+
+  const claim = await findFreeTrialByDocument(db, doc.id);
+  return claim?.userId === doc.userId && claim.pages === doc.pageCount;
 }
 
 export function serializeDocumentSummaryForClient(doc: DocumentSummaryRow) {

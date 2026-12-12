@@ -49,3 +49,16 @@ test("Incomplete page ranges and uploads cannot trigger another purchase or audi
     assert.doesNotMatch(html, /Run free audit|Buy &amp; fix/);
   }
 });
+
+test("Upload progress describes the handoff to the document without a separate audit", () => {
+  const steps = [
+    [{ kind: "uploading", pct: 45 }, "Uploading your PDF · 45%"],
+    [{ kind: "preparing" }, "Preparing your PDF…"],
+    [{ kind: "redirecting" }, "Opening your document…"],
+  ] as const;
+  for (const [stage, label] of steps) {
+    const html = actions(4, 0, { stage });
+    assert.ok(html.includes(label));
+    assert.doesNotMatch(html, /audit|rebuilding|<button/i);
+  }
+});

@@ -183,7 +183,7 @@ export function FixFlow({
         if (!initRes.ok || !init.id || !init.uploadUrl) throw new Error(init.error || "Couldn't start. Try again.");
 
         await putWithProgress(init.uploadUrl, file, (pct) => setStage({ kind: "uploading", pct }));
-        setStage({ kind: "starting" });
+        setStage({ kind: "preparing" });
 
         const res = await fetch(`/api/documents/${encodeURIComponent(init.id)}/remediate`, {
           method: "POST",
@@ -202,6 +202,7 @@ export function FixFlow({
         };
         if (data.freeTrialUsed) setFreeTrialLeft(false);
         if (res.ok || data.documentId) {
+          setStage({ kind: "redirecting" });
           await clearPendingFile();
           router.push(`/documents/${init.id}`);
           return;

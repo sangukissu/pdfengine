@@ -69,7 +69,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
   }
 
   if (body.useFreeTrial === true) {
-    if (doc.parentDocumentId || doc.pageCount > FREE_TRIAL_MAX_PAGES || check.selectedPages > FREE_TRIAL_MAX_PAGES) {
+    if (doc.parentDocumentId || doc.pageCount > FREE_TRIAL_MAX_PAGES || check.pageRangeStart !== 1 || check.pageRangeEnd !== doc.pageCount) {
       return Response.json(
         {
           error: `Your free trial covers 1 complete document up to ${FREE_TRIAL_MAX_PAGES} pages. This PDF has ${doc.pageCount} pages.`,

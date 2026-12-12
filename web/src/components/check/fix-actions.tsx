@@ -11,7 +11,15 @@ export type ActionStage =
   | { kind: "paying" }
   | { kind: "awaiting_payment"; late: boolean }
   | { kind: "uploading"; pct: number }
-  | { kind: "starting" };
+  | { kind: "preparing" }
+  | { kind: "redirecting" };
+
+const progressLabels = {
+  paying: "Opening checkout…",
+  awaiting_payment: "Confirming payment…",
+  preparing: "Preparing your PDF…",
+  redirecting: "Opening your document…",
+};
 
 type Props = {
   stage: ActionStage;
@@ -25,7 +33,10 @@ type Props = {
   onRetryPayment: () => void;
 };
 
-function Progress({ stage, onRetryPayment }: Pick<Props, "stage" | "onRetryPayment">) {
+function Progress({ stage, onRetryPayment }: {
+  stage: Exclude<ActionStage, { kind: "ready" }>;
+  onRetryPayment: () => void;
+}) {
   return (
     <div aria-live="polite" className="grid justify-items-start gap-3 text-[14px] text-ink-5">
       {stage.kind === "awaiting_payment" && stage.late ? (
@@ -35,20 +46,15 @@ function Progress({ stage, onRetryPayment }: Pick<Props, "stage" | "onRetryPayme
         </>
       ) : stage.kind === "uploading" ? (
         <>
-          <p className="font-medium text-ink">Uploading PDF · {stage.pct}%</p>
+          <p className="font-medium text-ink">Uploading your PDF · {stage.pct}%</p>
           <div className="w-full"><ProgressBar value={stage.pct / 100} label="Upload progress" /></div>
           <p>Keep this page open.</p>
         </>
       ) : (
-        <>
-          <p className="flex items-center gap-2 font-medium text-ink">
-            <LoaderIcon size={16} className="animate-spin motion-reduce:animate-none" />
-            {stage.kind === "paying" ? "Opening checkout…" : stage.kind === "awaiting_payment" ? "Confirming payment…" : "Running the full audit…"}
-          </p>
-          {stage.kind === "starting" && (
-            <p>We’ll start rebuilding your PDF if it needs fixes.</p>
-          )}
-        </>
+        <p className="flex items-center gap-2 font-medium text-ink">
+          <LoaderIcon size={16} className="animate-spin motion-reduce:animate-none" />
+          {progressLabels[stage.kind]}
+        </p>
       )}
     </div>
   );
@@ -65,7 +71,7 @@ export function FixActions(props: Props) {
 
   return (
     <aside aria-label="Next step" className={`${RAISED} min-w-0 p-4 sm:p-6 lg:sticky lg:top-6 lg:col-start-2 lg:row-span-2 lg:row-start-1`}>
-      {stage.kind !== "ready" ? <Progress {...props} /> : (
+      {stage.kind !== "ready" ? <Progress stage={stage} onRetryPayment={props.onRetryPayment} /> : (
         <div className="grid gap-3">
           <RangeAndAck result={result} choice={choice} onChange={onChange} />
           {pages > 0 && (

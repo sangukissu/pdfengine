@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { getBindings } from "@/lib/cf/bindings";
 import { getSession } from "@/lib/accounts/session";
-import { authorizeDocumentAccess } from "@/lib/a11y/documents";
+import { authorizeDocumentAccess, hasDocumentFix } from "@/lib/a11y/documents";
 import {
   DocumentASTSchema,
   validateSlimAst,
@@ -41,9 +41,9 @@ export async function POST(
   const doc = await authorizeDocumentAccess(bindings.db, id, session.user.id);
   if (!doc) return Response.json({ error: "Document not found" }, { status: 404 });
 
-  if (doc.creditsCharged <= 0 || doc.creditsRefunded === 1) {
+  if (!(await hasDocumentFix(bindings.db, doc))) {
     return Response.json(
-      { error: "This document has not been unlocked with page credits yet." },
+      { error: "This PDF has no active fix. Start a new fix from Fix PDF." },
       { status: 402 }
     );
   }
@@ -53,6 +53,11 @@ export async function POST(
       { error: "Compilation is already in progress for this document.", status: "compiling" },
       { status: 409 }
     );
+  }
+
+  // The free fix is reserved during the initial check, before extraction is complete.
+  if (doc.status !== "review" && doc.status !== "review_ready" && doc.status !== "verified") {
+    return Response.json({ error: "This PDF isn’t ready to build yet." }, { status: 409 });
   }
 
   if ((doc.outputVersion || 0) >= MAX_REBUILDS_PER_DOC + 1) {

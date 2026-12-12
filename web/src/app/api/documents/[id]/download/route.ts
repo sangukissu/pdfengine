@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { getBindings } from "@/lib/cf/bindings";
 import { getSession } from "@/lib/accounts/session";
-import { authorizeDocumentAccess } from "@/lib/a11y/documents";
+import { authorizeDocumentAccess, hasDocumentFix } from "@/lib/a11y/documents";
 import {
   buildDownloadHeaders,
   resolveDownloadFormat,
@@ -22,9 +22,9 @@ export async function GET(
   const doc = await authorizeDocumentAccess(bindings.db, id, session.user.id);
   if (!doc) return Response.json({ error: "Document not found" }, { status: 404 });
 
-  if (doc.status !== "verified" || doc.creditsCharged <= 0 || doc.creditsRefunded === 1) {
+  if (doc.status !== "verified" || !(await hasDocumentFix(bindings.db, doc))) {
     return Response.json(
-      { error: "Complete paid remediation and 0-error verification before downloading." },
+      { error: "Finish fixing and verifying this PDF before downloading." },
       { status: 402 }
     );
   }
