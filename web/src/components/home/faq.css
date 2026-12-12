@@ -1,6 +1,7 @@
 /* Questions: the head on the left, sticking; one open answer at a time on the right (Faq.tsx). */
 .faq-grid { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: 48px 80px; align-items: start; }
 .faq-side { position: sticky; top: 120px; }
+.faq-side .h2 { margin-top: 26px; }
 .faq-side .cta { margin-top: 36px; }
 .faq-list { border-bottom: 1px solid var(--line); }
 .faq-list li { border-top: 1px solid var(--line); }
@@ -25,6 +26,14 @@
   .faq-side { position: static; }
 }
 @media (max-width: 759px) {
+  .faq-grid { gap: 32px; }
+  .faq-side .h2 { margin-top: 20px; }
+  .hp .faq-side .cta { flex-direction: row; margin-top: 24px; gap: 10px clamp(12px, 4vw, 18px); text-align: left; }
+  .hp .faq-side .cta-note { flex-basis: 100%; text-wrap: balance; }
   .faq-list button { font-size: 17px; padding: 20px 0; }
   .faq-a p { padding-right: 0; font-size: 15.5px; }
+}
+@media (max-width: 385px) {
+  .faq-side .cta-go { padding-left: 16px; gap: 8px; font-size: 14px; }
+  .faq-side .cta-more { font-size: 14px; }
 }
