@@ -11,6 +11,7 @@ import {
 } from "../src/data/seo-pages.ts";
 import { AUDIT_STUDY_2026, STUDY_2026_CSV_PATH, STUDY_2026_PATH } from "../src/data/research/study-2026.ts";
 import { SITE_NAME, SITE_URL, SUPPORT_EMAIL } from "../src/data/site.ts";
+import { lookupOgCard } from "../src/lib/seo/og-cards.ts";
 import sitemap from "../src/app/sitemap.ts";
 import robots from "../src/app/robots.ts";
 import {
@@ -464,18 +465,25 @@ test("Error encyclopedia uses SEO-friendly /pdf-accessibility-errors slug and al
     "public/icons/icon-maskable-512.png",
     "public/brand/logo-mark-96.webp",
     "public/brand/logo-mark-96.png",
-    "public/og/og-home.png",
-    "public/og/og-study-2026.png",
-    "public/og/og-errors.png",
-    "public/og/og-guides.png",
-    "public/og/og-examples.png",
-    "public/og/og-tools.png",
+    // what app/og/route.tsx draws every share card with
+    "public/brand/logo-mark-256.png",
+    "public/fonts/og/inrond-500.ttf",
+    "public/fonts/og/inrond-600.ttf",
   ];
   for (const rel of requiredAssets) {
     const full = path.resolve(rel);
     assert.ok(fs.existsSync(full), `Missing required brand/OG asset: ${rel}`);
     assert.ok(fs.statSync(full).size > 500, `Asset looks empty/corrupt: ${rel}`);
   }
+
+  // Every sitemap route must be allowlisted in lookupOgCard, while arbitrary/spoofed paths are rejected.
+  for (const pathname of entries) {
+    const card = lookupOgCard(pathname);
+    assert.ok(card && card.title.length >= 10, `Missing /og allowlist entry for sitemap route: ${pathname}`);
+  }
+  assert.equal(lookupOgCard("/not-a-real-route"), null);
+  assert.equal(lookupOgCard("/../etc/passwd"), null);
+  assert.equal(lookupOgCard("FREE CRYPTO SCAM"), null);
 
   const examples = JSON.parse(fs.readFileSync(path.resolve("src/data/examples.json"), "utf8"));
   assert.ok(Array.isArray(examples) && examples.length >= 5, `Expected >= 5 real /examples proofs, got ${examples.length}`);

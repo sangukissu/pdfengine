@@ -12,6 +12,7 @@
 
   /* The brand: #fc6635 and its steps, the same hue at other lightnesses. This is the only place a brand colour is
      written; everything else (the app, the home page, the marketing pages) reads these or the roles below.
+     lib/ui/brand.ts repeats them for the share-card renderer, which can't read CSS variables: change both together.
      The accent is 500 (#fc6635) everywhere: fills, links, marks, in both themes. It takes a white label and a white arrow
      chip (3:1: AA for large text only; 950 would give 6.5:1). As text on white it is 3:1, under AA's 4.5:1 for body copy; 600 (5.3:1) is the step
      to reach for where a small accent word must pass. */

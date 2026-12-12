@@ -12,18 +12,37 @@ export interface BuildSeoMetadataInput {
   ogImage?: string;
 }
 
-export function resolveOgImageForPath(path: string, override?: string): string {
-  if (override) return override;
-  if (path === "/") return "/og/og-home.png";
-  if (path.startsWith("/research")) return "/og/og-study-2026.png";
-  if (path.startsWith("/pdf-accessibility-errors")) return "/og/og-errors.png";
-  if (path.startsWith("/guides")) return "/og/og-guides.png";
-  if (path.startsWith("/examples")) return "/og/og-examples.png";
-  return "/og/og-tools.png";
+/** The sections a share card can name. The /og route keeps the labels; this keeps the paths. */
+export const OG_SECTIONS = ["home", "guide", "error", "research", "examples", "compare", "tool", "page"] as const;
+export type OgSection = (typeof OG_SECTIONS)[number];
+
+export function ogSectionForPath(path: string): OgSection {
+  if (path === "/") return "home";
+  if (path.startsWith("/guides")) return "guide";
+  if (path.startsWith("/pdf-accessibility-errors")) return "error";
+  if (path.startsWith("/research")) return "research";
+  if (path.startsWith("/examples")) return "examples";
+  if (path.startsWith("/alternatives")) return "compare";
+  if (path.includes("calculator") || path.includes("checker")) return "tool";
+  return "page";
 }
 
 /**
- * Generates consistent canonical, OpenGraph (with tailored static 1200x630 PNG cards),
+ * The share image URL for a known page path: /og?p=/guides/wordpress (or /og for "/").
+ * /og looks up the title strictly from the static route allowlist so arbitrary text can never be spoofed.
+ */
+export function ogImageUrl(path: string): string {
+  const clean = path === "/" ? "/" : path.replace(/\/+$/, "");
+  return clean === "/" ? "/og" : `/og?p=${encodeURIComponent(clean)}`;
+}
+
+export function resolveOgImageForPath(path: string, override?: string): string {
+  if (override) return override;
+  return ogImageUrl(path);
+}
+
+/**
+ * Generates consistent canonical, OpenGraph (with a 1200x630 card drawn from the page title, see ogImageUrl),
  * and Twitter metadata for every public SEO route.
  * Titles are automatically suffixed with `| PDFtoUA` by the root layout template — callers
  * should never append a duplicate brand suffix.

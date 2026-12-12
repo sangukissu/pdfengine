@@ -1,5 +1,6 @@
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL, SUPPORT_EMAIL, absoluteUrl } from "@/data/site";
 import { AGENCY_SUBSCRIPTION, PACKS } from "@/data/plans";
+import { ogImageUrl } from "./metadata";
 
 export interface BreadcrumbItem {
   name: string;
@@ -174,7 +175,7 @@ export function buildArticleSchema(input: {
     "@type": input.kind ?? "TechArticle",
     headline: input.headline,
     description: input.description,
-    image: absoluteUrl(input.path.startsWith("/research") ? "/og/og-study-2026.png" : input.path.startsWith("/pdf-accessibility-errors") ? "/og/og-errors.png" : "/og/og-guides.png"),
+    image: absoluteUrl(ogImageUrl(input.path)),
     url: absoluteUrl(input.path),
     mainEntityOfPage: {
       "@type": "WebPage",

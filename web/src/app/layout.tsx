@@ -4,6 +4,11 @@ import Script from "next/script";
 import "./globals.css";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SITE_URL } from "@/data/site";
 import { buildOrganizationSchema, buildWebsiteSchema, serializeJsonLd } from "@/lib/seo/schema";
+import { ogImageUrl } from "@/lib/seo/metadata";
+import { site } from "@/components/home/content";
+
+/* The default share card: the home page's own headline. Pages with buildSeoMetadata get one for their route. */
+const HOME_OG = ogImageUrl("/");
 
 /* Inrond: rounded Inter (OFL, see fonts/inrond-OFL.txt), used across both marketing and app. */
 const inrond = localFont({
@@ -48,10 +53,10 @@ export const metadata: Metadata = {
     url: SITE_URL,
     images: [
       {
-        url: "/og/og-home.png",
+        url: HOME_OG,
         width: 1200,
         height: 630,
-        alt: `${SITE_NAME} — Make any PDF accessible in minutes`,
+        alt: `${SITE_NAME} — ${site.hero.title} ${site.hero.outcome}`,
       },
     ],
   },
@@ -59,7 +64,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: `${SITE_NAME} — ${SITE_TAGLINE}`,
     description: SITE_DESCRIPTION,
-    images: ["/og/og-home.png"],
+    images: [HOME_OG],
   },
 };
 
