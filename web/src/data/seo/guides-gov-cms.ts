@@ -315,7 +315,7 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
       },
       {
         q: "Can we test our library's main policy PDF before spending budget?",
-        a: "Yes. Every signed-in account gets unlimited local browser quick checks, 1 complete document conversion free (up to 5 pages — with Review Studio, rebuilt PDF/UA-1, and WCAG HTML), plus 1 free full server audit for longer files.",
+        a: "Yes. Check common issues on your device, then fix one complete PDF of up to 5 pages free per account. The fix includes all 87 automated PDF/UA-1 checks, Review Studio and the rebuilt PDF and web page. Longer files require page credits.",
       },
     ],
     relatedLinks: [

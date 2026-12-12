@@ -18,7 +18,7 @@ const FACTS = [
   {
     title: "What we keep, and for how long",
     body: [
-      "A file stays on your computer during the browser quick check until you start a server check or fix.",
+      "A file stays on your computer during the browser quick check until you start a fix.",
       "When you fix a PDF we keep the original, the rebuilt outputs, and our reading of it for 14 days so you can edit in Review Studio and re-download. After 14 days they auto-delete — or click 'Delete my files now' to purge them immediately.",
     ],
   },

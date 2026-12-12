@@ -36,7 +36,7 @@ const PILLARS = [
   {
     title: "1. Encrypted in transit & at rest",
     paragraphs: [
-      "Every connection to PDFtoUA.com is encrypted in transit over TLS 1.3 via Cloudflare's edge network. Your initial quick accessibility check runs 100% locally on your own device — nothing leaves your browser until you start a server check or remediation job.",
+      "Every connection to PDFtoUA.com is encrypted in transit over TLS 1.3 via Cloudflare's edge network. Your initial quick accessibility check runs 100% locally on your own device — nothing leaves your browser until you start a fix.",
       "When you run a job, uploaded PDFs, cropped figures, and rebuilt outputs are stored in a private Cloudflare R2 bucket encrypted at rest (AES-256). Access between the web worker and our isolated PDF engine uses short-lived, HMAC-signed per-document tokens with strict document-ID prefix isolation.",
     ],
   },

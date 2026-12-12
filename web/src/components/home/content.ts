@@ -223,7 +223,7 @@ export const site = {
 
   end: {
     title: "Fix your first PDF for free.",
-    lead: "Start with a free check in your browser. Sign in when you’re ready to fix your PDF.",
+    lead: "Sign in to preview common issues on your device. Starting a fix runs all 87 automated PDF/UA-1 checks.",
   },
 
   footer: {

@@ -158,7 +158,7 @@ export default function PrivacyPage() {
                 <li>
                   <strong className="font-medium text-ink">Local pre-check data (stays on your device):</strong>{" "}
                   Selecting a PDF on <code className="text-[13.5px]">/fix</code> runs our 9-point browser quick check
-                  locally. Your PDF bytes are not uploaded unless you start a server audit or conversion.
+                  locally. Your PDF uploads only when you start a fix.
                 </li>
                 <li>
                   <strong className="font-medium text-ink">Account &amp; authentication data:</strong> Your email

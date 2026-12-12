@@ -4,10 +4,10 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
   "free-pdf-accessibility-checker": {
     slug: "free-pdf-accessibility-checker",
     path: "/free-pdf-accessibility-checker",
-    title: "Free Online PDF/UA & Matterhorn Checker (No Windows PAC 2026 Required)",
-    metaTitle: "Free Online PDF/UA & Matterhorn Checker (Mac, Linux & Windows)",
+    title: "Free PDF Accessibility Checker for Mac, Linux and Windows",
+    metaTitle: "Free PDF Accessibility Checker | Fix One PDF up to 5 Pages",
     metaDescription:
-      "Check any PDF against all 87 automated ISO 14289-1 (PDF/UA-1) & Matterhorn rules on Mac, Linux, or Windows — no Windows PAC 2026 install. Convert 1st file (<=5p) free.",
+      "Check a PDF in your browser on Mac, Linux or Windows. Fix one PDF up to 5 pages free, including all 87 automated PDF/UA-1 checks and a downloadable PDF.",
     keywords: [
       "mac pdf accessibility checker free",
       "free online pdf/ua checker",
@@ -17,10 +17,10 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
       "wcag pdf checker",
     ],
     eyebrow: "Mac, Linux & Windows · No PAC install",
-    h1: "Free online PDF/UA & Matterhorn checker.",
+    h1: "Free PDF accessibility checker.",
     h1Aside: "Works on Mac and Linux — no Windows PAC 2026 required.",
     intro:
-      "PAC 2026 (release 26.1) is still Windows-only, leaving Mac, Linux, and Chromebook users stuck guessing whether a PDF passes ISO 14289-1. PDFtoUA runs an instant 9-point local check on your device plus all 87 automated PDF/UA-1 checks on our server — and lets every signed-in account convert 1 complete file (up to 5 pages) free to test Review Studio, rebuilt PDF/UA-1, and Canvas HTML before paying.",
+      "Check nine common accessibility issues in your browser without uploading your PDF. When you start a fix, PDFtoUA runs all 87 automated PDF/UA-1 checks before rebuilding the document. Each account can fix one complete PDF of up to 5 pages free, including Review Studio and downloadable PDF and HTML files.",
     updatedAt: SEO_LAST_UPDATED,
     keyFacts: [
       {
@@ -29,7 +29,7 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
         note: "100% browser-based — no Windows PAC 2026 install or Acrobat plugin.",
       },
       {
-        label: "Automated rules",
+        label: "Included in each fix",
         value: "All 87 Matterhorn 1.1 checks",
         note: "Plus side-by-side Review Studio for the 47 human-judgment checks.",
       },
@@ -41,7 +41,7 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
       {
         label: "Pre-check privacy",
         value: "Runs locally first",
-        note: "Nothing leaves your device until you start a check or fix; 14-day purge.",
+        note: "Only starting a fix uploads your PDF. We delete uploads after 14 days.",
       },
     ],
     visualKind: "checker-sample",
@@ -53,11 +53,11 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
           "PDFtoUA separates instant structural screening from full ISO 14289-1 conformance testing so you get an immediate page count and plain-English triage without waiting for a server queue.",
         paragraphs: [
           "The moment you add a file inside your account, the on-device pre-check reads the file locally—nothing is uploaded yet. In seconds it inspects nine core screen-reader prerequisites: selectable text per page (flagging image-only scans), structure tag presence, document language, display title, marked headings, figure descriptions, table headers, navigation bookmarks on 10+ page documents, and interactive form field tooltips.",
-          "It also screens upfront for files that cannot be remediated automatically—password-locked PDFs, dynamic Adobe LiveCycle XFA forms, PDF portfolios, and files over 150 pages—so you never waste money on a blocked document. When you trigger your included full PDF/UA-1 check, PDFtoUA validates every page, font CMap, tag tree node, annotation, and XMP metadata dictionary against ISO 14289-1.",
+          "It also screens upfront for files that cannot be remediated automatically—password-locked PDFs, dynamic Adobe LiveCycle XFA forms, PDF portfolios, and files over 150 pages—so you never waste money on a blocked document. When you start a fix, PDFtoUA validates every page, font CMap, tag tree node, annotation, and XMP metadata dictionary against ISO 14289-1.",
         ],
         table: {
           caption: "What the 9-point device pre-check catches vs. the full PDF/UA-1 audit",
-          headers: ["Accessibility requirement", "Instant on-device pre-check", "Full PDF/UA-1 server audit"],
+          headers: ["Accessibility requirement", "Instant on-device pre-check", "PDF/UA-1 audit included in a fix"],
           rows: [
             [
               "Scanned / image-only pages",
@@ -111,7 +111,7 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
           headers: ["Capability", "Adobe Acrobat Checker", "PAC 2026 (Desktop)", "PDFtoUA"],
           rows: [
             ["Operating system", "Windows / macOS (paid license)", "Windows desktop only", "Any browser (Mac, Windows, Chromebook)"],
-            ["Tests full ISO 14289-1 (PDF/UA-1)", "Partial (~32 heuristic checks)", "Yes (strict Matterhorn rules)", "Yes (full rule set, plain English)"],
+            ["Tests full ISO 14289-1 (PDF/UA-1)", "Partial (~32 heuristic checks)", "Yes (strict Matterhorn rules)", "Yes, as part of each fix"],
             ["Catches untagged paths & font CMaps", "Frequently missed", "Yes", "Yes"],
             ["Flags statutory / XFA / locked forms", "No upfront triage", "Error codes only", "Plain-English triage before spend"],
             ["Fixes errors automatically", "Manual tag-tree work required", "Checker only (cannot fix)", "Rebuilds PDF/UA-1 + WCAG HTML + Web Form"],
@@ -171,12 +171,12 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
         detail: "Check page count, scanned pages without selectable text, missing tags, form field gaps, and any upfront scope disclosures (such as digital signatures or statutory forms).",
       },
       {
-        title: "Run your included full PDF/UA-1 audit",
-        detail: "Click 'Run the full PDF/UA check first, free' to test every page on our server against the full ISO 14289-1 rule set and inspect every failing clause.",
+        title: "Start your PDF fix",
+        detail: "Fix one complete PDF up to 5 pages free. Longer PDFs require page credits. Starting a fix uploads the file and automatically runs all 87 automated PDF/UA-1 checks.",
       },
       {
-        title: "Convert your first file free (up to 5 pages) and spot-check in Review Studio",
-        detail: "Click 'Fix free' on any document up to 5 pages (or pick a non-expiring pack from $24 for 60 pages) to rebuild a PDF/UA-1 passing all 87 automated checks plus a WCAG 2.1 AA web page and Canvas HTML — then review images and reading order in ~2 minutes.",
+        title: "Review and download your files",
+        detail: "Compare the rebuilt PDF with your original in Review Studio. Check reading order, tables and image descriptions, then download your tagged PDF and web page.",
       },
     ],
     faqs: [
@@ -186,11 +186,11 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
       },
       {
         q: "Does the accessibility checker cost anything to try?",
-        a: "Every signed-in account includes unlimited local 9-point browser quick checks, 1 complete document conversion free (up to 5 pages — with Review Studio, PDF/UA-1, WCAG HTML, and Canvas snippet), plus 1 free full server audit for longer files. No credit card is required to sign up. Paid packs start at $24 for 60 pages ($0.40/p) down to $899 for 5,000 pages ($0.18/p), or $49/mo for agencies (200 rolling pages/mo).",
+        a: "The browser preview is free. Each account can fix one complete PDF of up to 5 pages for free, including the full PDF/UA-1 audit, Review Studio and downloads. Longer documents and additional fixes use page credits. Packs start at $24 for 60 pages.",
       },
       {
         q: "Does checking my PDF upload private documents to a server?",
-        a: "Not during the initial quick check — it runs 100% locally in your browser. Your file uploads only when you start a server audit or conversion. Uploaded files auto-delete after 14 days, or immediately when you click 'Delete my files now'. Built for public and instructional files only (never upload FERPA student records or HIPAA/PHI patient data).",
+        a: "Not during the initial quick check — it runs 100% locally in your browser. Your file uploads only when you start a fix. Uploaded files auto-delete after 14 days, or immediately when you click 'Delete my files now'. Built for public and instructional files only (never upload FERPA student records or HIPAA/PHI patient data).",
       },
       {
         q: "What happens if I start a fix on a PDF that already passes PDF/UA-1?",

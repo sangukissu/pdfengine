@@ -329,8 +329,8 @@ export async function checkPdfInBrowser(
         name: "Structure tags",
         state: tagged ? "pass" : "fail",
         found: tagged
-          ? "It has tags. The full PDF/UA test checks that every part is tagged right."
-          : "It has no tags: screen readers can't tell headings, lists and tables apart.",
+          ? "Tags detected. The full audit checks their structure."
+          : "Missing tags make headings, lists and tables hard to navigate.",
         fix: "We tag every heading, paragraph, list and table in reading order.",
       },
       {
@@ -359,7 +359,7 @@ export async function checkPdfInBrowser(
           tagged && struct.headings > 0
             ? `${plural(struct.headings, "heading")} marked.`
             : textHeavy
-              ? "No headings are marked, so nobody can jump through it."
+              ? "Screen reader users can’t jump between headings."
               : "Too short to need headings.",
         fix: "We mark its headings in order, so people can jump between sections.",
       },
@@ -373,7 +373,7 @@ export async function checkPdfInBrowser(
             ? "No images."
             : tagged && struct.figures > 0
               ? struct.figuresWithoutAlt === 0
-                ? `All ${plural(struct.figures, "image")} have descriptions.`
+                ? struct.figures === 1 ? "The image has a description." : `All ${plural(struct.figures, "image")} have descriptions.`
                 : `${plural(struct.figuresWithoutAlt, "image")} of ${struct.figures} ${struct.figuresWithoutAlt === 1 ? "has" : "have"} no description.`
               : `${plural(imageCount, "image")} with no descriptions.`,
         fix: "We describe each image or mark it as decoration. You can edit every description.",
@@ -417,12 +417,12 @@ export async function checkPdfInBrowser(
         found:
           fieldLabelled.size > 0
             ? unlabelledFields === 0
-              ? `All ${plural(fieldLabelled.size, "field")} have labels.`
+              ? fieldLabelled.size === 1 ? "The field has a label." : `All ${plural(fieldLabelled.size, "field")} have labels.`
               : `${plural(unlabelledFields, "field")} of ${fieldLabelled.size} ${unlabelledFields === 1 ? "has" : "have"} no label.`
             : isFlatForm
               ? "Printed fill-in blanks detected, but no interactive PDF form fields."
               : "No form fields.",
-        fix: "We label every field and build both a reflowed fillable PDF/UA-1 and an accessible HTML web form.",
+        fix: "We label the fields in the fillable PDF and web form.",
       },
     ];
 
@@ -432,32 +432,32 @@ export async function checkPdfInBrowser(
       sparseCaptionPages >= Math.max(1, Math.ceil(pageCount * 0.5));
     if (scanned.length > 0 || isHybridScanPacket) {
       notes.push(
-        "Scanned PDF rebuild: scanned pages are rebuilt into a clean, high-contrast PDF/UA-1 document and WCAG 2.1 AA web page (excluding decorative letterheads, stamps, and wet signatures). Keep your original scan archived if wet signatures or visual stamps are required for official or legal filing."
+        "Keep the original scan. Stamps, letterheads and handwritten signatures may be left out."
       );
     }
     if (statutoryForm && isAnyForm) {
       notes.push(
-        "Official court, tax, or government form: our fix reflows the visual layout into a clean fillable PDF/UA-1 and HTML web form. If a court or agency requires the exact original form geometry for filing, publish the accessible web form alongside the original instead."
+        "This form will change layout. Keep the original if an agency requires the exact format."
       );
     } else if (isAnyForm) {
       notes.push(
-        "Form layout note: fields are rebuilt in a clean reflowable layout (both a fillable PDF/UA-1 and a standalone HTML web form) rather than keeping fixed original box coordinates."
+        "Form fields may move in the rebuilt PDF and web form."
       );
     }
     if (hasSignature) {
       notes.push(
-        "Digital signature note: cryptographic signatures cannot carry over into a newly rebuilt PDF/UA-1 file; re-sign after downloading if required."
+        "Digital signatures won’t transfer. Sign the rebuilt PDF again if needed."
       );
     }
     if (mathPages > 0) {
       notes.push(
-        "Math & formulas detected: equations are rebuilt as native MathML in the WCAG web page and spoken <Formula> descriptions in PDF/UA-1 (PDF/UA-1 does not support native MathML). Spot-check complex equations in Review Studio before publishing."
+        "Check equations in Review Studio before publishing."
       );
     }
     const avgWordsPerPage = pageCount > 0 ? wordCount / pageCount : 0;
     if (scanned.length === 0 && !isHybridScanPacket && imageCount >= Math.max(4, pageCount * 2) && avgWordsPerPage < 180) {
       notes.push(
-        "Visual layout note: this file has heavy graphic/image density. PDFtoUA rebuilds content into a clean, high-contrast reflowable layout rather than preserving poster or brochure page graphics."
+        "This graphic-heavy PDF will be reformatted for reading. The layout will change."
       );
     }
 

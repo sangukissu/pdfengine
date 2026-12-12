@@ -94,7 +94,7 @@ export function CorePageTemplate({ page }: { page: CorePageSpec }) {
             </Link>
           </div>
           <p className="mt-4 text-[13.5px] text-ink-6">
-            Your first full ISO 14289-1 (PDF/UA-1) audit is on us. No credit card required to inspect your file.
+            Fix one PDF up to 5 pages free. No card required.
           </p>
         </div>
 

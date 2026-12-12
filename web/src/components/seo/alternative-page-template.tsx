@@ -90,7 +90,7 @@ export function AlternativePageTemplate({ page }: { page: AlternativePageSpec })
             </Link>
           </div>
           <p className="mt-4 text-[13.5px] text-ink-6">
-            Your first full PDF/UA-1 audit is on us. No annual contract or sales call.
+            Fix one PDF up to 5 pages free. No annual contract or sales call.
           </p>
         </div>
 
@@ -113,7 +113,7 @@ export function AlternativePageTemplate({ page }: { page: AlternativePageSpec })
           <div className="hidden lg:col-span-4 lg:block">
             <OnThisPageToc
               items={tocItems}
-              ctaNote="Test your own PDF against ISO 14289-1 for free before switching tools."
+              ctaNote="Fix one PDF up to 5 pages free. No card required."
             />
           </div>
 

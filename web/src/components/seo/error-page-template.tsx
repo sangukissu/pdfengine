@@ -128,7 +128,7 @@ export function ErrorPageTemplate({ page }: { page: PdfErrorPageSpec }) {
             </Link>
           </div>
           <p className="mt-3 text-[13px] text-ink-6">
-            Your first full ISO 14289-1 audit is on us.
+            Fix one PDF up to 5 pages free.
           </p>
         </div>
 
@@ -165,7 +165,7 @@ export function ErrorPageTemplate({ page }: { page: PdfErrorPageSpec }) {
           <div className="hidden lg:col-span-4 lg:block">
             <OnThisPageToc
               items={tocItems}
-              ctaNote="Skip manual Acrobat repairs — test your first document (up to 5 pages) free, then packs from $24."
+              ctaNote="Fix one PDF up to 5 pages free. Page packs start at $24."
             />
           </div>
 

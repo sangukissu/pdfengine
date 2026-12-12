@@ -138,7 +138,7 @@ export const AUTHORING_GUIDES: Record<string, GuidePageSpec> = {
       },
       {
         title: "Test the exported PDF against strict ISO 14289-1 rules",
-        detail: "Upload the exported PDF to PDFtoUA's free browser check or server audit (or PAC 2026) to spot any leftover table Scope, untagged path, or PDF/UA metadata failures.",
+        detail: "Choose the exported PDF in PDFtoUA to preview common issues on your device. Start a fix for the full PDF/UA-1 checks, or test the file in PAC 2026.",
       },
       {
         title: "Fix leftovers automatically or in Acrobat Pro",

@@ -138,7 +138,7 @@ function DownloadsReadyGraphic() {
 const STEPS = [
   {
     num: "01",
-    title: "Check free & test 1st doc",
+    title: "Fix one PDF free",
     body: "Run an instant browser quick check on Mac, Linux, or Windows — then convert your first complete document (up to 5 pages) free.",
     Graphic: DropAndCheckGraphic,
   },

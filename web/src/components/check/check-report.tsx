@@ -5,7 +5,7 @@ import { CheckIcon, FileUpIcon, LoaderIcon, LockIcon, MinusIcon, WarningIcon, XI
 import type { BrowserCheckItem, BrowserCheckResult } from "@/lib/a11y/browser-check";
 import { MAX_PAGES_PER_JOB } from "@/lib/a11y/limits";
 import type { PendingChoice } from "@/lib/a11y/pending-file";
-import { ArrowChip, FIELD_SM, FOCUS, H2, HELP, PRIMARY, ProgressBar, RAISED, StatusPill } from "@/components/app/ui";
+import { ArrowChip, FIELD_SM, FOCUS, HELP, INLINE_LINK, PRIMARY, ProgressBar, RAISED, StatusPill } from "@/components/app/ui";
 
 const MAX_BYTES = 50 * 1024 * 1024;
 
@@ -18,22 +18,18 @@ export function fileProblem(file: File): string | null {
   return null;
 }
 
-function plural(n: number, one: string, many = `${one}s`) {
+export function plural(n: number, one: string, many = `${one}s`) {
   return `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
 }
 
 /** The big place to put a PDF. Clicking, Enter or a drop all pick the file. */
 export function DropStage({
-  heading,
-  sub,
   busy,
   progress,
   busyLabel,
   onFile,
   onHover,
 }: {
-  heading: string;
-  sub: string;
   busy: boolean;
   /** 0..1 while reading pages; null for an indeterminate bar. */
   progress: number | null;
@@ -62,7 +58,7 @@ export function DropStage({
       <div
         role="button"
         tabIndex={0}
-        aria-label="Choose a PDF to check"
+        aria-label="Choose a PDF to check on this device, up to 50 MB"
         aria-disabled={busy}
         onPointerEnter={onHover}
         onFocus={onHover}
@@ -105,7 +101,7 @@ export function DropStage({
               </div>
               <p className="mt-3 inline-flex items-center gap-1.5 text-[13.5px] leading-[1.5] text-ink-6">
                 <LockIcon size={14} className="size-3.5" />
-                On your device. Nothing is uploaded yet.
+                Checking on this device. No upload.
               </p>
             </>
           ) : (
@@ -114,9 +110,12 @@ export function DropStage({
                 <FileUpIcon size={20} className="size-5" />
               </span>
               <p className="mt-4 text-balance text-[19px] font-medium tracking-[-0.025em] text-ink sm:text-[21px]">
-                {heading}
+                <span className="hidden sm:inline">Drop a PDF here</span>
+                <span className="sm:hidden">Quick check</span>
               </p>
-              <p className="mt-1.5 text-[14px] text-ink-5">{sub}</p>
+              <p className="mt-1.5 text-[14px] text-ink-5">
+                <span className="hidden sm:inline">Quick check on</span><span className="sm:hidden">On</span> this device · Up to 50 MB
+              </p>
               <span className={`${PRIMARY} mt-6`}>
                 Choose a PDF
                 <ArrowChip />
@@ -143,87 +142,100 @@ function CheckMark({ state }: { state: BrowserCheckItem["state"] }) {
   );
 }
 
-/** What the check found, and for each problem what the fix does. */
-export function CheckReport({ result, className = "" }: { result: BrowserCheckResult; className?: string }) {
-  const applicable = result.checks.filter((c) => c.state !== "na");
-  const passed = applicable.filter((c) => c.state === "pass").length;
+/** Show the scope of the local result before the user chooses whether to upload. */
+export function CheckSummary({ result, busy, onClear }: {
+  result: BrowserCheckResult;
+  busy: boolean;
+  onClear: () => void;
+}) {
   const clean = result.failing === 0;
-  const scannedAll = result.pagesWithoutText.length === result.pageCount;
-  const ordered = [...result.checks].sort(
-    (a, b) => (a.state === "fail" ? 0 : a.state === "pass" ? 1 : 2) - (b.state === "fail" ? 0 : b.state === "pass" ? 1 : 2)
-  );
-
   return (
-    <div className={`${RAISED} p-5 sm:p-6 ${className}`}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <StatusPill tone={clean ? "good" : "warn"}>
-          {clean ? "Quick check · Basic checks pass" : `Quick check · ${plural(result.failing, "problem")} found`}
-        </StatusPill>
-        <span className="max-w-full truncate text-[13px] text-ink-6">
-          {result.filename} · {plural(result.pageCount, "page")}
-        </span>
-      </div>
-
-      <h3 className={`mt-4 ${H2}`}>
-        {clean ? (
-          <>
-            All {applicable.length} basic checks pass.
-            <span className="text-ink-6"> The full PDF/UA-1 audit runs next and may still find deeper tag or font issues.</span>
-          </>
-        ) : (
-          <>
-            {passed} of {applicable.length} basic checks pass.
-            <span className="text-ink-6"> Here&apos;s what a screen reader runs into.</span>
-          </>
+    <div className={`${RAISED} min-w-0 p-4 sm:p-6`}>
+      <div className="flex items-center justify-between gap-3 text-[14px]">
+        <div className="flex min-w-0 items-baseline gap-2">
+          <span className="truncate font-medium text-ink" title={result.filename}>{result.filename}</span>
+          <span className="shrink-0 text-ink-6">{plural(result.pageCount, "page")}</span>
+        </div>
+        {!busy && (
+          <button type="button" onClick={onClear} className={`touch-target relative shrink-0 rounded-sm text-[13px] ${INLINE_LINK} ${FOCUS}`}>
+            Change PDF
+          </button>
         )}
-      </h3>
-
-      <ul className="mt-5 grid gap-2 sm:grid-cols-2">
-        {ordered.map((c) => (
-          <li key={c.key} className="plate-corners-xs flex items-start gap-2.5 bg-surface-2 px-3.5 py-2.5 text-[13.5px]">
-            <CheckMark state={c.state} />
-            <div className="min-w-0">
-              <p className="font-medium text-ink">
-                {c.name}
-                {c.state === "na" && <span className="sr-only"> (doesn&apos;t apply)</span>}
-                {c.state === "fail" && <span className="sr-only"> (fails)</span>}
-              </p>
-              <p className="mt-0.5 text-[12.5px] leading-[1.45] text-ink-6">{c.found}</p>
-              {c.state === "fail" && <p className="mt-1 text-[12.5px] leading-[1.45] text-ink-3">{c.fix}</p>}
-            </div>
-          </li>
-        ))}
-      </ul>
-
-      {result.notes && result.notes.length > 0 && (
-        <div
-          role="note"
-          aria-label="Before you pay"
-          className="plate-corners-xs mt-4 flex items-start gap-2.5 border border-edge/[0.08] bg-surface-2 px-3.5 py-3 text-[12.5px] leading-[1.5] text-ink-3"
-        >
-          <WarningIcon size={16} className="mt-[2px] size-4 shrink-0 text-warn" />
-          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-            {result.notes.map((note, idx) => (
-              <p key={idx}>{note}</p>
-            ))}
+      </div>
+      <div role="status" className="mt-4">
+        <StatusPill tone={clean ? "good" : "warn"}>
+          {clean ? "Basic checks passed" : `${plural(result.failing, "issue")} found`}
+        </StatusPill>
+        <p className="mt-2.5 text-pretty text-[14px] leading-[1.5] text-ink-5">
+          {busy ? "These are the basic checks from your device." : (
+            <>
+              Checked on your device without uploading.{" "}
+              {clean ? "Fix PDF runs all 87 automated PDF/UA-1 checks and may find more issues." : "We run all 87 automated PDF/UA-1 checks when you start the fix."}
+            </>
+          )}
+        </p>
+      </div>
+      {!busy && result.notes && result.notes.length > 0 && (
+        <div role="note" aria-label="Before fixing" className="mt-4 flex items-start gap-2.5 border-t border-edge/[0.08] pt-3 text-[13px] leading-[1.5] text-ink-3">
+          <WarningIcon size={16} className="mt-0.5 shrink-0 text-warn" />
+          <div className="grid gap-1.5">
+            {result.notes.map((note) => <p key={note}>{note}</p>)}
           </div>
         </div>
       )}
+    </div>
+  );
+}
 
-      <div className="mt-5 flex flex-col gap-2 text-[13.5px] leading-[1.5] text-ink-5">
-        {!scannedAll && result.wordCount > 0 && (
-          <p>
-            <span className="text-ink">
-              {plural(result.wordCount, "word")} and {plural(result.numberCount, "number")}.
-            </span>{" "}
-            After the fix we count them again in the new file and show you how many match.
-          </p>
-        )}
-        <p className="inline-flex items-center gap-1.5 text-ink-6">
-          <LockIcon size={14} className="size-3.5 shrink-0" />
-          Quick check on your device — your file hasn&apos;t been uploaded yet.
+function CheckList({ checks }: { checks: BrowserCheckItem[] }) {
+  return (
+    <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+      {checks.map((c) => (
+        <li key={c.key} className="plate-corners-xs flex items-start gap-2.5 bg-surface-2 px-3.5 py-3 text-[13.5px]">
+          <CheckMark state={c.state} />
+          <div className="min-w-0">
+            <p className="font-medium text-ink">
+              {c.name}
+              <span className="sr-only"> ({c.state === "fail" ? "failed" : c.state === "pass" ? "passed" : "not applicable"})</span>
+            </p>
+            <p className="mt-0.5 break-words text-[13px] leading-[1.45] text-ink-5">{c.found}</p>
+            {c.state === "fail" && <p className="mt-1 text-[13px] leading-[1.45] text-ink-3">{c.fix}</p>}
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function CheckReport({ result }: { result: BrowserCheckResult }) {
+  const failed = result.checks.filter(c => c.state === "fail");
+  const passed = result.checks.filter(c => c.state === "pass");
+  const skipped = result.checks.filter(c => c.state === "na");
+  const otherChecks = failed.length ? [...passed, ...skipped] : skipped;
+  const otherLabel = [
+    failed.length && passed.length ? `${passed.length} passed` : "",
+    skipped.length ? `${skipped.length} not applicable` : "",
+  ].filter(Boolean).join(" · ");
+
+  return (
+    <div className={`${RAISED} min-w-0 p-4 sm:p-6`}>
+      <h2 className="text-[17px] font-medium tracking-[-0.02em] text-ink">
+        {failed.length ? "What needs fixing" : "What we checked"}
+      </h2>
+      <CheckList checks={failed.length ? failed : passed} />
+      {otherChecks.length > 0 && (
+        <details className="mt-4 text-[13.5px] text-ink-5">
+          <summary className={`cursor-pointer rounded-sm py-1 hover:text-ink ${FOCUS}`}>
+            {otherLabel}
+          </summary>
+          <CheckList checks={otherChecks} />
+        </details>
+      )}
+      {result.wordCount > 0 && result.pagesWithoutText.length !== result.pageCount && (
+        <p className="mt-4 text-[13px] leading-[1.5] text-ink-6">
+          We’ll compare {plural(result.wordCount, "word")} and {plural(result.numberCount, "number")} with the rebuilt PDF.
         </p>
-      </div>
+      )}
     </div>
   );
 }
@@ -251,10 +263,9 @@ export function RangeAndAck({
   return (
     <>
       {tooLong && (
-        <div className="mt-5">
+        <div>
           <p className="text-[14px] leading-[1.55] text-ink-3">
-            It has {result.pageCount} pages. We fix up to {MAX_PAGES_PER_JOB} at a time; check the file again for the
-            rest.
+            Choose up to {MAX_PAGES_PER_JOB} pages to fix at a time.
           </p>
           <div className="mt-3 flex items-end gap-2">
             <label className="text-[13px] font-medium text-ink-5">
@@ -289,7 +300,7 @@ export function RangeAndAck({
       )}
 
       {result.ownerRestricted && (
-        <label className="plate-corners-xs mt-5 flex items-start gap-3 bg-surface-2 p-3.5 text-[14px] leading-[1.5] text-ink-3">
+        <label className="plate-corners-xs flex items-start gap-3 bg-surface-2 p-3.5 text-[14px] leading-[1.5] text-ink-3">
           <input
             type="checkbox"
             className="app-check mt-[2px]"

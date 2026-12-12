@@ -1,7 +1,7 @@
 /* What we tell people about their document, in plain words. The engine's own labels cite clauses of the
  * standard; customers need to know what's wrong and what happens next, not which clause it breaks. */
 
-/** One line per failing check from the free check. */
+/** One line per failing check from the initial audit. */
 export const PROBLEM: Record<string, string> = {
   not_scanned: "Some pages are pictures of text, so screen readers can't read them.",
   tagged: "It has no structure, so screen readers can't tell headings, lists and tables apart.",

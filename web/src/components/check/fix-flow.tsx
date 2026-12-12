@@ -1,9 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LoaderIcon, ShieldCheckIcon, SparklesIcon, UndoIcon, WarningIcon } from "@/components/icons";
+import { UndoIcon } from "@/components/icons";
 import {
   blockedMessage,
   checkPdfInBrowser,
@@ -20,37 +19,17 @@ import {
   type PendingChoice,
 } from "@/lib/a11y/pending-file";
 import { PENDING_FILE_EVENT } from "./fix-flow-events";
-import {
-  FREE_TRIAL_PAGES,
-  formatUsd,
-  recommendedPackForPages,
-  type PackCode,
-} from "@/data/plans";
-import { CheckReport, DropStage, RangeAndAck, choicePages, defaultChoice, fileProblem } from "./check-report";
-import {
-  ArrowChip,
-  GHOST_SM,
-  H2,
-  INLINE_LINK,
-  Notice,
-  PageHeader,
-  PLATE,
-  PRIMARY,
-  ProgressBar,
-  RAISED,
-  SECONDARY,
-  StatusPill,
-} from "@/components/app/ui";
+import { FREE_TRIAL_PAGES, type PackCode } from "@/data/plans";
+import { CheckReport, CheckSummary, DropStage, choicePages, defaultChoice, fileProblem, plural } from "./check-report";
+import { FixActions, type ActionStage } from "./fix-actions";
+import { UploadGuidance } from "./upload-guidance";
+import { GHOST_SM, H2, Notice, PageHeader, PLATE, RAISED, StatusPill } from "@/components/app/ui";
 
 type Stage =
   | { kind: "loading" }
   | { kind: "empty" }
   | { kind: "checking"; read: number; total: number }
-  | { kind: "ready" }
-  | { kind: "paying" }
-  | { kind: "awaiting_payment"; late: boolean }
-  | { kind: "uploading"; pct: number }
-  | { kind: "starting" };
+  | ActionStage;
 
 function putWithProgress(url: string, file: File, onProgress: (pct: number) => void): Promise<void> {
   return new Promise((resolve, reject) => {
@@ -89,15 +68,15 @@ async function fetchBalance(): Promise<number | null> {
 /**
  * Check → free 1st doc (<=5 pages) or pack purchase → start, for the file waiting in this browser.
  * Paying returns here with `?paid=1`; the page waits for the pages to land and starts by itself.
- * The file leaves the browser only once you start a free trial, paid fix, or server audit.
+ * Only starting a fix uploads the PDF. The server audits it before rebuilding.
  */
 export function FixFlow({
+  accountId,
   initialBalance,
-  freeCheck,
   freeTrial,
 }: {
+  accountId: string;
   initialBalance: number;
-  freeCheck: boolean;
   freeTrial: boolean;
 }) {
   const router = useRouter();
@@ -107,9 +86,7 @@ export function FixFlow({
   const [choice, setChoice] = useState<PendingChoice | null>(null);
   const [balance, setBalance] = useState(initialBalance);
   const [error, setError] = useState<string | null>(null);
-  const [freeCheckLeft, setFreeCheckLeft] = useState(freeCheck);
   const [freeTrialLeft, setFreeTrialLeft] = useState(freeTrial);
-  const [purpose, setPurpose] = useState<"fix" | "check" | "trial">("fix");
   const paidReturn = useRef(false);
   const autoStarted = useRef(false);
 
@@ -171,24 +148,10 @@ export function FixFlow({
 
   const pages = result && choice ? choicePages(result, choice) : 0;
   const ackMissing = Boolean(result?.ownerRestricted && !choice?.ownerAck);
-  const covered = pages > 0 && balance >= pages;
-  const trialEligible = Boolean(
-    freeTrialLeft &&
-      result &&
-      !result.blocked &&
-      result.pageCount >= 1 &&
-      result.pageCount <= FREE_TRIAL_PAGES &&
-      choice &&
-      choice.start === 1 &&
-      choice.end === result.pageCount
-  );
-  const recommendedPack = recommendedPackForPages(pages, balance);
-
   const start = useCallback(
     async (useFreeTrial = false) => {
-      if (!file || !result || !choice || pages === 0) return;
+      if (!file || !result || !choice || pages === 0 || ackMissing) return;
       setError(null);
-      setPurpose(useFreeTrial ? "trial" : "fix");
       setStage({ kind: "uploading", pct: 0 });
       try {
         const initRes = await fetch("/api/documents/init", {
@@ -254,50 +217,8 @@ export function FixFlow({
         setStage({ kind: "ready" });
       }
     },
-    [file, result, choice, pages, router]
+    [file, result, choice, pages, ackMissing, router]
   );
-
-  // The account's one free server check (useful when uploading a >5p file before buying a pack).
-  const fullCheck = useCallback(async () => {
-    if (!file || !result || !choice) return;
-    setError(null);
-    setPurpose("check");
-    setStage({ kind: "uploading", pct: 0 });
-    try {
-      const initRes = await fetch("/api/documents/init", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          filename: file.name,
-          sizeBytes: file.size,
-          pageCount: result.pageCount,
-          pageRangeStart: choice.start,
-          pageRangeEnd: choice.end,
-          acknowledgeOwnerRestricted: choice.ownerAck,
-          purpose: "check",
-        }),
-      });
-      const init = (await initRes.json().catch(() => ({}))) as { id?: string; uploadUrl?: string; error?: string };
-      if (initRes.status === 403) setFreeCheckLeft(false);
-      if (!initRes.ok || !init.id || !init.uploadUrl) throw new Error(init.error || "The check didn't start. Try again.");
-
-      await putWithProgress(init.uploadUrl, file, (pct) => setStage({ kind: "uploading", pct }));
-      setStage({ kind: "starting" });
-
-      const res = await fetch(`/api/documents/${encodeURIComponent(init.id)}/check`, { method: "POST" });
-      const data = (await res.json().catch(() => ({}))) as { error?: string; documentId?: string };
-      if (res.ok) {
-        await clearPendingFile();
-        router.push(`/documents/${init.id}`);
-        return;
-      }
-      if (res.status === 403) setFreeCheckLeft(false);
-      throw new Error(data.error || "The check didn't run. Try again.");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong. Try again.");
-      setStage({ kind: "ready" });
-    }
-  }, [file, result, choice, router]);
 
   // Back from pack checkout: wait for the pages to land, then start without another click.
   useEffect(() => {
@@ -376,8 +297,8 @@ export function FixFlow({
     await runCheck(f, null);
   }
 
-  const busy =
-    stage.kind === "paying" || stage.kind === "uploading" || stage.kind === "starting" || stage.kind === "awaiting_payment";
+  const picking = stage.kind === "empty" || stage.kind === "loading" || stage.kind === "checking";
+  const busy = stage.kind !== "ready";
 
   const clearFile = () => {
     paidReturn.current = false;
@@ -393,21 +314,12 @@ export function FixFlow({
   return (
     <>
       <PageHeader
-        heading="Fix a PDF."
+        heading={result && !result.blocked && !busy ? "Quick check complete." : "Fix a PDF."}
         aside={
-          balance > 0
-            ? `You have ${balance.toLocaleString("en-US")} ${balance === 1 ? "page" : "pages"}.`
-            : freeTrialLeft
-              ? "1 free document (up to 5 pages) ready."
-              : undefined
-        }
-        action={
-          result && !result.blocked && !busy ? (
-            <button type="button" onClick={clearFile} className={GHOST_SM}>
-              <UndoIcon size={14} className="size-3.5" />
-              Choose another PDF
-            </button>
-          ) : undefined
+          stage.kind !== "empty" ? undefined
+            : balance > 0 ? `${plural(balance, "page")} left.`
+            : freeTrialLeft ? `One free fix, up to ${FREE_TRIAL_PAGES} pages.`
+            : undefined
         }
       />
 
@@ -417,48 +329,9 @@ export function FixFlow({
         </Notice>
       )}
 
-      {/* Bold upload guardrail: impossible to miss above the dropzone & check report */}
-      <div
-        role="note"
-        aria-label="Allowed file types and privacy guardrail"
-        className="plate-corners-xs flex items-start gap-3 border border-warn/35 bg-surface-2 px-4 py-3 text-[13.5px] leading-[1.5] text-ink-3"
-      >
-        <WarningIcon size={16} className="mt-[2px] size-4 shrink-0 text-warn" />
-        <p className="min-w-0 flex-1">
-          <strong className="font-medium text-ink">
-            Built for public and instructional files only. Do not upload private student records (FERPA), patient data
-            (HIPAA/PHI), or SSNs.
-          </strong>{" "}
-          Files auto-delete after 14 days or immediately with{" "}
-          <span className="text-ink">Delete my files now</span>.{" "}
-          <Link href="/trust" className={INLINE_LINK}>
-            Trust &amp; privacy
-          </Link>{" "}
-          ·{" "}
-          <Link href="/terms" className={INLINE_LINK}>
-            Terms
-          </Link>
-          .
-        </p>
-      </div>
-
-      {freeTrialLeft && (stage.kind === "loading" || stage.kind === "empty" || stage.kind === "checking" || !result) && (
-        <div className="plate-corners-xs flex items-center gap-2.5 border border-primary/25 bg-surface-2 px-4 py-2.5 text-[13.5px] leading-[1.5] text-ink-3">
-          <SparklesIcon size={16} className="size-4 shrink-0 text-primary-text" />
-          <p>
-            <strong className="font-medium text-ink">
-              Your first document (up to {FREE_TRIAL_PAGES} pages) is free
-            </strong>{" "}
-            — test Review Studio, rebuilt PDF/UA-1, WCAG web page, and Canvas HTML before paying.
-          </p>
-        </div>
-      )}
-
-      {(stage.kind === "loading" || stage.kind === "empty" || stage.kind === "checking" || !result) && (
+      {picking && (
         <div className={`${PLATE} p-1.5 sm:p-2`}>
           <DropStage
-            heading="Drop a PDF here, or choose one"
-            sub="Instant browser quick check (works on Mac, Linux & Windows — no PAC install required). Nothing uploads until you start."
             busy={stage.kind === "checking" || stage.kind === "loading"}
             progress={stage.kind === "checking" && stage.total > 0 ? stage.read / stage.total : null}
             busyLabel={
@@ -474,7 +347,9 @@ export function FixFlow({
         </div>
       )}
 
-      {result?.blocked && (
+      {stage.kind === "empty" && <UploadGuidance accountId={accountId} />}
+
+      {!picking && result?.blocked && (
         <div className={`${PLATE} p-1.5 sm:p-2`}>
           <div className={`${RAISED} p-5 sm:p-6`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -493,206 +368,27 @@ export function FixFlow({
         </div>
       )}
 
-      {result && !result.blocked && choice && (
+      {result && !result.blocked && choice && !picking && (
         <section
           aria-label="Your PDF"
-          className={`${PLATE} grid grid-cols-1 gap-1.5 p-1.5 sm:p-2 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start`}
+          className={`${PLATE} grid grid-cols-1 items-start gap-1.5 p-1.5 sm:p-2 lg:grid-cols-[minmax(0,1fr)_380px]`}
         >
-          <div className={`${RAISED} order-1 flex flex-col p-5 sm:p-6 lg:order-2 lg:sticky lg:top-24`}>
-            <h2 className="text-[17px] font-medium tracking-[-0.02em] text-ink">
-              {pages > 0 ? `Fix this ${pages}-page PDF` : "Fix this PDF"}
-            </h2>
-
-            {trialEligible && !covered ? (
-              <>
-                <p className="mt-3 flex items-baseline gap-2">
-                  <span className="text-[38px] font-medium leading-none tracking-[-0.045em] text-ink tabular-nums">
-                    $0
-                  </span>
-                  <span className="text-[13.5px] text-primary-text">1st document free (up to {FREE_TRIAL_PAGES} pages)</span>
-                </p>
-                <p className="mt-2 text-[13px] leading-[1.5] text-ink-6">
-                  Full conversion with Review Studio, rebuilt PDF/UA-1, WCAG 2.1 AA web page, and Canvas HTML — no card
-                  required.
-                </p>
-              </>
-            ) : covered ? (
-              <p className="mt-1.5 text-[14px] leading-[1.55] text-ink-5">
-                Uses {pages} of your {balance.toLocaleString("en-US")} pages.
-              </p>
-            ) : (
-              <>
-                <p className="mt-3 flex items-baseline gap-2">
-                  <span className="text-[38px] font-medium leading-none tracking-[-0.045em] text-ink tabular-nums">
-                    {formatUsd(recommendedPack.priceUsd)}
-                  </span>
-                  <span className="text-[13.5px] text-ink-6">
-                    {recommendedPack.name} · {recommendedPack.pages.toLocaleString("en-US")} pages (
-                    {formatUsd(recommendedPack.perPageUsd)}/p)
-                  </span>
-                </p>
-                <p className="mt-2 text-[13px] leading-[1.5] text-ink-6">
-                  Uses {pages} {pages === 1 ? "page" : "pages"} for this PDF; the remaining{" "}
-                  {(balance + recommendedPack.pages - pages).toLocaleString("en-US")} pages stay in your account and
-                  never expire.
-                </p>
-                {freeTrialLeft && result.pageCount > FREE_TRIAL_PAGES && (
-                  <p className="mt-2 text-[12.5px] leading-[1.5] text-ink-5">
-                    Your free trial covers 1 complete document up to {FREE_TRIAL_PAGES} pages — drop a shorter file to
-                    test free first, or start with {recommendedPack.name}.
-                  </p>
-                )}
-              </>
-            )}
-
-            <RangeAndAck
-              result={result}
-              choice={choice}
-              onChange={(next) => {
-                setChoice(next);
-                void savePendingChoice(next);
-              }}
-            />
-
-            <div className="pt-5">
-              {stage.kind === "uploading" || stage.kind === "starting" ? (
-                <div aria-live="polite">
-                  <p className="text-[15px] font-medium text-ink">
-                    {stage.kind === "uploading" ? `Uploading ${stage.pct}%` : "Checking every page…"}
-                  </p>
-                  <div className="mt-3">
-                    <ProgressBar
-                      value={stage.kind === "uploading" ? stage.pct / 100 : null}
-                      label={stage.kind === "uploading" ? "Upload progress" : "Starting the job"}
-                    />
-                  </div>
-                  <p className="mt-3 text-[13px] leading-[1.5] text-ink-6">
-                    {stage.kind !== "starting"
-                      ? "Keep this page open."
-                      : purpose === "check"
-                        ? "We test every page against all 87 automated PDF/UA-1 rules. Your report opens when it's ready."
-                        : "We check every page against all 87 automated PDF/UA-1 rules, then start rebuilding your document."}
-                  </p>
-                </div>
-              ) : stage.kind === "awaiting_payment" ? (
-                <div aria-live="polite">
-                  {stage.late ? (
-                    <>
-                      <p className="text-[14.5px] leading-[1.55] text-ink-3">
-                        Your payment hasn&apos;t reached us yet. It usually takes a few seconds.
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => setStage({ kind: "awaiting_payment", late: false })}
-                        className={`${GHOST_SM} mt-3`}
-                      >
-                        <UndoIcon size={14} className="size-3.5" />
-                        Check again
-                      </button>
-                    </>
-                  ) : (
-                    <p className="inline-flex items-center gap-2 text-[14.5px] text-ink-3">
-                      <LoaderIcon size={16} className="size-4 animate-spin motion-reduce:animate-none" />
-                      Payment received. Adding your pages…
-                    </p>
-                  )}
-                </div>
-              ) : trialEligible && !covered ? (
-                <button
-                  type="button"
-                  onClick={() => void start(true)}
-                  disabled={busy || ackMissing}
-                  className={`${PRIMARY} w-full justify-between!`}
-                >
-                  {`Fix ${pages} ${pages === 1 ? "page" : "pages"} free`}
-                  <ArrowChip />
-                </button>
-              ) : covered ? (
-                <button
-                  type="button"
-                  onClick={() => void start(false)}
-                  disabled={busy || ackMissing}
-                  className={`${PRIMARY} w-full justify-between!`}
-                >
-                  {`Fix ${pages} ${pages === 1 ? "page" : "pages"}`}
-                  <ArrowChip />
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => void buyPack(recommendedPack.code)}
-                  disabled={busy || ackMissing || pages === 0}
-                  className={`${PRIMARY} w-full justify-between!`}
-                >
-                  {stage.kind === "paying"
-                    ? "Opening checkout…"
-                    : `Buy ${recommendedPack.name} (${formatUsd(recommendedPack.priceUsd)}) & fix`}
-                  {stage.kind === "paying" ? (
-                    <span className="grid size-[33px] place-items-center">
-                      <LoaderIcon size={16} className="size-4 animate-spin" />
-                    </span>
-                  ) : (
-                    <ArrowChip />
-                  )}
-                </button>
-              )}
-
-              {stage.kind === "ready" && (
-                <p className="mt-2.5 text-[12.5px] leading-[1.5] text-ink-6">
-                  {trialEligible && !covered
-                    ? "Runs all 87 automated PDF/UA-1 checks first. If your PDF already passes or can't be rebuilt, your free trial stays untouched."
-                    : covered
-                      ? `Runs all 87 automated PDF/UA-1 checks first. If your PDF already passes, all ${pages} ${pages === 1 ? "page is" : "pages are"} refunded automatically.`
-                      : "Runs all 87 automated PDF/UA-1 checks before rebuilding. If your PDF already passes, all pages stay in your account."}
-                </p>
-              )}
-
-              {freeCheckLeft && stage.kind === "ready" && !covered && !trialEligible && (
-                <div className="mt-4 border-t border-edge/[0.08] pt-4">
-                  <button type="button" onClick={() => void fullCheck()} className={`${SECONDARY} w-full`}>
-                    Run the full PDF/UA check first, free
-                  </button>
-                  <p className="mt-2 text-[12.5px] leading-[1.5] text-ink-6">
-                    See every automated PDF/UA-1 error before buying. One free audit per account.
-                  </p>
-                </div>
-              )}
-
-              {freeCheckLeft && stage.kind === "ready" && covered && (
-                <div className="mt-3.5 border-t border-edge/[0.08] pt-3">
-                  <button
-                    type="button"
-                    onClick={() => void fullCheck()}
-                    className="text-left text-[13px] text-ink-5 underline decoration-edge/30 underline-offset-4 transition-colors hover:text-ink"
-                  >
-                    Just check for PDF/UA-1 errors without fixing (1 free audit left)
-                  </button>
-                </div>
-              )}
-
-              {!covered && !trialEligible && (
-                <p className="mt-3 text-[13px] leading-[1.5] text-ink-6">
-                  Need another pack or the $49/mo Agency plan?{" "}
-                  <Link href="/credits" className={INLINE_LINK}>
-                    Compare all packs
-                  </Link>
-                  .
-                </p>
-              )}
-
-              <p className="mt-4 flex items-center gap-1.5 border-t border-edge/[0.07] pt-3 text-[12px] text-ink-6">
-                <ShieldCheckIcon size={14} className="size-3.5 shrink-0 text-ink-5" />
-                <span>
-                  Encrypted in transit &amp; at rest · zero AI training ·{" "}
-                  <Link href="/trust" className={INLINE_LINK}>
-                    Trust center
-                  </Link>
-                </span>
-              </p>
-            </div>
-          </div>
-
-          <CheckReport result={result} className="order-2 lg:order-1" />
+          <CheckSummary result={result} busy={busy} onClear={clearFile} />
+          <FixActions
+            stage={stage}
+            result={result}
+            choice={choice}
+            balance={balance}
+            freeTrial={freeTrialLeft}
+            onChange={(next) => {
+              setChoice(next);
+              void savePendingChoice(next).catch(() => {});
+            }}
+            onFix={(trial) => void start(trial)}
+            onBuy={(code) => void buyPack(code)}
+            onRetryPayment={() => setStage({ kind: "awaiting_payment", late: false })}
+          />
+          <CheckReport result={result} />
         </section>
       )}
     </>

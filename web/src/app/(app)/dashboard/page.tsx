@@ -126,7 +126,7 @@ export default async function DocumentsPage() {
             <div className="flex max-w-md flex-col gap-1.5">
               <p className="text-[18px] font-medium tracking-[-0.02em] text-ink">Fix your first PDF</p>
               <p className="text-[14.5px] leading-[1.55] text-ink-5">
-                Add a PDF on the Fix page to inspect every accessibility issue free in your browser before spending a page.
+                Check for common issues on your device before you upload or spend any credits.
               </p>
             </div>
             <Link href="/fix" className={`${PRIMARY} mt-1`}>

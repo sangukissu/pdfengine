@@ -245,7 +245,7 @@ export function OnThisPageToc({
         </nav>
 
         <div className="mt-5 border-t border-edge/[0.08] pt-4">
-          <p className="text-[13.5px] font-medium text-ink">Ready to check or fix a PDF?</p>
+          <p className="text-[13.5px] font-medium text-ink">Ready to fix a PDF?</p>
           <p className="mt-1 text-[13px] leading-[1.5] text-ink-6">
             {ctaNote ?? "Your first complete document (up to 5 pages) is free. Non-expiring packs start at $24."}
           </p>

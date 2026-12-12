@@ -20,7 +20,7 @@ Browser (Mac / Linux / Windows / Chromebook)
          ▼
    [a11ypdf-web]  Cloudflare Worker (Next.js 16 + @opennextjs/cloudflare, web/worker.ts)
      ├── D1 SQLite (a11ypdf-db)        — Better Auth users/sessions, documents, atomic credit ledger,
-     │                                    free_doc_trials, free_checks, engine_runs metering
+     │                                    free_doc_trials, engine_runs metering
      ├── Private R2 (a11ypdf-docs)     — source PDFs, page renders, cropped figures, DocumentAST JSON,
      │                                    verified outputs (AES-256 at rest, signed internal proxy URLs)
      ├── Native Rate Limiters          — UPLOAD_RATE_LIMITER (6/min), FORM_RATE_LIMITER (5/min)
@@ -50,15 +50,14 @@ Browser (Mac / Linux / Windows / Chromebook)
 - Screens 9 accessibility prerequisites (selectable text/scanned pages, tag tree, document language, display title, headings, image alt text, table headers, bookmarks on 10+ page files, interactive form tooltips) plus upfront scope flags:
   - **Hard Red blocks (`$0`):** password-locked PDFs, Dynamic LiveCycle XFA forms, PDF portfolios (`/Collection`), oversized CAD/GIS maps, files `>50 MB` or `>150` pages.
   - **Pre-payment Yellow disclosures:** fillable/flat forms (reflowed layout), statutory court/tax/OMB forms (`statutory_locked_form`), cryptographic signatures (`signed_document`), Canva graphic posters, and dense math/LaTeX.
-- Persists the selected file + check report across sign-in or Dodo checkout in browser **IndexedDB** (`CHECK_RESULT_VERSION = 4`) so users never re-select their PDF.
+- Persists the selected file + check report across sign-in or Dodo checkout in browser **IndexedDB** (`CHECK_RESULT_VERSION = 5`) so users never re-select their PDF.
 
 ### Stage 2 — Authentication, Trial/Credit Gate & Signed R2 Upload
 - **Files:** `web/src/lib/accounts/auth.ts`, `web/src/app/api/documents/init/route.ts`, `web/src/lib/a11y/r2-signed.ts`, `web/src/app/api/internal/r2/route.ts`
 - **Auth:** Better Auth on D1 (6-digit Email OTP via Resend + optional Google/GitHub OAuth), with click-wrap acceptance of `/terms` & `/privacy` on `/sign-in`.
 - **Upload Gate (`/api/documents/init`):** Requires an authenticated session and verifies the requested `purpose`:
   - `trial`: account has not used its 1 free doc (`free_doc_trials` empty) AND `1 <= pageCount <= 5` (full document).
-  - `free_check`: account has not used its 1 free server PDF/UA-1 audit (`free_checks` empty).
-  - `paid`: account's D1 `user_wallet.pageCredits >= pageCount` (strictly `1 page = 1 credit`, max `50` pages per single job; `51–150` page files upload once and split via `/api/documents/[id]/split` into `<=50`-page child jobs sharing `r2SourceKey`).
+  - Paid fix (default): account's D1 `user_wallet.pageCredits >= selectedPages` (strictly `1 page = 1 credit`, max `50` pages per single job; `51–150` page files upload once and split via `/api/documents/[id]/split` into `<=50`-page child jobs sharing `r2SourceKey`).
 - Issues a short-lived HMAC-signed internal R2 PUT URL so bytes stream straight into private `a11ypdf-docs` (`docs/{docId}/source.pdf`).
 
 ### Stage 3 — Authoritative Server Audit, Triage & Atomic Spend
@@ -113,7 +112,7 @@ Browser (Mac / Linux / Windows / Chromebook)
 1. `0001_init.sql` — Better Auth tables (`user`, `session`, `account`, `verification`), `user_wallet`, `credit_ledger` (`UNIQUE dodoPaymentId`), `documents`.
 2. `0002_v2_triage_and_assets.sql` — Triage tier/flags, split parent/range columns, `firstVerifiedAt`, fidelity JSON, `web-form.html` R2 key.
 3. `0003_engine_runs.sql` — Internal per-run Gemini token & container cost metering (`/admin/costs`, gated by `OWNER_USER_IDS`).
-4. `0004_free_checks.sql` — 1 free server PDF/UA-1 check per account.
+4. `0004_free_checks.sql` — Historical standalone audit records. The app no longer offers separate audits or reads this table.
 5. `0005_free_doc_trials.sql` — `free_doc_trials (userId PK, documentId, pages, createdAt)` with zero FK cascade to `documents`.
 
 ### Dodo Payments MoR Integration (`web/src/lib/accounts/dodo*.ts`)
