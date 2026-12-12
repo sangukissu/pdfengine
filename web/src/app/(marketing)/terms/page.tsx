@@ -24,7 +24,7 @@ export const metadata: Metadata = buildSeoMetadata({
   path: PATH,
   title: "Terms of Service — Acceptable Use, Billing & Compliance Boundaries",
   description:
-    "Plain-English Terms of Service for PDFtoUA.com: public & instructional documents only (strictly no FERPA/HIPAA/PHI), honest automated vs. human review boundaries, Dodo Payments billing, and liability limits.",
+    "Plain-English Terms of Service for PDFtoUA.com: private file handling with a strict ban on FERPA/HIPAA/PHI records, honest automated vs. human review boundaries, Dodo Payments billing, and liability limits.",
   keywords: [
     "pdftoua terms of service",
     "pdf accessibility software terms",
@@ -52,7 +52,7 @@ const TERMS_SECTIONS: readonly LegalSection[] = [
     id: "prohibited-data",
     heading: "2. Prohibited Content & Strict Ban on Regulated Data (FERPA, HIPAA/PHI, PCI)",
     paragraphs: [
-      `${SITE_NAME} is built strictly for public-facing documents, instructional materials, general organizational policies, and blank forms containing zero personal health or private student data. You are strictly prohibited from uploading, submitting, or processing any of the following:`,
+      `${SITE_NAME} keeps your uploaded files private and is built for general business, organizational, instructional, web, and blank-form PDFs containing zero regulated personal health or private student data. You are strictly prohibited from uploading, submitting, or processing any of the following:`,
     ],
     bullets: [
       "Protected Health Information (PHI) or identifiable patient records subject to HIPAA or state health-privacy laws. PDFtoUA is NOT a HIPAA Business Associate and does NOT execute Business Associate Agreements (BAAs). Healthcare organizations may upload only blank public forms and general patient education materials containing zero identifiable patient data.",
@@ -163,9 +163,9 @@ export default function TermsPage() {
           <p className={EYEBROW}>Legal · Last updated {SEO_UPDATED_LABEL}</p>
           <h1 className={`mt-3.5 ${H1_DISPLAY}`}>Terms of Service.</h1>
           <p className={`mt-5 max-w-[44rem] ${LEAD}`}>
-            Plain-English terms for using {SITE_NAME}. Short version: public and instructional files only (no FERPA or
-            HIPAA/PHI), you own your downloaded outputs forever, automated checks are not legal advice, and files
-            auto-delete after 14 days.
+            Plain-English terms for using {SITE_NAME}. Short version: your files stay private and auto-delete after 14
+            days, never upload regulated personal records (no FERPA, HIPAA/PHI, or SSNs), you own your downloaded
+            outputs forever, and automated checks are not legal advice.
           </p>
         </div>
 

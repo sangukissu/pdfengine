@@ -117,7 +117,7 @@ const TRUST_FAQS: { q: string; a: string }[] = [
   },
   {
     q: "Does PDFtoUA have a SOC 2 Type II audit or HECVAT?",
-    a: "We are a focused self-serve tool for public and instructional files and do not carry a SOC 2 Type II audit. If your campus or city requires enterprise vendor security audits or SOC 2 for central IT procurement, we tell you upfront so you do not lose weeks in review. For low-risk public documents, everything needed is published right here.",
+    a: "We are a focused self-serve tool for standard business, website, course, and blank-form PDFs and do not carry a SOC 2 Type II audit. If your campus or city requires enterprise vendor security audits or SOC 2 for central IT procurement, we tell you upfront so you do not lose weeks in review. Everything needed for standard low-risk documents is published right here.",
   },
   {
     q: "What happens immediately when I click 'Delete my files now'?",
@@ -148,9 +148,9 @@ export default function TrustPage() {
             Plain-English security, privacy, and compliance boundaries.
           </h1>
           <p className={`mt-5 max-w-[44rem] ${LEAD}`}>
-            Built for self-serve web agencies, small towns, college instructors, and clinics fixing{" "}
-            <span className="text-ink">public and instructional PDFs</span> — with exact encryption, retention,
-            subprocessor, and accessibility details published openly on one page.
+            Built for self-serve web agencies, small towns, college instructors, and clinics —{" "}
+            <span className="text-ink">your uploaded PDFs stay private</span>, with exact encryption, 14-day deletion,
+            subprocessor, and regulated-data boundaries published openly on one page.
           </p>
         </div>
 
@@ -163,14 +163,15 @@ export default function TrustPage() {
           <WarningIcon size={20} className="mt-0.5 size-5 shrink-0 text-warn" />
           <div className="min-w-0 flex-1">
             <h2 className="text-[16px] font-medium tracking-[-0.015em] text-ink">
-              Public &amp; instructional files only — no FERPA records or HIPAA/PHI data
+              Your files stay private — never upload HIPAA/PHI, FERPA, or SSNs
             </h2>
             <p className="mt-1.5 text-[14.5px] leading-[1.6] text-ink-4">
-              PDFtoUA is designed for public web PDFs, course syllabi, readings, town agendas, policies, and{" "}
+              Uploaded files are private to your account (deleted after 14 days or immediately on request) and work
+              great for website PDFs, internal handbooks, course syllabi, readings, town agendas, policies, and{" "}
               <strong className="font-medium text-ink">blank</strong> clinic intake forms or care guides.{" "}
               <strong className="font-medium text-ink">
-                Do not upload private student education records (FERPA), identifiable patient data (HIPAA/PHI), Social
-                Security numbers, or confidential legal filings.
+                Do not upload sensitive personal records — no patient health info (HIPAA/PHI), private student records
+                (FERPA), Social Security numbers, or confidential legal filings.
               </strong>{" "}
               We do not execute HIPAA Business Associate Agreements (BAAs). See our full{" "}
               <Link href="/terms" className={INLINE_LINK}>

@@ -190,7 +190,7 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
       },
       {
         q: "Does checking my PDF upload private documents to a server?",
-        a: "Not during the initial quick check — it runs 100% locally in your browser. Your file uploads only when you start a fix. Uploaded files auto-delete after 14 days, or immediately when you click 'Delete my files now'. Built for public and instructional files only (never upload FERPA student records or HIPAA/PHI patient data).",
+        a: "Not during the initial quick check — it runs 100% locally in your browser. Your file uploads only when you start a fix, stays private to your account, auto-deletes after 14 days (or immediately when you click 'Delete my files now'), and is never used for AI training. Just do not upload sensitive personal records like patient health info (HIPAA/PHI), private student records (FERPA), or SSNs.",
       },
       {
         q: "What happens if I start a fix on a PDF that already passes PDF/UA-1?",

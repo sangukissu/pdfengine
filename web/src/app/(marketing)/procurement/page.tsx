@@ -26,7 +26,7 @@ const FACTS = [
     title: "How pages are read (Zero AI training)",
     body: [
       "Each page is read through Google's paid Gemini API tier. Under Google's paid services terms, Google does not use your inputs or outputs to train or improve its AI models.",
-      "Public and instructional files only: never upload private student records (FERPA), patient data (HIPAA/PHI), or SSNs. Full subprocessor table and VPAT 2.5Rev ACR live on /trust.",
+      "Your files stay private, auto-delete after 14 days (or sooner on demand), and are never used for AI training. Do not upload sensitive personal records — no patient health info (HIPAA/PHI), private student records (FERPA), or SSNs. Full subprocessor table and VPAT 2.5Rev ACR live on /trust.",
     ],
   },
   {

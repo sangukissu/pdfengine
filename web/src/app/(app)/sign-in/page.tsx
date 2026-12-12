@@ -30,7 +30,7 @@ export default async function SignInPage(context: { searchParams: Promise<{ next
         {" "}and <Link href="/privacy" className={INLINE_LINK}>Privacy Policy</Link>.
       </p>
       <p className="entry-note">
-        {fixing ? "Only use public or instructional PDFs. Never include private student or patient records." :
+        {fixing ? "Your files stay private (deleted after 14 days, never used for AI training). Never upload patient health info (HIPAA/PHI), private student records (FERPA), or SSNs." :
           "Already bought pages? Use the email you paid with."}
       </p>
     </EntryLayout>

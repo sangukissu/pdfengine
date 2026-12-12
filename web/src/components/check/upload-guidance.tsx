@@ -33,12 +33,10 @@ export function UploadGuidance({ accountId }: { accountId: string }) {
       </button>
       <div id="upload-guidance" hidden={!expanded} className="mt-2 max-w-[68ch] pl-6">
         <p>
-          <strong className="font-medium text-ink">Public or instructional PDFs only.</strong>{" "}
-          Never upload private student records, patient data or Social Security numbers.
-        </p>
-        <p className="mt-1.5">
-          We delete uploads after 14 days. You can delete them sooner.{" "}
-          <Link href="/trust" className={INLINE_LINK}>Privacy</Link>
+          <strong className="font-medium text-ink">Your files stay private</strong> (we delete uploads after 14 days.
+          You can delete them sooner. Never used for AI training). Do not upload sensitive personal records — no patient
+          health info (HIPAA/PHI), private student records (FERPA), or Social Security numbers.{" "}
+          <Link href="/privacy" className={INLINE_LINK}>Privacy</Link>
           {" · "}
           <Link href="/terms" className={INLINE_LINK}>Terms</Link>
         </p>
