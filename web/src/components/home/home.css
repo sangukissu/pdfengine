@@ -23,16 +23,6 @@
   --night-2: rgb(255 255 255 / 0.66);
   --night-line: rgb(255 255 255 / 0.1);
 
-  /* the product's own window */
-  --w-bg: #ffffff;
-  --w-bar: #fafafa;
-  --w-line: #e8e8eb;
-  --w-canvas: #f1f1f3;
-  --w-ink: #0c0c0e;
-  --w-ink-2: #55555c;
-  --w-ink-3: #8b8b93;
-  --chart: #3a3a41;
-
   --spring: cubic-bezier(0.3, 1.2, 0.42, 1);
   --out: cubic-bezier(0.16, 1, 0.3, 1);
 

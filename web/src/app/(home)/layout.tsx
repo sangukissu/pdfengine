@@ -1,5 +1,4 @@
 import "@/components/home/home.css";
-import "@/components/home/report.css";
 
 /*
  * The home page has its own frame: the island nav instead of the site header, and its own closing and footer. It is

@@ -1,7 +1,6 @@
 /*
  * Every word, number and link on the home page. Prices come from data/plans.ts, so they never drift from checkout.
- * The water notice shown throughout is a made-up sample; the before-and-after files are real (data/examples.json), and
- * the comparison's prices come from data/seo/alternatives.ts.
+ * The before-and-after files are real (data/examples.json), and the comparison's prices come from data/seo/alternatives.ts.
  */
 import { GET_STARTED_HREF, SITE_NAME, SUPPORT_EMAIL } from "@/data/site";
 
@@ -59,6 +58,7 @@ const FAQS = [
   },
 ];
 
+const AUTOMATED_CHECKS = 87;
 const STUDY = "/research/2026-public-pdf-accessibility-study";
 
 export const site = {
@@ -118,6 +118,7 @@ export const site = {
   },
 
   hero: {
+    checks: `${AUTOMATED_CHECKS} automated PDF/UA-1 checks`,
     title: "Make your PDFs",
     outcome: "accessible.",
     benefit: "Skip the manual tagging.",
@@ -131,81 +132,56 @@ export const site = {
     },
   },
 
-  /** Sample document shared by the product tour. */
-  report: {
-    file: "Water rate notice 2027.pdf",
-    pages: 6,
-    page: 2,
-    org: "Town of Alder Creek",
-    crumb: "Utilities",
-    url: "aldercreekco.gov/water-rates",
-    title: "Water rates for 2027",
-    section: "Where your water bill goes",
-    body: "The average home pays $58.40 a month for water. Most of it pays for pipes, mains and treating the water you drink.",
-    chartTitle: "Share of the average bill",
-    chart: [
-      ["Pipes and mains", 38],
-      ["Treatment", 24],
-      ["Wastewater", 16],
-      ["Meters and billing", 9],
-      ["Reserves", 7],
-      ["Everything else", 6],
-    ] as [string, number][],
-    table: [
-      ["Monthly charge", "2026", "2027"],
-      ["Base charge", "$18.50", "$19.75"],
-      ["Per 1,000 gallons", "$5.10", "$5.45"],
-      ["Average home", "$55.30", "$58.40"],
-    ],
-    next: "Public hearing",
-    nextBody: "Comment at the Town Council meeting on January 12, 2027, at 7 pm in Town Hall.",
-    /** The running footer on every printed page. PDFtoUA leaves it out, so screen readers never read it. */
-    footer: "Water rate notice 2027 · aldercreekco.gov",
-    passed: "87 of 87 checks passed",
-    download: "Copy HTML",
-    publish: "Download",
-  },
-
-  /** The walkthrough uses the same water notice at each step. */
   tour: {
     chip: "How it works",
     title: "One PDF in.",
     outcome: "Accessible files out.",
     steps: [
-      { name: "Rebuild", detail: "the PDF", text: "PDFtoUA tags headings, lists, tables and images in reading order. Scanned pages become searchable text." },
-      { name: "Review", detail: "the details", text: "Compare the rebuilt file with your original. Correct a heading, adjust the reading order or edit a chart description." },
-      { name: "Check", detail: "the result", text: "All 87 automated PDF/UA-1 checks must pass before download. You still decide whether the content reads correctly." },
-      { name: "Download", detail: "your files", text: "Get a tagged PDF and a mobile-friendly web page. Course files also include a Canvas snippet, and blank forms get a web form." },
+      { name: "Upload your PDF", text: "PDFtoUA tags headings and tables. Scans become searchable." },
+      { name: "Review the result", text: "Compare the files side by side. Edit the reading order and alt text." },
+      { name: "Check accessibility", text: `Your PDF must pass all ${AUTOMATED_CHECKS} automated PDF/UA‑1 checks.` },
+      { name: "Get both files", text: "Download a tagged PDF and a mobile‑friendly web page." },
     ],
-    win: {
-      alt: {
-        title: "Chart description",
-        label: "Alternative text",
-        text: "Pipes and mains account for 38% of the average water bill, followed by treatment at 24%, wastewater at 16%, meters and billing at 9%, reserves at 7%, and other costs at 6%.",
-        max: 250,
-      },
-      checks: {
-        n: 87,
-        label: "automated PDF/UA-1 checks passed",
-        groups: ["Title and language", "Headings", "Reading order", "Tables", "Images and charts", "Fonts and text"],
-      },
-      files: [
-        { name: "accessible.pdf", text: "Tagged PDF/UA-1" },
-        { name: "accessible.html", text: "Mobile-friendly web page" },
-      ],
-    },
   },
-  /** 3. Real public PDFs as posted, and what PDFtoUA made of them (data/examples.json): one ledger line each. */
+
   proof: {
     chip: "Before and after",
     title: "See exactly what changes.",
-    lead: "Files from a federal court, the IRS, a university and NASA, run through PDFtoUA as they were posted.",
+    lead: "See how PDFtoUA rebuilt real PDFs from a federal court, the IRS, a university and NASA.",
     cta: { label: "See every example", href: "/examples" },
     files: [
-      { slug: "subpoena-form", name: "Subpoena to appear and testify" },
-      { slug: "spanish-tax-rights", name: "Derechos del Contribuyente" },
-      { slug: "university-syllabus", name: "Integrated Principles of Biology II" },
-      { slug: "nasa-scan", name: "NASTRAN, a typed report from 1976" },
+      {
+        slug: "subpoena-form",
+        kind: "Court form",
+        title: "Form fields with clear labels",
+        change: "Screen readers announce what to enter, including the date and time format.",
+        before: "Court form with blank lines for names, dates and times.",
+        after: "Rebuilt PDF with labeled fields for the same information.",
+      },
+      {
+        slug: "spanish-tax-rights",
+        kind: "Spanish guide",
+        title: "Two columns become one",
+        change: "Readers can follow all ten sections in order without switching columns.",
+        before: "Spanish guide with numbered sections in two columns.",
+        after: "The same sections flow down a single column under numbered headings.",
+      },
+      {
+        slug: "university-syllabus",
+        kind: "Course syllabus",
+        title: "Jump straight to course policies",
+        change: "Students using screen readers can find attendance rules and accommodations by heading.",
+        before: "Original syllabus with course policies set in regular text.",
+        after: "Rebuilt syllabus with distinct headings for attendance, workload and accommodations.",
+      },
+      {
+        slug: "nasa-scan",
+        kind: "Scanned report",
+        title: "From scan to tagged text",
+        change: "The typewritten report becomes searchable text with a separate heading for the summary.",
+        before: "Scanned typewritten report with an underlined section title.",
+        after: "The report typeset as digital text with a separate heading for the summary.",
+      },
     ],
     original: "As posted",
     rebuilt: "PDFtoUA",
@@ -213,7 +189,6 @@ export const site = {
     passed: "Checks passed after",
     words: "Words matched",
     scan: "Scanned page, read as text",
-    pages: (n: number) => `${n} ${n === 1 ? "page" : "pages"}`,
     outputs: ["PDF/UA-1", "Web page"],
     form: "Web form",
   },

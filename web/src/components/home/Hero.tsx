@@ -13,7 +13,7 @@ export function Hero() {
         <div className="hero-copy">
           <div className="hero-checks">
             <FileCheckIcon size={20} aria-hidden="true" />
-            {site.tour.win.checks.n} automated PDF/UA-1 checks
+            {hero.checks}
           </div>
           <h1>{hero.title} <em>{hero.outcome}</em> <span>{hero.benefit}</span></h1>
           <p>{hero.lead}</p>

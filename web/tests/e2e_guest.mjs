@@ -9,7 +9,7 @@ const baseURL = process.env.E2E_BASE_URL || "http://localhost:3000";
 assert.ok(["localhost", "127.0.0.1"].includes(new URL(baseURL).hostname));
 const out = process.env.E2E_SCREENSHOT_DIR;
 const browser = await chromium.launch({ headless: true });
-try {
+async function checkGuest() {
   const page = await browser.newPage({ baseURL, reducedMotion: "reduce" });
   await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
   await page.addInitScript(() => localStorage.setItem("pdftoua-theme", "dark"));
@@ -89,49 +89,32 @@ try {
       await page.keyboard.press("Escape");
       await page.locator(".isl[data-state=nav]").waitFor();
       const tour = page.locator("#product");
-      const stories = tour.locator(".hw-story");
-      const previews = tour.locator(".hw-preview");
+      const steps = tour.getByRole("listitem");
       assert.equal(await tour.getByRole("tab").count(), 0);
-      assert.equal(await stories.count(), 4);
-      for (const [width, height] of [[1440,900],[1024,768],[1280,640],[390,844],[320,740]]) {
+      assert.equal(await steps.count(), 4);
+      assert.equal(await page.locator("#examples article").count(), 4);
+      assert.equal(await page.locator("#examples figure img[alt]:not([alt=''])").count(), 8);
+      assert.doesNotMatch(await page.locator("main").textContent(), /Water rate notice|Water rates for 2027|Where your water bill goes/i);
+      for (const [width, height] of [[1440,900],[1024,768],[768,900],[390,844],[320,740]]) {
         await page.setViewportSize({width,height});
-        const pinned = width >= 960 && height >= 690;
-        await page.waitForFunction(expected => document.querySelector(".hw-grid").hasAttribute("data-pinned") === expected, pinned);
-        const scrollToStep = async index => {
-          if (index === 0) await tour.evaluate(el => el.scrollIntoView({behavior:"instant"}));
-          else await stories.nth(index).evaluate((el, wide) => {
-            const target = wide ? innerHeight * .4 : 84;
-            window.scrollBy({top:el.getBoundingClientRect().top - target,behavior:"instant"});
-          }, pinned);
-          if (pinned) {
-            await page.waitForFunction(i => document.querySelectorAll(".hw-step")[i].hasAttribute("data-current"),index);
-          }
-          const sample = previews.nth(index);
-          await sample.waitFor({state:"visible"});
-          assert.ok(await sample.evaluate(el => el.scrollWidth <= el.clientWidth + 1), "Tour overflow " + width + "/" + index);
-          assert.equal(await tour.locator(".hw-story p:visible").count(), 4);
-          assert.equal(await tour.locator(".hw-preview:visible").count(), pinned ? 1 : 4);
-          if (pinned) {
-            const rect = await sample.boundingBox();
-            assert.ok(rect.y >= 68 && rect.y + rect.height <= height, "Sticky preview outside viewport at " + width);
-          }
-          if (width === 1440 || width === 390) await capture("scroll-tour" + width + "-" + index);
-        };
-        await scrollToStep(0);
-        await scrollToStep(1);
-        const alt = tour.getByLabel("Alternative text");
-        const initial = await alt.inputValue();
-        await alt.fill("An edited chart description.");
-        await scrollToStep(2);
-        assert.equal(await tour.locator(".sw-meter i").count(), 87);
-        await scrollToStep(3);
-        assert.equal(await tour.getByRole("link").getAttribute("href"), "/examples");
-        await scrollToStep(2);
-        await scrollToStep(1);
-        assert.equal(await alt.inputValue(), "An edited chart description.");
-        await tour.getByRole("button",{name:"Reset sample"}).click();
-        assert.equal(await alt.inputValue(), initial);
-        await scrollToStep(0);
+        await tour.evaluate(el => el.scrollIntoView({behavior:"instant"}));
+        assert.equal(await tour.getByRole("heading", {level:3}).count(), 4);
+        assert.equal(await steps.locator("p:visible").count(), 4);
+        // The paper edges overlap. The copy on each sheet must remain fully visible.
+        const boxes = await steps.locator("div").evaluateAll(items => items.map(el => {
+          const {x, y, right, bottom} = el.getBoundingClientRect();
+          const overflow = [...el.querySelectorAll("h3, p")].some(text =>
+            text.scrollWidth > text.clientWidth + 1 || text.getBoundingClientRect().right > right + 1
+          );
+          return {x, y, right, bottom, overflow};
+        }));
+        for (const [i, box] of boxes.entries()) {
+          assert.ok(box.x >= 0 && box.right <= width && !box.overflow, "Step overflow at " + width);
+          if (i === 0) continue;
+          const prev = boxes[i - 1];
+          assert.ok(box.y >= prev.bottom, "Step order at " + width);
+        }
+        await capture("tour" + width);
       }
       await page.setViewportSize({width:1440,height:900});
       for (const id of ["compare", "pricing", "start"]) {
@@ -143,6 +126,12 @@ try {
       assert.equal(await page.getByText(/Hear the original|Hear it/).count(),0);
     }
     console.log("Rendered", route);
+    if (route === "/" && process.argv.includes("--home")) {
+      assert.deepEqual(errors, []);
+      assert.deepEqual(uploads, []);
+      console.log("PASS: homepage navigation, four steps, real PDF examples and responsive layouts");
+      return;
+    }
   }
   await page.setViewportSize({width:390,height:844});
   const input = page.locator('input[type=file]').first();
@@ -175,6 +164,10 @@ try {
   assert.deepEqual(uploads, []);
   assert.deepEqual(errors, []);
   console.log("PASS: guest checks, pricing, sign-in handoff, responsive layouts and no uploads");
+}
+
+try {
+  await checkGuest();
 } finally {
   await browser.close();
 }

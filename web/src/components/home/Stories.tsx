@@ -21,27 +21,25 @@ export function Stories() {
           <a className="cta-more" href={s.cta.href}>{s.cta.label}</a>
         </Head>
         <div className="st-stack">
-          {files.map(({ slug, name, e }, i) => (
+          {files.map(({ slug, kind, title, change, before, after, e }, i) => (
             <article className="st-card" key={slug} style={{ "--i": i } as React.CSSProperties} aria-labelledby={`st-${slug}`}>
               <div className="st-pages">
                 <figure>
-                  <img src={`/examples/${slug}/original.png`} alt="" width={640} height={829} loading="lazy" decoding="async" />
+                  <img src={`/examples/${slug}/original.png`} alt={before} width={640} height={829} loading="lazy" decoding="async" />
                   <figcaption>{s.original}</figcaption>
                 </figure>
                 <figure>
-                  <img src={`/examples/${slug}/accessible.png`} alt="" width={640} height={829} loading="lazy" decoding="async" />
+                  <img src={`/examples/${slug}/accessible.png`} alt={after} width={640} height={829} loading="lazy" decoding="async" />
                   <figcaption className="on">{s.rebuilt}</figcaption>
                 </figure>
               </div>
               <div className="st-receipt">
                 <p className="st-top">
-                  <span className="st-kind">{e.kind}</span>
+                  <span className="st-kind">{kind}</span>
                   <span className="st-n">0{i + 1} / 0{files.length}</span>
                 </p>
-                <h3 id={`st-${slug}`}>{name}</h3>
-                <p className="st-origin">
-                  {e.origin} · {s.pages(e.pages)}
-                </p>
+                <h3 id={`st-${slug}`}>{title}</h3>
+                <p className="st-change">{change}</p>
                 <div className="st-score">
                   <s>{fmt.format(e.before.failedChecks)}</s>
                   <b>{e.after.failedChecks}</b>
