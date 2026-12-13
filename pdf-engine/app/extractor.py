@@ -69,6 +69,7 @@ from app.schemas import (
 from app.metering import record_gemini_failure, record_gemini_usage
 from app.fidelity import NUMERIC_RECALL_THRESHOLD, flag_flattened_grids, recount_fidelity
 from app.form_coverage import flag_field_gaps, printed_prompts, recover_printed_fields
+from app.passage_fidelity import check_passages
 from app.retry_quality import confirmed_prefix, retains_structure
 from app.source_layer import (
     _to_block,
@@ -1764,6 +1765,8 @@ async def extract_pdf_to_ast(
             for pnum in batch_pages:
                 p_blocks, p_meta, p_title, p_lang, p_cropped = batch_results[pnum]
                 b_item = batch_item_by_page.get(pnum, {})
+                if use_gemini:
+                    check_passages(p_blocks, p_meta, b_item.get("native_text"))
                 if b_item["pq"].has_math_notation:
                     p_meta.review_warnings.append(
                         "Check the equations against the original, especially powers, subscripts and spoken descriptions."
