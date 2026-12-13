@@ -68,13 +68,14 @@ from app.schemas import (
 )
 from app.metering import record_gemini_failure, record_gemini_usage
 from app.fidelity import NUMERIC_RECALL_THRESHOLD, flag_flattened_grids, recount_fidelity
-from app.form_coverage import flag_field_gaps, printed_prompts, recover_printed_fields
+from app.form_coverage import flag_field_gaps, printed_prompts, qualify_symbol_fields, recover_printed_fields
 from app.passage_fidelity import check_passages
 from app.handouts import check_panels, numbered_panels
 from app.ruled_tables import restore_tables
 from app.native_inputs import recover_native_inputs
 from app.boxed_prompts import recover_boxed_prompts
 from app.printed_choices import recover_printed_choices
+from app.scan_readback import ScanReadback
 from app.retry_quality import confirmed_prefix, retains_structure
 from app.source_layer import (
     _to_block,
@@ -1211,6 +1212,7 @@ async def extract_pdf_to_ast(
         sem = asyncio.Semaphore(5)
         all_blocks: list[Block] = []
         prior_grid = None
+        scan_readback = ScanReadback()
         source_field_names: set[str] = set()
         all_meta: list[PageMeta] = []
         page_image_paths: list[str] = []
@@ -1771,6 +1773,7 @@ async def extract_pdf_to_ast(
             for pnum in batch_pages:
                 p_blocks, p_meta, p_title, p_lang, p_cropped = batch_results[pnum]
                 b_item = batch_item_by_page.get(pnum, {})
+                scan_readback.check(doc[pnum - 1], p_blocks, p_meta)
                 try:
                     prior_grid = restore_tables(doc[pnum - 1], p_blocks, p_meta, prior_grid)
                 except Exception as exc:
@@ -1867,6 +1870,7 @@ async def extract_pdf_to_ast(
                         if use_gemini:
                             recover_boxed_prompts(doc[pnum - 1], p_blocks, p_meta)
                         recover_printed_choices(doc[pnum - 1], p_blocks, p_meta, b_item.get("native_text"))
+                        qualify_symbol_fields(p_blocks, b_item.get("native_text"))
                 except Exception as exc:
                     print(f"[extractor] form geometry unavailable on page {pnum}: {type(exc).__name__}")
                     p_meta.review_warnings.append("Check the form labels and fields against the original page.")

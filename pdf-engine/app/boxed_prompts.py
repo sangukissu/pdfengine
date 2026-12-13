@@ -62,10 +62,10 @@ def _choice_panel(prefix, grid, grids, table):
         return None
     result = [HeadingBlock(id=table.id + "-choices", page=table.page, text=heading, level=3)]
 
-    def add(label, kind="checkbox"):
+    def add(label, kind="checkbox", section=heading):
         bid = f"{table.id}-option{len(result)}"
         result.append(FormFieldBlock(id=bid, field_name=bid, page=table.page,
-                                     field_type=kind, label=label, section=heading))
+                                     field_type=kind, label=label, section=section))
 
     for category in categories:
         add(category)
@@ -81,7 +81,7 @@ def _choice_panel(prefix, grid, grids, table):
         for row in values[1:]:
             if row[col]:
                 choice = _text(row[col])
-                add(f"{parent} — {choice}", "text" if choice.startswith("#") else "checkbox")
+                add(f"{parent} — {choice}", "text" if choice.startswith("#") else "checkbox", parent)
     return result
 
 

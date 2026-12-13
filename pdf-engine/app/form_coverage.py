@@ -5,12 +5,28 @@ from __future__ import annotations
 import re
 from collections import Counter
 
-from app.schemas import Block, DocumentAST, FormFieldBlock, ParagraphBlock, TableBlock, TextRun
+from app.schemas import Block, DocumentAST, FormFieldBlock, HeadingBlock, ParagraphBlock, TableBlock, TextRun
 from app.source_layer import _caption_left_of, _caption_under_widget, _to_block
 
 
 def _key(text: str) -> str:
     return " ".join(text.split()).rstrip(":").casefold()
+
+
+def qualify_symbol_fields(blocks, native):
+    """Recover a short caption split from a symbol-only blank by a line break."""
+    if not native:
+        return
+    printed = " ".join(native.split())
+    for previous, field in zip(blocks, blocks[1:]):
+        if (not isinstance(field, FormFieldBlock) or field.label.strip() not in {"#", "$", "%"}
+                or not isinstance(previous, HeadingBlock) or previous.page != field.page):
+            continue
+        title = " ".join(previous.text.split())
+        caption = f"{title} {field.label.strip()}"
+        if (len(title) <= 60 and any(c.isalpha() for c in title)
+                and re.search(r"(?<!\S)" + re.escape(caption) + r"\s*_{3,}", printed)):
+            field.label = caption
 
 
 def printed_prompts(native: str | None, candidates: list[str]) -> set[str]:

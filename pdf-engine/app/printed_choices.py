@@ -1,7 +1,8 @@
 """Keep printed checkboxes interactive when a reliable text layer contains the choices."""
-from collections import Counter
 import re
 
+from app.choice_groups import group_printed
+from app.printed_blanks import labeled_blanks
 from app.native_inputs import _lines
 from app.schemas import FormFieldBlock, HeadingBlock, ParagraphBlock, TextRun
 
@@ -45,6 +46,20 @@ def recover_printed_choices(page, blocks, meta, native):
     # A caption may wrap to the next indented line before another box in its column.
     consumed = set()
     for i, line in enumerate(lines):
+        if _MARK.fullmatch(line.text):
+            # A standalone square can introduce an indented, wrapped statement.
+            end = line.box.y1
+            for j in range(i+1, len(lines)):
+                other = lines[j]
+                if (not 5 <= other.box.x0 - line.box.x0 <= 32 or _MARK.search(other.text)
+                        or "___" in other.text or other.box.y0 - end > 6):
+                    break
+                if len(line.text) == 1 and abs(line.box.y0 - other.box.y0) > 8:
+                    break
+                line.text += " " + other.text
+                consumed.add(j)
+                end = other.box.y1
+            continue
         if not _MARK.match(line.text) or line.text.strip() in ("□", "☐", "☑", "☒"):
             continue
         end = line.box.y1
@@ -75,8 +90,9 @@ def recover_printed_choices(page, blocks, meta, native):
         lines.extend(sorted(ordered[start:end], key=lambda l: l.box.x0))
         start = end
     headings = {b.text for b in blocks if isinstance(b, HeadingBlock)}
+    blanks, captions = labeled_blanks(lines, meta.page)
     result = []
-    counts = Counter()
+    controls = {}
     for i, line in enumerate(lines):
         bid = f"p{meta.page}-line{i}"
         text = line.text
@@ -89,29 +105,21 @@ def recover_printed_choices(page, blocks, meta, native):
         options = _options(text)
         if not options:
             return
+        result.append(None)  # one slot per source line, including multi-option lines
+        controls[i] = []
         for k, (mark, option) in enumerate(options):
             label = re.sub(r"_{3,}$", "", option.strip()).strip()
-            if not label or "___" in label or len(label) > 140:
+            if not label or "___" in label or len(label) > 900:
                 return
             fid = f"{bid}-choice{k}"
-            counts[label] += 1
             field = FormFieldBlock(id=fid, page=meta.page, field_name=fid, field_type="checkbox",
                                    label=label, value="yes" if mark in "☑☒" else None)
-            if i and lines[i-1].text.endswith(("?", ":")) and not _MARK.search(lines[i-1].text):
-                field.section = lines[i-1].text
-                if lines[i-1].text.endswith("?") and len(options) > 1:
-                    field.label = f"{field.section} — {label}"
-            result.append(field)
+            controls[i].append(field)
             if option.rstrip().endswith("___"):
-                result.append(FormFieldBlock(id=fid+"-detail", page=meta.page, field_name=fid+"-detail",
+                controls[i].append(FormFieldBlock(id=fid+"-detail", page=meta.page, field_name=fid+"-detail",
                                              label=label, field_type="text"))
+    result = group_printed(lines, result, controls, blanks, captions)
     if _controls(result) != n:
         return
-    seen = Counter()
-    for field in result:
-        if isinstance(field, FormFieldBlock) and counts[field.label] > 1:
-            if field.field_type == "checkbox":
-                seen[field.label] += 1
-            field.label = f"{field.label} ({seen[field.label]})"
     blocks[:] = result
     meta.native_input_count = sum(isinstance(b, FormFieldBlock) for b in result)

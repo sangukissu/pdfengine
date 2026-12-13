@@ -9,6 +9,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
     PYTHONUNBUFFERED=1 \
     TYPST_VERSION=0.15.1 \
     TYPST_BIN=/usr/local/bin/typst \
+    TESSDATA_PREFIX=/usr/share/tessdata \
     VERAPDF_REST_URL=http://127.0.0.1:8081 \
     JAVA_OPTS="-Xms256m -Xmx1536m -XX:+UseSerialGC"
 
@@ -26,6 +27,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       fonts-inter \
     && fc-cache -fv \
     && rm -rf /var/lib/apt/lists/*
+
+# English data for PyMuPDF's built-in local OCR. Pin the same model used in qualification.
+RUN mkdir -p "$TESSDATA_PREFIX" \
+    && curl -fsSL https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/4.1.0/eng.traineddata \
+      -o "$TESSDATA_PREFIX/eng.traineddata" \
+    && echo "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2  $TESSDATA_PREFIX/eng.traineddata" | sha256sum -c -
 
 # 2. Install Typst 0.15.1 static Linux binary and verify CJK font discovery
 RUN curl -fsSL "https://github.com/typst/typst/releases/download/v${TYPST_VERSION}/typst-x86_64-unknown-linux-musl.tar.xz" \

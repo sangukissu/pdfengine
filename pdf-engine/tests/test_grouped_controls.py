@@ -58,6 +58,21 @@ def test_three_inputs_without_group_heading():
     assert [b.label for b in blocks] == ["Street", "City", "Country"]
 
 
+def test_radio_exports_have_distinct_states_even_when_pdf_names_collide(tmp_path):
+    options = ["Bus / train", "Bus + train", "Off"]
+    field = FormFieldBlock(id="travel", field_name="transport", label="Mode",
+                           field_type="radio", options=options, value="Bus + train")
+    ast = DocumentAST(title="Trip", blocks=[field])
+    pdf, vp, *_ = asyncio.run(build_and_verify_zero_error_pdf(ast, tmp_path))
+    assert vp.is_compliant
+    with fitz.open(pdf) as doc:
+        pages = list(doc)
+        widgets = [w for p in pages for w in p.widgets()]
+        states = [w.on_state() for w in widgets]
+        assert len(set(states)) == 3 and "Off" not in states
+        assert [w.field_value for w in widgets] == ["Off", states[1], "Off"]
+
+
 def test_shared_textarea_caption_survives_first_read_without_retry():
     caption = "Travel (City, ETA)"
     raw = RawPageBlock(type="form_field", field_type="textarea", help_text=caption)

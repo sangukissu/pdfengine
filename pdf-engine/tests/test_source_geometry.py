@@ -140,9 +140,8 @@ def test_wrapped_question_and_nonstandard_checked_export_value():
                   type="checkbox", options=[], required=False, help=None, value=value)
              for x, value in [(100, None), (120, "No")]]
     fields = _rebuild(specs, lines, [], 1)
-    assert [(b.label, b.value) for b in fields] == [
-        ("Can the package be collected? — Yes", None),
-        ("Can the package be collected? — No", "yes"),
+    assert [(b.label, b.field_type, b.options, b.value) for b in fields] == [
+        ("Can the package be collected?", "radio", ["Yes", "No"], "No"),
     ]
 
 
@@ -159,6 +158,7 @@ def test_nested_choices_follow_printed_spans_and_reject_different_text():
     fields = _choice_panel(prefix, outer, [outer, inner], table)
     assert ("Delivery — # trips", "text") in [(b.label, b.field_type) for b in fields[1:]]
     assert fields[5].label == "Delivery — Day"
+    assert fields[5].section == "Delivery"
     prefix[2][1].text = "Weekend"
     assert _choice_panel(prefix, outer, [outer, inner], table) is None
 
@@ -186,9 +186,9 @@ def test_printed_choices_preserve_question_order_defaults_and_ambiguity(monkeypa
     blocks = [paragraph(native)]
     meta = trusted()
     recover_printed_choices(page, blocks, meta, native)
-    assert meta.native_input_count == 2 and meta.review_warnings
+    assert meta.native_input_count == 3 and meta.review_warnings
     assert [(b.label, b.value) for b in blocks if b.type == "form_field"] == [
-        ("When to call? — Morning", None), ("When to call? — Evening", "yes")]
+        ("When to call? — Morning", None), ("When to call? — Evening", "yes"), ("Number", None)]
     assert blocks[0].runs[0].text == "When to call?"
     for text in (native + " □", native.replace("______", "")):
         unchanged = [paragraph(text)]

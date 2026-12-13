@@ -669,6 +669,13 @@ def inject_pdf_ua1_acroform_widgets(
                     radio_parents[grp_key] = parent
                     acro_fields.append(parent)
                 on_name = _sanitize_pdf_name(sp.option_value or sp.field_name, f"Opt{injected + 1}")
+                # Distinct captions can share the same truncated PDF name. /Off is reserved.
+                occupied = {str(key) for kid in parent.Kids for key in kid.AP.N.keys()}
+                if on_name == "Off" or f"/{on_name}" in occupied:
+                    suffix = len(parent.Kids) + 1
+                    while f"/Opt{suffix}" in occupied:
+                        suffix += 1
+                    on_name = f"Opt{suffix}"
                 ap = _make_checkbox_ap(pdf, w_pt, h_pt, is_radio=True, on_name=on_name)
                 as_name = pikepdf.Name(f"/{on_name}") if sp.checked else pikepdf.Name("/Off")
                 if sp.checked:

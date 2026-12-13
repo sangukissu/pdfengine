@@ -4,6 +4,7 @@ from dataclasses import dataclass
 import re
 
 import pymupdf as fitz
+from app.choice_groups import group_native_pairs
 
 from app.schemas import FigureBlock, FormFieldBlock, HeadingBlock, ParagraphBlock, TextRun
 from app.source_layer import _humanize_name, _to_block, _widget_spec
@@ -181,6 +182,7 @@ def _rebuild(specs, lines, blocks, page_num, page_rect=None):
             end += 1
         ordered.extend(b for _, _, b in sorted(entries[start:end], key=lambda entry: entry[1]))
         start = end
+    ordered = group_native_pairs(ordered)
     counts = Counter(b.label for b in ordered if isinstance(b, FormFieldBlock))
     occurrences = Counter()
     section = ""
@@ -225,7 +227,7 @@ def recover_native_inputs(page, blocks, meta):
     if not rebuilt or any(isinstance(b, FormFieldBlock) and not b.label.strip() for b in rebuilt):
         return
     blocks[:] = rebuilt
-    meta.native_input_count = len(specs)
+    meta.native_input_count = sum(isinstance(b, FormFieldBlock) for b in rebuilt)
     meta.review_warnings.append(
         "The first reading did not match the original inputs. Fields were rebuilt from their positions. "
         "Compare the labels, choices and order with the original."
