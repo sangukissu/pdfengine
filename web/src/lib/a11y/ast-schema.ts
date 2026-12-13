@@ -305,7 +305,16 @@ export function assertSlimAst(
     }
   }
 
-  const serialized = JSON.stringify(ast);
+  // Older extractions repeat absent values and five false flags on every text run.
+  // Both schemas restore these defaults. Keep meaningful false values (e.g. a
+  // non-required form field), zeroes, empty strings, and array positions intact.
+  const serialized = JSON.stringify(ast, (key, value) => {
+    if (value === null) return undefined;
+    if (value === false && ["bold", "italic", "code", "sup", "sub"].includes(key)) {
+      return undefined;
+    }
+    return value;
+  });
   const byteLength = new TextEncoder().encode(serialized).byteLength;
   if (byteLength > maxBytes) {
     throw new SlimAstError(

@@ -30,7 +30,7 @@ export default async function DocumentStudioPage(context: {
 
   let ast: DocumentAST | null = null;
   const skipAst =
-    doc.status === "uploading" || doc.status === "processing" || doc.status === "compiling";
+    ["uploading", "processing", "compiling", "failed"].includes(doc.status);
   if (!skipAst && doc.astR2Key) {
     try {
       const obj = await bindings.bucket.get(doc.astR2Key);

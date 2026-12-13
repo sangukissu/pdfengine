@@ -7,7 +7,9 @@ export function pageReviewNotes(page: PageMeta): string[] {
     notes.push(
       page.numeric_recall != null && page.numeric_recall < 1
         ? "Some numbers did not match during extraction. Check amounts, dates and other numbers against the original."
-        : "The reading may be incomplete. Compare the text and reading order with the original."
+        : page.word_recall == null
+          ? "Check the reading order and compare contact details, dates and times with the original. OCR can change individual characters."
+          : "The reading may be incomplete. Compare the text and reading order with the original."
     );
   }
   return notes;

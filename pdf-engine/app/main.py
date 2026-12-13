@@ -302,7 +302,8 @@ async def extract_endpoint(req: ExtractRequest) -> ExtractResponse:
                     ast, work_dir=tmp_dir, figure_local_paths=fig_local_paths
                 )
 
-            ast_bytes = ast.model_dump_json(indent=2).encode("utf-8")
+            # Absent optional values default to None in the engine and are optional in the editor.
+            ast_bytes = ast.model_dump_json(exclude_none=True).encode("utf-8")
             ast_r2_key = "ast.json"
             if req.asset_upload_prefix_url:
                 await _upload_bytes(

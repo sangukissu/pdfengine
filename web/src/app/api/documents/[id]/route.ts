@@ -10,7 +10,7 @@ import type { DocumentAST } from "@/lib/a11y/ast-schema";
 
 export const dynamic = "force-dynamic";
 
-const SKIP_AST_STATUSES = new Set(["uploading", "processing", "compiling"]);
+const SKIP_AST_STATUSES = new Set(["uploading", "processing", "compiling", "failed"]);
 
 export async function GET(
   request: NextRequest,

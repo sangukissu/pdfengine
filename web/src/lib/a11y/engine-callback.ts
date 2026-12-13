@@ -1,4 +1,5 @@
-import type { D1Like } from "../cf/bindings";
+import type { D1Like, R2BucketLike } from "../cf/bindings";
+import { checkStoredReview } from "./review-check";
 import { refundPageCredits } from "../accounts/credits";
 import { releaseFreeTrialIfUnverified } from "./free-trial";
 import { meterOf, recordEngineRun } from "./engine-runs";
@@ -64,7 +65,8 @@ function normalizeDocR2Key(docId: string, rawKey: string | null | undefined): st
 
 export async function processEngineCallback(
   db: D1Like,
-  body: EngineCallbackPayload
+  body: EngineCallbackPayload,
+  bucket?: Pick<R2BucketLike, "get">
 ): Promise<{ status: number; body: Record<string, unknown> }> {
   const docId = body.document_id?.trim();
   if (!docId) {
@@ -72,6 +74,13 @@ export async function processEngineCallback(
   }
 
   const now = new Date().toISOString();
+  if (body.event === "extract_complete" && bucket) {
+    const key = normalizeDocR2Key(docId, body.ast_r2_key) ?? `docs/${docId}/ast.json`;
+    const code = await checkStoredReview(bucket, key);
+    if (code) {
+      body = { ...body, event: "failed", error_code: code, error: "The extracted document could not be opened for review." };
+    }
+  }
   // Never publish a partial upload or let a contradictory completion bypass recovery.
   if (body.event === "compile_complete") {
     let audit = body.verapdf_after ?? body.audit_after;
@@ -130,7 +139,7 @@ export async function processEngineCallback(
     const isFormPdf =
       body.is_form_pdf === undefined ? null : body.is_form_pdf ? 1 : 0;
 
-    await db
+    const opened = await db
       .prepare(
         `UPDATE "documents"
          SET "status" = 'review',
@@ -143,7 +152,7 @@ export async function processEngineCallback(
              "errorCode" = NULL,
              "errorMessage" = NULL,
              "updatedAt" = ?
-         WHERE "id" = ?`
+         WHERE "id" = ? AND "status" = 'processing' AND "firstVerifiedAt" IS NULL`
       )
       .bind(
         astKey,
@@ -156,6 +165,7 @@ export async function processEngineCallback(
         docId
       )
       .run();
+    if (!opened.meta.changes) return { status: 200, body: { ok: true, ignored: true } };
     return { status: 200, body: { ok: true, event: "extract_complete", status: "review" } };
   }
 
@@ -317,14 +327,14 @@ export async function processEngineCallback(
   }
 
   if (event === "failed") {
-    await db
+    const marked = await db
       .prepare(
         `UPDATE "documents"
          SET "status" = 'failed',
              "errorCode" = ?,
              "errorMessage" = ?,
              "updatedAt" = ?
-         WHERE "id" = ?`
+         WHERE "id" = ? AND "status" IN ('processing', 'failed') AND "firstVerifiedAt" IS NULL`
       )
       .bind(
         body.error_code || "EXTRACTION_FAILED",
@@ -333,7 +343,8 @@ export async function processEngineCallback(
         docId
       )
       .run();
-    const refund = await refundPageCredits(db, docId, "Automatic refund: extraction failed");
+    if (!marked.meta.changes) return { status: 200, body: { ok: true, ignored: true } };
+    const refund = await refundPageCredits(db, docId, "Automatic refund: extraction failed", true);
     const trialReleased = await releaseFreeTrialIfUnverified(db, docId);
     return {
       status: 200,

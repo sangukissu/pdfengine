@@ -217,7 +217,7 @@ export function ReviewStudio({
   const [searchQuery, setSearchQuery] = useState("");
 
   const [isDirty, setIsDirty] = useState(false);
-  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error" | "oversize">("idle");
   const [editedSinceVerify, setEditedSinceVerify] = useState(false);
   const [paid, setPaid] = useState<"idle" | "waiting" | "arrived" | "late">("idle");
   const [starting, setStarting] = useState(false);
@@ -433,7 +433,11 @@ export function ReviewStudio({
           body: JSON.stringify({ ast: snapshot }),
         });
         if (!res.ok) {
-          console.error("[studio] autosave failed:", res.status, await res.json().catch(() => null));
+          const problem = await res.json().catch(() => null);
+          if (problem?.code === "AST_TOO_LARGE") {
+            if (editSeq.current === seq) setSaveState("oversize");
+            return;
+          }
           throw new Error();
         }
         if (editSeq.current === seq) setIsDirty(false);
@@ -663,7 +667,7 @@ export function ReviewStudio({
         }
         if (data.code === "AST_TOO_LARGE") {
           setBuilding(false);
-          setMessage({ tone: "bad", text: "This document has too many edits to build at once." });
+          setMessage({ tone: "bad", text: "This version exceeds the editor’s size limit. Your last save is unchanged. Shorten recent additions or try a smaller page range." });
           return;
         }
         if (res.status === 429 || data.code === "REBUILD_LIMIT_REACHED") {
@@ -704,6 +708,7 @@ export function ReviewStudio({
     doc.pageRangeStart && doc.pageRangeEnd ? doc.pageRangeEnd - doc.pageRangeStart + 1 : doc.pageCount;
 
   const saveLabel =
+    saveState === "oversize" ? "Too large to save. Shorten recent additions." :
     saveState === "saving" ? "Saving…" : saveState === "error" ? "Couldn't save" : isDirty ? "Unsaved changes" : "Saved";
 
   const stripText =
@@ -1219,7 +1224,7 @@ export function ReviewStudio({
         )}
       </p>
       <div className="flex items-center gap-3">
-        <span className={`text-[13px] ${saveState === "error" ? "text-bad" : "text-ink-6"}`} aria-live="polite">
+        <span className={`text-[13px] ${saveState === "error" || saveState === "oversize" ? "text-bad" : "text-ink-6"}`} aria-live="polite">
           {saveState === "saving" && <LoaderIcon size={14} className="mr-1.5 inline size-3.5 animate-spin align-[-2px]" />}
           {saveLabel}
         </span>

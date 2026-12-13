@@ -69,6 +69,7 @@ from app.schemas import (
 from app.metering import record_gemini_failure, record_gemini_usage
 from app.fidelity import NUMERIC_RECALL_THRESHOLD, flag_flattened_grids, recount_fidelity
 from app.form_coverage import flag_field_gaps, recover_printed_fields
+from app.retry_quality import confirmed_prefix, retains_structure
 from app.source_layer import (
     _to_block,
     add_source_fields,
@@ -752,7 +753,8 @@ async def _extract_page_with_gemini(
         user_text += (
             f"\n\nCRITICAL READING ORDER: This page uses a {num_text_columns}-column prose layout. "
             "Read each full-width top/bottom header band separately, and read Column 1 completely from top to bottom "
-            "before starting Column 2 from top to bottom. NEVER interleave left and right column lines row-by-row."
+            "before starting Column 2 from top to bottom. Start on the right for right-to-left prose. "
+            "NEVER interleave left and right column lines row-by-row."
         )
     if missing_words_hint:
         user_text += (
@@ -1518,7 +1520,7 @@ async def extract_pdf_to_ast(
                             # MULTI-COLUMN READING-ORDER GATE:
                             # If Gemini scrambled a multi-column page across the gutter (cross-column
                             # inversion rate > 8%), crop each column zone cleanly and re-extract in
-                            # guaranteed left-to-right, top-to-bottom human reading order.
+                            # the page's detected column order.
                             col_layout: ColumnLayout | None = item.get("col_layout")
                             if (
                                 col_layout is not None
@@ -1654,7 +1656,14 @@ async def extract_pdf_to_ast(
                                         r_hal = compute_numeric_hallucinations(native_text, retry_blocks)
                                         cur_score = recall + num_recall - 0.05 * len(hallucinated_nums)
                                         new_score = r_rec + r_num - 0.05 * len(r_hal)
-                                        if new_score >= cur_score:
+                                        # Recovering a few dates must not replace a readable page with
+                                        # a fragment. Preserve the established word and column quality.
+                                        if (
+                                            new_score >= cur_score
+                                            and r_rec >= min(recall, settings.WORD_RECALL_THRESHOLD)
+                                            and r_num >= num_recall
+                                            and retains_structure(page_blocks, retry_blocks, col_layout)
+                                        ):
                                             cropped_here = crop_figures_from_image(
                                                 item["sub_images"][0], retry_blocks, figures_dir
                                             )
@@ -1675,6 +1684,11 @@ async def extract_pdf_to_ast(
                                             )
                                             d_title = raw_retry.detected_title or d_title
                                             d_lang = raw_retry.detected_lang or d_lang
+                                        elif missing_n and (prefix := confirmed_prefix(native_text, page_blocks, retry_blocks)):
+                                            page_blocks.insert(0, prefix)
+                                            recall, nw, ew, _ = compute_word_recall(native_text, page_blocks)
+                                            num_recall, nn, _, _ = compute_numeric_recall(native_text, page_blocks)
+                                            hallucinated_nums = compute_numeric_hallucinations(native_text, page_blocks)
                                     except Exception:
                                         pass
 

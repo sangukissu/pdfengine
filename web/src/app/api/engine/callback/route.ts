@@ -35,6 +35,6 @@ export async function POST(request: NextRequest) {
     return Response.json({ error: "Malformed JSON body" }, { status: 400 });
   }
 
-  const result = await processEngineCallback(bindings.db, body);
+  const result = await processEngineCallback(bindings.db, body, bindings.bucket);
   return Response.json(result.body, { status: result.status });
 }

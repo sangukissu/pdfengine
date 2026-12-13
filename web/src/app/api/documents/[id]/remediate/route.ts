@@ -14,7 +14,8 @@ import {
 } from "@/lib/a11y/remediate-guard";
 import { runSourceAudit, sourceSize } from "@/lib/a11y/run-audit";
 import type { ExtractResponse } from "@/lib/a11y/ast-schema";
-import { meterOf, recordEngineRun } from "@/lib/a11y/engine-runs";
+import { meterOf } from "@/lib/a11y/engine-runs";
+import { processEngineCallback } from "@/lib/a11y/engine-callback";
 
 export const dynamic = "force-dynamic";
 
@@ -160,6 +161,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
   }
 
   return dispatchReading(bindings, doc, origin, {
+    userId: session.user.id,
     start: check.pageRangeStart,
     end: check.pageRangeEnd,
     remainingCredits: debit.remainingCredits,
@@ -317,6 +319,7 @@ async function startFreshJob(
   }
 
   return dispatchReading(bindings, audited, origin, {
+    userId,
     start: check.pageRangeStart,
     end: check.pageRangeEnd,
     remainingCredits,
@@ -503,7 +506,7 @@ async function dispatchReading(
   bindings: AppBindings,
   doc: Pick<DocumentRow, "id" | "filename" | "r2SourceKey">,
   origin: string,
-  job: { start: number; end: number; remainingCredits: number; isFreeTrial?: boolean; userId?: string }
+  job: { start: number; end: number; remainingCredits: number; isFreeTrial?: boolean; userId: string }
 ): Promise<Response> {
   const astKey = `docs/${doc.id}/ast.json`;
   const payload = {
@@ -538,25 +541,26 @@ async function dispatchReading(
     }
 
     // Local uvicorn: run it here and update D1 directly.
-    const extracted = await callPdfEngine<ExtractResponse>(bindings, "/extract", payload, {
+    const extracted = await callPdfEngine<ExtractResponse>(bindings, "/extract", { ...payload, callback_url: null }, {
       documentId: doc.id,
       timeoutMs: 180_000,
     });
-    await recordEngineRun(bindings.db, {
-      documentId: doc.id,
-      jobType: "extract",
-      outcome: "ok",
+    const result = await processEngineCallback(bindings.db, {
+      document_id: doc.id,
+      event: "extract_complete",
+      ast_r2_key: astKey,
+      page_count: extracted.page_count,
+      word_recall_min: extracted.word_recall_min,
+      detected_lang: extracted.ast.lang,
+      is_scanned: extracted.ast.pages_meta.some(page => page.is_scanned),
+      is_form_pdf: extracted.ast.document_mode === "web_form",
       meter: meterOf(extracted),
-      pages: extracted.page_count,
-    });
-    await bindings.db
-      .prepare(
-        `UPDATE "documents" SET "status" = 'review_ready', "pagesProcessed" = ?, "wordRecallMin" = ?, "updatedAt" = ?
-         WHERE "id" = ?`
-      )
-      .bind(extracted.page_count, extracted.word_recall_min ?? null, new Date().toISOString(), doc.id)
-      .run();
-    return Response.json({ status: "review_ready", ...reply });
+    }, bindings.bucket);
+    if (result.body.event === "failed") {
+      return Response.json({ status: "failed", documentId: doc.id,
+        remainingCredits: (await ensureWallet(bindings.db, job.userId)).pageCredits });
+    }
+    return Response.json({ status: "review", ...reply });
   } catch (err) {
     const msg = err instanceof Error ? err.message : "Extraction dispatch failed";
     await bindings.db

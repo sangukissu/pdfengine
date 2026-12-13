@@ -18,6 +18,7 @@ This module:
 from __future__ import annotations
 
 import re
+import unicodedata
 from collections import Counter
 from dataclasses import dataclass
 from typing import Literal
@@ -214,6 +215,17 @@ def _find_best_2col_gutter(segs: list[_LineSeg]) -> tuple[float, int] | None:
     return best_gx, best_score
 
 
+def _reading_order(band: list[ColumnZone]) -> list[ColumnZone]:
+    """Only reverse a pair when both columns contain predominantly RTL prose."""
+    def rtl(zone: ColumnZone) -> bool:
+        counts = Counter(unicodedata.bidirectional(c) for word in zone.words for c in word)
+        return counts["R"] + counts["AL"] > counts["L"]
+
+    if len(band) == 2 and all(z.kind == "column" and rtl(z) for z in band):
+        return band[::-1]
+    return band
+
+
 def detect_native_column_zones(page: fitz.Page) -> ColumnLayout | None:
     """
     Detects multi-column layout on a born-digital PyMuPDF page and partitions the page
@@ -384,12 +396,12 @@ def detect_native_column_zones(page: fitz.Page) -> ColumnLayout | None:
 
     for bid in ordered_bids:
         by0, by1 = band_bounds[bid]
-        for z in by_band[bid]:
+        for position, z in enumerate(_reading_order(by_band[bid])):
             adjusted.append(
                 ColumnZone(
                     kind=z.kind,
                     band_index=z.band_index,
-                    col_index=z.col_index,
+                    col_index=position if z.kind == "column" else -1,
                     xmin=z.xmin,
                     ymin=by0,
                     xmax=z.xmax,
@@ -550,13 +562,12 @@ def compute_column_inversion_rate(layout: ColumnLayout, blocks: list[Block]) -> 
         # Cross-column pairs: every pair of anchors from different columns
         cross_pairs = c0_cnt * c1_cnt
         total_cross_pairs += cross_pairs
-        seen_right = 0
+        seen_second = 0
         for _, col in pts:
             if col > 0:
-                seen_right += 1
+                seen_second += 1
             else:
-                # Every right-column anchor already seen before this left-column anchor is an inversion!
-                inverted_cross_pairs += seen_right
+                inverted_cross_pairs += seen_second
 
     if total_cross_pairs == 0:
         return 0.0

@@ -1,0 +1,58 @@
+name: Isolated conversion benchmark
+on:
+  push:
+    branches: ["codex/**"]
+    paths:
+      - "pdf-engine/**"
+      - "web/src/lib/a11y/**"
+      - ".github/workflows/conversion-benchmark.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: pdf-engine
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: docker build -t conversion-test .
+      - name: Exercise the engine on loopback with no external network or paid API
+        run: |
+          docker run --rm --cpus=1 --memory=6g --network none \
+            -e ENVIRONMENT=development -e PYTHONPATH=/app \
+            -v "$PWD/tests:/app/tests:ro" --entrypoint bash conversion-test -c '
+              set -e
+              ./start.sh &
+              curl -sf --retry 30 --retry-delay 2 --retry-connrefused http://127.0.0.1:8080/health
+              curl -sf --retry 30 --retry-delay 2 --retry-connrefused http://127.0.0.1:8081/api/info
+              python tests/run_container_burst.py
+              pytest -q tests/test_review_reading.py tests/test_p3_stress_concurrency.py
+            '
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.10.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm test
