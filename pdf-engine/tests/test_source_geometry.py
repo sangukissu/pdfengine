@@ -1,8 +1,10 @@
 """Synthetic documents and negative controls for source-backed reconstruction."""
 import pymupdf as fitz
 import pytest
+from types import SimpleNamespace
 
-from app.boxed_prompts import recover_boxed_prompts
+from app.boxed_prompts import _choice_panel, recover_boxed_prompts
+from app.column_layout import detect_native_column_zones, sort_page_dict_blocks_by_columns
 from app.handouts import check_panels, numbered_panels
 from app.native_inputs import Line, _rebuild, recover_native_inputs
 from app.normalizer import normalize_ast
@@ -130,3 +132,33 @@ def test_wrapped_question_and_nonstandard_checked_export_value():
         ("Can the package be collected? — Yes", None),
         ("Can the package be collected? — No", "yes"),
     ]
+
+
+def test_nested_choices_follow_printed_spans_and_reject_different_text():
+    heading = "Services requested:"
+    prefix = [[TableCell(text=s) for s in row] for row in [
+        (heading, "Local", "Remote"), ("Pickup", "Delivery", "Other"), ("", "Day\nNight", "# trips", "")
+    ]]
+    outer = SimpleNamespace(bbox=(0, 0, 450, 700), rows=[SimpleNamespace(bbox=(0, 0, 450, 160))],
+                            extract=lambda: [[heading + " Local Remote"]])
+    inner = SimpleNamespace(bbox=(10, 60, 440, 140), extract=lambda: [
+        ["Pickup", "Delivery", None, "Other"], ["", "Day", "# trips", ""], [None, "Night", None, None]])
+    table = TableBlock(id="options", rows=prefix)
+    fields = _choice_panel(prefix, outer, [outer, inner], table)
+    assert ("Delivery — # trips", "text") in [(b.label, b.field_type) for b in fields[1:]]
+    assert fields[5].label == "Delivery — Day"
+    prefix[2][1].text = "Weekend"
+    assert _choice_panel(prefix, outer, [outer, inner], table) is None
+
+
+def test_three_separate_prose_columns_keep_all_paragraphs_in_order():
+    with fitz.open() as doc:
+        page = doc.new_page(width=600, height=740)
+        for n in range(15):
+            for i, label in enumerate(("North", "South", "West")):
+                page.insert_text((20 + 195*i, 34 + 35*n), f"{label} section of the annual report.", fontsize=10)
+        layout = detect_native_column_zones(page)
+        assert layout and layout.num_columns == 3
+        ordered = sort_page_dict_blocks_by_columns(page.get_text("dict")["blocks"], page.rect, layout)
+        actual = [line["spans"][0]["text"].split()[0] for b in ordered for line in b["lines"]]
+        assert actual == [label for label in ("North", "South", "West") for _ in range(15)]

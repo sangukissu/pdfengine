@@ -35,6 +35,56 @@ def _box_rows(grid):
     return rows
 
 
+def _choice_panel(prefix, grid, grids, table):
+    """Map short printed choices by the source column spans, never a guessed model span."""
+    if len(prefix) < 3 or len(prefix[0]) < 3 or not prefix[0][0].text.strip().endswith(":"):
+        return None
+    nested = [g for g in grids if g is not grid and grid.bbox[0] <= g.bbox[0] < g.bbox[2] <= grid.bbox[2]
+              and grid.bbox[1] <= g.bbox[1] < g.bbox[3] <= grid.rows[0].bbox[3]]
+    if len(nested) != 1:
+        return None
+    values = nested[0].extract()
+    if len(values) < 2 or len(values[0]) < 3 or not any(v == "" for row in values[1:] for v in row):
+        return None
+    heading, *categories = [_text(c.text) for c in prefix[0]]
+    headers = [_text(c) for c in values[0] if c]
+    if headers != [_text(c.text) for c in prefix[1]]:
+        return None
+    # The enclosing cell must actually contain the individual category labels.
+    printed = _text(grid.extract()[0][0] or "")
+    if heading not in printed or any(label not in printed for label in categories):
+        return None
+    options = [_text(v) for row in values[1:] for v in row if v]
+    supplied = [line.strip() for row in prefix[2:] for c in row for line in c.text.splitlines() if line.strip()]
+    if Counter(options) != Counter(supplied) or len(options) < 2:
+        return None
+    if any(not s or len(s.split()) > 4 or any(c.isdigit() for c in s) for s in categories + headers + options):
+        return None
+    result = [HeadingBlock(id=table.id + "-choices", page=table.page, text=heading, level=3)]
+
+    def add(label, kind="checkbox"):
+        bid = f"{table.id}-option{len(result)}"
+        result.append(FormFieldBlock(id=bid, field_name=bid, page=table.page,
+                                     field_type=kind, label=label, section=heading))
+
+    for category in categories:
+        add(category)
+    # A merged column header owns each choice underneath it. Keep checkboxes
+    # independent because a paper grid cannot establish mutual exclusion.
+    parent = ""
+    for col, header in enumerate(values[0]):
+        if header:
+            parent = _text(header)
+            add(parent)
+        if not parent:
+            return None
+        for row in values[1:]:
+            if row[col]:
+                choice = _text(row[col])
+                add(f"{parent} — {choice}", "text" if choice.startswith("#") else "checkbox")
+    return result
+
+
 def recover_boxed_prompts(page, blocks, meta):
     tables = [b for b in blocks if isinstance(b, TableBlock)]
     if (meta.text_layer_trust != "high" or meta.was_two_up_split or meta.is_scanned
@@ -43,7 +93,8 @@ def recover_boxed_prompts(page, blocks, meta):
     table = tables[0]
     if not table.rows or any(c.runs for row in table.rows for c in row):
         return
-    for grid in ruled_grids(page):
+    grids = ruled_grids(page)
+    for grid in grids:
         rows = _box_rows(grid)
         if len(rows) < 4 or len(rows) > len(table.rows):
             continue
@@ -73,10 +124,11 @@ def recover_boxed_prompts(page, blocks, meta):
         index = blocks.index(table)
         prefix = table.rows[:-len(rows)]
         if prefix:
-            replacements.insert(0, table.model_copy(update={"rows": prefix}))
+            controls = _choice_panel(prefix, grid, grids, table)
+            replacements[:0] = controls or [table.model_copy(update={"rows": prefix})]
         blocks[index:index+1] = replacements
         meta.review_warnings.append(
-            "Writing boxes were converted to inputs. Check the section boundaries and any choices "
-            "that still appear as a table."
+            "Writing boxes were converted to inputs. Check the sections and choices. "
+            "Confirm which choices may be selected together."
         )
         return

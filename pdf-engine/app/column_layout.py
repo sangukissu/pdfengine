@@ -221,9 +221,37 @@ def _reading_order(band: list[ColumnZone]) -> list[ColumnZone]:
         counts = Counter(unicodedata.bidirectional(c) for word in zone.words for c in word)
         return counts["R"] + counts["AL"] > counts["L"]
 
-    if len(band) == 2 and all(z.kind == "column" and rtl(z) for z in band):
+    if len(band) >= 2 and all(z.kind == "column" and rtl(z) for z in band):
         return band[::-1]
     return band
+
+
+def _three_prose_columns(segs: list[_LineSeg]) -> ColumnLayout | None:
+    """Two uninterrupted gutters and three overlapping columns of running text."""
+    if len(segs) < 30:
+        return None
+    gaps = []
+    edge = 0.0
+    for s in sorted(segs, key=lambda s: s.x0):
+        if s.x0 - edge >= .008:
+            gaps.append((edge + s.x0) / 2)
+        edge = max(edge, s.x1)
+    gutters = [x for x in gaps if .24 <= x <= .42 or .58 <= x <= .76]
+    if len(gutters) != 2 or gutters[1] - gutters[0] < .21:
+        return None
+    zones = []
+    top, bottom = 0., 1.
+    for i, (x0, x1) in enumerate(zip([0., *gutters], [*gutters, 1.])):
+        lines = [s for s in segs if x0 <= (s.x0 + s.x1) / 2 < x1]
+        if len(lines) < 10 or not _is_prose_column(lines):
+            return None
+        top = max(top, min(s.y0 for s in lines))
+        bottom = min(bottom, max(s.y1 for s in lines))
+        lines.sort(key=lambda s: (s.y0, s.x0))
+        zones.append(ColumnZone("column", 0, i, x0, 0., x1, 1., tuple(w for s in lines for w in s.words)))
+    if bottom - top < .30:
+        return None
+    return ColumnLayout(3, tuple(gutters), tuple(_reading_order(zones)))
 
 
 def detect_native_column_zones(page: fitz.Page) -> ColumnLayout | None:
@@ -236,6 +264,9 @@ def detect_native_column_zones(page: fitz.Page) -> ColumnLayout | None:
     if len(segs) < 6:
         return None
 
+    triple = _three_prose_columns(segs)
+    if triple is not None:
+        return triple
     found = _find_best_2col_gutter(segs)
     if found is None:
         return None
@@ -595,4 +626,22 @@ def sort_page_dict_blocks_by_columns(
                 return (z_idx, round(float(bbox[1]), 2), round(float(bbox[0]), 2))
         return (len(layout.zones), round(float(bbox[1]), 2), round(float(bbox[0]), 2))
 
-    return sorted(page_blocks, key=_zone_key)
+    # Some PDF text layers put horizontally adjacent lines in one block.
+    # Sorting that block by its centre still interleaves the columns.
+    separated = []
+    for block in page_blocks:
+        if block.get("type") != 0 or not block.get("lines"):
+            separated.append(block)
+            continue
+        groups = {}
+        for line in block["lines"]:
+            groups.setdefault(_zone_key(line)[0], []).append(line)
+        if len(groups) == 1:
+            separated.append(block)
+            continue
+        for lines in groups.values():
+            box = fitz.Rect(lines[0]["bbox"])
+            for line in lines[1:]:
+                box.include_rect(line["bbox"])
+            separated.append(dict(block, bbox=tuple(box), lines=lines))
+    return sorted(separated, key=_zone_key)
