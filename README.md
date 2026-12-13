@@ -8,6 +8,7 @@ Passes all **87 automated ISO 14289-1 (PDF/UA-1)** checks + built-in **Side-by-S
 
 ## Canonical Documentation
 
+- **[`docs/CONVERSION_QUALITY.md`](./docs/CONVERSION_QUALITY.md)** — Public PDF stress test, known limits and how to compare releases without paid API calls.
 - **[`docs/PRODUCT_AND_POSITIONING.md`](./docs/PRODUCT_AND_POSITIONING.md)** — Who we are, positioning, 4 ranked self-serve buyer segments (and who we skip), pricing ladder, 90-day GTM/GEO playbook, and the full 81-URL SEO audit matrix.
 - **[`docs/SYSTEM_ARCHITECTURE.md`](./docs/SYSTEM_ARCHITECTURE.md)** — End-to-end architecture, 7-stage remediation pipeline, D1 schema & migrations (`0001`–`0005`), Dodo Payments MoR webhook architecture, 14-day retention & instant deletion, and the 7 Critical Invariants.
 - **[`docs/COMPLIANCE_GUIDELINES.md`](./docs/COMPLIANCE_GUIDELINES.md)** — ISO 14289-1 / Matterhorn 1.1 / WCAG 2.1 AA matrix, FTC honesty rules, FERPA/HIPAA boundaries, and pre-payment disclosures.

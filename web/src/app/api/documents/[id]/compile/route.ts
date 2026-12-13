@@ -168,6 +168,9 @@ export async function POST(
   const payload = {
     document_id: doc.id,
     ast_read_url: astReadUrl,
+    source_url: buildSignedInternalR2Url(origin, doc.r2SourceKey, "get", 1200),
+    page_range_start: doc.pageRangeStart ?? 1,
+    page_range_end: doc.pageRangeEnd ?? doc.pageCount,
     asset_read_prefix_url: assetReadPrefixUrl,
     asset_upload_prefix_url: assetUploadPrefixUrl,
     output_version: nextVersion,

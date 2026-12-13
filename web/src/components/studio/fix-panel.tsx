@@ -46,6 +46,7 @@ export function FixPanel({
   errorsFound,
   checks,
   mode,
+  categories = [],
   needsOwnerAck,
   ownerAckGiven,
   maxPagesPerJob,
@@ -63,6 +64,7 @@ export function FixPanel({
   errorsFound: number | null;
   checks: CanvasAllyCheck[];
   mode: string | null;
+  categories?: string[];
   needsOwnerAck: boolean;
   ownerAckGiven: boolean;
   maxPagesPerJob: number;
@@ -131,10 +133,10 @@ export function FixPanel({
             <>
               <h2 id="fix-what" className={H2}>
                 This PDF already passes.
-                <span className="text-ink-6"> Screen readers can read it as it is.</span>
+                <span className="text-ink-6"> It passed the automated PDF checks.</span>
               </h2>
               <p className="mt-3 text-[14.5px] leading-[1.6] text-ink-5">
-                There&apos;s nothing to fix. If you also want it as an accessible web page, we can make one.
+                Check the reading order and image descriptions before publishing. You can also make a web page.
               </p>
             </>
           ) : (
@@ -160,7 +162,7 @@ export function FixPanel({
                 </p>
               )}
               <p className="mt-5 text-[14px] leading-[1.55] text-ink-3">
-                We rebuild it as a clean, accessible copy: same words, same order, new layout.
+                We rebuild the document in a new layout. You can compare it with the original before downloading.
               </p>
             </>
           )}
@@ -168,6 +170,11 @@ export function FixPanel({
             <p className="mt-5 flex items-start gap-2.5 text-[14px] leading-[1.55] text-ink-5">
               <InfoIcon size={16} className="mt-[3px] size-4 shrink-0 text-ink-6" />
               {note}
+            </p>
+          )}
+          {categories.includes("math_notation") && (
+            <p className="mt-3 text-[14px] leading-[1.55] text-ink-5">
+              Equations can change during conversion. Check powers, subscripts and spoken descriptions before publishing.
             </p>
           )}
         </div>

@@ -897,6 +897,10 @@ def triage_pdf_with_context(pdf_path: Path) -> TriageContext:
         # Build categories & human-readable warnings
         categories: list[str] = []
         triage_warnings: list[str] = []
+        has_math = any(q.has_math_notation for q in page_qualities)
+        if has_math:
+            categories.append("math_notation")
+            triage_warnings.append("Check equations, powers, subscripts and their spoken descriptions before publishing.")
 
         if page_count > MAX_PAGES_PER_JOB:
             categories.append("large_packet")
@@ -1015,6 +1019,7 @@ def triage_pdf_with_context(pdf_path: Path) -> TriageContext:
                 has_signatures,
                 bool(map_page_numbers),
                 has_unsupported_scripts,
+                has_math,
             ]
         )
 

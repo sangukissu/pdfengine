@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { FileIcon, LoaderIcon, ZoomInIcon } from "@/components/icons";
-import { loadPdfJs } from "@/lib/a11y/browser-check";
+import { loadPdfJs, openBrowserPdf } from "@/lib/a11y/browser-check";
 
 type PdfDocProxy = Awaited<ReturnType<Awaited<ReturnType<typeof loadPdfJs>>["getDocument"]>["promise"]>;
 
@@ -44,13 +44,10 @@ export function PdfPageCanvas({
         if (cancelled) return;
         const pdfjs = await loadPdfJs();
         if (cancelled) return;
-        const task = pdfjs.getDocument({ data: buf, enableXfa: false, stopAtErrors: false, verbosity: 0 });
+        const task = openBrowserPdf(pdfjs, buf);
         loadedTask = task;
         const doc = await task.promise;
-        if (cancelled) {
-          void task.destroy();
-          return;
-        }
+        if (cancelled) return;
         pdfRef.current = doc;
         setNumPages(doc.numPages);
         onPageCount?.(doc.numPages);

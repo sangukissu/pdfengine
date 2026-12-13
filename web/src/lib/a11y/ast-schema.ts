@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { DeliveryAudit } from "./delivery";
 
 export const MAX_SLIM_AST_BYTES = 500 * 1024; // 500 KiB hard ceiling for Worker RAM safety
 
@@ -184,6 +185,7 @@ export const PageMetaSchema = z.object({
   was_two_up_split: z.boolean().nullable().optional(),
   is_blank: z.boolean().nullable().optional(),
   ocr_warnings: z.array(z.string()).default([]).optional(),
+  review_warnings: z.array(z.string()).optional(),
 });
 
 export const BookmarkItemSchema = z.object({
@@ -346,6 +348,8 @@ export interface VeraPdfFailedRule {
 }
 
 export interface VeraPdfSummary {
+  /** Stored alongside the structural audit. Only present on compared exports. */
+  delivery_audit?: DeliveryAudit;
   engine: string;
   profile: string;
   is_compliant: boolean;
@@ -418,6 +422,7 @@ export interface ExtractResponse {
 
 export interface CompileResponse {
   document_id: string;
+  delivery_audit?: DeliveryAudit | null;
   verified_zero_errors: boolean;
   repair_pass_used: boolean;
   verapdf_after: VeraPdfSummary;

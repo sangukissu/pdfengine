@@ -29,7 +29,11 @@ test("A four-page free fix can compile, download verified outputs and rebuild wi
     pdfEngine: {
       async fetch(req: Request) {
         assert.equal(new URL(req.url).pathname, "/jobs/compile");
-        jobs.push((await req.json()).document_id);
+        const job = await req.json();
+        assert.equal(job.page_range_start, 1);
+        assert.equal(job.page_range_end, 4);
+        assert.equal(new URL(job.source_url).origin, "https://example.invalid");
+        jobs.push(job.document_id);
         return Response.json({ accepted: true });
       },
     },
@@ -76,6 +80,7 @@ test("A four-page free fix can compile, download verified outputs and rebuild wi
   files.set("docs/memo/memo.html", "<h1>Memo</h1>");
   await processEngineCallback(db, {
     document_id: "memo", event: "compile_complete", output_version: 1,
+    verapdf_after: { is_compliant: true, failed_checks: 0 },
     output_keys: { pdf: "memo.pdf", html: "memo.html" },
   });
   assert.equal(await freeTrialAvailable(db, "owner"), false);

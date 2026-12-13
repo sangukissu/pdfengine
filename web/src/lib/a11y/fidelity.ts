@@ -1,5 +1,18 @@
 import type { PageMeta } from "./ast-schema";
 
+/** Keep page-specific instructions visible even after the files have been built. */
+export function pageReviewNotes(page: PageMeta): string[] {
+  const notes = [...(page.ocr_warnings ?? []), ...(page.review_warnings ?? [])];
+  if (!page.is_blank && page.low_recall_warning) {
+    notes.push(
+      page.numeric_recall != null && page.numeric_recall < 1
+        ? "Some numbers did not match during extraction. Check amounts, dates and other numbers against the original."
+        : "The reading may be incomplete. Compare the text and reading order with the original."
+    );
+  }
+  return notes;
+}
+
 /**
  * How much of the original's own text made it into the fixed document, summed from the per-page
  * comparison the engine makes when it reads each page (matching the engine's `app/fidelity.py`).
@@ -42,9 +55,9 @@ export function fidelityCounts(f: Fidelity): string {
   return `${words} and ${(f.numbersMatched ?? 0).toLocaleString("en-US")} of ${f.numbersTotal.toLocaleString("en-US")} numbers`;
 }
 
-/** Pages the comparison skipped because they have no text layer (scans), as a clause, or "". */
+/** Pages the comparison skipped because they lack reliable text, as a clause, or "". */
 export function fidelitySkipped(f: Fidelity): string {
   const skipped = f.pagesTotal - f.pagesCompared;
   if (skipped <= 0) return "";
-  return `${f.pagesCompared.toLocaleString("en-US")} of ${f.pagesTotal.toLocaleString("en-US")} pages compared; ${skipped.toLocaleString("en-US")} scanned ${skipped === 1 ? "page has" : "pages have"} no reliable text to compare`;
+  return `${f.pagesCompared.toLocaleString("en-US")} of ${f.pagesTotal.toLocaleString("en-US")} pages compared; ${skipped.toLocaleString("en-US")} ${skipped === 1 ? "page has" : "pages have"} no reliable text to compare`;
 }

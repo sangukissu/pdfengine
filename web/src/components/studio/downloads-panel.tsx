@@ -15,6 +15,7 @@ import { GHOST_SM, Notice, ON_PLATE_SM, PLATE, PRIMARY_PLAIN_SM, RAISED } from "
 import { DeleteDocument } from "@/components/app/delete-document";
 import { plural } from "@/components/app/doc-status";
 import { fidelityCounts, fidelitySkipped, type Fidelity } from "@/lib/a11y/fidelity";
+import type { DeliveryAudit } from "@/lib/a11y/delivery";
 
 export interface VerificationSummary {
   passedChecks: number;
@@ -22,7 +23,8 @@ export interface VerificationSummary {
   failedChecks: number;
   fidelity: Fidelity | null;
   unreviewedFigures: number;
-  ocrWarningsCount?: number;
+  reviewWarningsCount?: number;
+  delivery?: DeliveryAudit;
   isScanned: boolean;
 }
 
@@ -99,10 +101,10 @@ export function DownloadsPanel({
                 <CheckIcon size={14} className="size-3.5" />
               </span>
               <h2 id="downloads-heading" className="text-[16px] font-medium tracking-[-0.02em] text-ink">
-                Ready to download
+                {verification?.reviewWarningsCount ? "Review before publishing" : "Ready to download"}
               </h2>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-2.5 py-0.5 text-[12px] font-medium tabular-nums text-ink-3">
-                {verification?.failedChecks ?? 0} PDF/UA-1 errors
+                {verification?.failedChecks ?? 0} automated PDF/UA-1 errors
                 {errorsFixed ? <span className="text-ink-6">· {plural(errorsFixed, "error")} fixed</span> : null}
               </span>
             </div>
@@ -113,10 +115,14 @@ export function DownloadsPanel({
               ) : (
                 <span>ISO 14289-1 verified</span>
               )}
-              {verification?.fidelity ? (
+              {verification?.delivery ? (
+                verification.delivery.pages_compared
+                  ? <> · Saved files compared with text from {plural(verification.delivery.pages_compared, "source page")}</>
+                  : <> · No reliable source text for comparison</>
+              ) : verification?.fidelity ? (
                 <>
                   {" · "}
-                  <span className="text-ink-3">{fidelityCounts(verification.fidelity)}</span> matched
+                  <span className="text-ink-3">{fidelityCounts(verification.fidelity)}</span> matched at extraction
                   {skippedNote ? ` (${skippedNote})` : ""}
                 </>
               ) : verification?.isScanned ? (
@@ -170,13 +176,13 @@ export function DownloadsPanel({
         <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 pb-1.5 pt-2 text-[12.5px] leading-[1.45] text-ink-6 sm:px-4">
           <p
             className={
-              verification && (verification.unreviewedFigures > 0 || (verification.ocrWarningsCount ?? 0) > 0)
+              verification && (verification.unreviewedFigures > 0 || (verification.reviewWarningsCount ?? 0) > 0)
                 ? "text-warn"
                 : undefined
             }
           >
-            {verification && (verification.ocrWarningsCount ?? 0) > 0
-              ? `${plural(verification.ocrWarningsCount ?? 0, "scanned contact line")} may have OCR errors — open Edit & rebuild to verify before publishing.`
+            {verification && (verification.reviewWarningsCount ?? 0) > 0
+              ? `${plural(verification.reviewWarningsCount ?? 0, "review note")}. Open Edit & rebuild to compare flagged pages with the original before publishing.`
               : verification && verification.unreviewedFigures > 0
                 ? `${plural(verification.unreviewedFigures, "image")} still ${verification.unreviewedFigures === 1 ? "needs" : "need"} a description — open Edit to review before publishing.`
                 : hasWebForm

@@ -26,6 +26,32 @@ export async function reapStaleJobs(db: D1Like): Promise<{ reaped: number; refun
   let refunded = 0;
   const now = new Date().toISOString();
 
+  // A failed job may outlive a database interruption between marking it failed
+  // and restoring the wallet. Only retry where the ledger confirms an unpaid debit.
+  const pending = await db.prepare(
+    `SELECT d."id" FROM "documents" d
+     WHERE d."status" = 'failed' AND d."firstVerifiedAt" IS NULL AND d."updatedAt" < ?
+       AND d."creditsRefunded" = 0 AND d."creditsCharged" > 0
+       AND (SELECT SUM(l."delta") FROM "credit_ledger" l
+            WHERE l."documentId" = d."id" AND l."userId" = d."userId"
+              AND l."reason" IN ('remediation_debit', 'remediation_refund')) = -d."creditsCharged"
+     LIMIT 50`
+  ).bind(cutoff).all<{ id: string }>();
+  for (const row of pending.results) {
+    const retry = await refundPageCredits(db, row.id, "Automatic refund: interrupted credit recovery", true);
+    if (retry.refunded) refunded += 1;
+  }
+  // A failure can also interrupt the separate free-trial release. Recheck
+  // ownership and status at deletion time so a new attempt keeps its claim.
+  await db.prepare(
+    `DELETE FROM "free_doc_trials" WHERE "documentId" IN (
+       SELECT d."id" FROM "documents" d JOIN "free_doc_trials" t
+         ON t."documentId" = d."id" AND t."userId" = d."userId"
+       WHERE d."status" = 'failed' AND d."firstVerifiedAt" IS NULL AND d."creditsCharged" = 0
+         AND d."updatedAt" < ? AND t."createdAt" < ? LIMIT 50
+     )`
+  ).bind(cutoff, cutoff).run();
+
   for (const row of results) {
     if (row.firstVerifiedAt) {
       const res = await db
@@ -35,9 +61,9 @@ export async function reapStaleJobs(db: D1Like): Promise<{ reaped: number; refun
                "errorCode" = 'COMPILE_TIMEOUT',
                "errorMessage" = 'Re-compile exceeded 10 minutes. Your previous verified outputs are still available.',
                "updatedAt" = ?
-           WHERE "id" = ? AND "status" IN ('processing', 'compiling')`
+           WHERE "id" = ? AND "status" IN ('processing', 'compiling') AND "updatedAt" < ?`
         )
-        .bind(now, row.id)
+        .bind(now, row.id, cutoff)
         .run();
       if (res.meta.changes && res.meta.changes > 0) {
         reaped += 1;
@@ -52,9 +78,9 @@ export async function reapStaleJobs(db: D1Like): Promise<{ reaped: number; refun
              "errorCode" = 'JOB_TIMEOUT',
              "errorMessage" = 'Processing exceeded 10 minutes. Your pages are back.',
              "updatedAt" = ?
-         WHERE "id" = ? AND "status" IN ('auditing', 'processing', 'compiling')`
+         WHERE "id" = ? AND "status" IN ('auditing', 'processing', 'compiling') AND "updatedAt" < ?`
       )
-      .bind(now, row.id)
+      .bind(now, row.id, cutoff)
       .run();
 
     if (res.meta.changes && res.meta.changes > 0) {

@@ -2,6 +2,7 @@ import type { D1Like } from "../cf/bindings";
 import { refundPageCredits } from "../accounts/credits";
 import { releaseFreeTrialIfUnverified } from "./free-trial";
 import { meterOf, recordEngineRun } from "./engine-runs";
+import { DeliveryAuditSchema } from "./delivery";
 
 export interface EngineCallbackOutputKeys {
   pdf?: string | null;
@@ -36,6 +37,8 @@ export interface EngineCallbackPayload {
   output_version?: number;
   output_keys?: EngineCallbackOutputKeys | null;
   verapdf_after?: unknown;
+  delivery_audit?: unknown;
+  verified_zero_errors?: boolean;
   audit_after?: unknown;
   repair_pass_used?: boolean | number;
   error_code?: string | null;
@@ -69,6 +72,28 @@ export async function processEngineCallback(
   }
 
   const now = new Date().toISOString();
+  // Never publish a partial upload or let a contradictory completion bypass recovery.
+  if (body.event === "compile_complete") {
+    let audit = body.verapdf_after ?? body.audit_after;
+    if (typeof audit === "string") {
+      try {
+        audit = JSON.parse(audit);
+      } catch {
+        audit = null;
+      }
+    }
+    const delivery = body.delivery_audit == null ? null : DeliveryAuditSchema.safeParse(body.delivery_audit);
+    const passed = audit && typeof audit === "object" && "is_compliant" in audit && audit.is_compliant === true
+      && "failed_checks" in audit && audit.failed_checks === 0;
+    const keys = body.output_keys;
+    const complete = [keys?.pdf, keys?.html].every(k => typeof k === "string" && k.trim());
+    if (!complete || body.verified_zero_errors === false || !passed || (delivery && !delivery.success)) {
+      body = { ...body, event: "compile_failed", error_code: "EXPORT_INTEGRITY",
+        error: "The exported files did not pass verification." };
+    } else if (delivery?.success && audit && typeof audit === "object") {
+      body = { ...body, verapdf_after: { ...audit, delivery_audit: delivery.data } };
+    }
+  }
   const event = body.event;
 
   // Every finished job reports what it used; keep it before acting on the result.
@@ -175,24 +200,25 @@ export async function processEngineCallback(
         : null;
     const repairPassUsed = body.repair_pass_used ? 1 : 0;
 
-    await db
+    const published = await db
       .prepare(
         `UPDATE "documents"
          SET "status" = 'verified',
              "outputVersion" = COALESCE(?, COALESCE("outputVersion", 0) + 1),
              "firstVerifiedAt" = COALESCE("firstVerifiedAt", ?),
-             "outputPdfR2Key" = COALESCE(?, "outputPdfR2Key"),
-             "outputHtmlR2Key" = COALESCE(?, "outputHtmlR2Key"),
-             "outputCanvasHtmlR2Key" = COALESCE(?, "outputCanvasHtmlR2Key"),
-             "outputWebFormR2Key" = COALESCE(?, "outputWebFormR2Key"),
-             "outputCertR2Key" = COALESCE(?, "outputCertR2Key"),
-             "outputZipR2Key" = COALESCE(?, "outputZipR2Key"),
-             "auditAfterJson" = COALESCE(?, "auditAfterJson"),
+             "outputPdfR2Key" = ?,
+             "outputHtmlR2Key" = ?,
+             "outputCanvasHtmlR2Key" = ?,
+             "outputWebFormR2Key" = ?,
+             "outputCertR2Key" = ?,
+             "outputZipR2Key" = ?,
+             "auditAfterJson" = ?,
              "repairPassUsed" = ?,
              "errorCode" = NULL,
              "errorMessage" = NULL,
              "updatedAt" = ?
-         WHERE "id" = ?`
+         WHERE "id" = ? AND "status" != 'failed' AND "creditsRefunded" = 0
+           AND COALESCE("outputVersion", 0) < COALESCE(?, COALESCE("outputVersion", 0) + 1)`
       )
       .bind(
         outputVersion,
@@ -206,10 +232,12 @@ export async function processEngineCallback(
         auditAfterJson,
         repairPassUsed,
         now,
-        docId
+        docId,
+        outputVersion
       )
       .run();
 
+    if (!published.meta.changes) return { status: 200, body: { ok: true, ignored: true } };
     return { status: 200, body: { ok: true, event: "compile_complete", status: "verified" } };
   }
 
@@ -227,18 +255,19 @@ export async function processEngineCallback(
     if (existing?.firstVerifiedAt) {
       // Already verified once before: keep prior verified output*R2Key untouched,
       // revert status to 'verified', and issue ZERO refund (blocks post-download refund exploit).
-      await db
+      const reverted = await db
         .prepare(
           `UPDATE "documents"
            SET "status" = 'verified',
                "errorCode" = ?,
                "errorMessage" = ?,
                "updatedAt" = ?
-           WHERE "id" = ?`
+           WHERE "id" = ? AND "status" = 'compiling'`
         )
         .bind(body.error_code || "RECOMPILE_FAILED", errMsg, now, docId)
         .run();
 
+      if (!reverted.meta.changes) return { status: 200, body: { ok: true, ignored: true } };
       return {
         status: 200,
         body: { ok: true, event: "compile_failed", status: "verified", refunded: false },
@@ -253,7 +282,7 @@ export async function processEngineCallback(
           ? verapdfObj
           : JSON.stringify(verapdfObj);
 
-    await db
+    const marked = await db
       .prepare(
         `UPDATE "documents"
          SET "status" = 'failed',
@@ -261,15 +290,17 @@ export async function processEngineCallback(
              "errorCode" = ?,
              "errorMessage" = ?,
              "updatedAt" = ?
-         WHERE "id" = ?`
+         WHERE "id" = ? AND "firstVerifiedAt" IS NULL AND "status" IN ('compiling', 'failed')`
       )
       .bind(auditAfterJson, body.error_code || "COMPILE_FAILED", errMsg, now, docId)
       .run();
 
+    if (!marked.meta.changes) return { status: 200, body: { ok: true, ignored: true } };
     const refund = await refundPageCredits(
       db,
       docId,
-      "Automatic refund: compile failed before first verification"
+      "Automatic refund: compile failed before first verification",
+      true
     );
     const trialReleased = await releaseFreeTrialIfUnverified(db, docId);
     return {

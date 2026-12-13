@@ -67,7 +67,8 @@ from app.schemas import (
     TextRun,
 )
 from app.metering import record_gemini_failure, record_gemini_usage
-from app.fidelity import recount_fidelity
+from app.fidelity import NUMERIC_RECALL_THRESHOLD, flag_flattened_grids, recount_fidelity
+from app.form_coverage import flag_field_gaps, recover_printed_fields
 from app.source_layer import (
     _to_block,
     add_source_fields,
@@ -79,6 +80,7 @@ from app.source_layer import (
     restore_form_number,
     restore_list_labels,
 )
+from app.stitching import stitch_cross_page_blocks as _stitch_cross_page_blocks
 from app.style_transfer import apply_native_styles, detect_document_style, native_word_styles
 from app.text_quality import (
     analyze_page_text_quality,
@@ -86,7 +88,6 @@ from app.text_quality import (
 )
 from app.triage import _count_flat_form_fields, _estimate_page_table_columns
 
-NUMERIC_RECALL_THRESHOLD = 0.995
 STREAM_BATCH_SIZE = 5
 GEMINI_TIMEOUT_SECONDS = 60.0
 GEMINI_MAX_OUTPUT_TOKENS = 16384
@@ -94,11 +95,9 @@ GEMINI_MAX_OUTPUT_TOKENS = 16384
 RECITATION_MAX_DEPTH = 3
 _CONTENTS_HEADING_RE = re.compile(r"^(?:table\s+of\s+)?contents$", re.IGNORECASE)
 
-_SENTENCE_END_RE = re.compile(r'[.!?:;"\u201d)\]]\s*$')
 _FLAT_FIELD_LINE_RE = re.compile(
     r"^\s*([A-Za-z][A-Za-z0-9 /\-#()]{1,60}?)\s*[:.]?\s*(?:_{4,}|\[ ?\]|[☐□])\s*(.*)$"
 )
-_CONTINUED_CAPTION_RE = re.compile(r"\s*\(?\bcont(?:inued|\.)\b\)?\s*", re.IGNORECASE)
 
 
 # ==============================================================================
@@ -180,7 +179,7 @@ CRITICAL RULES:
 2. When native PDF text & hyperlinks are supplied, match exact spellings, numbers, emails, phone numbers, and URLs from native text while using the image for layout, columns, heading levels, tables, figures, and math.
 3. Ignore purely decorative running headers/footers, page numbers, Bates stamps, diagonal watermarks, decorative ASCII divider lines (e.g. `********`), scanner border lines, and recurring corner publisher/archive watermarks or stamps (e.g. ERIC, JSTOR, ProQuest, library stamps in top/bottom corners).
 4. Headings: use `type: "heading"` with `level` 1..6 matching logical hierarchy. Never place footnotes inside headings.
-5. Tables: use `type: "table"` with accurate `header_rows`, `has_row_headers`, optional `summary`, and `rows` of cells with `text`, `colspan`, `rowspan`, `is_header`, `header_scope` ("col"|"row"|"both"|"none"). `header_rows` counts only the top rows whose cells are column titles, labels naming the values below them ("Name", "Amount", or years over figures). When the first row holds data like the rows under it (a person and their organisation, a label and its value), set `header_rows: 0` and mark none of its cells `is_header`: never promote a data row to titles. A table with `header_rows: 0` gets `has_row_headers: true` when its first column names what each row is about (a label, term, person, item or date), e.g. key-value sheets like TITLE / INSTITUTION / PUB DATE / ABSTRACT. Preserve every row, column, and numeric value.
+5. Tables: use `type: "table"` with accurate `header_rows`, `has_row_headers`, optional `summary`, and `rows` of cells. Use compact JSON for each ordinary cell, e.g. {"text":"42"} or {"text":""}. Omit all default properties. Include colspan and rowspan only for spans greater than 1. For header cells include is_header=true and header_scope ("col"|"row"|"both"). `header_rows` counts only the top rows whose cells are column titles, labels naming the values below them ("Name", "Amount", or years over figures). When the first row holds data like the rows under it (a person and their organisation, a label and its value), set `header_rows: 0` and mark none of its cells `is_header`: never promote a data row to titles. A table with `header_rows: 0` gets `has_row_headers: true` when its first column names what each row is about (a label, term, person, item or date), e.g. key-value sheets like TITLE / INSTITUTION / PUB DATE / ABSTRACT. Preserve every row, column, and numeric value.
 6. Figures / Charts / Diagrams / Photos: use `type: "figure"`, ALWAYS set `figure_kind` to one of `"chart"`, `"diagram"`, `"photo"`, `"map"`, `"logo"`, `"seal_stamp"`, `"signature"`, `"letterhead"`, or `"decorative"`, return a STRICTLY tight normalized `bbox: [ymin, xmin, ymax, xmax]` (0-1000 scale) tightly framing ONLY the artwork/chart without slicing into surrounding paragraphs or printed names, and write concise informative `alt_text` describing actual data/visuals (never start with "Image of"). Only `"chart"`, `"diagram"`, `"photo"`, and `"map"` are informational figures (`is_decorative: false`). University/company/agency logos and emblems (`figure_kind: "logo"`), circular or rubber seals/crests/stamps (`figure_kind: "seal_stamp"`), handwritten/wet ink signatures (`figure_kind: "signature"`), letterhead banners (`figure_kind: "letterhead"`), and flourishes/rules/scanner borders (`figure_kind: "decorative"`) MUST have `is_decorative: true` (or simply be omitted while transcribing any text near them). CRITICAL: ALWAYS transcribe 100% of letterhead text (institution name, department, address, phone, fax, gram, email, reference numbers, and dates) and printed signatory names/titles as real text blocks (`heading` / `paragraph`) — NEVER leave letterhead contact details inside a `figure` block and NEVER wrap a scanned document, letter, certificate, notice, form, table, or screenshot containing readable text inside a `figure` block (WCAG 1.4.5 Images of Text violation).
 7. Math Equations: use `type: "math"` for display equations (with `latex` AND natural spoken `spoken_alt`), or `math_latex` + `math_spoken` on a `TextRun` for inline equations.
 8. Footnotes: attach `footnote_text` to the exact `TextRun` where the footnote reference appears.
@@ -647,7 +646,8 @@ def _extract_page_heuristic_offline(
                     if s_rect.intersects(lr):
                         href = uri
                         break
-                runs.append(TextRun(text=txt, bold=is_bold, italic=is_italic, href=href))
+                raised = bool(flags & fitz.TEXT_FONT_SUPERSCRIPT and re.fullmatch(r"[+\-−\d]+", txt.strip()))
+                runs.append(TextRun(text=txt, bold=is_bold, italic=is_italic, href=href, sup=raised))
                 full_text_parts.append(txt)
             full_text_parts.append(" ")
             runs.append(TextRun(text=" "))
@@ -678,6 +678,10 @@ def _extract_page_heuristic_offline(
         crop_img = oriented_crop_img or render_page_image(page, target_dpi=220, max_edge=FIGURE_CROP_MAX_EDGE_PX)
         crop_figures_from_image(crop_img, blocks, figures_dir)
     return blocks, detected_title
+
+
+class GeminiOutputLimitError(RuntimeError):
+    """A truncated response cannot be parsed or trusted, even if the JSON happens to close."""
 
 
 class GeminiRecitationError(RuntimeError):
@@ -731,6 +735,14 @@ async def _extract_page_with_gemini(
     if native_links:
         links_str = "\n".join(f"- [{label}] -> {uri}" for label, uri in native_links[:60])
         user_text += f"\n\n--- NATIVE HYPERLINKS ON PAGE ---\n{links_str}"
+    if native_widgets:
+        field_counts = Counter(w["type"] for w in native_widgets)
+        user_text += (
+            "\n\nNative form controls counted by type: "
+            + ", ".join(f"{count} {kind}" for kind, count in sorted(field_counts.items()))
+            + ". Account for each control once. Captions may be below a field. Keep side-by-side inputs separate. "
+            "Preserve inline blanks. Do not invent visible labels."
+        )
     if expected_table_cols >= 6:
         user_text += (
             f"\n\nNOTE: This page contains a wide table with approximately {expected_table_cols} columns. "
@@ -773,6 +785,9 @@ async def _extract_page_with_gemini(
         )
         # Bill the tokens before parsing: a response that fails to parse still costs.
         record_gemini_usage(model, resp)
+        candidates = getattr(resp, "candidates", None) or []
+        if candidates and "MAX_TOKENS" in str(getattr(candidates[0], "finish_reason", "")):
+            raise GeminiOutputLimitError(f"Page {page_num} exceeded the extraction output limit.")
         if resp.parsed is not None:
             return resp.parsed  # type: ignore[return-value]
         raw_text = (resp.text or "").strip()
@@ -797,7 +812,7 @@ async def _extract_page_with_gemini(
     for attempt in range(3):
         try:
             return await asyncio.wait_for(asyncio.to_thread(_call), timeout=GEMINI_TIMEOUT_SECONDS)
-        except GeminiRecitationError:
+        except (GeminiRecitationError, GeminiOutputLimitError):
             record_gemini_failure(model)
             raise
         except Exception as exc:
@@ -839,97 +854,6 @@ async def _upload_asset(prefix_url: str, subkey: str, data: bytes, content_type:
         return False
 
 
-def _normalize_caption_for_stitch(caption: str | None) -> str:
-    if not caption:
-        return ""
-    cleaned = _CONTINUED_CAPTION_RE.sub(" ", caption).strip().lower()
-    return re.sub(r"\s+", " ", cleaned)
-
-
-def _stitch_cross_page_blocks(blocks: list[Block]) -> list[Block]:
-    """
-    Cross-page semantic stitching:
-    1) True cross-page paragraph stitching (merges sentences split across page P -> P+1,
-       handling hyphenated word breaks cleanly).
-    2) Fixed 3+ page table stitching: tracks `last_page` of each merged table so tables
-       spanning 3, 4, or 10+ pages merge continuously; deduplicates multi-row repeated headers;
-       aborts merge when captions differ meaningfully.
-    """
-    stitched: list[Block] = []
-    table_last_page: dict[int, int] = {}
-
-    for blk in blocks:
-        if stitched:
-            prev = stitched[-1]
-
-            # 1. Cross-page paragraph stitching
-            if (
-                isinstance(blk, ParagraphBlock)
-                and isinstance(prev, ParagraphBlock)
-                and blk.page == prev.page + 1
-                and prev.runs
-                and blk.runs
-            ):
-                prev_text = "".join(r.text for r in prev.runs).rstrip()
-                cur_text = "".join(r.text for r in blk.runs).lstrip()
-                if (
-                    prev_text
-                    and cur_text
-                    and not _SENTENCE_END_RE.search(prev_text)
-                    and cur_text[0].islower()
-                ):
-                    if prev_text.endswith("-") and len(prev_text) >= 2 and prev_text[-2].isalpha():
-                        # Rejoin hyphenated word split across page break
-                        last_run = prev.runs[-1]
-                        last_run.text = last_run.text.rstrip()[:-1]
-                        prev.runs.extend(blk.runs)
-                    else:
-                        prev.runs.append(TextRun(text=" "))
-                        prev.runs.extend(blk.runs)
-                    continue
-
-            # 2. 3+ page table stitching
-            if isinstance(blk, TableBlock) and isinstance(prev, TableBlock):
-                prev_last_page = table_last_page.get(id(prev), prev.page)
-                if (
-                    blk.page == prev_last_page + 1
-                    and blk.rows
-                    and prev.rows
-                    and sum(c.colspan for c in blk.rows[0]) == sum(c.colspan for c in prev.rows[0])
-                ):
-                    prev_cap = _normalize_caption_for_stitch(prev.caption)
-                    cur_cap = _normalize_caption_for_stitch(blk.caption)
-                    captions_compatible = (not cur_cap) or (not prev_cap) or (cur_cap == prev_cap)
-                    if captions_compatible:
-                        hdr_n = min(prev.header_rows, len(prev.rows))
-                        rows_to_add = blk.rows
-                        # Deduplicate a header repeated across the page break. A table without a
-                        # header row has only data rows, and two equal data rows both stay.
-                        if hdr_n > 0 and len(blk.rows) >= hdr_n:
-                            prev_hdr_sig = [
-                                [c.text.strip().lower() for c in r] for r in prev.rows[:hdr_n]
-                            ]
-                            cur_hdr_sig = [
-                                [c.text.strip().lower() for c in r] for r in blk.rows[:hdr_n]
-                            ]
-                            if cur_hdr_sig == prev_hdr_sig:
-                                rows_to_add = blk.rows[hdr_n:]
-                            elif (
-                                [c.text.strip().lower() for c in blk.rows[0]]
-                                == [c.text.strip().lower() for c in prev.rows[0]]
-                            ):
-                                rows_to_add = blk.rows[1:]
-                        prev.rows.extend(rows_to_add)
-                        table_last_page[id(prev)] = blk.page
-                        continue
-
-        stitched.append(blk)
-        if isinstance(blk, TableBlock):
-            table_last_page[id(blk)] = blk.page
-
-    return stitched
-
-
 async def _extract_subimage_resilient(
     gemini_client: genai.Client,
     model: str,
@@ -961,8 +885,8 @@ async def _extract_subimage_resilient(
         figure `bbox` coordinates.
       - If an eighth strip STILL hits RECITATION, tries it once on the fallback model, whose
         wording differs, before falling back to deterministic PyMuPDF text extraction for ONLY
-        that exact strip bbox (`clip_rect`), so zero lines vanish. The text layer is the last
-        resort because on old scans it is often dirty OCR.
+        that exact strip bbox (`clip_rect`) when the page has trusted text. Refuse the
+        conversion if the strip cannot be recovered.
     """
     try:
         raw = await _extract_page_with_gemini(
@@ -1008,7 +932,11 @@ async def _extract_subimage_resilient(
                         round(x_offset * 1000.0 + xmax * x_scale, 1),
                     ]
         return sub_blocks, raw.detected_title, raw.detected_lang, cropped, gem_rot, False
-    except GeminiRecitationError:
+    except (GeminiRecitationError, GeminiOutputLimitError) as error:
+        # Never submit an identical oversized request three times. Bound fan-out
+        # for dense layouts, where further cuts also destroy table context.
+        if isinstance(error, GeminiOutputLimitError) and depth >= 1:
+            raise ValueError(f"Page {pnum} is too dense to extract reliably. Split the page and retry.") from error
         if depth >= RECITATION_MAX_DEPTH:
             alt_model = settings.GEMINI_FALLBACK_MODEL
             if alt_model and alt_model != model:
@@ -1051,16 +979,23 @@ async def _extract_subimage_resilient(
                     include_images=False,
                     id_prefix=f"{id_prefix}fb-",
                 )
+                # A split through a wide margin can produce a blank strip.
+                if not fb_blocks and sub_img.convert("L").getextrema()[0] < 250:
+                    raise ValueError(
+                        f"Could not recover part of page {pnum} from the original text layer."
+                    ) from error
                 print(
                     f"[extractor] page {pnum} strip y={y_offset:.2f}..{y_offset + y_scale:.2f} "
                     f"recovered {len(fb_blocks)} block(s) via deterministic clip fallback."
                 )
                 return fb_blocks, fb_title, None, 0, 0, True
-            print(f"[extractor] page {pnum} strip (depth={depth}) still hit RECITATION; no text layer fallback.")
-            return [], None, None, 0, 0, True
+            raise ValueError(
+                f"Could not recover part of page {pnum} after retries. "
+                "The original has no reliable text layer for that section."
+            ) from error
 
         print(
-            f"[extractor] page {pnum} hit FinishReason.RECITATION (depth={depth}); "
+            f"[extractor] page {pnum} hit {type(error).__name__} (depth={depth}); "
             "splitting cleanly at horizontal whitespace gap and retrying in parallel..."
         )
         top_img, bot_img, split_frac = split_image_horizontally_clean(sub_img)
@@ -1115,7 +1050,7 @@ async def _extract_subimage_resilient(
             t_lang or b_lang,
             t_crop + b_crop,
             0,
-            bool(t_rec or b_rec),
+            bool(t_rec or b_rec or isinstance(error, GeminiOutputLimitError)),
         )
 
 
@@ -1240,6 +1175,8 @@ async def extract_pdf_to_ast(
         cleaned_text_by_page, stripped_by_page = strip_repeated_headers_footers_and_watermarks(doc, selected_indices)
 
         use_gemini = bool(settings.GEMINI_API_KEY)
+        if not use_gemini and settings.ENVIRONMENT.lower() == "production":
+            raise RuntimeError("Document extraction is temporarily unavailable. Please retry later.")
         gemini_client = genai.Client(api_key=settings.GEMINI_API_KEY) if use_gemini else None
 
         sem = asyncio.Semaphore(5)
@@ -1414,7 +1351,7 @@ async def extract_pdf_to_ast(
                             d_title: str | None = None
                             d_lang: str | None = None
                             cropped_here = 0
-                            hit_recitation = False
+                            needs_strip_review = False
 
                             for sub_idx, (sub_img, sub_png) in enumerate(zip(item["sub_images"], item["sub_pngs"])):
                                 id_pfx = f"s{sub_idx + 1}-" if was_two_up else ""
@@ -1438,7 +1375,7 @@ async def extract_pdf_to_ast(
                                             else 1
                                         ),
                                         id_prefix=id_pfx,
-                                        fallback_page=(doc[pnum - 1] if not was_two_up else None),
+                                        fallback_page=(doc[pnum - 1] if native_text and not was_two_up else None),
                                     )
                                 )
                                 if gem_rot:
@@ -1448,22 +1385,13 @@ async def extract_pdf_to_ast(
                                 if not d_lang and sub_lang:
                                     d_lang = sub_lang
                                 cropped_here += sub_crop
-                                hit_recitation = hit_recitation or sub_rec
+                                needs_strip_review = needs_strip_review or sub_rec
                                 page_blocks.extend(sub_blocks)
 
-                            # Convert prompt-only grid boxes (`Place: | Courtroom No.:`) before checking
-                            # whether the page already extracted form fields or inline blanks; only append
-                            # raw native AcroForm widgets when the page reading captured neither.
+                            # Recover empty widget-only pages. Partial form readings are reconciled
+                            # with printed captions after retries and style transfer.
                             page_blocks = _convert_form_prompt_tables(page_blocks)
-                            has_extracted_fields = any(
-                                isinstance(b, FormFieldBlock)
-                                or (
-                                    isinstance(b, ParagraphBlock)
-                                    and "___" in "".join(r.text or "" for r in b.runs)
-                                )
-                                for b in page_blocks
-                            )
-                            if item["native_form_fields"] and not has_extracted_fields:
+                            if not page_blocks and not native_text:
                                 page_blocks.extend(item["native_form_fields"])
 
                             # ZERO-MISSING-PAGES & IMAGES-OF-TEXT COMPLETENESS GUARD
@@ -1478,7 +1406,7 @@ async def extract_pdf_to_ast(
                                 or (min_expected_words > 0 and ext_word_count < min_expected_words)
                                 or giant_figure_unocred
                             )
-                            if page_incomplete and item["sub_pngs"] and not hit_recitation:
+                            if page_incomplete and item["sub_pngs"] and not needs_strip_review:
                                 print(
                                     f"[extractor] page {pnum} incomplete "
                                     f"(blocks={len(page_blocks)}, words={ext_word_count}, raw_words={raw_page_words}, "
@@ -1549,7 +1477,7 @@ async def extract_pdf_to_ast(
                                 or (min_expected_words > 0 and ext_word_count < min_expected_words)
                                 or giant_figure_unocred
                             )
-                            if len(page_blocks) == 0 and raw_page_words >= 8:
+                            if not page_blocks and native_text:
                                 print(
                                     f"[extractor] page {pnum} returned 0 Gemini blocks after retries; "
                                     "falling back to deterministic PyMuPDF blocks to prevent page loss."
@@ -1596,7 +1524,7 @@ async def extract_pdf_to_ast(
                                 col_layout is not None
                                 and not was_two_up
                                 and page_blocks
-                                and not hit_recitation
+                                and not needs_strip_review
                             ):
                                 inv_rate = compute_column_inversion_rate(col_layout, page_blocks)
                                 if inv_rate > COLUMN_INVERSION_THRESHOLD:
@@ -1707,6 +1635,7 @@ async def extract_pdf_to_ast(
                                             item["sub_pngs"][0],
                                             native_text,
                                             item["native_links"],
+                                            native_widgets=item.get("prompt_widgets"),
                                             missing_words_hint=missing_w if recall < settings.WORD_RECALL_THRESHOLD else None,
                                             missing_numbers_hint=missing_n if num_recall < NUMERIC_RECALL_THRESHOLD else None,
                                             hallucinated_numbers_hint=hallucinated_nums or None,
@@ -1751,7 +1680,7 @@ async def extract_pdf_to_ast(
 
                             low_warn = bool(
                                 still_incomplete
-                                or hit_recitation
+                                or needs_strip_review
                                 or len(hallucinated_nums) > 0
                                 or (recall is not None and recall < settings.WORD_RECALL_THRESHOLD)
                                 or (num_recall is not None and num_recall < NUMERIC_RECALL_THRESHOLD)
@@ -1793,6 +1722,10 @@ async def extract_pdf_to_ast(
             for pnum in batch_pages:
                 p_blocks, p_meta, p_title, p_lang, p_cropped = batch_results[pnum]
                 b_item = batch_item_by_page.get(pnum, {})
+                if b_item["pq"].has_math_notation:
+                    p_meta.review_warnings.append(
+                        "Check the equations against the original, especially powers, subscripts and spoken descriptions."
+                    )
                 figures_cropped += p_cropped
                 if p_meta.low_recall_warning or p_meta.is_scanned:
                     flagged_pages.append(pnum)
@@ -1808,9 +1741,10 @@ async def extract_pdf_to_ast(
                             lp = Path(blk.local_path)
                             if lp.exists():
                                 subkey = f"figures/{blk.id}.png"
-                                if await _upload_asset(asset_upload_prefix_url, subkey, lp.read_bytes(), "image/png"):
-                                    blk.image_r2_key = subkey
-                                    blk.image_data_uri = None
+                                if not await _upload_asset(asset_upload_prefix_url, subkey, lp.read_bytes(), "image/png"):
+                                    raise RuntimeError(f"Could not save an image from page {pnum}. Please retry.")
+                                blk.image_r2_key = subkey
+                                blk.image_data_uri = None
 
                 # Ground & narrow links BEFORE style transfer so unlinked spans recover source bold/colour/quotes
                 try:
@@ -1838,6 +1772,10 @@ async def extract_pdf_to_ast(
                         page_text=b_item.get("native_text") if not b_item.get("was_two_up") else None,
                         page_words=p_words,
                     )
+                    if use_gemini and p_widget_pairs and p_words:
+                        recover_printed_fields(
+                            p_blocks, [sp for _, sp in p_widget_pairs], p_words, b_item.get("native_text") or ""
+                        )
                     # Do NOT inject duplicate `source_field=True` shadow blocks (they bloat ast.json and
                     # desync web-form.html from Review Studio edits). Only fall back to native widget
                     # blocks when an AcroForm page extracted zero FormFieldBlocks and zero `___` blanks.
@@ -1864,6 +1802,11 @@ async def extract_pdf_to_ast(
                 except Exception as exc:  # the web form falls back to the fields the reading found
                     print(f"[extractor] source form fields skipped on page {pnum}: {exc}")
 
+                if not p_meta.is_blank and not p_blocks:
+                    raise ValueError(
+                        f"Could not extract content from page {pnum} after retries. "
+                        "Check the original page or try a clearer copy."
+                    )
                 all_blocks.extend(p_blocks)
                 all_meta.append(p_meta)
 
@@ -1932,17 +1875,21 @@ async def extract_pdf_to_ast(
         style=document_style,
     )
     normalized = normalize_ast(raw_ast, repair_mode=False, keep_decorative_figures=True)
-    try:
-        recount_fidelity(
-            normalized.pages_meta,
-            normalized.blocks,
-            cleaned_text_by_page,
-            normalized.title,
-            selected_pages[0],
-        )
-    except Exception as exc:  # the reading's own counts stand
-        print(f"[extractor] final word count skipped: {exc}")
+    if not any(b.id != "p-empty-fallback" and not getattr(b, "is_decorative", False) for b in normalized.blocks):
+        raise ValueError("No readable content was recovered. Check the selected pages and try a clearer copy.")
+    recount_fidelity(
+        normalized.pages_meta,
+        normalized.blocks,
+        cleaned_text_by_page,
+        normalized.title,
+        selected_pages[0],
+    )
 
+    flag_field_gaps(normalized, prompt_widgets_by_page)
+    flag_flattened_grids(normalized.pages_meta, normalized.blocks)
+    normalized.flagged_pages = sorted(
+        set(normalized.flagged_pages) | {m.page for m in normalized.pages_meta if m.low_recall_warning or m.review_warnings}
+    )
     recalls = [m.word_recall for m in normalized.pages_meta if m.word_recall is not None]
     min_recall = min(recalls) if recalls else None
 

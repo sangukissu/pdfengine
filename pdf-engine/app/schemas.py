@@ -217,6 +217,7 @@ class PageMeta(BaseModel):
     was_two_up_split: bool = False
     is_blank: bool = False
     ocr_warnings: list[str] = Field(default_factory=list)
+    review_warnings: list[str] = Field(default_factory=list)
 
 
 class DocumentStyle(BaseModel):
@@ -409,6 +410,9 @@ class ExtractResponse(BaseModel):
 
 class CompileRequest(BaseModel):
     document_id: str
+    source_url: Optional[str] = None
+    page_range_start: int = Field(default=1, ge=1)
+    page_range_end: Optional[int] = Field(default=None, ge=1)
     ast: Optional[DocumentAST] = None
     ast_read_url: Optional[str] = None
     asset_read_prefix_url: Optional[str] = None
@@ -424,8 +428,21 @@ class CompileRequest(BaseModel):
     callback_secret: Optional[str] = None
 
 
+class DeliveryFinding(BaseModel):
+    code: Literal["text", "numbers", "links", "fields", "choices", "tables", "figures", "unreadable"]
+    pages: list[int]
+    outputs: list[Literal["pdf", "html", "form", "canvas"]]
+
+
+class DeliveryAudit(BaseModel):
+    pages_compared: int
+    pages_blank: int
+    findings: list[DeliveryFinding] = Field(default_factory=list)
+
+
 class CompileResponse(BaseModel):
     document_id: str
+    delivery_audit: Optional[DeliveryAudit] = None
     verified_zero_errors: bool
     repair_pass_used: bool = False
     verapdf_after: VeraPdfSummary

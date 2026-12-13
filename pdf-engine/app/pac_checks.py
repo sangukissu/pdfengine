@@ -412,7 +412,18 @@ def audit_and_heal_pac_wcag_pdf(
     try:
         low_contrast_hits = 0
         for p_idx, page in enumerate(doc, start=1):
-            pdict = page.get_text("dict") or {}
+            # Default extraction clips to the page and hides the very words
+            # we need to detect. Reuse the text page for both inspections.
+            text_page = page.get_textpage(clip=fitz.INFINITE_RECT(), flags=fitz.TEXTFLAGS_TEXT)
+            width, height = page.cropbox.width, page.cropbox.height
+            for x0, y0, x1, y1, word, *_ in text_page.extractWORDS():
+                if (x0 < -1 or x1 > width + 1 or y1 <= 0 or y0 >= height) and any(c.isalnum() for c in word):
+                    issues.append(PacIssue(
+                        "TEXT_OUTSIDE_PAGE", "error",
+                        f"Rebuilt page {p_idx} has text outside the visible page. Check long lines and table widths.",
+                    ))
+                    break
+            pdict = text_page.extractDICT()
             for blk in pdict.get("blocks", []):
                 if blk.get("type") != 0:
                     continue

@@ -12,9 +12,11 @@ from typing import Any
 import httpx
 from fastapi import Depends, FastAPI, Header, HTTPException
 
-from app.auditor import _with_subkey, audit_pdf_file
+from app.auditor import _stream_file_sha256_and_size, _with_subkey, audit_pdf_file
 from app.compiler_html import compile_accessible_web_form, compile_wcag_html
 from app.config import settings
+from app.delivery_audit import audit_delivery
+from app.export_inventory import ExportIntegrityError
 from app.extractor import extract_pdf_to_ast
 from app.metering import start_job_meter
 from app.postprocess import (
@@ -427,12 +429,25 @@ async def compile_endpoint(req: CompileRequest) -> CompileResponse:
                         try:
                             await _download_to_file(dl_url, dest)
                             fig_local_paths[blk.id] = dest
-                        except Exception:
-                            pass
+                        except Exception as exc:
+                            if blk.image_r2_key or blk.r2_key or blk.id in req.figure_download_urls:
+                                raise RuntimeError(
+                                    f"Could not load a saved image from page {blk.page}. Please retry."
+                                ) from exc
                     elif blk.image_data_uri and "," in blk.image_data_uri:
                         raw_b64 = blk.image_data_uri.split(",", 1)[1]
                         dest.write_bytes(base64.b64decode(raw_b64))
                         fig_local_paths[blk.id] = dest
+
+            # Only server-signed source coordinates are authoritative, never edited AST metadata.
+            original = tmp_dir / "source.pdf"
+            if req.source_url:
+                try:
+                    await _download_to_file(req.source_url, original)
+                except Exception as exc:
+                    raise ExportIntegrityError("The original PDF could not be retrieved for comparison.") from exc
+                if req.source_sha256 and _stream_file_sha256_and_size(original)[0] != req.source_sha256.lower():
+                    raise ExportIntegrityError("The original PDF no longer matches the checked upload.")
 
             # 3. Surgical 3-Tier Zero-Error PDF/UA-1 Compilation & veraPDF Verification
             pdf_path, vp_after, repair_used, pdf_sha = await build_and_verify_zero_error_pdf(
@@ -449,17 +464,20 @@ async def compile_endpoint(req: CompileRequest) -> CompileResponse:
             has_form = ast.document_mode == "web_form" or any(
                 isinstance(b, FormFieldBlock) for b in ast.blocks
             )
-            webform_bytes = (
-                compile_accessible_web_form(ast, figure_local_paths=fig_local_paths).encode("utf-8")
-                if has_form
-                else b""
-            )
+            form_html = compile_accessible_web_form(ast, figure_local_paths=fig_local_paths) if has_form else ""
+            webform_bytes = form_html.encode("utf-8")
 
             zip_bytes = b""
             output_keys: dict[str, str] = {}
             out_ver = max(1, int(req.output_version or 1))
 
+            delivery = None
             if verified_zero:
+                if req.source_url:
+                    delivery = audit_delivery(
+                        original, pdf_path, standalone_html, canvas_html, form_html, ast,
+                        start=req.page_range_start, end=req.page_range_end,
+                    )
                 zip_bytes = build_bundle_zip(
                     pdf_bytes=pdf_bytes,
                     html_bytes=html_bytes,
@@ -509,6 +527,7 @@ async def compile_endpoint(req: CompileRequest) -> CompileResponse:
 
             result = CompileResponse(
                 document_id=req.document_id,
+                delivery_audit=delivery,
                 verified_zero_errors=verified_zero,
                 repair_pass_used=repair_used,
                 verapdf_after=vp_after,
@@ -544,6 +563,7 @@ async def compile_endpoint(req: CompileRequest) -> CompileResponse:
                             "output_version": out_ver,
                             "output_keys": output_keys,
                             "verified_zero_errors": True,
+                            "delivery_audit": delivery.model_dump() if delivery else None,
                             "repair_pass_used": repair_used,
                             "verapdf_after": vp_after.model_dump(),
                             "pdf_sha256": pdf_sha,
@@ -601,6 +621,7 @@ async def compile_endpoint(req: CompileRequest) -> CompileResponse:
                         "job_type": "compile",
                         "event": "compile_failed",
                         "status": "compile_failed",
+                        "error_code": "EXPORT_INTEGRITY" if isinstance(exc, ExportIntegrityError) else "COMPILE_FAILED",
                         "error": str(exc)[:500],
                         "meter": meter.finish(),
                     },

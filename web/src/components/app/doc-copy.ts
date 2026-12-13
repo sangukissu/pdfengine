@@ -61,6 +61,8 @@ export function goodToKnow(mode: string | null | undefined): string | null {
 /** A failure, said plainly. Engine messages are for us, not for the customer. */
 export function failureMessage(code: string | null | undefined): string {
   switch (code) {
+    case "EXPORT_INTEGRITY":
+      return "We couldn’t verify the saved files against the original. This build was stopped before delivery.";
     case "COMPILE_FAILED":
     case "RECOMPILE_FAILED":
       return "We couldn't make the files from this document.";

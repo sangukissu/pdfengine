@@ -380,76 +380,30 @@ def deduplicate_repeated_logos_and_stamps(
     Returns number of figures marked decorative.
     """
     marked = mark_non_informational_figures_decorative(blocks)
-    figs = [b for b in blocks if isinstance(b, FigureBlock) and not b.is_decorative]
-    if not figs:
-        return marked
-
-    remaining: list[FigureBlock] = []
-    for fb in figs:
+    # Slides and dashboards reuse the same slots for different charts. Placement
+    # alone is never evidence that two crops carry the same information.
+    by_digest: dict[bytes, list[FigureBlock]] = {}
+    for fb in blocks:
+        if not isinstance(fb, FigureBlock) or fb.is_decorative:
+            continue
+        if fb.figure_kind in INFORMATIONAL_FIGURE_KINDS or fb.caption:
+            continue
         if fb.bbox and len(fb.bbox) == 4:
-            if _is_thin_rule_artifact(fb.bbox):
+            if _is_thin_rule_artifact(fb.bbox) or (total_pages >= 2 and _is_corner_margin_stamp(fb.bbox)):
                 fb.is_decorative = True
                 marked += 1
                 continue
-            if total_pages >= 2 and _is_corner_margin_stamp(fb.bbox):
+            if is_giant_figure_bbox(fb.bbox, threshold=0.14):
+                continue
+        if fb.local_path and Path(fb.local_path).is_file():
+            digest = hashlib.sha256(Path(fb.local_path).read_bytes()).digest()
+            by_digest.setdefault(digest, []).append(fb)
+
+    for copies in by_digest.values():
+        if len({fb.page for fb in copies}) >= 2:
+            for fb in copies:
                 fb.is_decorative = True
                 marked += 1
-                continue
-        remaining.append(fb)
-
-    if len(remaining) < 2:
-        return marked
-
-    # Group by quantized bbox (for small figures <=14% page area) AND by cropped file hash
-    bbox_pages: dict[tuple[int, int, int, int], set[int]] = {}
-    hash_pages: dict[str, set[int]] = {}
-    fig_hash: dict[str, str] = {}
-
-    for fb in remaining:
-        if fb.bbox and len(fb.bbox) == 4:
-            ymin, xmin, ymax, xmax = fb.bbox
-            area_frac = max(0.0, (ymax - ymin) * (xmax - xmin)) / 1_000_000.0
-            if area_frac <= 0.14:
-                qkey = (
-                    int(round(ymin / 30.0)),
-                    int(round(xmin / 30.0)),
-                    int(round(ymax / 30.0)),
-                    int(round(xmax / 30.0)),
-                )
-                bbox_pages.setdefault(qkey, set()).add(fb.page)
-
-        if fb.local_path:
-            lp = Path(fb.local_path)
-            if lp.exists():
-                h = hashlib.sha256(lp.read_bytes()).hexdigest()
-                fig_hash[fb.id] = h
-                hash_pages.setdefault(h, set()).add(fb.page)
-
-    repeated_bboxes = {k for k, pages in bbox_pages.items() if len(pages) >= 3}
-    repeated_hashes = {h for h, pages in hash_pages.items() if len(pages) >= 2}
-
-    for fb in remaining:
-        is_rep = False
-        if fb.bbox and len(fb.bbox) == 4:
-            ymin, xmin, ymax, xmax = fb.bbox
-            area_frac = max(0.0, (ymax - ymin) * (xmax - xmin)) / 1_000_000.0
-            if area_frac <= 0.14:
-                qkey = (
-                    int(round(ymin / 30.0)),
-                    int(round(xmin / 30.0)),
-                    int(round(ymax / 30.0)),
-                    int(round(xmax / 30.0)),
-                )
-                if qkey in repeated_bboxes:
-                    is_rep = True
-                if fb.id in fig_hash and fig_hash[fb.id] in repeated_hashes:
-                    is_rep = True
-        elif fb.id in fig_hash and fig_hash[fb.id] in repeated_hashes:
-            is_rep = True
-        if is_rep:
-            fb.is_decorative = True
-            marked += 1
-
     return marked
 
 

@@ -56,7 +56,8 @@ import { DeleteDocument } from "@/components/app/delete-document";
 import { UploadButton } from "@/components/app/upload-button";
 import { plural } from "@/components/app/doc-status";
 import { blockedReason, failureMessage } from "@/components/app/doc-copy";
-import { fidelitySummary } from "@/lib/a11y/fidelity";
+import { fidelitySummary, pageReviewNotes } from "@/lib/a11y/fidelity";
+import { deliveryNotes } from "@/lib/a11y/delivery";
 
 export interface ClientDocument {
   id: string;
@@ -321,7 +322,9 @@ export function ReviewStudio({
             setEditingDone(false);
             setForceDraftPreview(false);
             setAccessiblePdfPage(1);
-            setMessage({ tone: "good", text: "Your files are ready." });
+            setMessage(next.auditAfter?.delivery_audit?.findings.length
+              ? null
+              : { tone: "good", text: "Your files are ready." });
             window.scrollTo({ top: 0, behavior: "smooth" });
           } else if (next.errorMessage) {
             setMessage({ tone: "bad", text: failureMessage(next.errorCode) });
@@ -345,25 +348,25 @@ export function ReviewStudio({
     return Math.max(1, doc.pageCount || 1, metaMax, blkMax);
   }, [ast, doc.pageCount]);
 
+  const delivery = stage === "done" ? doc.auditAfter?.delivery_audit : undefined;
+  const reviewWarnings = useMemo(
+    () => [
+      ...deliveryNotes(delivery),
+      ...(ast?.pages_meta ?? []).flatMap((pm) =>
+        pageReviewNotes(pm).map((text) => ({ page: pm.page, text }))
+      ),
+    ].sort((a, b) => a.page - b.page),
+    [ast, delivery]
+  );
   const flaggedPages = useMemo(() => {
     const set = new Set<number>(ast?.flagged_pages ?? []);
-    for (const pm of ast?.pages_meta ?? []) {
-      if (pm.low_recall_warning || (pm.ocr_warnings?.length ?? 0) > 0) set.add(pm.page);
-    }
+    for (const note of reviewWarnings) set.add(note.page);
     for (const b of ast?.blocks ?? []) if (b.type === "figure" && needsDescription(b)) set.add(b.page);
     return Array.from(set).sort((a, b) => a - b);
-  }, [ast]);
-
-  const ocrWarnings = useMemo(
-    () =>
-      (ast?.pages_meta ?? []).flatMap((pm) =>
-        (pm.ocr_warnings ?? []).map((text) => ({ page: pm.page, text }))
-      ),
-    [ast]
-  );
-  const currentPageOcrWarnings = useMemo(
-    () => ocrWarnings.filter((w) => w.page === currentPage),
-    [ocrWarnings, currentPage]
+  }, [ast, reviewWarnings]);
+  const currentPageWarnings = useMemo(
+    () => reviewWarnings.filter((w) => w.page === currentPage),
+    [reviewWarnings, currentPage]
   );
 
   const headings = useMemo(() => ast?.blocks.filter((b): b is HeadingBlock => b.type === "heading") ?? [], [ast]);
@@ -1036,9 +1039,9 @@ export function ReviewStudio({
                 )}
               </div>
 
-              {currentPageOcrWarnings.length > 0 && (
+              {currentPageWarnings.length > 0 && (
                 <Notice tone="warn">
-                  {currentPageOcrWarnings.map((w, idx) => (
+                  {currentPageWarnings.map((w, idx) => (
                     <p key={idx}>{w.text}</p>
                   ))}
                 </Notice>
@@ -1255,7 +1258,7 @@ export function ReviewStudio({
 
       {message && <Notice tone={message.tone}>{message.text}</Notice>}
 
-      {ocrWarnings.length > 0 && (stage === "review" || stage === "done") && (
+      {reviewWarnings.length > 0 && (stage === "review" || stage === "done") && (
         <Notice
           tone="warn"
           action={
@@ -1263,20 +1266,23 @@ export function ReviewStudio({
               type="button"
               onClick={() => {
                 if (stage === "done") setEditingDone(true);
-                goToPage(ocrWarnings[0]!.page);
+                goToPage(reviewWarnings[0]!.page);
                 setTab("text");
               }}
               className={ON_PLATE_SM}
             >
-              Review page {ocrWarnings[0]!.page}
+              Review page {reviewWarnings[0]!.page}
             </button>
           }
         >
-          {ocrWarnings.map((w, idx) => (
+          {reviewWarnings.slice(0, 3).map((w, idx) => (
             <p key={idx}>
               Page {w.page}: {w.text}
             </p>
           ))}
+          {reviewWarnings.length > 3 && (
+            <p>{plural(reviewWarnings.length - 3, "more note")}. Select a flagged page to see its notes.</p>
+          )}
         </Notice>
       )}
 
@@ -1330,6 +1336,7 @@ export function ReviewStudio({
           errorsFound={doc.beforeFailedChecks ?? null}
           checks={doc.auditBefore?.canvas_ally_checks ?? []}
           mode={doc.triageMode ?? doc.triage?.mode ?? null}
+          categories={doc.triage?.detected_categories}
           needsOwnerAck={Boolean(doc.triage?.requires_owner_ack)}
           ownerAckGiven={Boolean(doc.ownerRestrictionAck)}
           maxPagesPerJob={doc.triage?.max_pages_per_job ?? 50}
@@ -1390,9 +1397,10 @@ export function ReviewStudio({
             passedChecks: doc.auditAfter?.passed_checks ?? 0,
             passedRules: doc.auditAfter?.passed_rules ?? 0,
             failedChecks: doc.auditAfter?.failed_checks ?? 0,
+            delivery,
             fidelity: fidelitySummary(ast?.pages_meta),
             unreviewedFigures: needCount,
-            ocrWarningsCount: ocrWarnings.length,
+            reviewWarningsCount: reviewWarnings.length,
             isScanned: Boolean(doc.isScanned),
           }}
         />

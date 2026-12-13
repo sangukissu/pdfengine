@@ -65,6 +65,13 @@ export function loadPdfJs(): Promise<PdfJs> {
   return pdfjsPromise;
 }
 
+/** Give PDF.js an existing worker so closing one document only releases that
+ * document. The checker and the preview canvas share the same browser port. */
+export function openBrowserPdf(pdfjs: PdfJs, data: Uint8Array) {
+  const worker = pdfjs.PDFWorker.create({ port: pdfjs.GlobalWorkerOptions.workerPort ?? undefined, verbosity: 0 });
+  return pdfjs.getDocument({ data, worker, enableXfa: false, stopAtErrors: false, verbosity: 0 });
+}
+
 /** Starts loading pdf.js early, e.g. when the drop zone is hovered. */
 export function preloadBrowserCheck(): void {
   void loadPdfJs().catch(() => {
@@ -100,7 +107,7 @@ const STATUTORY_FORM_RE =
   /\b(?:AO\s+\d{2,4}[A-Z]?|Form\s+(?:W-\d+[A-Z]?|1040[A-Z-]*|1099[A-Z-]*|I-\d+[A-Z]?|941|SS-\d+|N-\d+)|OMB\s+No\.\s*\d{4}-\d{4})\b/;
 const FLAT_FORM_PROMPT_RE =
   /\b(?:name|date|signature|address|phone|telephone|e-?mail|title|city|state|zip|ssn|dob|employer|applicant|student|patient|witness|server|plaintiff|defendant|courtroom|place|case\s*no\.?|civil\s+action)\s*:?\s*_{4,}|[☐☑☒❏❐❑❒]\s+[A-Za-z]/gi;
-const MATH_SYMBOL_RE = /[∑∫√∂∞≈≠≤≥±×÷∀∃∈∉⊂⊃∪∩λμσθπΔΩαβγ]|\\(?:frac|sqrt|sum|int|begin\{equation\})/;
+const MATH_SYMBOL_RE = /[∑∫√∂∇⊙⊗∞≈≠≤≥±×÷∀∃∈∉⊂⊃∪∩λμσθπΔΩαβγ]|\\(?:frac|sqrt|sum|int|begin\{equation\})/;
 const WORD_RE = /[\p{L}\p{N}][\p{L}\p{N}'’.,\-]*/gu;
 const NUMBER_RE = /\d/;
 
@@ -193,12 +200,12 @@ export async function checkPdfInBrowser(
   const imageCount = countImageObjects(bytes);
 
   // pdf.js may move the buffer to its worker, so the bytes are read above first.
-  const task = pdfjs.getDocument({ data: bytes, enableXfa: false, stopAtErrors: false, verbosity: 0 });
+  const task = openBrowserPdf(pdfjs, bytes);
   let pdf: Awaited<typeof task.promise>;
   try {
     pdf = await task.promise;
   } catch (err) {
-    void task.destroy();
+    await task.destroy();
     const name = (err as { name?: string })?.name;
     return blockedResult(file, name === "PasswordException" ? "password" : "damaged");
   }
@@ -240,6 +247,8 @@ export async function checkPdfInBrowser(
       tablesWithoutHeaders: 0,
     };
     const pagesWithoutText: number[] = [];
+    let hasVisibleText = false;
+    let hasDrawings = false;
     let sparseCaptionPages = 0;
     let wordCount = 0;
     let numberCount = 0;
@@ -256,12 +265,22 @@ export async function checkPdfInBrowser(
         let text = "";
         for (const item of content.items) if ("str" in item) text += `${item.str} `;
         const nonWsLen = text.replace(/\s+/g, "").length;
+        if (nonWsLen > 0) hasVisibleText = true;
+        // The sparse-text threshold is an OCR hint. Short IDs and widget-only
+        // forms are real content. Inspect paths only for otherwise empty files.
+        if (!hasVisibleText && !hasDrawings && !hasForm && !imageCount) {
+          const ops = await page.getOperatorList();
+          hasDrawings = ops.fnArray.some((op) =>
+            op === pdfjs.OPS.constructPath || op === pdfjs.OPS.paintInlineImageXObject ||
+            op === pdfjs.OPS.paintImageXObject || op === pdfjs.OPS.shadingFill
+          );
+        }
         if (nonWsLen < MIN_TEXT_CHARS) pagesWithoutText.push(n);
         const counted = countWords(text);
         if (nonWsLen < 120 && counted.words < 25) sparseCaptionPages++;
         wordCount += counted.words;
         numberCount += counted.numbers;
-        if (MATH_SYMBOL_RE.test(text)) mathPages++;
+        if (MATH_SYMBOL_RE.test(text) || (text.match(/[=≈≤≥]\s*[+\-−]?(?:\d|[α-ω])/gu)?.length ?? 0) >= 3) mathPages++;
         for (const _ of text.matchAll(FLAT_FORM_PROMPT_RE)) flatBlankCount++;
         if (
           n <= 2 &&
@@ -300,7 +319,7 @@ export async function checkPdfInBrowser(
     if (docInfo.IsXFAPresent === true && fieldLabelled.size === 0 && wordCount < 30) {
       return blockedResult(file, "xfa", pageCount);
     }
-    if (pagesWithoutText.length === pageCount && imageCount === 0) {
+    if (!hasVisibleText && !hasDrawings && imageCount === 0 && !fieldLabelled.size && !hasSignature) {
       return blockedResult(file, "blank", pageCount);
     }
 
@@ -315,13 +334,13 @@ export async function checkPdfInBrowser(
       {
         key: "text",
         name: "Selectable text",
-        state: scanned.length > 0 ? "fail" : "pass",
+        state: !hasVisibleText && !imageCount && !hasDrawings ? "na" : scanned.length || !hasVisibleText ? "fail" : "pass",
         found:
-          scanned.length === 0
-            ? "Every page has text a screen reader can read."
-            : scanned.length === pageCount
-              ? "Every page is a picture of text. Screen readers read nothing."
-              : `${plural(scanned.length, "page")} of ${pageCount} ${scanned.length === 1 ? "is a picture" : "are pictures"} of text.`,
+          !hasVisibleText
+            ? "No selectable page text detected."
+            : scanned.length
+              ? `${plural(scanned.length, "page")} of ${pageCount} may need text recognition.`
+              : "Selectable text detected.",
         fix: "We read the text on those pages, and you check it before downloading.",
       },
       {
@@ -427,6 +446,9 @@ export async function checkPdfInBrowser(
     ];
 
     const notes: string[] = [];
+    if (hasDrawings && !hasVisibleText) {
+      notes.push("This PDF has graphics but no selectable text. The server will check whether it can be rebuilt. Review the result against the original.");
+    }
     const isHybridScanPacket =
       imageCount >= Math.max(1, Math.ceil(pageCount * 0.5)) &&
       sparseCaptionPages >= Math.max(1, Math.ceil(pageCount * 0.5));
@@ -441,7 +463,7 @@ export async function checkPdfInBrowser(
       );
     } else if (isAnyForm) {
       notes.push(
-        "Form fields may move in the rebuilt PDF and web form."
+        "Form fields may move. Compare the inputs and drop-down choices with the original before publishing."
       );
     }
     if (hasSignature) {
@@ -451,7 +473,7 @@ export async function checkPdfInBrowser(
     }
     if (mathPages > 0) {
       notes.push(
-        "Check equations in Review Studio before publishing."
+        "Equations can change during conversion. Check powers, subscripts and spoken descriptions in Review Studio."
       );
     }
     const avgWordsPerPage = pageCount > 0 ? wordCount / pageCount : 0;
@@ -477,7 +499,7 @@ export async function checkPdfInBrowser(
       ...(notes.length > 0 ? { notes } : {}),
     };
   } finally {
-    void task.destroy();
+    await task.destroy();
   }
 }
 

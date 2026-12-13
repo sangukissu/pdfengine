@@ -11,6 +11,7 @@ from PIL import Image
 
 from app.acroform_ua1 import inject_pdf_ua1_acroform_widgets
 from app.compiler_typst import compile_typst_to_pdf_ua1, generate_typst_source_with_widgets
+from app.export_inventory import ExportIntegrityError, verify_saved_widgets
 from app.normalizer import sanitize_lang
 from app.pac_checks import audit_and_heal_pac_wcag_pdf
 from app.schemas import DocumentAST, ListBlock, TableBlock, VeraPdfSummary
@@ -128,7 +129,12 @@ async def _compile_and_validate(
         inject_pdf_ua1_acroform_widgets(pdf_path, widget_specs)
 
     apply_pdf_ua1_postprocess(pdf_path, ast.lang)
-    audit_and_heal_pac_wcag_pdf(pdf_path, heal=True)
+    audit = audit_and_heal_pac_wcag_pdf(pdf_path, heal=True)
+    if widget_specs:
+        verify_saved_widgets(pdf_path, widget_specs)
+    for issue in audit.issues:
+        if issue.code == "TEXT_OUTSIDE_PAGE":
+            raise ExportIntegrityError(issue.message)
     vp = await validate_pdf_ua1(pdf_path)
     return pdf_path, vp, typ_src
 

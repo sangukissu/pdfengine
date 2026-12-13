@@ -312,7 +312,11 @@ def _normalize_prose_latex_and_dates(text: str) -> str:
     """
     if not text:
         return ""
-    out = _GLUED_YEAR_DATE_RE.sub(r"\1 \2", text)
+    # Print-only dot leaders and long runs of nonbreaking spaces can push
+    # words beyond the physical page even in a structurally valid PDF.
+    out = re.sub(r"[.\u2026\u2025\u00b7]{6,}", " ", text)
+    out = re.sub(r"(?<=[^\W\d_])\u00a0(?=\w)", " ", out)
+    out = _GLUED_YEAR_DATE_RE.sub(r"\1 \2", out)
     if "$" in out or "^" in out:
         out = _PROSE_LATEX_ORDINAL_RE.sub(
             lambda m: f"{re.sub(r'\s+', '', m.group(1))}{m.group(2) or m.group(3)}",
@@ -345,7 +349,11 @@ def _clean_runs(
                 math_latex_val = None
                 math_spoken_val = None
         if not run.code:
-            clean_text = _tidy_line_breaks(strip_decorative_ascii_borders(clean_text))
+            # Font changes can isolate a decimal point, thousands separator or
+            # sentence boundary in its own span. Judge these at paragraph level.
+            if len(runs) == 1 or not re.fullmatch(r"\s*[.,;:]\s*", clean_text):
+                clean_text = strip_decorative_ascii_borders(clean_text)
+            clean_text = _tidy_line_breaks(clean_text)
             clean_text = re.sub(r"[ \t]{2,}", " ", clean_text)
             clean_text = _normalize_prose_latex_and_dates(clean_text)
         # A footnote is one line of text: a newline in it would read as markup in the PDF.
@@ -3968,19 +3976,25 @@ def _sanitize_numbering(pattern: str | None) -> str | None:
     return p
 
 
+def _plain_inline_text(runs: list[TextRun]) -> str:
+    # Inline styling does not introduce word boundaries in either renderer.
+    parts = []
+    for run in runs:
+        parts.append(run.text or "")
+        if run.math_latex:
+            parts.append(f" {run.math_latex} ")
+        if run.footnote_text:
+            parts.append(f" {run.footnote_text} ")
+    return "".join(parts)
+
+
 def extract_plain_text_from_blocks(blocks: list[Block]) -> str:
     parts: list[str] = []
     for blk in blocks:
         if isinstance(blk, HeadingBlock):
             parts.append(blk.text)
         elif isinstance(blk, (ParagraphBlock, QuoteBlock)):
-            for r in blk.runs:
-                if r.text:
-                    parts.append(r.text)
-                if r.math_latex:
-                    parts.append(r.math_latex)
-                if r.footnote_text:
-                    parts.append(r.footnote_text)
+            parts.append(_plain_inline_text(blk.runs))
         elif isinstance(blk, ListBlock):
             for item in blk.items:
                 if item.number is not None:
@@ -3988,13 +4002,7 @@ def extract_plain_text_from_blocks(blocks: list[Block]) -> str:
                     num_s = str(item.number)
                     if not first_txt.startswith((num_s, f"({num_s})")):
                         parts.append(num_s)
-                for r in item.runs:
-                    if r.text:
-                        parts.append(r.text)
-                    if r.math_latex:
-                        parts.append(r.math_latex)
-                    if r.footnote_text:
-                        parts.append(r.footnote_text)
+                parts.append(_plain_inline_text(item.runs))
         elif isinstance(blk, TableBlock):
             if blk.caption:
                 parts.append(blk.caption)
@@ -4052,10 +4060,9 @@ def compute_word_recall(native_text: str, blocks: list[Block]) -> tuple[float, i
 def word_recall_from_text(native_text: str, extracted_text: str) -> tuple[float, int, int, list[str]]:
     """`compute_word_recall` against text already taken out of the blocks."""
     native_words = [w.lower() for w in UNICODE_WORD_RE.findall(native_text or "")]
-    if len(native_words) < 8:
-        return (1.0, len(native_words), len(native_words), [])
-
     extracted_words = [w.lower() for w in UNICODE_WORD_RE.findall(extracted_text)]
+    if not native_words:
+        return (1.0, 0, len(extracted_words), [])
 
     native_counts = Counter(native_words)
     extracted_counts = Counter(extracted_words)
@@ -4085,11 +4092,10 @@ def numeric_recall_from_text(native_text: str, extracted_text: str) -> tuple[flo
     """`compute_numeric_recall` against text already taken out of the blocks."""
     raw_native = NUMERIC_TOKEN_RE.findall(native_text or "")
     native_nums = [_normalize_numeric_token(n) for n in raw_native if _normalize_numeric_token(n)]
-    if len(native_nums) < 4:
-        return (1.0, len(native_nums), len(native_nums), [])
-
     raw_ext = NUMERIC_TOKEN_RE.findall(extracted_text)
     ext_nums = [_normalize_numeric_token(n) for n in raw_ext if _normalize_numeric_token(n)]
+    if not native_nums:
+        return (1.0, 0, len(ext_nums), [])
 
     native_counts = Counter(native_nums)
     ext_counts = Counter(ext_nums)

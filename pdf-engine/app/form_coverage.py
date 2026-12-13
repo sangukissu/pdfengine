@@ -1,0 +1,112 @@
+"""Use the form's printed captions to recover controls missed in the page reading."""
+
+from __future__ import annotations
+
+import re
+from collections import Counter
+
+from app.schemas import Block, DocumentAST, FormFieldBlock, ParagraphBlock, TableBlock
+from app.source_layer import _caption_left_of, _caption_under_widget, _to_block
+
+
+def _key(text: str) -> str:
+    return " ".join(text.split()).rstrip(":").casefold()
+
+
+def recover_printed_fields(
+    blocks: list[Block], specs: list[dict], words: list[tuple], native: str
+) -> None:
+    """Replace only whole, unique captions. Never turn a substring of prose into a field."""
+    if not specs or not words or not native:
+        return
+    lines = Counter(_key(line) for line in native.splitlines())
+    seen = {_key(b.label) for b in blocks if isinstance(b, FormFieldBlock)}
+    candidates: dict[str, list[dict]] = {}
+    placeholders: dict[str, list[dict]] = {}
+    for spec in specs:
+        rect = spec.get("rect")
+        if rect is None or spec["type"] in ("radio", "checkbox"):
+            continue
+        # The printed placeholder inside a drop-down can look like multiple
+        # fill-in blanks. Only replace a complete, unique line inside its box.
+        if spec["type"] == "select" and spec["options"] and not spec.get("value"):
+            inside = " ".join(
+                w[4] for w in words if (0.5 * (w[0] + w[2]), 0.5 * (w[1] + w[3])) in rect
+            )
+            if "___" in inside and lines[_key(inside)] == 1:
+                placeholders.setdefault(_key(inside), []).append(spec)
+                # The caption and the placeholder belong to the same widget.
+                # Leave the caption as prose so it cannot create a second input.
+                continue
+        caption = _caption_left_of(words, rect) or _caption_under_widget(words, rect, rect.x0 - 8, rect.x1 + 8)
+        if caption and _key(caption) not in seen:
+            candidates.setdefault(_key(caption), []).append(spec)
+
+    has_select = any(isinstance(b, FormFieldBlock) and b.field_type == "select" for b in blocks)
+    recovered: list[Block] = []
+    for block in blocks:
+        if not isinstance(block, ParagraphBlock) or not block.runs or any(
+            r.href or r.math_latex or r.code or r.footnote_text for r in block.runs
+        ):
+            recovered.append(block)
+            continue
+        runs = [r for r in block.runs if r.text.strip()]
+        # Separate runs for whole printed lines sometimes arrive without a space.
+        if len(runs) > 1 and all(lines[_key(r.text)] for r in runs):
+            for left, right in zip(runs, runs[1:]):
+                if not left.text[-1].isspace() and not right.text[0].isspace():
+                    left.text += " "
+        if runs and not has_select and (len(runs) == 1 or all(lines[_key(r.text)] for r in runs)):
+            choices = placeholders.pop(_key(runs[0].text), [])
+            if len(choices) == 1:
+                field = _to_block(choices[0], block.page, f"{block.id}-choice", source_field=False)
+                printed = " ".join(re.sub(r"_{3,}", " ", runs[0].text).split())
+                field.hide_label = not printed
+                field.label = printed or field.label
+                recovered.append(field)
+                if len(runs) > 1:
+                    recovered.append(block.model_copy(update={"runs": block.runs[block.runs.index(runs[0]) + 1:]}))
+                continue
+        labels = [r.text.strip() for r in runs]
+        joined = "".join(r.text for r in block.runs).strip()
+        if _key(joined) in candidates:
+            labels = [joined]
+        keys = [_key(label) for label in labels]
+        if (
+            not keys or len(set(keys)) != len(keys)
+            or any(lines[k] != 1 or len(candidates.get(k, [])) != 1 or k in seen for k in keys)
+        ):
+            recovered.append(block)
+            continue
+        for i, (key, label) in enumerate(zip(keys, labels), 1):
+            field = _to_block(candidates[key][0], block.page, f"{block.id}-input{i}", source_field=False)
+            field.label = label
+            recovered.append(field)
+            seen.add(key)
+    blocks[:] = recovered
+
+
+def flag_field_gaps(ast: DocumentAST, widgets: dict[int, list[dict]]) -> None:
+    """Compare logical fields after reflow. Radio groups and multiline answers count once."""
+    counts: Counter[int] = Counter()
+    selects: Counter[int] = Counter()
+    for b in ast.blocks:
+        if isinstance(b, FormFieldBlock) and not b.source_field:
+            counts[b.page] += 1
+            selects[b.page] += int(b.field_type == "select")
+        elif isinstance(b, ParagraphBlock):
+            counts[b.page] += len(re.findall(r"_{3,}", "".join(r.text for r in b.runs)))
+        elif isinstance(b, TableBlock):
+            counts[b.page] += sum(len(re.findall(r"_{3,}", c.text)) for row in b.rows for c in row)
+    for meta in ast.pages_meta:
+        expected = widgets.get(meta.page, [])
+        if not expected:
+            continue
+        if counts[meta.page] < len(expected):
+            meta.review_warnings.append(
+                "Some fillable fields may be missing or combined. Compare the inputs with the original before publishing."
+            )
+        if selects[meta.page] < sum(s["type"] == "select" for s in expected):
+            meta.review_warnings.append(
+                "A drop-down list may have become a text input. Check the available choices against the original."
+            )

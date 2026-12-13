@@ -348,15 +348,14 @@ export async function adjustDocumentCharge(
 }
 
 /**
- * Atomic idempotent refund (Zero-Error Guarantee Contract):
- * Uses conditional UPDATE (`WHERE creditsCharged > 0 AND creditsRefunded = 0 AND firstVerifiedAt IS NULL`)
- * so retries / crons can NEVER double-refund AND post-verification re-compile failures can NEVER
- * be exploited to refund credits after verified outputs were already delivered.
+ * The refund ledger entry authorizes the credit and the document update in the same
+ * transaction. A retry that loses the eligibility check has no ledger ID to spend.
  */
 export async function refundPageCredits(
   db: D1Like,
   documentId: string,
-  reason = "Automatic refund: document did not pass PDF/UA-1 verification"
+  reason = "Automatic refund: document did not pass PDF/UA-1 verification",
+  onlyIfStillFailed = false
 ): Promise<{ refunded: boolean; pagesRestored: number }> {
   const doc = await db
     .prepare(
@@ -382,38 +381,34 @@ export async function refundPageCredits(
   }
 
   const now = new Date().toISOString();
-  const markRes = await db
-    .prepare(
-      `UPDATE "documents"
-       SET "creditsRefunded" = 1, "updatedAt" = ?
-       WHERE "id" = ? AND "creditsCharged" > 0 AND "creditsRefunded" = 0 AND "firstVerifiedAt" IS NULL`
-    )
-    .bind(now, documentId)
-    .run();
-
-  if (!markRes.meta.changes || markRes.meta.changes === 0) {
-    return { refunded: false, pagesRestored: 0 };
-  }
-
   await ensureWallet(db, doc.userId);
   const ledgerId = crypto.randomUUID();
-  await db.batch([
+  const [insert] = await db.batch([
+    db.prepare(
+      `INSERT INTO "credit_ledger" ("id", "userId", "delta", "reason", "documentId", "note", "createdAt")
+       SELECT ?, "userId", "creditsCharged", 'remediation_refund', "id", ?, ?
+       FROM "documents"
+       WHERE "id" = ? AND "userId" = ? AND "creditsCharged" = ?
+         AND "creditsRefunded" = 0 AND "firstVerifiedAt" IS NULL
+         AND (? = 0 OR "status" = 'failed')`
+    ).bind(ledgerId, reason, now, documentId, doc.userId, doc.creditsCharged, Number(onlyIfStillFailed)),
     db
       .prepare(
         `UPDATE "user_wallet"
          SET "pageCredits" = "pageCredits" + ?, "updatedAt" = ?
-         WHERE "userId" = ?`
+         WHERE "userId" = ? AND EXISTS (SELECT 1 FROM "credit_ledger" WHERE "id" = ?)`
       )
-      .bind(doc.creditsCharged, now, doc.userId),
+      .bind(doc.creditsCharged, now, doc.userId, ledgerId),
     db
       .prepare(
-        `INSERT INTO "credit_ledger" ("id", "userId", "delta", "reason", "documentId", "note", "createdAt")
-         VALUES (?, ?, ?, 'remediation_refund', ?, ?, ?)`
+        `UPDATE "documents" SET "creditsRefunded" = 1, "updatedAt" = ?
+         WHERE "id" = ? AND EXISTS (SELECT 1 FROM "credit_ledger" WHERE "id" = ?)`
       )
-      .bind(ledgerId, doc.userId, doc.creditsCharged, documentId, reason, now),
+      .bind(now, documentId, ledgerId),
   ]);
 
-  return { refunded: true, pagesRestored: doc.creditsCharged };
+  const refunded = (insert as { meta: { changes?: number } }).meta.changes === 1;
+  return { refunded, pagesRestored: refunded ? doc.creditsCharged : 0 };
 }
 
 /**

@@ -70,6 +70,7 @@ class PageTextQuality:
     scripts: list[str] = field(default_factory=list)
     has_unsupported_scripts: bool = False
     has_embedded_scan_candidate: bool = False
+    has_math_notation: bool = False
     reasons: list[str] = field(default_factory=list)
 
     @property
@@ -412,7 +413,10 @@ def analyze_page_text_quality(
     reasons: list[str] = []
 
     # 1. Inspect rawdict for exact character counts, PUA/replacement mojibake, and alpha==0 fallback
-    rawdict = page.get_text("rawdict") or {}
+    # Image bytes are unnecessary here. Geometry comes from get_image_info below.
+    rawdict = page.get_text("rawdict", flags=fitz.TEXTFLAGS_RAWDICT & ~fitz.TEXT_PRESERVE_IMAGES) or {}
+    has_body_text = False
+    height = page.cropbox.height
     all_chars: list[str] = []
     non_watermark_chars: list[str] = []
     non_ws_chars = 0
@@ -422,6 +426,7 @@ def analyze_page_text_quality(
     total_pua_count = 0
     control_char_count = 0
     rawdict_invisible_non_ws = 0
+    raised_math = False
 
     for blk in rawdict.get("blocks", []):
         if blk.get("type") != 0:
@@ -440,8 +445,13 @@ def analyze_page_text_quality(
                 if not span_text:
                     continue
                 all_chars.append(span_text)
+                if span.get("flags", 0) & fitz.TEXT_FONT_SUPERSCRIPT and re.search(r"[−+⁻⁺-]", span_text):
+                    raised_math = True
                 if not is_diag_watermark:
                     non_watermark_chars.append(span_text)
+                    bbox = span.get("bbox")
+                    if span_text.strip() and (not bbox or (bbox[3] > height * 0.11 and bbox[1] < height * 0.89)):
+                        has_body_text = True
                 for ch in span_text:
                     if ch.isspace():
                         continue
@@ -499,7 +509,7 @@ def analyze_page_text_quality(
     img_bboxes: list[tuple[float, float, float, float]] = []
     raster_image_count = 0
     try:
-        img_infos = page.get_image_info(xrefs=True) or []
+        img_infos = page.get_image_info() or []
         for info in img_infos:
             bbox = info.get("bbox")
             if bbox and len(bbox) == 4:
@@ -588,11 +598,14 @@ def analyze_page_text_quality(
                     )
                 elif (
                     non_watermark_non_ws == 0
-                    or _PAGE_NUM_RE.match(body_text)
-                    or _BATES_RE.match(body_text)
+                    or (not has_body_text and is_bates_or_page_number(body_text))
                 ):
-                    trust = "blank"
-                    reasons.append("Blank page")
+                    # An unfilled control may have no text or appearance stream.
+                    if page.first_widget is not None:
+                        trust = "high"
+                    else:
+                        trust = "blank"
+                        reasons.append("Blank page")
                 else:
                     trust = "high"
         else:
@@ -627,6 +640,10 @@ def analyze_page_text_quality(
         scripts=scripts,
         has_unsupported_scripts=has_unsupported_scripts,
         has_embedded_scan_candidate=has_embedded_scan_candidate,
+        has_math_notation=(
+            raised_math or bool(re.search(r"[∫∑∏√∇∂⊗⊙]", body_text))
+            or len(re.findall(r"[=≈≤≥]\s*[+\-−]?(?:\d|[α-ω])", body_text)) >= 3
+        ),
         reasons=reasons,
     )
 
@@ -690,8 +707,8 @@ def strip_repeated_headers_footers_and_watermarks(
     for idx in indices:
         page = doc[idx]
         pnum = idx + 1
-        ph = float(page.rect.height) or 1.0
-        pdict = page.get_text("dict") or {}
+        ph = float(page.cropbox.height) or 1.0
+        pdict = page.get_text("dict", flags=fitz.TEXTFLAGS_DICT & ~fitz.TEXT_PRESERVE_IMAGES) or {}
         lines_out: list[tuple[str, bool, tuple[str, int, str] | None]] = []
 
         for blk in pdict.get("blocks", []):
