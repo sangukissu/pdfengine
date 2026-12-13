@@ -3612,6 +3612,8 @@ def normalize_ast(
     heading_shift = 1 if body_h1_count >= 1 else 0
 
     normalized_blocks: list[Block] = []
+    used_field_names: set[str] = set()
+    next_suffix: Counter[str] = Counter()
     prev_heading_level = 1
     first_heading_seen = False
 
@@ -3830,6 +3832,16 @@ def normalize_ast(
             if not blk.source_field and _label_key(label) in _PDF_ACTION_BUTTON_LABELS:
                 continue
             fname = re.sub(r"[^A-Za-z0-9_.-]+", "_", (blk.field_name or blk.id)).strip("_") or blk.id
+            # Each block represents one answer, including an entire radio group.
+            # Resolve collisions before compilation so PDF and HTML share identities.
+            key = re.sub(r"[^A-Za-z0-9_]+", "_", fname).strip("_")[:48] or "field"
+            base = key
+            while key in used_field_names:
+                next_suffix[base] += 1
+                suffix = f"_{next_suffix[base] + 1}"
+                key = base[:48-len(suffix)] + suffix
+                fname = key
+            used_field_names.add(key)
             if not label:
                 label = fname.replace("_", " ").title()
             norm_ftype = _normalize_form_field_type(label, blk.field_type, source_field=blk.source_field)

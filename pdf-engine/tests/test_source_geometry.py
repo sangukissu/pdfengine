@@ -52,6 +52,17 @@ def test_spanning_row_after_four_regular_rows():
     assert ast.blocks[0].rows[-1][0].colspan == 2
 
 
+def test_independent_answers_keep_unique_names_across_pages_and_compilations():
+    names = ["part-a", "part_a_2", "part_a", "part-a", "long" * 14, "long" * 14 + "part"]
+    fields = [FormFieldBlock(id=f"answer{i}", page=i+1, field_name=name, label="Name")
+              for i, name in enumerate(names)]
+    ast = normalize_ast(DocumentAST(title="Packet", blocks=fields))
+    results = [b.field_name for b in ast.blocks]
+    assert len(set(results)) == len(names)
+    assert results[:4] == ["part-a", "part_a_2", "part_a_3", "part_a_4"]
+    assert [b.field_name for b in normalize_ast(ast).blocks] == results
+
+
 @pytest.mark.parametrize("interactive", [True, False])
 def test_labelled_writing_boxes_require_independent_form_evidence(interactive):
     rows = [("Sender", "Phone#"), ("Recipient", "Phone#"), ("Depot", "Ref:"), ("Carrier", "Ref:")]
