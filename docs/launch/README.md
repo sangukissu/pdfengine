@@ -2,7 +2,7 @@
 
 **Decision date: 27 December 2026.** Public launch requires every gate below. If any gate fails, report the failing workflow, reserve one seven-day sprint for those blockers and decide again by 3 January 2027. No automatic expansion of scope or test population.
 
-**Current gate · Phase 2 on hold.** The [conversion report](phase-2.md) and [run data](phase-2.csv) record all 16 development cases, the 12 paid requests and the remaining risks to forms, wording and reading order. The eight reserved cases remain unopened by the converter.
+**Current gate · Phase 2 on hold.** The [candidate report](phase-2-retest.md) and [retest results](phase-2-retest.csv) track the remaining evidence for scans and form usability. The [initial conversion report](phase-2.md) records all 16 development cases and the 12 paid requests. The eight reserved cases remain unopened by the converter.
 
 ## Phase 1 · Production baseline established 13 December
 
