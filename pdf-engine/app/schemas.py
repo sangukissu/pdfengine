@@ -204,6 +204,7 @@ class BookmarkItem(BaseModel):
 
 class PageMeta(BaseModel):
     page: int
+    native_input_count: int | None = None
     is_scanned: bool = False
     text_layer_trust: Optional[str] = None
     word_recall: Optional[float] = None

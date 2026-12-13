@@ -4,6 +4,7 @@ import re
 from collections import Counter
 from collections.abc import Callable
 from copy import deepcopy
+from itertools import groupby
 
 from app.preprocess import (
     GIANT_FIGURE_AREA_GUARD,
@@ -124,7 +125,7 @@ def _looks_like_key_value_metadata_table(rows: list[list[TableCell]]) -> bool:
     """
     if len(rows) < 3:
         return False
-    if any(len(r) != 2 or r[0].colspan != 1 or r[1].colspan != 1 for r in rows[:4]):
+    if any(len(r) != 2 or r[0].colspan != 1 or r[1].colspan != 1 for r in rows[:6]):
         return False
     col0_vals = [_cell_display_text(r[0]).strip() for r in rows[:6] if _cell_display_text(r[0]).strip()]
     if len(col0_vals) < 3:
@@ -3547,7 +3548,14 @@ def normalize_ast(
         if m.is_scanned
         or m.text_layer_trust in ("none_scanned", "untrusted_dirty_ocr", "untrusted_mojibake")
     }
-    src.blocks = repair_document_structure(list(src.blocks), scanned_pages=scanned_pages_set)
+    # Geometry-backed fields already have an identity and position. Running paragraph
+    # heuristics again can merge distinct inputs or manufacture duplicate blanks.
+    mapped = {m.page for m in src.pages_meta if m.native_input_count}
+    repaired = []
+    for positioned, group in groupby(src.blocks, key=lambda b: b.page in mapped):
+        chunk = list(group)
+        repaired.extend(chunk if positioned else repair_document_structure(chunk, scanned_pages=scanned_pages_set))
+    src.blocks = repaired
     effective_flatten = flatten_table_spans or repair_mode
     effective_strip_all_links = strip_all_links or repair_mode
 

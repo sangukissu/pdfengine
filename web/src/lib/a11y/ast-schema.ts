@@ -172,6 +172,7 @@ export const BlockSchema = z.discriminatedUnion("type", [
 
 export const PageMetaSchema = z.object({
   page: z.number().int().min(1),
+  native_input_count: z.number().int().positive().nullable().optional(),
   is_scanned: z.boolean().default(false),
   text_layer_trust: z.string().nullable().optional(),
   word_recall: z.number().nullable().optional(),

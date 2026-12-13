@@ -187,7 +187,8 @@ def flag_field_gaps(
                 static_grids.add(b.page)
     for meta in ast.pages_meta:
         expected = widgets.get(meta.page, [])
-        if counts[meta.page] < max(len(expected), (incomplete_reads or {}).get(meta.page, 0)):
+        floor = meta.native_input_count or max(len(expected), (incomplete_reads or {}).get(meta.page, 0))
+        if counts[meta.page] < floor:
             meta.review_warnings.append(
                 "Some fillable fields may be missing or combined. Compare the inputs with the original before publishing."
             )

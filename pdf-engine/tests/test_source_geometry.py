@@ -1,0 +1,114 @@
+"""Synthetic documents and negative controls for source-backed reconstruction."""
+import pymupdf as fitz
+import pytest
+
+from app.boxed_prompts import recover_boxed_prompts
+from app.handouts import check_panels, numbered_panels
+from app.native_inputs import recover_native_inputs
+from app.normalizer import normalize_ast
+from app.ruled_tables import restore_tables
+from app.schemas import (DocumentAST, FormFieldBlock, HeadingBlock, PageMeta,
+                         ParagraphBlock, TableBlock, TableCell, TextRun)
+
+
+def trusted():
+    return PageMeta(page=1, text_layer_trust="high")
+
+
+def paragraph(text):
+    return ParagraphBlock(id="body", runs=[TextRun(text=text)])
+
+
+def draw_grid(page, cells, *, height=30, header=False):
+    for r, row in enumerate(cells):
+        for c, text in enumerate(row):
+            x, y = 50 + 180 * c, 40 + r * height
+            page.draw_rect((x, y, x + 180, y + height))
+            page.insert_text((x + 5, y + 13), text, fontsize=10, fontname="hebo" if header and not r else "helv")
+
+
+def test_geometry_restores_correct_cells_without_replacing_edits():
+    with fitz.open() as doc:
+        page = doc.new_page()
+        rows = [("Region", "Harvest"), ("East", "32 kg"), ("South", "25 kg")]
+        draw_grid(page, rows, header=True)
+        flat = [paragraph("Region Harvest East South 32 kg 25 kg")]
+        restore_tables(page, flat, trusted(), None)
+        assert len(flat) == 1 and isinstance(flat[0], TableBlock)
+        assert [[c.text for c in row] for row in flat[0].rows] == [list(row) for row in rows]
+        assert flat[0].rows[0][0].header_scope == "col"
+        changed = [paragraph("Region Harvest East South 33 kg 25 kg")]
+        restore_tables(page, changed, trusted(), None)
+        assert changed[0].type == "paragraph"
+
+
+def test_spanning_row_after_four_regular_rows():
+    rows = [[TableCell(text=t) for t in row] for row in [
+        ("Route", "Fare"), ("Local", "2"), ("Express", "4"), ("Night", "6")]]
+    rows.append([TableCell(text="Children travel free", colspan=2)])
+    ast = normalize_ast(DocumentAST(title="Transit", blocks=[TableBlock(id="t", rows=rows)]))
+    assert ast.blocks[0].rows[-1][0].colspan == 2
+
+
+@pytest.mark.parametrize("interactive", [True, False])
+def test_labelled_writing_boxes_require_independent_form_evidence(interactive):
+    rows = [("Sender", "Phone#"), ("Recipient", "Phone#"), ("Depot", "Ref:"), ("Carrier", "Ref:")]
+    with fitz.open() as doc:
+        page = doc.new_page()
+        draw_grid(page, rows, height=40)
+        blocks = [TableBlock(id="layout", rows=[[TableCell(text=t) for t in row] for row in rows])]
+        if interactive:
+            blocks.insert(0, FormFieldBlock(id="key", field_name="key", label="Ticket"))
+        recover_boxed_prompts(page, blocks, trusted())
+        if interactive:
+            assert len(blocks) == 9
+            assert len({b.field_name for b in blocks}) == 9
+            assert blocks[2].label == "Sender — Phone#"
+            assert blocks[4].label == "Recipient — Phone#"
+        else:
+            assert len(blocks) == 1 and blocks[0].type == "table"
+
+
+@pytest.mark.parametrize("populated", [True, False])
+def test_preserve_control_identity_and_skip_populated_pages(populated):
+    with fitz.open() as doc:
+        page = doc.new_page()
+        blocks = []
+        for section, title in enumerate(("Origin", "Destination")):
+            y = 40 + section * 200
+            page.insert_text((40, y), title)
+            blocks.append(HeadingBlock(id=f"h{section}", text=title, level=2))
+            for i, text in enumerate(("Street", "Town", "Province", "Country")):
+                y += 30
+                page.insert_text((40, y), text + ":")
+                w = fitz.Widget()
+                w.field_type = fitz.PDF_WIDGET_TYPE_TEXT
+                w.rect = fitz.Rect(110, y-13, 340, y+4)
+                w.field_name = f"{section}_{text}"
+                if not i:
+                    w.field_flags = fitz.PDF_FIELD_IS_REQUIRED
+                    if populated:
+                        w.field_value = "Test example"
+                page.add_widget(w)
+        meta = trusted()
+        recover_native_inputs(page, blocks, meta)
+        if populated:
+            assert len(blocks) == 2 and meta.native_input_count is None
+            return
+        ast = DocumentAST(title="Shipping", blocks=blocks, pages_meta=[meta])
+        reviewed = normalize_ast(normalize_ast(ast))
+        fields = [b for b in reviewed.blocks if b.type == "form_field"]
+        assert len(fields) == meta.native_input_count == len({f.field_name for f in fields}) == 8
+        assert [f.label for f in fields if f.required] == ["Origin — Street", "Destination — Street"]
+
+
+def test_counter_order_and_misplaced_link():
+    source = "2 / 9\n3 / 9"
+    assert numbered_panels(source) and not numbered_panels("2 / 9\n4 / 9")
+    assert not numbered_panels("3 / 9\n4 / 10")
+    url = "mailto:team@example.org"
+    runs = [TextRun(text="3 / 9", href=url), TextRun(text="team@example.org"), TextRun(text="2 / 9")]
+    meta = trusted()
+    check_panels(source, [ParagraphBlock(id="body", runs=runs)], [("3 / 9", url)], meta)
+    assert runs[0].href is None and runs[1].href == url
+    assert any("order" in w for w in meta.review_warnings)

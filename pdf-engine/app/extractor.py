@@ -70,6 +70,10 @@ from app.metering import record_gemini_failure, record_gemini_usage
 from app.fidelity import NUMERIC_RECALL_THRESHOLD, flag_flattened_grids, recount_fidelity
 from app.form_coverage import flag_field_gaps, printed_prompts, recover_printed_fields
 from app.passage_fidelity import check_passages
+from app.handouts import check_panels, numbered_panels
+from app.ruled_tables import restore_tables
+from app.native_inputs import recover_native_inputs
+from app.boxed_prompts import recover_boxed_prompts
 from app.retry_quality import confirmed_prefix, retains_structure
 from app.source_layer import (
     _to_block,
@@ -604,7 +608,7 @@ def _extract_page_heuristic_offline(
 
     page_dict = (page.get_text("dict", clip=clip_rect) if clip_rect is not None else page.get_text("dict")) or {}
     dict_blocks = list(page_dict.get("blocks", []))
-    if clip_rect is None:
+    if clip_rect is None and not numbered_panels(page.get_text()):
         col_layout = detect_native_column_zones(page)
         if col_layout is not None:
             dict_blocks = sort_page_dict_blocks_by_columns(dict_blocks, page.rect, col_layout)
@@ -1205,6 +1209,7 @@ async def extract_pdf_to_ast(
 
         sem = asyncio.Semaphore(5)
         all_blocks: list[Block] = []
+        prior_grid = None
         source_field_names: set[str] = set()
         all_meta: list[PageMeta] = []
         page_image_paths: list[str] = []
@@ -1260,7 +1265,7 @@ async def extract_pdf_to_ast(
                 prompt_widgets = prompt_widgets_by_page.get(pnum, [])
                 col_layout = (
                     detect_native_column_zones(page)
-                    if (is_high_trust and not pq.is_scanned_like)
+                    if (is_high_trust and not pq.is_scanned_like and not numbered_panels(raw_page_text))
                     else None
                 )
                 col_zone_texts: list[str | None] = []
@@ -1765,6 +1770,11 @@ async def extract_pdf_to_ast(
             for pnum in batch_pages:
                 p_blocks, p_meta, p_title, p_lang, p_cropped = batch_results[pnum]
                 b_item = batch_item_by_page.get(pnum, {})
+                try:
+                    prior_grid = restore_tables(doc[pnum - 1], p_blocks, p_meta, prior_grid)
+                except Exception as exc:
+                    prior_grid = None
+                    print(f"[extractor] table geometry unavailable on page {pnum}: {type(exc).__name__}")
                 if use_gemini:
                     check_passages(p_blocks, p_meta, b_item.get("native_text"))
                 if b_item["pq"].has_math_notation:
@@ -1795,6 +1805,8 @@ async def extract_pdf_to_ast(
                 try:
                     page_native_links = [] if b_item.get("was_two_up") else (b_item.get("native_links") or [])
                     reconcile_page_links(p_blocks, page_native_links)
+                    if b_item.get("native_text") and not b_item.get("was_two_up"):
+                        check_panels(doc[pnum - 1].get_text(), p_blocks, page_native_links, p_meta)
                 except Exception as exc:
                     print(f"[extractor] link reconciliation skipped on page {pnum}: {exc}")
 
@@ -1847,6 +1859,14 @@ async def extract_pdf_to_ast(
                 except Exception as exc:  # the web form falls back to the fields the reading found
                     print(f"[extractor] source form fields skipped on page {pnum}: {exc}")
 
+                try:
+                    if p_widget_pairs:
+                        recover_native_inputs(doc[pnum - 1], p_blocks, p_meta)
+                    elif use_gemini:
+                        recover_boxed_prompts(doc[pnum - 1], p_blocks, p_meta)
+                except Exception as exc:
+                    print(f"[extractor] form geometry unavailable on page {pnum}: {type(exc).__name__}")
+                    p_meta.review_warnings.append("Check the form labels and fields against the original page.")
                 if not p_meta.is_blank and not p_blocks:
                     raise ValueError(
                         f"Could not extract content from page {pnum} after retries. "
