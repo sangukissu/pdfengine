@@ -62,9 +62,18 @@ class Inventory:
     text: list[str] = field(default_factory=list)
     links: set[str] = field(default_factory=set)
     fields: int = 0
+    radio_names: set[str] = field(default_factory=set)
     selects: list[tuple[str, ...]] = field(default_factory=list)
     images: int = 0
     tables: list[list[list[tuple[int, int, str]]]] = field(default_factory=list)
+
+    def count_field(self, radio_name: str | None = None) -> None:
+        # A group contributes one answer, however many options it draws.
+        if radio_name:
+            if radio_name in self.radio_names:
+                return
+            self.radio_names.add(radio_name)
+        self.fields += 1
 
 
 def read_pdf(path: Path) -> Inventory:
@@ -77,7 +86,7 @@ def read_pdf(path: Path) -> Inventory:
             result.links.update(link_key(l["uri"]) for l in page.get_links() if l.get("uri"))
             result.images += len(page.get_image_info())
             for widget in page.widgets():
-                result.fields += 1
+                result.count_field(widget.field_name if widget.field_type == fitz.PDF_WIDGET_TYPE_RADIOBUTTON else None)
                 if widget.field_type in (fitz.PDF_WIDGET_TYPE_COMBOBOX, fitz.PDF_WIDGET_TYPE_LISTBOX):
                     result.selects.append(choices(widget.choice_values or []))
     return result
@@ -115,7 +124,7 @@ class _MarkupReader(HTMLParser):
             self.cell_start = len(self.output.text)
             self.span = int(data.get("colspan", 1)), int(data.get("rowspan", 1))
         elif tag in ("input", "textarea", "select") and data.get("type") not in ("hidden", "submit", "reset", "button"):
-            self.output.fields += 1
+            self.output.count_field(data.get("name") if data.get("type") == "radio" else None)
         elif tag == "option" and data.get("value"):
             self.options.append(data["value"])
         if tag in ("p", "br", "li", "td", "th", "div", "section", "tr", "label", "h1", "h2", "h3", "h4", "h5", "h6"):

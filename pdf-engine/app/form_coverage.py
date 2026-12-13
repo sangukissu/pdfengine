@@ -5,12 +5,72 @@ from __future__ import annotations
 import re
 from collections import Counter
 
-from app.schemas import Block, DocumentAST, FormFieldBlock, ParagraphBlock, TableBlock
+from app.schemas import Block, DocumentAST, FormFieldBlock, ParagraphBlock, TableBlock, TextRun
 from app.source_layer import _caption_left_of, _caption_under_widget, _to_block
 
 
 def _key(text: str) -> str:
     return " ".join(text.split()).rstrip(":").casefold()
+
+
+def _matches_caption(part: str, spec: dict) -> bool:
+    """Match a printed short label or initials to the input's native accessible name."""
+    tokens = re.findall(r"[^\W_]+", _key(spec["label"]))
+    return bool(tokens) and (
+        _key(part) == " ".join(tokens)
+        or (len(part) >= 3 and _key(part) == tokens[-1])
+        or (len(tokens) >= 2 and part.isupper() and part.casefold() == "".join(t[0] for t in tokens))
+    )
+
+
+def _recover_shared_caption(blocks: list[Block], specs: list[dict], words: list[tuple]) -> None:
+    """Split a combined prompt only when stacked widgets confirm every printed part."""
+    fields = [b for b in blocks if isinstance(b, FormFieldBlock)]
+    missing = len(specs) - len(fields)
+    if missing < 1 or any(not s.get("name") or s.get("rect") is None for s in specs):
+        return
+    ordered = sorted(specs, key=lambda s: (s["rect"].y0, s["rect"].x0))
+    for index, block in enumerate(blocks):
+        if not isinstance(block, FormFieldBlock) or block.field_type != "text" or block.value or block.hide_label:
+            continue
+        prefix, _, caption = block.label.rstrip(":").rpartition("(")
+        labels = re.split(r"\s*[,;/]\s*", caption.rstrip(")"))
+        if len(labels) != missing + 1 or len(set(labels)) != len(labels):
+            continue
+        groups = []
+        for start in range(len(ordered) - missing):
+            group = ordered[start:start + len(labels)]
+            if any(s["type"] != "text" or s.get("readonly") or not _matches_caption(label, s)
+                   for label, s in zip(labels, group)):
+                continue
+            rects = [s["rect"] for s in group]
+            if any(abs(a.x0 - b.x0) > 2 or abs(a.x1 - b.x1) > 2 or not 0 <= b.y0 - a.y1 <= 6
+                   for a, b in zip(rects, rects[1:])):
+                continue
+            a = rects[0]
+            above = [w for w in words if a.x0 <= (w[0] + w[2]) / 2 <= a.x1 and 0 <= a.y0 - w[1] <= 18]
+            if _key(" ".join(w[4] for w in above)) == _key(block.label):
+                groups.append(group)
+        if len(groups) != 1:
+            continue
+        matches = groups[0]
+        if len({s["name"] for s in matches}) != len(matches):
+            continue
+        if any(f is not block and (f.field_name == s["name"] or _key(f.label) == _key(s["label"]))
+               for f in fields for s in matches):
+            continue
+        replacements: list[Block] = []
+        if prefix.strip():
+            replacements.append(ParagraphBlock(
+                id=f"{block.id}-caption", page=block.page, runs=[TextRun(text=prefix.strip())]
+            ))
+        for n, (label, spec) in enumerate(zip(labels, matches)):
+            field = _to_block(spec, block.page, f"{block.id}-input{n}", source_field=False)
+            field.label = label
+            field.section = block.section
+            replacements.append(field)
+        blocks[index:index + 1] = replacements
+        return
 
 
 def recover_printed_fields(
@@ -19,6 +79,7 @@ def recover_printed_fields(
     """Replace only whole, unique captions. Never turn a substring of prose into a field."""
     if not specs or not words or not native:
         return
+    _recover_shared_caption(blocks, specs, words)
     lines = Counter(_key(line) for line in native.splitlines())
     seen = {_key(b.label) for b in blocks if isinstance(b, FormFieldBlock)}
     candidates: dict[str, list[dict]] = {}
