@@ -1,0 +1,20 @@
+case,mode,pages,calls,verified,zip_ok,min_recall,flagged_pages,findings,source_controls,pdf_controls,form_controls,html_tables,lost_pdf_links,pdf_matched,pdf_ambiguous,comparable,missing,inversions,source_sequence
+A1,offline,2,0,True,True,1.0,,,0,0,,0,0,21,3,True,0,0,yes yes yes
+A2,offline,2,0,True,True,1.0,1 2,,34,34,34,0,0,7,20,True,0,0,review review review
+A2,replay,2,0,True,True,1.0,1 2,,34,34,34,0,0,8,19,True,0,0,review review review
+A3,replay,1,0,True,True,1.0,1,numbers,0,0,,1,0,17,0,True,0,0,yes yes yes
+A4,offline,6,0,True,True,1.0,,,0,0,,1,0,46,4,True,0,0,review yes yes
+G1,replay,1,0,True,True,1.0,,,0,0,,0,0,23,1,True,0,0,yes yes yes
+G2,offline,5,0,True,True,1.0,,,0,0,,16,0,128,30,True,0,0,review review review
+G3,offline,4,0,True,True,1.0,,,0,0,,0,0,10,2,True,0,0,yes yes yes
+G4,offline,2,0,True,True,1.0,,,0,0,,0,0,17,0,True,0,0,review review review
+G4,replay,2,0,True,True,1.0,1,,0,39,39,0,0,13,3,True,0,0,review review review
+I1,offline,4,0,True,True,1.0,,numbers,0,0,,0,0,18,0,True,0,0,yes yes yes
+I2,offline,5,0,True,True,1.0,1 3 4,,0,0,,0,0,76,40,True,0,0,yes yes yes
+I3,replay,1,0,True,True,1.0,1,numbers text,0,0,,0,0,14,0,True,0,0,review review review
+I4,offline,29,0,True,True,,1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29,unreadable,0,0,,0,0,833,60,True,0,0,unknown
+C1,replay,1,0,True,True,0.9979,,,9,9,9,0,0,8,1,True,0,0,review review review
+C2,offline,1,0,True,True,1.0,1,,98,97,97,0,0,5,5,True,0,0,review review review
+C2,replay,1,0,True,True,1.0,1,,98,97,97,0,0,5,5,True,0,0,review review review
+C3,offline,2,0,True,True,1.0,,,0,0,,0,0,14,9,True,0,0,yes yes yes
+C4,offline,6,0,True,True,0.9841,1 2 3 4 5 6,,0,184,184,0,0,47,24,True,0,0,review review review
