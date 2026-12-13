@@ -68,7 +68,7 @@ from app.schemas import (
 )
 from app.metering import record_gemini_failure, record_gemini_usage
 from app.fidelity import NUMERIC_RECALL_THRESHOLD, flag_flattened_grids, recount_fidelity
-from app.form_coverage import flag_field_gaps, recover_printed_fields
+from app.form_coverage import flag_field_gaps, printed_prompts, recover_printed_fields
 from app.retry_quality import confirmed_prefix, retains_structure
 from app.source_layer import (
     _to_block,
@@ -301,8 +301,17 @@ def _convert_raw_runs(raw_runs: list[RawTextRun]) -> list[TextRun]:
     return out
 
 
-def _convert_raw_blocks(page_num: int, raw_blocks: list[RawPageBlock], id_prefix: str = "") -> list[Block]:
+def _convert_raw_blocks(
+    page_num: int, raw_blocks: list[RawPageBlock], id_prefix: str = "", *,
+    native_text: str | None = None, incomplete_reads: dict[int, int] | None = None,
+) -> list[Block]:
     out: list[Block] = []
+    fields = [b for b in raw_blocks if b.type.strip().lower() == "form_field"]
+    # Some readings put the printed label in help_text. Never promote model advice.
+    captions = printed_prompts(native_text, [
+        " ".join((b.label or b.text or "".join(r.text or "" for r in b.runs) or b.help_text or "").split())
+        for b in fields
+    ])
     valid_scopes = {"col", "row", "both", "none"}
     valid_field_types = {
         "text", "textarea", "checkbox", "radio", "select",
@@ -444,6 +453,13 @@ def _convert_raw_blocks(page_num: int, raw_blocks: list[RawPageBlock], id_prefix
                 or rb.field_name
                 or ""
             ).strip()
+            hint = " ".join((rb.help_text or "").split())
+            from_hint = not label and hint in captions
+            if from_hint:
+                label = hint
+            if not label and incomplete_reads is not None:
+                # A retry can cover the same inputs. Count once and check after reconciliation.
+                incomplete_reads[page_num] = max(incomplete_reads.get(page_num, 0), len(fields))
             if label:
                 ft = (rb.field_type or "text").strip().lower()
                 if ft not in valid_field_types:
@@ -453,13 +469,13 @@ def _convert_raw_blocks(page_num: int, raw_blocks: list[RawPageBlock], id_prefix
                     FormFieldBlock(
                         id=bid,
                         page=page_num,
-                        field_name=fname,
+                        field_name=bid if from_hint else fname,
                         label=label,
                         field_type=ft,  # type: ignore[arg-type]
                         required=rb.required,
                         options=opts_clean,
                         section=rb.section,
-                        help_text=rb.help_text,
+                        help_text=None if from_hint else rb.help_text,
                     )
                 )
 
@@ -867,6 +883,7 @@ async def _extract_subimage_resilient(
     figures_dir: Path,
     *,
     native_widgets: list[dict] | None = None,
+    incomplete_reads: dict[int, int] | None = None,
     is_scanned_like: bool,
     hybrid_scan_hint: bool = False,
     est_cols: int,
@@ -916,7 +933,10 @@ async def _extract_subimage_resilient(
                 None,
                 [],
             )
-        sub_blocks = _convert_raw_blocks(pnum, raw.blocks, id_prefix=id_prefix)
+        sub_blocks = _convert_raw_blocks(
+            pnum, raw.blocks, id_prefix=id_prefix, native_text=native_text if depth == 0 else None,
+            incomplete_reads=incomplete_reads,
+        )
         # IMPORTANT: Do NOT mark `figure_kind` blocks decorative yet so `_has_giant_unocred_figure`
         # always inspects raw extraction output first.
         cropped = crop_figures_from_image(
@@ -1157,6 +1177,7 @@ async def extract_pdf_to_ast(
         # Snapshot fillable AcroForm widgets & strip viewer pushbuttons / calculated 0.00 APs in memory
         widget_fields_by_page = prepare_page_widgets_in_memory(doc, selected_pages)
         prompt_widgets_by_page: dict[int, list[dict]] = {}
+        incomplete_reads: dict[int, int] = {}
         seen_prompt_widget_names: set[str] = set()
         for pnum in selected_pages:
             unique_specs: list[dict] = []
@@ -1368,6 +1389,7 @@ async def extract_pdf_to_ast(
                                         item["native_links"] if not was_two_up else [],
                                         figures_dir,
                                         native_widgets=(item.get("prompt_widgets") if not was_two_up else None),
+                                        incomplete_reads=incomplete_reads if not was_two_up else None,
                                         is_scanned_like=pq.is_scanned_like,
                                         hybrid_scan_hint=(pq.has_embedded_scan_candidate and not was_two_up),
                                         est_cols=item["est_cols"],
@@ -1447,7 +1469,11 @@ async def extract_pdf_to_ast(
                                                 ),
                                                 force_ocr_embedded_image=giant_figure_unocred,
                                             )
-                                            sb = _convert_raw_blocks(pnum, raw_c.blocks, id_prefix=id_pfx)
+                                            sb = _convert_raw_blocks(
+                                                pnum, raw_c.blocks, id_prefix=id_pfx,
+                                                native_text=native_text if not was_two_up else None,
+                                                incomplete_reads=incomplete_reads if not was_two_up else None,
+                                            )
                                             retry_cropped += crop_figures_from_image(
                                                 sub_img, sb, figures_dir, mark_decorative_kinds=False
                                             )
@@ -1643,7 +1669,9 @@ async def extract_pdf_to_ast(
                                             hallucinated_numbers_hint=hallucinated_nums or None,
                                             expected_table_cols=item["est_cols"],
                                         )
-                                        retry_blocks = _convert_raw_blocks(pnum, raw_retry.blocks)
+                                        retry_blocks = _convert_raw_blocks(
+                                            pnum, raw_retry.blocks, native_text=native_text, incomplete_reads=incomplete_reads,
+                                        )
                                         _restore_from_text_layer(
                                             retry_blocks,
                                             native_text,
@@ -1899,7 +1927,7 @@ async def extract_pdf_to_ast(
         selected_pages[0],
     )
 
-    flag_field_gaps(normalized, prompt_widgets_by_page)
+    flag_field_gaps(normalized, prompt_widgets_by_page, incomplete_reads)
     flag_flattened_grids(normalized.pages_meta, normalized.blocks)
     normalized.flagged_pages = sorted(
         set(normalized.flagged_pages) | {m.page for m in normalized.pages_meta if m.low_recall_warning or m.review_warnings}

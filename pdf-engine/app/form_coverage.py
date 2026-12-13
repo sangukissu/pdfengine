@@ -13,6 +13,21 @@ def _key(text: str) -> str:
     return " ".join(text.split()).rstrip(":").casefold()
 
 
+def printed_prompts(native: str | None, candidates: list[str]) -> set[str]:
+    """Require a whole printed caption for every occurrence, including repeated prompts."""
+    if not native or not candidates:
+        return set()
+    lines = Counter(
+        " ".join(re.sub(r"^_{3,}|_{3,}$", "", line.strip()).split())
+        for line in native.splitlines()
+    )
+    return {
+        text for text, count in Counter(candidates).items()
+        if 0 < len(text) <= 100 and any(c.isalpha() for c in text)
+        and lines[text] == count
+    }
+
+
 def _matches_caption(part: str, spec: dict) -> bool:
     """Match a printed short label or initials to the input's native accessible name."""
     tokens = re.findall(r"[^\W_]+", _key(spec["label"]))
@@ -31,7 +46,9 @@ def _recover_shared_caption(blocks: list[Block], specs: list[dict], words: list[
         return
     ordered = sorted(specs, key=lambda s: (s["rect"].y0, s["rect"].x0))
     for index, block in enumerate(blocks):
-        if not isinstance(block, FormFieldBlock) or block.field_type != "text" or block.value or block.hide_label:
+        if not isinstance(block, FormFieldBlock) or block.field_type not in ("text", "textarea"):
+            continue
+        if block.value or block.hide_label or block.help_text or block.options:
             continue
         prefix, _, caption = block.label.rstrip(":").rpartition("(")
         labels = re.split(r"\s*[,;/]\s*", caption.rstrip(")"))
@@ -147,25 +164,37 @@ def recover_printed_fields(
     blocks[:] = recovered
 
 
-def flag_field_gaps(ast: DocumentAST, widgets: dict[int, list[dict]]) -> None:
+def flag_field_gaps(
+    ast: DocumentAST, widgets: dict[int, list[dict]], incomplete_reads: dict[int, int] | None = None,
+) -> None:
     """Compare logical fields after reflow. Radio groups and multiline answers count once."""
     counts: Counter[int] = Counter()
     selects: Counter[int] = Counter()
+    interactive = set()
+    static_grids = set()
     for b in ast.blocks:
         if isinstance(b, FormFieldBlock) and not b.source_field:
+            interactive.add(b.page)
             counts[b.page] += 1
             selects[b.page] += int(b.field_type == "select")
         elif isinstance(b, ParagraphBlock):
             counts[b.page] += len(re.findall(r"_{3,}", "".join(r.text for r in b.runs)))
         elif isinstance(b, TableBlock):
             counts[b.page] += sum(len(re.findall(r"_{3,}", c.text)) for row in b.rows for c in row)
+            # Empty cells in multiple body rows alongside actual inputs might be answer slots.
+            # Warn only. Inferring questions or values here could change the meaning of a form.
+            if sum(any(not c.text.strip() and not c.runs for c in row) for row in b.rows[b.header_rows:]) >= 2:
+                static_grids.add(b.page)
     for meta in ast.pages_meta:
         expected = widgets.get(meta.page, [])
-        if not expected:
-            continue
-        if counts[meta.page] < len(expected):
+        if counts[meta.page] < max(len(expected), (incomplete_reads or {}).get(meta.page, 0)):
             meta.review_warnings.append(
                 "Some fillable fields may be missing or combined. Compare the inputs with the original before publishing."
+            )
+        elif meta.page in interactive and meta.page in static_grids:
+            meta.review_warnings.append(
+                "This form includes a table with empty cells. Check whether anyone needs to type into those cells "
+                "before publishing. Empty table cells are not fillable."
             )
         if selects[meta.page] < sum(s["type"] == "select" for s in expected):
             meta.review_warnings.append(
