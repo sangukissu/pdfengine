@@ -4,7 +4,7 @@ import pytest
 
 from app.boxed_prompts import recover_boxed_prompts
 from app.handouts import check_panels, numbered_panels
-from app.native_inputs import recover_native_inputs
+from app.native_inputs import Line, _rebuild, recover_native_inputs
 from app.normalizer import normalize_ast
 from app.ruled_tables import restore_tables
 from app.schemas import (DocumentAST, FormFieldBlock, HeadingBlock, PageMeta,
@@ -112,3 +112,18 @@ def test_counter_order_and_misplaced_link():
     check_panels(source, [ParagraphBlock(id="body", runs=runs)], [("3 / 9", url)], meta)
     assert runs[0].href is None and runs[1].href == url
     assert any("order" in w for w in meta.review_warnings)
+
+
+def test_wrapped_question_and_nonstandard_checked_export_value():
+    lines = [Line(fitz.Rect(10, 10, 91, 19), "Can the package", False),
+             Line(fitz.Rect(10, 20, 88, 29), "be collected?", False),
+             Line(fitz.Rect(101, 10, 111, 16), "Yes", False),
+             Line(fitz.Rect(121, 10, 131, 16), "No", False)]
+    specs = [dict(name=str(x), label="Choice", rect=fitz.Rect(x, 16, x+12, 26),
+                  type="checkbox", options=[], required=False, help=None, value=value)
+             for x, value in [(100, None), (120, "No")]]
+    fields = _rebuild(specs, lines, [], 1)
+    assert [(b.label, b.value) for b in fields] == [
+        ("Can the package be collected? — Yes", None),
+        ("Can the package be collected? — No", "yes"),
+    ]

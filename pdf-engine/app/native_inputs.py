@@ -108,9 +108,23 @@ def _adjacent(spec, lines, used, specs):
                 used.update(prompt)
                 return " ".join(lines[i].text for i in sorted(prompt, key=lambda i: (lines[i].box.x0, lines[i].box.y0)))
         return ""
-    _, _, idx = min(choices)
+    position, _, idx = min(choices)
     match = lines[idx]
     group = [idx]
+    if position == -1:
+        # Compact options printed above neighbouring checkboxes share the question
+        # to their left. Keep its wrapped lines together in each accessible name.
+        peers = [s["rect"] for s in specs if s["type"] == "checkbox"
+                 and abs(s["rect"].y0 - r.y0) <= 2 and abs(s["rect"].x0 - r.x0) <= 3 * r.width]
+        edge = min(box.x0 for box in peers)
+        prompt = [j for j, l in enumerate(lines) if l.box.x1 < edge and
+                  r.y0 - r.height < (l.box.y0 + l.box.y1) / 2 < r.y1 + r.height]
+        prompt.sort(key=lambda j: lines[j].box.y0)
+        if (prompt and lines[prompt[-1]].text.endswith("?")
+                and all(abs(lines[j].box.x0 - lines[prompt[0]].box.x0) <= 3 for j in prompt)):
+            group.extend(prompt)
+            used.update(group)
+            return " ".join(lines[j].text for j in prompt) + " — " + match.text
     if match.box.x0 < r.x0:
         group += [j for _, _, j in choices if j != idx and abs(lines[j].box.x0 - match.box.x0) <= 2]
     used.update(group)
