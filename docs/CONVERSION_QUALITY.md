@@ -4,6 +4,8 @@
 
 Keep the side-by-side review step. A structurally valid file can lose controls or detach numbers from their headings. Make automated results, items requiring review and unsupported inputs distinct in the product. Do not promise unattended accuracy on arbitrary uploads.
 
+The [full-document follow-up](benchmarks/2026-12-13-full-documents.md) covers 181 pages, the second live OCR sample, editor size and credit recovery, tagged reading order and concurrent hosted container tests. It separates the deployed baseline from the candidate changes.
+
 ## Public corpus results
 
 The local run used 101 distinct public PDFs in `wild-test-pdfs`. Triage inspected the source documents. The offline extractor sampled up to the first three pages of each eligible file. This exercises deterministic extraction, normalization, compilation and verification. It does not exercise Gemini OCR.
@@ -11,7 +13,7 @@ The local run used 101 distinct public PDFs in `wild-test-pdfs`. Triage inspecte
 | Outcome | Files | Evidence |
 | --- | ---: | --- |
 | Rebuilt | 97 | 256 source pages. Saved PDFs passed veraPDF PDF/UA-1 and the engine's own checks. HTML and Canvas passed the runner's static checks. |
-| Failed offline | 2 | Four pages from two Chapel Hill route schedules. Their damaged text layers included unrenderable characters U+038B and U+038D. The engine marked their text untrusted. The live OCR result remains unknown. |
+| Failed offline | 2 | Four pages from two Chapel Hill route schedules. Their damaged text layers included unrenderable characters U+038B and U+038D. Both later compiled with live OCR. Visual comparison found a wrong contact address in one output. |
 | Blocked in triage | 2 | One oversized zoning map and one document above the page limit. |
 
 Of the 97 rebuilt samples, 37 had at least one page flagged by extraction or final comparison (70 source pages total). A flag asks for comparison with the original. It does not establish that the output is wrong. Offline output from a scan cannot establish OCR accuracy.

@@ -1,0 +1,17 @@
+source_sha256,pages,extraction,new_live_requests,previous_editor_result,new_editor_bytes,verified,flagged_pages,delivery_findings,matched_pdf,missing_pdf,ambiguous_pdf,comparable_pdf,matched_html,matched_canvas,total_inversions
+514b13fbc29c117f8b31ab231a9b31a91885ae7cbf5db9e93d0bee832df2a6b8,5,offline,0,accepted,35762,True,,,62,0,0,True,62,62,0
+3ebda0811751dbca848289fb33809195db589ba8799fd8ca5e4c931360fe63f0,20,offline,0,accepted,101754,True,2,figures numbers,201,1,123,True,236,236,0
+c3b7b7295f6426e6632995319edac208392fdc267b997892e87327ad77a4f90f,22,offline,0,AST_TOO_LARGE,139602,True,,numbers unreadable,144,0,25,True,144,144,0
+81ff6e53e49791da1a8d9bd185b791971d736af01f057516e559deff22e1149b,6,offline,0,accepted,66808,True,,unreadable,89,0,8,True,89,89,0
+66595aa6420f39104907a3916d0b3bfc10a05d812c4e0cc5ac8dc102a10aee16,18,offline,0,accepted,41344,True,3 7 10,unreadable,67,0,9,True,67,67,0
+525cd13a4f1dc320d2d5d2aebcc1caca2d8a25833cc4e63424a0ef105d9d9e5d,8,offline,0,accepted,54010,True,,figures,100,0,22,True,100,100,0
+93a0db9a7cd29e31cb0f3592f6974ad754b84edef3c6ba10118112a62405450f,5,offline,0,accepted,18866,True,,,40,0,13,True,40,40,0
+3bf73157c5170446af9d66afe6d4fa44de7997313117b3e8f04b832c524759db,2,saved_live_responses,4,accepted,23396,True,1 2,numbers text,2,58,0,False,55,55,0
+b48fbc0b58d16613029415bda559c08f92a3c1236b694948ca9395ada5992e09,8,offline,0,accepted,120044,True,,links,180,0,15,True,180,180,0
+2df4ff1d30d123b8a3591d158816940712e0da0189b47ca0abf780579895fbae,2,saved_live_responses,3,accepted,11511,True,1,,15,0,2,True,15,15,0
+86a921716a79976d2077df2c75d729223d86380c99a577f6e700f78885766ca3,7,offline,0,accepted,55872,True,1 2 3 4 5 6 7,unreadable,109,0,5,True,109,109,0
+eab9c73ae2ceda884b94830bda99312254bac4806f6c9f045cbab90721ecda31,15,offline,0,AST_TOO_LARGE,249555,True,2 3 4 5 7 8 9 12 13 14 15,unreadable,195,0,38,True,195,195,0
+f2993605ac362c63cffa257e2d2a377592d5acbc864cc7f858816d0128b23135,49,offline,0,AST_TOO_LARGE,435278,True,,links,2231,0,173,True,2231,2231,0
+48ab1d2949efcf70cfe5b96533d4f3448bffb7ba9fe95a31a8f535cae294a3f4,2,saved_live_responses,2,accepted,91607,True,1 2,unreadable,132,0,6,True,132,132,0
+0d47715c3e142240a5dd0f744422c06d868915df342ed71a5ec76e3bd9269428,2,saved_live_responses,3,accepted,25455,True,1 2,numbers unreadable,62,0,8,True,62,62,0
+089df166d5b7b89c11cdf3a352537df39b167e020cbd1e87ef11fc71d79a7cb3,10,offline,0,AST_TOO_LARGE,168005,True,,links,348,0,20,True,348,348,0
