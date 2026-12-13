@@ -69,12 +69,20 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("runs", type=Path)
     parser.add_argument("replay", help="Saved replay folder name inside runs")
+    parser.add_argument("--candidate", action="store_true", help="Summarize the new offline and replay runs only")
     args = parser.parse_args()
     calls = Counter((args.runs / "phase2-requests.log").read_text().splitlines())
     cases = json.loads((ROOT / "docs/launch/acceptance.json").read_bytes())
     rows = []
     for case in cases:
         if case["stage"] != "development":
+            continue
+        if args.candidate:
+            work = args.runs / args.replay
+            if not case["live"]:
+                rows.append(summarize(case, work / "offline", "offline", 0))
+            if case["live"] or calls[case["id"]]:
+                rows.append(summarize(case, work / "replay", "replay", 0))
             continue
         primary = "live" if case["live"] else "offline"
         modes = [primary]
@@ -86,7 +94,7 @@ def main():
             folder = args.runs / (args.replay if mode == "replay" else mode)
             count = calls[case["id"]] if mode in ("live", "followup") else 0
             rows.append(summarize(case, folder, mode, count))
-    if sum(r["calls"] for r in rows) != sum(calls.values()):
+    if not args.candidate and sum(r["calls"] for r in rows) != sum(calls.values()):
         raise ValueError("Unreconciled request ledger")
     writer = csv.DictWriter(sys.stdout, fieldnames=list(rows[0]), lineterminator="\n")
     writer.writeheader()

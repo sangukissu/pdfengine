@@ -7,7 +7,7 @@ from app.handouts import check_panels, numbered_panels
 from app.native_inputs import Line, _rebuild, recover_native_inputs
 from app.normalizer import normalize_ast
 from app.ruled_tables import restore_tables
-from app.schemas import (DocumentAST, FormFieldBlock, HeadingBlock, PageMeta,
+from app.schemas import (DocumentAST, FigureBlock, FormFieldBlock, HeadingBlock, PageMeta,
                          ParagraphBlock, TableBlock, TableCell, TextRun)
 
 
@@ -73,7 +73,9 @@ def test_labelled_writing_boxes_require_independent_form_evidence(interactive):
 def test_preserve_control_identity_and_skip_populated_pages(populated):
     with fitz.open() as doc:
         page = doc.new_page()
-        blocks = []
+        image = FigureBlock(id="diagram", bbox=[195, 50, 210, 120], alt_text="Route diagram",
+                            image_r2_key="figures/diagram.png")
+        blocks = [image]
         for section, title in enumerate(("Origin", "Destination")):
             y = 40 + section * 200
             page.insert_text((40, y), title)
@@ -93,8 +95,9 @@ def test_preserve_control_identity_and_skip_populated_pages(populated):
         meta = trusted()
         recover_native_inputs(page, blocks, meta)
         if populated:
-            assert len(blocks) == 2 and meta.native_input_count is None
+            assert len(blocks) == 3 and meta.native_input_count is None
             return
+        assert [b for b in blocks if b.type == "figure"] == [image]
         ast = DocumentAST(title="Shipping", blocks=blocks, pages_meta=[meta])
         reviewed = normalize_ast(normalize_ast(ast))
         fields = [b for b in reviewed.blocks if b.type == "form_field"]

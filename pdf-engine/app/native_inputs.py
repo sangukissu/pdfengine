@@ -131,11 +131,18 @@ def _adjacent(spec, lines, used, specs):
     return " ".join(lines[j].text for j in sorted(group, key=lambda j: lines[j].box.y0))
 
 
-def _rebuild(specs, lines, blocks, page_num):
+def _rebuild(specs, lines, blocks, page_num, page_rect=None):
     headings = {b.text.casefold() for b in blocks if isinstance(b, HeadingBlock)}
     used = set()
     columns = _column_names(specs, lines, used)
     entries = []
+    for figure in (b for b in blocks if isinstance(b, FigureBlock)):
+        # Figure positions are normalized to the source page. Never lose the crop,
+        # alternate text or asset key when replacing the surrounding text flow.
+        if not figure.bbox or len(figure.bbox) != 4 or page_rect is None:
+            return []
+        y, x = figure.bbox[:2]
+        entries.append((page_rect.height * y / 1000, page_rect.width * x / 1000, figure))
     # Reserve short choice captions before adjacent text boxes can consume them.
     for i, spec in sorted(enumerate(specs), key=lambda pair: pair[1]["type"] != "checkbox"):
         r = spec["rect"]
@@ -196,7 +203,7 @@ def _rebuild(specs, lines, blocks, page_num):
 def recover_native_inputs(page, blocks, meta):
     """Rebuild only on verified gaps. Keep richer readings and populated forms intact."""
     if (meta.text_layer_trust != "high" or meta.is_scanned or meta.was_two_up_split or page.rotation
-            or page.get_links() or any(isinstance(b, FigureBlock) and not b.is_decorative for b in blocks)):
+            or page.get_links()):
         return
     words = page.get_text("words")
     specs = [s for w in page.widgets() if (s := _widget_spec(w, words))]
@@ -214,8 +221,8 @@ def recover_native_inputs(page, blocks, meta):
     if not lines or any("___" in l.text for l in lines):
         return
     specs.sort(key=lambda s: (s["rect"].y0, s["rect"].x0))
-    rebuilt = _rebuild(specs, lines, blocks, meta.page)
-    if any(isinstance(b, FormFieldBlock) and not b.label.strip() for b in rebuilt):
+    rebuilt = _rebuild(specs, lines, blocks, meta.page, page.rect)
+    if not rebuilt or any(isinstance(b, FormFieldBlock) and not b.label.strip() for b in rebuilt):
         return
     blocks[:] = rebuilt
     meta.native_input_count = len(specs)
