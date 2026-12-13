@@ -12,4 +12,5 @@ __pycache__/
 .env.local
 *.tsbuildinfo
 wild-test-pdfs/
+launch-inputs/
 sample-pdfs/
