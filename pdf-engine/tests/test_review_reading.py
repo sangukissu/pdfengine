@@ -74,6 +74,8 @@ def test_missing_or_repeated_anchors_are_not_positive_evidence():
     seq = [("a", "firstreadableline"), ("b", "secondreadableline")]
     assert compare(seq, "second readable line first readable line")["inversions"] == 1
     assert not compare(seq, "first readable line first readable line")["comparable"]
+    incomplete = seq + [("c", "thirdreadableline"), ("d", "fourthreadableline")]
+    assert not compare(incomplete, "first readable line second readable line")["comparable"]
 
 
 def test_tag_reordering_is_detected_with_unchanged_paint_order(tmp_path):

@@ -25,7 +25,9 @@ jobs:
       - run: docker build -t conversion-test .
       - name: Exercise the engine on loopback with no external network or paid API
         run: |
+          # veraPDF resolves its own host name during startup, even offline.
           docker run --rm --cpus=1 --memory=6g --network none \
+            --hostname conversion-test --add-host conversion-test:127.0.0.1 \
             -e ENVIRONMENT=development -e PYTHONPATH=/app \
             -v "$PWD/tests:/app/tests:ro" --entrypoint bash conversion-test -c '
               set -e

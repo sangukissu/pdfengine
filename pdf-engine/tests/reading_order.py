@@ -53,7 +53,8 @@ def compare(sequence, text):
         previous = (pos, label)
         matched += 1
     return dict(matched=matched, ambiguous=ambiguous, missing=len(absent), examples=absent[:5],
-                inversions=len(reversed_pairs), pairs=reversed_pairs[:5], comparable=matched >= 2)
+                inversions=len(reversed_pairs), pairs=reversed_pairs[:5],
+                comparable=matched >= 2 and matched > len(absent))
 
 
 def verify_order(work: Path):
