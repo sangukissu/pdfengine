@@ -7,6 +7,7 @@ from app.boxed_prompts import _choice_panel, recover_boxed_prompts
 from app.column_layout import detect_native_column_zones, sort_page_dict_blocks_by_columns
 from app.handouts import check_panels, numbered_panels
 from app.native_inputs import Line, _rebuild, recover_native_inputs
+from app.printed_choices import recover_printed_choices
 from app.normalizer import normalize_ast
 from app.ruled_tables import restore_tables
 from app.schemas import (DocumentAST, FigureBlock, FormFieldBlock, HeadingBlock, PageMeta,
@@ -173,3 +174,23 @@ def test_three_separate_prose_columns_keep_all_paragraphs_in_order():
         ordered = sort_page_dict_blocks_by_columns(page.get_text("dict")["blocks"], page.rect, layout)
         actual = [line["spans"][0]["text"].split()[0] for b in ordered for line in b["lines"]]
         assert actual == [label for label in ("North", "South", "West") for _ in range(15)]
+
+
+def test_printed_choices_preserve_question_order_defaults_and_ambiguity(monkeypatch):
+    lines = [Line(fitz.Rect(110, 20, 180, 44), "☐ Morning  ☑ Evening", False),
+             Line(fitz.Rect(10, 26, 100, 40), "When to call?", False),
+             Line(fitz.Rect(10, 50, 120, 65), "Number ______", False)]
+    monkeypatch.setattr("app.printed_choices._lines", lambda page: lines)
+    page = SimpleNamespace(rotation=0, first_widget=None, get_links=lambda: [])
+    native = "\n".join(l.text for l in lines)
+    blocks = [paragraph(native)]
+    meta = trusted()
+    recover_printed_choices(page, blocks, meta, native)
+    assert meta.native_input_count == 2 and meta.review_warnings
+    assert [(b.label, b.value) for b in blocks if b.type == "form_field"] == [
+        ("When to call? — Morning", None), ("When to call? — Evening", "yes")]
+    assert blocks[0].runs[0].text == "When to call?"
+    for text in (native + " □", native.replace("______", "")):
+        unchanged = [paragraph(text)]
+        recover_printed_choices(page, unchanged, trusted(), text)
+        assert unchanged == [paragraph(text)]

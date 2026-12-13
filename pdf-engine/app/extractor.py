@@ -74,6 +74,7 @@ from app.handouts import check_panels, numbered_panels
 from app.ruled_tables import restore_tables
 from app.native_inputs import recover_native_inputs
 from app.boxed_prompts import recover_boxed_prompts
+from app.printed_choices import recover_printed_choices
 from app.retry_quality import confirmed_prefix, retains_structure
 from app.source_layer import (
     _to_block,
@@ -1862,8 +1863,10 @@ async def extract_pdf_to_ast(
                 try:
                     if p_widget_pairs:
                         recover_native_inputs(doc[pnum - 1], p_blocks, p_meta)
-                    elif use_gemini:
-                        recover_boxed_prompts(doc[pnum - 1], p_blocks, p_meta)
+                    else:
+                        if use_gemini:
+                            recover_boxed_prompts(doc[pnum - 1], p_blocks, p_meta)
+                        recover_printed_choices(doc[pnum - 1], p_blocks, p_meta, b_item.get("native_text"))
                 except Exception as exc:
                     print(f"[extractor] form geometry unavailable on page {pnum}: {type(exc).__name__}")
                     p_meta.review_warnings.append("Check the form labels and fields against the original page.")
