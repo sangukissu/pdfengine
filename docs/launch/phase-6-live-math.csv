@@ -1,0 +1,24 @@
+case,stage,extraction,pages,editor_bytes,pdf_verified,failed_checks,min_word_recall,review_pages,pdf_matched,pdf_ambiguous,pdf_missing,pdf_inversions,publishing_checks,publishing_failures,delivery_findings
+A1,development,offline,2,8072,True,0,1.0,,21,3,0,0,3,0,
+A2,development,replay,2,11915,True,0,1.0,1 2,8,19,0,0,4,0,
+A3,development,replay,1,7558,True,0,1.0,1,17,0,0,0,3,0,
+A4,development,offline,6,27087,True,0,1.0,,46,4,0,0,3,0,
+A5,final,offline,2,39986,True,0,1.0,1,63,3,0,0,3,0,
+A6,final,offline,1,15215,True,0,1.0,,16,0,0,0,4,0,
+G1,development,replay,1,3684,True,0,1.0,,23,1,0,0,3,0,
+G2,development,offline,5,35109,True,0,1.0,,128,30,0,0,3,0,
+G3,development,offline,4,16712,True,0,1.0,,10,2,0,0,3,0,
+G4,development,replay,2,14177,True,0,1.0,1,13,3,0,0,4,0,
+G5,final,offline,5,22172,True,0,1.0,1 2 3,81,3,0,0,4,0,
+G6,final,offline,12,44457,True,0,1.0,,28,0,0,0,3,0,
+I1,development,offline,4,19011,True,0,1.0,2,18,0,0,0,3,0,numbers
+I2,development,offline,5,50740,True,0,1.0,1 2 3 4 5,76,40,0,0,3,0,
+I3,development,replay,1,8048,True,0,1.0,1,14,0,0,0,3,0,numbers text
+I5,final,live-replay,2,10867,True,0,0.7407,1 2,12,0,0,0,3,0,numbers text
+I6,final,live-replay,16,27861,True,0,0.5882,3 4 12 13 14 15 16,77,28,0,0,3,0,
+C1,development,replay,1,6244,True,0,0.9979,,8,1,0,0,4,0,
+C2,development,replay,1,29106,True,0,1.0,1,5,5,0,0,4,0,
+C3,development,offline,2,11994,True,0,1.0,,14,9,0,0,3,0,
+C4,development,offline,6,58251,True,0,0.9841,1 2 3 4 5 6,47,24,0,0,4,0,
+C5,final,offline,2,19913,True,0,1.0,,57,3,0,0,4,0,
+C6,final,offline,6,31736,True,0,0.9879,,92,3,0,0,3,0,

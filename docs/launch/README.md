@@ -4,7 +4,9 @@
 
 **Decision date: 27 December 2026.** Public launch requires every gate below. If any gate fails, report the failing workflow, reserve one seven-day sprint for those blockers and decide again by 3 January 2027. No automatic expansion of scope or test population.
 
-**Public launch on hold · 14 December.** The [layout retest](phase-6-layout.md) and [23-conversion scorecard](phase-6-layout.csv) show the new calendar and clinical table checks passing. Both final instructor tasks still fail and provider settlement remains unverified. The [original Phase 6 report](phase-6.md) and [initial scorecard](phase-6.csv) preserve the earlier results. All eight reserved files have now been used. The public app remains on Phase 1.
+**Public launch on hold · 14 December.** The [formula integrity retest](phase-6-formula-integrity.md) fixes stale speech after edits, lost matrix and piecewise columns, and false passes when the reviewed expression and exports disagree. Both isolated CI jobs passed. Dodo sandbox settlement and human screen-reader acceptance remain open. All eight reserved files have been used. The public app remains on Phase 1.
+
+Previous evidence includes the [Gemini qualification report](phase-6-live-math.md), [23-conversion scorecard](phase-6-live-math.csv), [offline math retest](phase-6-math.md), [offline scorecard](phase-6-math.csv), [layout retest](phase-6-layout.md), [layout scorecard](phase-6-layout.csv), [original Phase 6 report](phase-6.md) and [initial scorecard](phase-6.csv).
 
 [Phase 5](phase-5.md) records the four buyer workflows, [50 browser results](phase-5.csv) and viewer limitations. [Phase 3 application journeys](phase-3.md) passed with simulated payment. Provider settlement remains open. [Phase 4](phase-4.md) completed [30 hosted jobs](phase-4.csv) on production resources. The [scan and form retest](phase-2-ocr.md), [scorecard](phase-2-ocr.csv) and [initial conversion report](phase-2.md) preserve the original results.
 

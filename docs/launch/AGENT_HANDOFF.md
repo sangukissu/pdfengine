@@ -1,6 +1,8 @@
 # PDFtoUA engineering handoff · 14 December 2026 · Asia/Kolkata
 
-**Start here. Hold the paid public launch.** Finish the agreed release plan for all four audiences. Two instructor documents still fail content checks, a real provider test is missing, and several reader tasks remain open. Production is still on the Phase 1 application. The candidate is on a separate branch. No running job needs resuming. No paid Gemini calls remain.
+**Current status** — The [formula integrity retest](phase-6-formula-integrity.md) supersedes this earlier snapshot. The instructor checks now pass on offline builds and saved Gemini-derived inputs. The runtime candidate is `2b2841b`. No additional paid requests are authorized. Start with the remaining provider and human reader tasks in sections 4B and 4C. The following record retains the previous state for reproduction.
+
+**Earlier handoff. Hold the paid public launch.** Finish the agreed release plan for all four audiences. Two instructor documents still fail content checks, a real provider test is missing, and several reader tasks remain open. Production is still on the Phase 1 application. The candidate is on a separate branch. No running job needs resuming. No paid Gemini calls remain.
 
 ## 1. First ten minutes
 
