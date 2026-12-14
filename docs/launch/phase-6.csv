@@ -1,0 +1,17 @@
+case,run,source_pages,sha256,engine_verified,bundle_ok,min_word_recall,review_pages,pdf_positions,pdf_answers,graphs_review_needed,pdf_order_matched,pdf_order_ambiguous,publication_checks,publication_failures
+A5,initial,2,ad606e0a4b3264bf89ea830ab18bf2d0d6852d5603fc28830ad86e1c2a060cd1,True,True,1.0,,0,0,0,35,0,3,0
+A6,initial,1,35af508bac824d5207036960910e1a22e44a5bce8bebec4edd3948c3a83274ec,True,True,1.0,,62,62,0,4,0,4,0
+C5,initial,2,07c23ae513a94d01435f351e6e52a9ad6c5f3983ef3a543a42a4a3f344c19a69,True,True,1.0,,49,49,0,32,10,4,0
+C6,initial,6,7a15e47df0df8d796673150a05010ba1ed762b4f41f2e21224891158795f7f5b,True,True,1.0,,0,0,0,78,3,3,0
+G5,initial,5,1dc267b27bfacbdc7d8b95720f9d9253a43ab05b9be2fd0bfc96a65b307243f9,True,True,1.0,1 2 3,14,14,0,81,3,4,2
+G6,initial,12,132e258b2a5514a1861d1b620f19ffcf7c793fa7aef970c728793ae58ca4a259,True,True,1.0,,0,0,0,28,0,3,0
+I5,initial,2,22163cef2b4d531d9e06caecd8a5af65192109277e2e15367e70a4777a4bc119,True,True,1.0,1,0,0,0,12,0,3,0
+I6,initial,16,8a9d78f164d1760310e67d346cf5de698bcd613d059bb089900d109585a72b77,True,True,1.0,3,0,0,0,100,23,3,0
+A5,retest,2,ad606e0a4b3264bf89ea830ab18bf2d0d6852d5603fc28830ad86e1c2a060cd1,True,True,1.0,1 2,0,0,0,35,0,3,0
+A6,retest,1,35af508bac824d5207036960910e1a22e44a5bce8bebec4edd3948c3a83274ec,True,True,1.0,,58,57,0,16,0,4,0
+C5,retest,2,07c23ae513a94d01435f351e6e52a9ad6c5f3983ef3a543a42a4a3f344c19a69,True,True,1.0,,34,34,0,57,3,4,0
+C6,retest,6,7a15e47df0df8d796673150a05010ba1ed762b4f41f2e21224891158795f7f5b,True,True,1.0,3 4 5,0,0,0,78,3,3,0
+G5,retest,5,1dc267b27bfacbdc7d8b95720f9d9253a43ab05b9be2fd0bfc96a65b307243f9,True,True,1.0,1 2 3,14,14,0,81,3,4,0
+G6,retest,12,132e258b2a5514a1861d1b620f19ffcf7c793fa7aef970c728793ae58ca4a259,True,True,1.0,,0,0,0,28,0,3,0
+I5,retest,2,22163cef2b4d531d9e06caecd8a5af65192109277e2e15367e70a4777a4bc119,True,True,1.0,1 2,0,0,11,12,0,3,0
+I6,retest,16,8a9d78f164d1760310e67d346cf5de698bcd613d059bb089900d109585a72b77,True,True,1.0,3 4 12 13 14 15,0,0,0,100,23,3,0
