@@ -7,6 +7,8 @@ on:
       - "web/src/lib/**"
       - "web/src/app/api/**"
       - "web/src/components/check/**"
+      - "web/src/components/studio/**"
+      - "web/src/components/review-studio.tsx"
       - "web/tests/**"
       - ".github/workflows/conversion-benchmark.yml"
   workflow_dispatch:
@@ -38,7 +40,7 @@ jobs:
               curl -sf --retry 30 --retry-delay 2 --retry-connrefused http://127.0.0.1:8080/health
               curl -sf --retry 30 --retry-delay 2 --retry-connrefused http://127.0.0.1:8081/api/info
               python tests/run_container_burst.py
-              pytest -q tests/test_review_reading.py tests/test_p3_stress_concurrency.py tests/test_scan_readback.py tests/test_choice_groups.py tests/test_publishing.py tests/test_source_layout.py
+              pytest -q tests/test_review_reading.py tests/test_p3_stress_concurrency.py tests/test_scan_readback.py tests/test_choice_groups.py tests/test_publishing.py tests/test_source_layout.py tests/test_grouped_grids.py
             '
   review:
     runs-on: ubuntu-latest
@@ -71,3 +73,4 @@ jobs:
           export CHROME_EXE="$(command -v google-chrome)"
           node tests/verify_browser_preflight.mjs
           node tests/verify_fix_flow.mjs
+          node tests/verify_studio_editing.mjs

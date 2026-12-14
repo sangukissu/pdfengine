@@ -7,6 +7,26 @@ from app.schemas import DocumentAST, FormFieldBlock, PageMeta, TableBlock, Table
 from app.source_layout import add_plot_crops, check_layout, plots
 
 
+def test_math_review_distinguishes_plain_text_from_structured_equations():
+    from app.fidelity import flag_math_pages
+    from app.schemas import ListBlock, ListItem, MathBlock, ParagraphBlock, QuoteBlock, TextRun
+
+    pages = [PageMeta(page=i) for i in range(1, 8)]
+    runs = [TextRun(math_latex="x^2", math_spoken="x squared")]
+    blocks = [
+        ParagraphBlock(page=1, id="flat", runs=[TextRun(text="x2", math_latex=" ")]),
+        MathBlock(page=2, id="display", latex="x^2", spoken_alt="x squared"),
+        TableBlock(page=3, id="table", rows=[[TableCell(), TableCell(runs=runs)]]),
+        ListBlock(page=4, id="list", items=[ListItem(runs=runs)]),
+        QuoteBlock(page=5, id="quote", runs=runs),
+        ParagraphBlock(page=6, id="inline", runs=runs),
+    ]
+    flag_math_pages(pages, blocks, set(range(1, 7)))
+    assert "no editable formula" in pages[0].review_warnings[0]
+    assert all("Check the equations" in p.review_warnings[0] for p in pages[1:6])
+    assert not pages[6].review_warnings
+
+
 def test_shortened_names_preserve_hidden_independent_fields_on_recompile():
     fields = [
         FormFieldBlock(id=str(i), label=f"Contact {i}", hide_label=True,

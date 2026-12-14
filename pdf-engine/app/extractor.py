@@ -67,7 +67,7 @@ from app.schemas import (
     TextRun,
 )
 from app.metering import record_gemini_failure, record_gemini_usage
-from app.fidelity import NUMERIC_RECALL_THRESHOLD, flag_flattened_grids, recount_fidelity
+from app.fidelity import NUMERIC_RECALL_THRESHOLD, flag_flattened_grids, flag_math_pages, recount_fidelity
 from app.form_coverage import flag_field_gaps, printed_prompts, qualify_symbol_fields, recover_printed_fields
 from app.passage_fidelity import check_passages
 from app.handouts import check_panels, numbered_panels
@@ -1204,6 +1204,7 @@ async def extract_pdf_to_ast(
         widget_fields_by_page = prepare_page_widgets_in_memory(doc, selected_pages)
         prompt_widgets_by_page: dict[int, list[dict]] = {}
         incomplete_reads: dict[int, int] = {}
+        notation_pages: set[int] = set()
         seen_prompt_widget_names: set[str] = set()
         for pnum in selected_pages:
             unique_specs: list[dict] = []
@@ -1801,9 +1802,7 @@ async def extract_pdf_to_ast(
                 if use_gemini:
                     check_passages(p_blocks, p_meta, b_item.get("native_text"))
                 if b_item["pq"].has_math_notation:
-                    p_meta.review_warnings.append(
-                        "Check the equations against the original, especially powers, subscripts and spoken descriptions."
-                    )
+                    notation_pages.add(pnum)
                 figures_cropped += p_cropped
                 if p_meta.low_recall_warning or p_meta.is_scanned:
                     flagged_pages.append(pnum)
@@ -1983,6 +1982,7 @@ async def extract_pdf_to_ast(
 
     flag_field_gaps(normalized, prompt_widgets_by_page, incomplete_reads)
     flag_flattened_grids(normalized.pages_meta, normalized.blocks)
+    flag_math_pages(normalized.pages_meta, normalized.blocks, notation_pages)
     normalized.flagged_pages = sorted(
         set(normalized.flagged_pages) | {m.page for m in normalized.pages_meta if m.low_recall_warning or m.review_warnings}
     )

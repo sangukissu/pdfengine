@@ -33,7 +33,20 @@ try {
       if (node.type === "content") return byId.get(node.id) ?? "";
       return (node.children ?? []).map(textOf).join("");
     }
-    pages.push(textOf(tree));
+    if (process.argv.includes("--cells")) {
+      const cells = [];
+      function visit(node) {
+        if (node.role === "TH" || node.role === "TD") {
+          cells.push([node.role, textOf(node)]);
+        } else {
+          for (const child of node.children ?? []) visit(child);
+        }
+      }
+      visit(tree);
+      pages.push(cells);
+    } else {
+      pages.push(textOf(tree));
+    }
     page.cleanup();
   }
   process.stdout.write(JSON.stringify(pages));

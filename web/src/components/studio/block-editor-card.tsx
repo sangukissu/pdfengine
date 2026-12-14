@@ -12,7 +12,9 @@ import {
 } from "@/components/icons";
 import type { Block, TextRun } from "@/lib/a11y/ast-schema";
 import { figureAssetPath, normalizeListItem } from "./studio-helpers";
-import { FIELD_SM, GHOST_SM, HELP, ICON_BTN_SM, LABEL, SELECT_SM, TEXTAREA } from "@/components/app/ui";
+import { hasNotation, NotationFields } from "./notation-fields";
+import { TableCells, tableLayout } from "./table-cells";
+import { FIELD_SM, GHOST_SM, ICON_BTN_SM, LABEL, SELECT_SM, TEXTAREA } from "@/components/app/ui";
 
 function runsToPlainText(runs: TextRun[]): string {
   return runs.map((r) => r.text).join("");
@@ -118,7 +120,7 @@ export function BlockEditorCard({
               Make paragraph
             </button>
           )}
-          {block.type === "paragraph" && (
+          {block.type === "paragraph" && !hasNotation(block.runs) && (
             <button
               type="button"
               className={SMALL_TEXT_BTN}
@@ -177,7 +179,9 @@ export function BlockEditorCard({
 
         {block.type === "paragraph" && (
           <>
-            <textarea
+            {hasNotation(block.runs) ? (
+              <NotationFields label="Paragraph" runs={block.runs} onChange={runs => onChange({ ...block, runs })} />
+            ) : <textarea
               rows={3}
               aria-label="Paragraph text"
               value={runsToPlainText(block.runs)}
@@ -205,7 +209,7 @@ export function BlockEditorCard({
                 onChange({ ...block, runs: rebuilt });
               }}
               className={TEXTAREA}
-            />
+            />}
             {block.runs.some((r) => Boolean(r.href)) && (
               <div className="plate-corners-xs bg-surface-2 p-3">
                 <p className="flex items-center gap-1.5 text-[13px] font-medium text-ink-3">
@@ -314,7 +318,11 @@ export function BlockEditorCard({
                     >
                       <IndentIcon size={16} className="size-4" />
                     </button>
-                    <input
+                    {hasNotation(item.runs) ? (
+                      <NotationFields label={`Item ${idx + 1}`} runs={item.runs}
+                        onChange={runs => onChange({ ...block, items: block.items.map((it,i) =>
+                          i === idx ? { ...item, runs } : it) })} />
+                    ) : <input
                       type="text"
                       aria-label={`Item ${idx + 1}`}
                       value={runsToPlainText(item.runs)}
@@ -330,7 +338,7 @@ export function BlockEditorCard({
                         })
                       }
                       className={`${FIELD_SM} ml-1 min-w-0 flex-1`}
-                    />
+                    />}
                     <button
                       type="button"
                       aria-label={`Remove item ${idx + 1}`}
@@ -404,7 +412,7 @@ export function BlockEditorCard({
                 type="button"
                 className={SMALL_TEXT_BTN}
                 onClick={() => {
-                  const colCount = Math.max(1, block.rows[0]?.length ?? 2);
+                  const colCount = tableLayout(block.rows).width || 2;
                   const newRow = Array.from({ length: colCount }, () => ({ text: "", colspan: 1, rowspan: 1 }));
                   onChange({ ...block, rows: [...block.rows, newRow] });
                 }}
@@ -413,48 +421,7 @@ export function BlockEditorCard({
                 Add row
               </button>
             </div>
-            <div
-              tabIndex={0}
-              role="region"
-              aria-label={block.caption ? `Cells of ${block.caption}` : "Table cells"}
-              className="plate-corners-xs max-h-72 overflow-auto bg-surface-2 p-1 outline-none focus-visible:ring-[3px] focus-visible:ring-primary/35"
-            >
-              <table className="w-full border-separate border-spacing-0.5 text-left text-[13px]">
-                <tbody>
-                  {block.rows.map((row, rIdx) => (
-                    <tr key={rIdx}>
-                      {row.map((cell, cIdx) => (
-                        <td key={cIdx} className="p-0">
-                          <input
-                            type="text"
-                            aria-label={`Row ${rIdx + 1}, column ${cIdx + 1}`}
-                            value={cell.text || (cell.runs ? runsToPlainText(cell.runs) : "")}
-                            onChange={(e) =>
-                              onChange({
-                                ...block,
-                                rows: block.rows.map((r, ri) =>
-                                  ri === rIdx
-                                    ? r.map((c, ci) =>
-                                        ci === cIdx ? { ...c, text: e.target.value, runs: null } : c
-                                      )
-                                    : r
-                                ),
-                              })
-                            }
-                            className={`h-8 w-full min-w-[84px] rounded-[8px] px-2 text-[13px] text-ink outline-none transition-[background-color,box-shadow] focus:shadow-[0_0_0_2px_var(--primary)] ${
-                              rIdx < block.header_rows ? "bg-surface-4 font-medium" : "bg-surface"
-                            }`}
-                          />
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <p className={HELP}>
-              {block.rows.length} rows × {block.rows[0]?.length ?? 0} columns
-            </p>
+            <TableCells block={block} onChange={onChange} />
           </>
         )}
 
@@ -539,7 +506,9 @@ export function BlockEditorCard({
           </div>
         )}
 
-        {block.type === "quote" && (
+        {block.type === "quote" && (hasNotation(block.runs) ? (
+          <NotationFields label="Quote" runs={block.runs} onChange={runs => onChange({ ...block, runs })} />
+        ) : (
           <textarea
             rows={2}
             aria-label="Quote text"
@@ -549,7 +518,7 @@ export function BlockEditorCard({
             }
             className={`${TEXTAREA} italic`}
           />
-        )}
+        ))}
 
         {block.type === "code" && (
           <>

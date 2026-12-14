@@ -4,7 +4,9 @@ import re
 
 import pymupdf as fitz
 
-from app.schemas import HeadingBlock, ParagraphBlock, TableBlock, TableCell, TextRun
+from app.grouped_grids import grouped_grids
+from app.sideways_grid import sideways_grid
+from app.schemas import FigureBlock, HeadingBlock, ParagraphBlock, TableBlock, TableCell, TextRun
 
 
 def ruled_grids(page):
@@ -71,23 +73,46 @@ def restore_tables(page, blocks, meta, prior):
     """Replace only fully accounted-for prose on simple pages, never an edited AST."""
     if (meta.text_layer_trust != "high" or meta.is_scanned or meta.was_two_up_split
             or page.first_widget or page.get_links() or not blocks
-            or any(not isinstance(b, (HeadingBlock, ParagraphBlock)) for b in blocks)
+            or any(not isinstance(b, (HeadingBlock, ParagraphBlock, FigureBlock)) for b in blocks)
             or any(r.href or r.math_latex or r.footnote_text or r.code or r.lang
                    for b in blocks if isinstance(b, ParagraphBlock) for r in b.runs)):
         return None
     grids = ruled_grids(page)
-    if not grids or any(not (2 <= t.col_count <= 16 and 3 <= t.row_count <= 100) for t in grids):
+    if not grids or len(grids) > 100:
         return None
     lines = []
+    raw = []
     for b in page.get_text("dict", flags=fitz.TEXTFLAGS_DICT & ~fitz.TEXT_PRESERVE_IMAGES)["blocks"]:
         for line in b.get("lines", []):
             spans = [s for s in line["spans"] if s["text"].strip()]
             text = "".join(s["text"] for s in line["spans"]).strip()
             if text:
+                raw.append(line)
                 lines.append((line["bbox"], text, all(s["flags"] & 16 for s in spans)))
-    flat = " ".join(b.text if isinstance(b, HeadingBlock) else "".join(r.text for r in b.runs) for b in blocks)
+    figures = [b for b in blocks if isinstance(b, FigureBlock)]
+    flat = " ".join(b.text if isinstance(b, HeadingBlock) else "".join(r.text for r in b.runs)
+                    for b in blocks if not isinstance(b, FigureBlock))
     expected = _tokens(" ".join(line[1] for line in lines))
     if not lines or expected != _tokens(flat) or len(lines) > 1500:
+        return None
+    headings = {b.text: b.level for b in blocks if isinstance(b, HeadingBlock)}
+    if len(grids) == 1 and all(l["dir"] == (0, -1) for l in raw):
+        rebuilt = sideways_grid(page, grids[0], meta.page, figures, _tokens, expected)
+        if rebuilt:
+            blocks[:] = rebuilt
+            meta.review_warnings.append(
+                "Check the restored subcolumns, dates and symbols against the source key. "
+                "Outlined printing outside the grid may be missing."
+            )
+        return None
+    if any(l["dir"] != (1, 0) for l in raw):
+        return None
+    if not figures and len(grids) > 1:
+        grouped = grouped_grids(grids, raw, meta.page, page.rect.height, headings, prior)
+        if grouped:
+            blocks[:], carry = grouped
+            return carry
+    if any(not (2 <= t.col_count <= 16 and 3 <= t.row_count <= 100) for t in grids):
         return None
     lines.sort(key=lambda line: (round(line[0][1] / 3), line[0][0]))
     positioned = []
@@ -108,7 +133,14 @@ def restore_tables(page, blocks, meta, prior):
         lines = [l for l in lines if _center(l[0]) not in box]
         if box.y1 > page.rect.height * .8:
             carry = (meta.page, xs, table.rows[0])
-    headings = {b.text: b.level for b in blocks if isinstance(b, HeadingBlock)}
+    for figure in figures:
+        if not figure.bbox or len(figure.bbox) != 4:
+            return None
+        top, _, bottom, _ = figure.bbox
+        top, bottom = (v * page.rect.height / 1000 for v in (top, bottom))
+        if any(top < g.bbox[3] and bottom > g.bbox[1] for g in grids):
+            return None
+        positioned.append((top, figure))
     for j, (rect, text, bold) in enumerate(lines):
         args = dict(id=f"p{meta.page}-line{j}", page=meta.page)
         block = (HeadingBlock(**args, text=text, level=headings[text]) if text in headings else

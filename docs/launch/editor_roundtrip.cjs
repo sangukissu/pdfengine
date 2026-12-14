@@ -39,6 +39,7 @@ module.exports = async function openEditor(context) {
       return {
         text: normalize(doc.body.textContent),
         outline: values("h1,h2,h3,h4,h5,h6,table,th,td").map(el => el.tagName),
+        cells: values("th,td").map(el => [el.id, el.scope, el.headers, el.colSpan, el.rowSpan, normalize(el.textContent)]),
         languages: values("[lang]").map(el => el.lang),
         links: values("a[href]").map(el => el.getAttribute("href")),
         math: values(".math-inline,.math-block").map(el => [el.getAttribute("aria-label"), normalize(el.textContent),

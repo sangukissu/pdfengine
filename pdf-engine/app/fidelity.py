@@ -14,7 +14,7 @@ from typing import Iterable, Optional
 
 from app.config import settings
 from app.normalizer import extract_plain_text_from_blocks, numeric_recall_from_text, word_recall_from_text
-from app.schemas import Block, HeadingBlock, ListBlock, PageMeta, ParagraphBlock, TableBlock
+from app.schemas import Block, HeadingBlock, ListBlock, MathBlock, PageMeta, ParagraphBlock, QuoteBlock, TableBlock
 
 NUMERIC_RECALL_THRESHOLD = 0.995
 
@@ -135,6 +135,39 @@ def fidelity_sentence(f: Optional[Fidelity]) -> Optional[str]:
             f"{skipped:,} {'page has' if skipped == 1 else 'pages have'} no reliable text to compare)"
         )
     return sentence + "."
+
+
+def flag_math_pages(pages_meta: list[PageMeta], blocks: list[Block], detected: set[int]) -> None:
+    """Compare source hints with editable equations left after normalization."""
+    if not detected:
+        return
+    recovered = set()
+    for block in blocks:
+        if block.page not in detected:
+            continue
+        if isinstance(block, MathBlock):
+            if block.latex.strip():
+                recovered.add(block.page)
+            continue
+        if isinstance(block, (ParagraphBlock, QuoteBlock)):
+            groups = [block.runs]
+        elif isinstance(block, ListBlock):
+            groups = [item.runs for item in block.items]
+        elif isinstance(block, TableBlock):
+            groups = [cell.runs or [] for row in block.rows for cell in row]
+        else:
+            continue
+        if any((run.math_latex or "").strip() for runs in groups for run in runs):
+            recovered.add(block.page)
+    for meta in pages_meta:
+        if meta.page in detected:
+            meta.review_warnings.append(
+                "Check the equations against the original, especially powers, subscripts and spoken descriptions."
+                if meta.page in recovered else
+                "This page may contain math, but no editable formula was recovered here. "
+                "Check powers, subscripts, symbols and fractions against the original. "
+                "Under Add to page, choose Formula for missing equations and their spoken descriptions."
+            )
 
 
 def flag_flattened_grids(pages_meta: list[PageMeta], blocks: list[Block]) -> None:

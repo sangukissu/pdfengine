@@ -101,6 +101,9 @@ export function escapeHtml(str: string): string {
 function renderRunsHtml(runs: TextRun[]): string {
   return runs
     .map((r) => {
+      if (r.math_latex) {
+        return `<code role="math" aria-label="${escapeHtml(r.math_spoken || r.math_latex)}">${escapeHtml(r.math_latex)}</code>`;
+      }
       let out = escapeHtml(r.text);
       if (r.code) out = `<code>${out}</code>`;
       const color = r.color && /^#[0-9a-fA-F]{6}$/.test(r.color) && !r.href ? r.color : null;
@@ -165,7 +168,7 @@ export function buildLiveHtmlPreview(ast: DocumentAST, pageFilter?: number): str
                     : "";
                   const cs = c.colspan > 1 ? ` colspan="${c.colspan}"` : "";
                   const rs = c.rowspan > 1 ? ` rowspan="${c.rowspan}"` : "";
-                  const inner = c.runs && c.runs.length > 0 ? renderRunsHtml(c.runs) : escapeHtml(c.text);
+                  const inner = c.runs && c.runs.length > 0 ? renderRunsHtml(c.runs) : escapeHtml(c.text).replaceAll("\n", "<br>");
                   return `<${tag}${scope}${cs}${rs}>${inner}</${tag}>`;
                 })
                 .join("");

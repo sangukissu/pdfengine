@@ -547,6 +547,22 @@ def _compute_figure_width_typst(
     return width_str
 
 
+def _wide_columns(block: TableBlock, count: int) -> str:
+    """Give long row labels and unmerged headers room beside narrow numeric data."""
+    widths = [1.0] * count
+    if count >= 13 and block.has_row_headers:
+        for row in block.rows:
+            if sum(c.colspan for c in row) != count:
+                continue
+            col = 0
+            for cell in row:
+                if cell.colspan == 1:
+                    longest = max(map(len, cell.text.split()), default=0)
+                    widths[col] = max(widths[col], min(2.6, (longest + 2) / 6))
+                col += cell.colspan
+    return "(" + ", ".join(f"{w:.3g}fr" for w in widths) + ")"
+
+
 def _render_table_typst(
     block: TableBlock,
     *,
@@ -575,7 +591,7 @@ def _render_table_typst(
     use_tabloid = use_landscape and num_cols >= 13
 
     inset_pt = "4.5pt" if use_tabloid else ("5.5pt" if use_landscape else "7pt")
-    cols_spec = f"({', '.join(['1fr'] * num_cols)})" if num_cols >= 6 else str(num_cols)
+    cols_spec = _wide_columns(block, num_cols) if num_cols >= 6 else str(num_cols)
 
     tbl_lines: list[str] = []
     tbl_lines.append("table(")

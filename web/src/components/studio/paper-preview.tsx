@@ -39,6 +39,7 @@ function RunsView({ runs }: { runs: TextRun[] }) {
   return (
     <>
       {runs.map((r, i) => {
+        if (r.math_latex) return <code key={i} role="math" aria-label={r.math_spoken || r.math_latex}>{r.math_latex}</code>;
         let node: React.ReactNode = <TextWithBlanks text={r.text} />;
         if (r.code) {
           node = (
@@ -154,7 +155,8 @@ function BlockView({
     }
     case "table":
       return (
-        <div style={{ margin: "12px 0 14px" }}>
+        <div tabIndex={0} role="region" aria-label={blk.caption || "Table preview"}
+          style={{ margin: "12px 0 14px", overflowX: "auto" }}>
           {blk.caption && (
             <div style={{ fontWeight: 700, fontSize: "12.5px", color: "#0f172a", marginBottom: "5px" }}>
               {blk.caption}
@@ -180,6 +182,7 @@ function BlockView({
                         colSpan={cell.colspan > 1 ? cell.colspan : undefined}
                         rowSpan={cell.rowspan > 1 ? cell.rowspan : undefined}
                         style={{
+                          whiteSpace: "pre-line",
                           border: "1px solid #64748b",
                           padding: "5px 8px",
                           textAlign: "start",

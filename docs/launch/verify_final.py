@@ -11,6 +11,7 @@ import pymupdf
 
 from run_final import sources
 from verify_candidate import form_check, reading_outputs, read_pdf
+from verify_grids import verify_grids
 
 
 def tokens(text):
@@ -59,10 +60,11 @@ def verify(source, candidate):
     if code == "C5":
         assert Counter(b["page"] for b in blocks if b["type"] == "form_field") == {1: 17, 2: 17}
     risks = []
-    if code == "A5" and {b["page"] for b in blocks if b["type"] == "table"} != {1, 2}:
-        risks.append("calendar grid missing")
-    if code == "C6" and not kinds["table"]:
-        risks.append("check instructions against grouped entries")
+    if code in ("A5", "C6"):
+        if kinds["table"]:
+            verify_grids(folder, blocks)
+        else:
+            risks.append("missing source grids")
     if code == "I5":
         figures = [b for b in blocks if b["type"] == "figure" and not b.get("is_decorative")]
         if len(figures) != 11 or any(not b.get("caption") or b.get("needs_human_alt_review") for b in figures):
