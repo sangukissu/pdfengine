@@ -2,7 +2,7 @@
 
 **Decision date: 27 December 2026.** Public launch requires every gate below. If any gate fails, report the failing workflow, reserve one seven-day sprint for those blockers and decide again by 3 January 2027. No automatic expansion of scope or test population.
 
-**Public launch on hold · Phase 6 evaluated on 14 December.** All eight final PDFs verified structurally. The [Phase 6 report](phase-6.md) and [scorecard](phase-6.csv) record the calendar, mathematical content and patient instruction blockers. All eight reserved files have now been used. The public app remains on Phase 1.
+**Public launch on hold · 14 December.** The [layout retest](phase-6-layout.md) and [23-conversion scorecard](phase-6-layout.csv) show the new calendar and clinical table checks passing. Both final instructor tasks still fail and provider settlement remains unverified. The [original Phase 6 report](phase-6.md) and [initial scorecard](phase-6.csv) preserve the earlier results. All eight reserved files have now been used. The public app remains on Phase 1.
 
 [Phase 5](phase-5.md) records the four buyer workflows, [50 browser results](phase-5.csv) and viewer limitations. [Phase 3 application journeys](phase-3.md) passed with simulated payment. Provider settlement remains open. [Phase 4](phase-4.md) completed [30 hosted jobs](phase-4.csv) on production resources. The [scan and form retest](phase-2-ocr.md), [scorecard](phase-2-ocr.csv) and [initial conversion report](phase-2.md) preserve the original results.
 

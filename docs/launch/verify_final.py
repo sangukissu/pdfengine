@@ -12,6 +12,7 @@ import pymupdf
 from run_final import sources
 from verify_candidate import form_check, reading_outputs, read_pdf
 from verify_grids import verify_grids
+from verify_equations import check_equations
 
 
 def tokens(text):
@@ -69,10 +70,10 @@ def verify(source, candidate):
         figures = [b for b in blocks if b["type"] == "figure" and not b.get("is_decorative")]
         if len(figures) != 11 or any(not b.get("caption") or b.get("needs_human_alt_review") for b in figures):
             risks.append("check graph associations and descriptions")
-    if code in ("I5", "I6") and not kinds["math"] and not any(
-        run.get("math_latex") for b in blocks for run in b.get("runs", [])
-    ):
-        risks.append("no semantic equations detected")
+    if code in ("I5", "I6"):
+        # Source exercises, derivative labels, calculus examples and set relations.
+        pages = [1, 2] if code == "I5" else [3, 4, 12, 13, 14, 15]
+        risks.extend(check_equations(folder, blocks, pages))
     print(code, "verified", report["flagged_pages"], risks)
     return risks
 
