@@ -178,3 +178,13 @@ test("a failed ledger write cannot leave the document marked refunded without cr
   assert.equal((await refundPageCredits(db, "demo")).refunded, false);
   assert.equal((await ensureWallet(db, "reader")).pageCredits, 3);
 });
+
+test("a delayed compile_complete callback cannot hijack a retried processing or review document", async () => {
+  const db = await setup(0);
+  await claimFreeTrial(db, "reader", "demo", 3);
+  await db.exec("UPDATE documents SET status='processing'");
+  const stale = await processEngineCallback(db, complete);
+  assert.equal(stale.body.ignored, true);
+  assert.equal(await db.prepare("SELECT status FROM documents").first("status"), "processing");
+  assert.equal(await db.prepare("SELECT firstVerifiedAt FROM documents").first("firstVerifiedAt"), null);
+});

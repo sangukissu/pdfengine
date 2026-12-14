@@ -39,7 +39,12 @@ function RunsView({ runs }: { runs: TextRun[] }) {
   return (
     <>
       {runs.map((r, i) => {
-        if (r.math_latex) return <code key={i} role="math" aria-label={r.math_spoken || r.math_latex}>{r.math_latex}</code>;
+        if (r.math_latex != null) {
+          const expr = r.math_latex.trim();
+          const spoken = (r.math_spoken || "").trim();
+          if (!expr && !spoken) return null;
+          return <code key={i} role="math" aria-label={spoken || expr}>{expr || spoken}</code>;
+        }
         let node: React.ReactNode = <TextWithBlanks text={r.text} />;
         if (r.code) {
           node = (
@@ -251,9 +256,13 @@ function BlockView({
         </figure>
       );
     }
-    case "math":
+    case "math": {
+      const expr = blk.latex.trim();
+      const spoken = blk.spoken_alt.trim();
       return (
         <div
+          role="math"
+          aria-label={spoken || expr || "Formula"}
           style={{
             margin: "12px 0",
             padding: "8px 12px",
@@ -262,11 +271,13 @@ function BlockView({
             borderRadius: "4px",
             fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
             fontSize: "12.5px",
+            color: expr || spoken ? "#0f172a" : "#64748b",
           }}
         >
-          {blk.latex}
+          {expr || spoken || "Formula (enter LaTeX to preview)"}
         </div>
       );
+    }
     case "quote":
       return (
         <blockquote

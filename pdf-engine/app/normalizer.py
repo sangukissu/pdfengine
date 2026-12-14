@@ -6,6 +6,12 @@ from collections.abc import Callable
 from copy import deepcopy
 from itertools import groupby
 
+from app.math_speech import (
+    canonicalize_latex,
+    latex_to_spoken,
+    promote_algebraic_runs,
+    split_aligned_latex,
+)
 from app.preprocess import (
     GIANT_FIGURE_AREA_GUARD,
     NON_INFORMATIONAL_FIGURE_KINDS,
@@ -341,7 +347,7 @@ def _clean_runs(
     cleaned: list[TextRun] = []
     for run in runs:
         clean_text = sanitize_pua_and_control(run.text or "")
-        math_latex_val = (run.math_latex or "").strip() or None
+        math_latex_val = canonicalize_latex(run.math_latex or "") or None
         math_spoken_val = sanitize_pua_and_control((run.math_spoken or "").strip()) or None
         if math_latex_val and not clean_text:
             m_ord = _INLINE_MATH_ORDINAL_ONLY_RE.match(math_latex_val)
@@ -349,14 +355,22 @@ def _clean_runs(
                 clean_text = f"{re.sub(r'\s+', '', m_ord.group(1))}{m_ord.group(2) or m_ord.group(3)}"
                 math_latex_val = None
                 math_spoken_val = None
+        if math_latex_val and not math_spoken_val:
+            math_spoken_val = latex_to_spoken(math_latex_val) or f"Mathematical expression: {math_latex_val}"
+        if math_latex_val and clean_text:
+            # Visual output renders from math_latex; strip combining diacritics from fallback text so anchor matching stays clean.
+            clean_text = re.sub(r"[\u0300-\u036f]", "", clean_text)
         if not run.code:
-            # Font changes can isolate a decimal point, thousands separator or
-            # sentence boundary in its own span. Judge these at paragraph level.
-            if len(runs) == 1 or not re.fullmatch(r"\s*[.,;:]\s*", clean_text):
-                clean_text = strip_decorative_ascii_borders(clean_text)
-            clean_text = _tidy_line_breaks(clean_text)
-            clean_text = re.sub(r"[ \t]{2,}", " ", clean_text)
-            clean_text = _normalize_prose_latex_and_dates(clean_text)
+            if len(runs) > 1 and clean_text and not clean_text.strip():
+                clean_text = " "
+            else:
+                # Font changes can isolate a decimal point, thousands separator or
+                # sentence boundary in its own span. Judge these at paragraph level.
+                if len(runs) == 1 or not re.fullmatch(r"\s*[.,;:]\s*", clean_text):
+                    clean_text = strip_decorative_ascii_borders(clean_text)
+                clean_text = _tidy_line_breaks(clean_text)
+                clean_text = re.sub(r"[ \t]{2,}", " ", clean_text)
+                clean_text = _normalize_prose_latex_and_dates(clean_text)
         # A footnote is one line of text: a newline in it would read as markup in the PDF.
         clean_fn = re.sub(r"\s+", " ", sanitize_pua_and_control(run.footnote_text or "")).strip() or None
         has_inline_math = bool(math_latex_val)
@@ -436,7 +450,7 @@ def _clean_runs(
                 color=None if href else sanitize_color(run.color),
             )
         )
-    return _keep_meaningful_breaks(cleaned)
+    return promote_algebraic_runs(_keep_meaningful_breaks(cleaned))
 
 
 # ------------------------------------------------------------------------------
@@ -3782,21 +3796,36 @@ def normalize_ast(
             )
 
         elif isinstance(blk, MathBlock):
-            latex = (blk.latex or "").strip()
+            latex = canonicalize_latex(blk.latex or "")
             spoken = re.sub(r"\s+", " ", (blk.spoken_alt or "")).strip()
             if not latex and not spoken:
                 continue
-            if not spoken:
-                spoken = f"Mathematical expression: {latex}"
-            normalized_blocks.append(
-                MathBlock(
-                    id=blk.id,
-                    page=blk.page,
-                    latex=latex or spoken,
-                    spoken_alt=spoken,
-                    display=blk.display,
+            aligned_lines = [canonicalize_latex(ln) for ln in split_aligned_latex(latex)] if latex else []
+            if len(aligned_lines) > 1:
+                for line_idx, line_latex in enumerate(aligned_lines, start=1):
+                    line_spoken = latex_to_spoken(line_latex) or f"Mathematical expression: {line_latex}"
+                    normalized_blocks.append(
+                        MathBlock(
+                            id=f"{blk.id}-{line_idx}",
+                            page=blk.page,
+                            latex=line_latex,
+                            spoken_alt=line_spoken,
+                            display=blk.display,
+                        )
+                    )
+            else:
+                single_latex = aligned_lines[0] if aligned_lines else latex
+                if not spoken:
+                    spoken = latex_to_spoken(single_latex) or f"Mathematical expression: {single_latex}"
+                normalized_blocks.append(
+                    MathBlock(
+                        id=blk.id,
+                        page=blk.page,
+                        latex=single_latex or spoken,
+                        spoken_alt=spoken,
+                        display=blk.display,
+                    )
                 )
-            )
 
         elif isinstance(blk, QuoteBlock):
             runs = _clean_runs(

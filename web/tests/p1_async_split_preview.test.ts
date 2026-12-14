@@ -603,6 +603,7 @@ test("Async compile lock, processEngineCallback (extract/compile/fail refund vs 
   const dB = await debitPageCredits(db, "u-comp", "doc-verified", 20, { astKey: "docs/doc-verified/ast.json" });
   assert.equal(dB.success, true);
   assert.equal(dB.remainingCredits, 80);
+  await db.prepare(`UPDATE "documents" SET "status" = 'compiling' WHERE "id" = 'doc-verified'`).run();
 
   const cbComp = await processEngineCallback(db, {
     document_id: "doc-verified",

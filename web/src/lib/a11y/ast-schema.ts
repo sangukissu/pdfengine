@@ -450,7 +450,7 @@ export interface CompileResponse {
 
 function listItemText(item: TextRun[] | { runs: TextRun[] }): string {
   const runs = Array.isArray(item) ? item : item.runs;
-  return runs.map((r) => r.text).join("");
+  return spokenRuns(runs);
 }
 
 const FIELD_TYPE_WORDS: Record<string, string> = {
@@ -472,12 +472,15 @@ function spokenRuns(runs: TextRun[]): string {
   let i = 0;
   while (i < runs.length) {
     const r = runs[i];
-    if (r.math_spoken) {
+    if (r.math_latex != null) {
+      out += r.math_spoken?.trim() || r.math_latex.trim();
+      i++;
+    } else if (r.math_spoken) {
       out += r.math_spoken;
       i++;
     } else if (r.href) {
       let text = "";
-      while (i < runs.length && runs[i].href === r.href && !runs[i].math_spoken) text += runs[i++].text;
+      while (i < runs.length && runs[i].href === r.href && runs[i].math_latex == null && !runs[i].math_spoken) text += runs[i++].text;
       out += text.trim() ? `${text} (link)` : text;
     } else {
       out += r.text;
@@ -553,10 +556,14 @@ export function buildScreenReaderScript(
         });
         break;
       case "math":
-        lines.push({ id: blk.id, role: "Formula", spoken: blk.spoken_alt });
+        lines.push({
+          id: blk.id,
+          role: "Formula",
+          spoken: blk.spoken_alt.trim() || blk.latex.trim() || "Formula needs text.",
+        });
         break;
       case "quote":
-        lines.push({ id: blk.id, role: "Quote", spoken: blk.runs.map((r) => r.text).join("") });
+        lines.push({ id: blk.id, role: "Quote", spoken: spokenRuns(blk.runs) });
         break;
       case "code":
         lines.push({ id: blk.id, role: "Code", spoken: blk.code });

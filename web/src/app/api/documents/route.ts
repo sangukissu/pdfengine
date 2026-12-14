@@ -1,6 +1,7 @@
 import { getBindings } from "@/lib/cf/bindings";
 import { getSession } from "@/lib/accounts/session";
 import { ensureWallet } from "@/lib/accounts/credits";
+import { freeTrialAvailable } from "@/lib/a11y/free-trial";
 import { listUserDocuments, serializeDocumentSummaryForClient } from "@/lib/a11y/documents";
 
 export const dynamic = "force-dynamic";
@@ -16,13 +17,15 @@ export async function GET() {
     return Response.json({ error: "Database unavailable" }, { status: 503 });
   }
 
-  const [wallet, docs] = await Promise.all([
+  const [wallet, docs, canUseFreeTrial] = await Promise.all([
     ensureWallet(bindings.db, session.user.id),
     listUserDocuments(bindings.db, session.user.id, 50),
+    freeTrialAvailable(bindings.db, session.user.id),
   ]);
 
   return Response.json({
     wallet,
+    freeTrialAvailable: canUseFreeTrial,
     documents: docs.map(serializeDocumentSummaryForClient),
   });
 }

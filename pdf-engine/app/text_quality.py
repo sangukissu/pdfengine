@@ -8,6 +8,8 @@ from typing import Literal
 
 import pymupdf as fitz
 
+from app.tex_fonts import decode_tex_span
+
 TextLayerTrust = Literal[
     "high",
     "untrusted_mojibake",
@@ -717,7 +719,10 @@ def strip_repeated_headers_footers_and_watermarks(
             if blk.get("type") != 0:
                 continue
             for line in blk.get("lines", []):
-                txt = "".join(s.get("text", "") for s in line.get("spans", [])).strip()
+                txt = "".join(
+                    decode_tex_span(s.get("font", ""), s.get("text", ""))
+                    for s in line.get("spans", [])
+                ).strip()
                 if not txt:
                     continue
                 bbox = line.get("bbox") or (0.0, 0.0, 0.0, 0.0)

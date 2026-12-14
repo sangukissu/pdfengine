@@ -316,6 +316,16 @@ export function ReviewStudio({
         }
         setDoc(next);
         setBuilding(false);
+        if (next.status === "failed" || next.status === "audited") {
+          // Refresh wallet balance & free-trial availability so refunded credits/trials appear immediately.
+          fetch("/api/documents", { cache: "no-store" })
+            .then((r) => (r.ok ? r.json() : null))
+            .then((walletData: { wallet?: { pageCredits?: number }; freeTrialAvailable?: boolean } | null) => {
+              if (typeof walletData?.wallet?.pageCredits === "number") setCredits(walletData.wallet.pageCredits);
+              if (typeof walletData?.freeTrialAvailable === "boolean") setFreeTrial(walletData.freeTrialAvailable);
+            })
+            .catch(() => {});
+        }
         if (prevStatus === "compiling") {
           if (next.status === "verified" && !next.errorMessage) {
             setEditedSinceVerify(false);
@@ -1329,7 +1339,12 @@ export function ReviewStudio({
       {stage === "failed" && (
         <Notice tone="bad">
           {failureMessage(doc.errorCode)}
-          {doc.creditsRefunded ? " Its pages are back in your balance." : ""} You can try again.
+          {doc.creditsRefunded
+            ? " Its pages are back in your balance."
+            : doc.creditsCharged === 0 && freeTrial
+              ? " Your free document trial is still available."
+              : ""}{" "}
+          You can try again.
         </Notice>
       )}
 

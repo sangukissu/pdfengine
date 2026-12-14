@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import re
 
+from app.math_environments import grid_rows
+
 # Complete LaTeX -> Typst symbol & operator table
 _LATEX_SYMBOL_MAP: dict[str, str] = {
     # Lowercase Greek
@@ -72,7 +74,7 @@ _KNOWN_FUNCS: frozenset[str] = frozenset({
 _UNARY_ACCENTS: dict[str, str] = {
     "hat": "hat",
     "widehat": "hat",
-    "bar": "macron",
+    "bar": "overline",
     "overline": "overline",
     "underline": "underline",
     "vec": "arrow",
@@ -114,10 +116,15 @@ _LATEX_TO_UNICODE: list[tuple[str, str]] = [
     (r"\neq", "≠"), (r"\ne", "≠"), (r"\approx", "≈"), (r"\equiv", "≡"),
     (r"\times", "×"), (r"\cdot", "·"), (r"\pm", "±"), (r"\mp", "∓"),
     (r"\div", "÷"), (r"\infty", "∞"), (r"\partial", "∂"), (r"\nabla", "∇"),
-    (r"\sum", "∑"), (r"\prod", "∏"), (r"\int", "∫"), (r"\sqrt", "√"),
+    (r"\sum", "∑"), (r"\prod", "∏"), (r"\iiint", "∭"), (r"\iint", "∬"), (r"\oint", "∮"),
+    (r"\int", "∫"), (r"\sqrt", "√"),
+    (r"\bigcup", "⋃"), (r"\bigcap", "⋂"),
+    (r"\emptyset", "∅"), (r"\varnothing", "∅"),
+    (r"\cdots", "…"), (r"\ldots", "…"), (r"\dots", "…"),
     (r"\rightarrow", "→"), (r"\to", "→"), (r"\leftarrow", "←"),
     (r"\Rightarrow", "⇒"), (r"\Leftrightarrow", "⇔"),
     (r"\in", "∈"), (r"\notin", "∉"), (r"\subset", "⊂"), (r"\subseteq", "⊆"),
+    (r"\supset", "⊃"), (r"\supseteq", "⊇"),
     (r"\cup", "∪"), (r"\cap", "∩"), (r"\forall", "∀"), (r"\exists", "∃"),
     (r"\degree", "°"), (r"\circ", "°"),
 ]
@@ -233,64 +240,6 @@ class _LatexParser:
                 self.pos += 1
         raise _ConversionError(f"Unclosed environment \\begin{{{env_name}}}")
 
-    def _split_env_rows(self, body: str) -> list[str]:
-        rows: list[str] = []
-        buf: list[str] = []
-        depth = 0
-        i = 0
-        n = len(body)
-        while i < n:
-            if body.startswith("\\\\", i) and depth == 0:
-                rows.append("".join(buf).strip())
-                buf = []
-                i += 2
-                # Skip optional row spacing like \\[4pt]
-                while i < n and body[i].isspace():
-                    i += 1
-                if i < n and body[i] == "[":
-                    while i < n and body[i] != "]":
-                        i += 1
-                    if i < n:
-                        i += 1
-                continue
-            ch = body[i]
-            if ch == "{":
-                depth += 1
-            elif ch == "}":
-                depth = max(0, depth - 1)
-            buf.append(ch)
-            i += 1
-        tail = "".join(buf).strip()
-        if tail:
-            rows.append(tail)
-        return rows
-
-    def _split_row_cols(self, row: str) -> list[str]:
-        cols: list[str] = []
-        buf: list[str] = []
-        depth = 0
-        i = 0
-        n = len(row)
-        while i < n:
-            ch = row[i]
-            if ch == "\\" and i + 1 < n:
-                buf.append(row[i : i + 2])
-                i += 2
-                continue
-            if ch == "{":
-                depth += 1
-            elif ch == "}":
-                depth = max(0, depth - 1)
-            elif ch == "&" and depth == 0:
-                cols.append("".join(buf).strip())
-                buf = []
-                i += 1
-                continue
-            buf.append(ch)
-            i += 1
-        cols.append("".join(buf).strip())
-        return cols
-
     def parse(self) -> str:
         tokens: list[str] = []
         while self.pos < self.n:
@@ -364,28 +313,22 @@ class _LatexParser:
                     body = self._read_environment(env_name)
                     if env_name in _MATRIX_DELIMS:
                         delim = _MATRIX_DELIMS[env_name]
-                        rows_raw = self._split_env_rows(body)
                         row_strs = []
-                        for r in rows_raw:
-                            cols_raw = self._split_row_cols(r)
+                        for cols_raw in grid_rows(body):
                             col_strs = [_LatexParser(c).parse() for c in cols_raw]
                             row_strs.append(", ".join(col_strs))
                         tokens.append(f"mat(delim: {delim}, " + "; ".join(row_strs) + ")")
                         continue
                     if env_name == "cases":
-                        rows_raw = self._split_env_rows(body)
                         case_strs = []
-                        for r in rows_raw:
-                            cols_raw = self._split_row_cols(r)
+                        for cols_raw in grid_rows(body):
                             col_strs = [_LatexParser(c).parse() for c in cols_raw]
-                            case_strs.append(" & ".join(col_strs))
+                            case_strs.append(" quad & ".join(col_strs))
                         tokens.append("cases(" + ", ".join(case_strs) + ")")
                         continue
                     if env_name in ("aligned", "align", "align*", "gathered", "gather", "split"):
-                        rows_raw = self._split_env_rows(body)
                         parsed_rows = []
-                        for r in rows_raw:
-                            cols_raw = self._split_row_cols(r)
+                        for cols_raw in grid_rows(body):
                             col_strs = [_LatexParser(c).parse() for c in cols_raw]
                             parsed_rows.append(" & ".join(col_strs))
                         tokens.append(" \\ ".join(parsed_rows))
@@ -424,7 +367,7 @@ class _LatexParser:
                     self.pos += 1
                 num_str = self.src[start : self.pos]
                 tokens.append(num_str)
-                if self.pos < self.n and self.src[self.pos].isalpha():
+                if self.pos < self.n and (self.src[self.pos].isalpha() or self.src[self.pos] == "\\"):
                     tokens.append(" ")
                 continue
 
@@ -480,10 +423,19 @@ def latex_to_clean_unicode(latex: str) -> str:
         if new_s == s:
             break
         s = new_s
-    s = re.sub(r"\\(?:text|mathrm|mathbf|mathit)\{([^{}]+)\}", r"\1", s)
-    s = s.replace(r"\left", "").replace(r"\right", "")
+    s = re.sub(r"\\(?:text|mathrm|mathbf|mathit|mathsf|operatorname)\{([^{}]+)\}", r"\1", s)
+    s = re.sub(r"\\(?:overline|bar)\{([^{}]+)\}", lambda m: m.group(1) + "\u0304", s)
+    s = re.sub(r"\\(?:hat|widehat)\{([^{}]+)\}", lambda m: m.group(1) + "\u0302", s)
+    s = re.sub(r"\\(?:tilde|widetilde)\{([^{}]+)\}", lambda m: m.group(1) + "\u0303", s)
+    s = re.sub(r"\\(?:left|right|big|Big|bigg|Bigg)\b", "", s)
+    s = re.sub(r"\\(?:quad|qquad)\b", " ", s)
+    s = re.sub(r"\\[,;:! ]", " ", s)
+    s = s.replace(r"\{", "{").replace(r"\}", "}")
+    for fn in _KNOWN_FUNCS:
+        s = re.sub(r"\\" + fn + r"(?![a-zA-Z])", fn, s)
     for cmd, sym in _LATEX_TO_UNICODE:
         s = re.sub(re.escape(cmd) + r"(?![a-zA-Z])", sym, s)
-    s = s.replace("{", "(").replace("}", ")")
+    s = re.sub(r"\^\{([^{}]+)\}", r"^(\1)", s)
+    s = re.sub(r"_\{([^{}]+)\}", r"_(\1)", s)
     s = re.sub(r"\s+", " ", s).strip()
     return s

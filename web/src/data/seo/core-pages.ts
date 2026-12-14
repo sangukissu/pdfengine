@@ -126,7 +126,7 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
           "Matterhorn Protocol 1.1 defines 136 failure conditions across 31 checkpoints: 87 (64%) can be verified by software, 47 (34.6%) require human judgment, and 2 (1.5%) have no specific test — so no automated tool alone can promise 100% compliance.",
         paragraphs: [
           "An automated validator can prove with mathematical certainty that every font carries a valid Unicode mapping, every heading nests without skipping levels, every figure carries an /Alt string, every table header declares /Scope, and every interactive widget sits inside a tagged <Form> element with tab order set to document structure.",
-          "What software cannot judge is meaning: whether an AI-drafted chart description explains the key trend accurately, whether two columns read in natural sequence on a crooked scan, or whether a faded email address misread a character. That is why every PDFtoUA rebuild passes all 87 automated PDF/UA-1 checks and opens straight into side-by-side Review Studio (with unlimited free rebuilds) so you finish the human spot-check in about 2 minutes.",
+          "What software cannot judge is meaning: whether an AI-drafted chart description explains the key trend accurately, whether two columns read in natural sequence on a crooked scan, or whether a faded email address misread a character. That is why every PDFtoUA rebuild passes all 87 automated PDF/UA-1 checks and opens straight into side-by-side Review Studio (with up to 10 free rebuilds per document) so you finish the human spot-check in about 2 minutes.",
         ],
         callout: {
           tone: "neutral",
@@ -490,7 +490,7 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
           "Two-page book spreads split automatically left-to-right so screen readers never read line 1 of page 14 straight into line 1 of page 15.",
           "Repeated JSTOR, ERIC, ProQuest, and 'CONFIDENTIAL / DRAFT' watermarks and running page headers are marked as decorative artifacts so assistive technology stops announcing them mid-sentence.",
           "Multi-column academic papers are segmented into column zones before ordering text blocks, keeping reading flow accurate across two- and three-column journal pages.",
-          "Mathematical formulas are tagged as <Formula> elements with spoken alt text in the PDF and W3C MathML in HTML, and every chart is cropped into the Studio Images tab for fast faculty verification.",
+          "Mathematical formulas are tagged as <Formula> elements with spoken alt text in the PDF and W3C MathML in HTML, and extracted charts are cropped into the Studio Images tab for fast faculty verification.",
         ],
       },
       {

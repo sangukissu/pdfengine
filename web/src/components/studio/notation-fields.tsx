@@ -22,11 +22,14 @@ export function NotationFields({ label, runs, onChange }: {
           <label className={LABEL}>
             Formula {i + 1} (LaTeX)
             <input className={`${FIELD_SM} font-mono`} value={run.math_latex}
-              onChange={e => update(i, { math_latex: e.target.value })} />
+              placeholder="e.g. \frac{a}{b}"
+              onChange={e => update(i, { math_latex: e.target.value, text: e.target.value, math_spoken: null })} />
+            <span className="block">Editing the formula clears its spoken description. Leave it blank to regenerate on build.</span>
           </label>
           <label className={LABEL}>
             How a screen reader says formula {i + 1}
             <input className={FIELD_SM} value={run.math_spoken ?? ""}
+              placeholder="Leave blank to generate on build"
               onChange={e => update(i, { math_spoken: e.target.value })} />
           </label>
         </div>

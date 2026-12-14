@@ -227,7 +227,7 @@ export async function processEngineCallback(
              "errorCode" = NULL,
              "errorMessage" = NULL,
              "updatedAt" = ?
-         WHERE "id" = ? AND "status" != 'failed' AND "creditsRefunded" = 0
+         WHERE "id" = ? AND "status" = 'compiling' AND "creditsRefunded" = 0
            AND COALESCE("outputVersion", 0) < COALESCE(?, COALESCE("outputVersion", 0) + 1)`
       )
       .bind(

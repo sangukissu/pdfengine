@@ -65,7 +65,7 @@ export const EDUCATION_GUIDES: Record<string, GuidePageSpec> = {
         steps: [
           {
             title: "Download and rebuild in PDFtoUA",
-            detail: "Upload the failing PDF inside /fix. PDFtoUA extracts text, splits two-page scans, strips JSTOR/ERIC library stamps, normalizes headings and table headers, and validates to 0 ISO 14289-1 errors.",
+            detail: "Upload the failing PDF inside /fix. PDFtoUA extracts text, splits two-page scans, strips JSTOR/ERIC library stamps, normalizes headings and table headers, and passes all 87 automated ISO 14289-1 checks.",
           },
           {
             title: "Review images and reading order in Review Studio",
@@ -180,7 +180,7 @@ export const EDUCATION_GUIDES: Record<string, GuidePageSpec> = {
           },
           {
             title: "Rebuild the file in PDFtoUA",
-            detail: "Drop the PDF into /fix. PDFtoUA reads scanned and digital pages, restores headings, table headers, spoken math, contrast (>= 4.5:1), language, title, and cropped figures, and validates to 0 ISO 14289-1 errors.",
+            detail: "Drop the PDF into /fix. PDFtoUA reads scanned and digital pages, restores headings, table headers, spoken math, contrast (>= 4.5:1), language, title, and cropped figures, and passes all 87 automated ISO 14289-1 checks.",
           },
           {
             title: "Confirm figure descriptions in Review Studio",
@@ -343,7 +343,7 @@ export const EDUCATION_GUIDES: Record<string, GuidePageSpec> = {
       },
       {
         q: "Can PDFtoUA fix scans that have faded grey text or dark photocopier shadows around the edges?",
-        a: "Yes. Vision OCR reads through photocopy margins, dark binder shadows, and skew, then compiles clean black-on-white high-contrast Unicode text (>= 17.7:1 contrast).",
+        a: "When the letters are still legible at high zoom, vision OCR reads through photocopy margins, dark binder shadows, and skew, then compiles clean black-on-white high-contrast Unicode text (>= 17.7:1 contrast). If a page is severely degraded or illegible even to human eyes, start from a clearer scan and spot-check flagged scanned pages side by side in Review Studio.",
       },
       {
         q: "What if a scanned syllabus or chapter includes highlighted or handwritten margin notes?",
@@ -384,13 +384,13 @@ export const EDUCATION_GUIDES: Record<string, GuidePageSpec> = {
     h1: "Accessible STEM and math PDFs.",
     h1Aside: "Equations spoken clearly and diagrams cropped cleanly.",
     intro:
-      "Standard PDF accessibility tools fall apart on STEM documents: fractions split into meaningless vertical numbers, Greek symbols read as gibberish Private Use Area characters, matrices break into scattered text boxes, and LaTeX exports ship completely untagged. PDFtoUA tags every equation with spoken descriptions in PDF/UA-1 and native W3C MathML in HTML, while cropping every chart for fast faculty alt-text review.",
+      "Standard PDF accessibility tools fall apart on STEM documents: fractions split into meaningless vertical numbers, Greek symbols read as gibberish Private Use Area characters, matrices break into scattered text boxes, and LaTeX exports ship completely untagged. PDFtoUA tags recognized equations with spoken descriptions in PDF/UA-1 and native W3C MathML in HTML, and crops charts and diagrams into Review Studio for fast faculty verification.",
     updatedAt: SEO_LAST_UPDATED,
     takeaways: [
       "Default LaTeX (pdflatex / xelatex) produces untagged PDFs with custom math font encodings that screen readers cannot pronounce accurately.",
       "Under ISO 14289-1 Clause 7.7 (Matterhorn CP 19), equations in PDF/UA-1 must be tagged inside <Formula> elements carrying natural spoken /Alt text.",
-      "In HTML, native W3C <math> (MathML) paired with aria-label lets students step term-by-term through equations with JAWS, NVDA, VoiceOver, and Braille displays.",
-      "Scientific charts, free-body diagrams, circuits, and chemical structures need concise domain-accurate alt text—PDFtoUA crops every figure into Review Studio so faculty approve or refine them in seconds.",
+      "In HTML, native W3C <math> (MathML) paired with aria-label provides structured math markup designed for assistive-technology navigation alongside spoken descriptions; spot-check critical equations in Review Studio and test in students' screen readers.",
+      "Scientific charts, free-body diagrams, circuits, and chemical structures need concise domain-accurate alt text—PDFtoUA crops extracted figures into Review Studio so faculty can approve or refine descriptions in seconds.",
     ],
     sections: [
       {
@@ -464,7 +464,7 @@ export const EDUCATION_GUIDES: Record<string, GuidePageSpec> = {
       },
       {
         q: "Which format should I give blind STEM students: the PDF/UA-1 or the MathML HTML page?",
-        a: "Give students both whenever possible. Most blind STEM students using NVDA + MathCAT, JAWS, or VoiceOver prefer native MathML in HTML because they can navigate inside fractions, matrices, and exponents term by term—while the PDF/UA-1 keeps offline and LMS downloads compliant.",
+        a: "Give students both whenever possible. Many blind STEM students using MathML-capable screen readers prefer native MathML in HTML for stepping inside fractions, integrals, and exponents—while the PDF/UA-1 keeps offline and LMS downloads accessible. Note that pasting into Canvas's rich-text editor strips MathML, so host or upload the standalone HTML page (or Canvas snippet file from the ZIP) when native MathML is required.",
       },
       {
         q: "How does PDFtoUA handle two-column arXiv or IEEE papers?",

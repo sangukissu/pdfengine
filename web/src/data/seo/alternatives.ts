@@ -463,7 +463,7 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
       {
         criterion: "Undo safety & editing",
         competitor: "Acrobat Tags panel famously lacks reliable multi-step Undo",
-        pdftoua: "Visual Review Studio with unlimited free rebuilds—never corrupt a tag tree",
+        pdftoua: "Visual Review Studio with up to 10 free rebuilds per document—never corrupt a tag tree",
       },
       {
         criterion: "Software installation",
@@ -759,7 +759,7 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
       {
         criterion: "Edits & revisions",
         competitor: "Additional revision turnaround or change-order fees",
-        pdftoua: "Instant edits and unlimited free rebuilds in Review Studio",
+        pdftoua: "Instant edits and up to 10 free rebuilds per document in Review Studio",
       },
       {
         criterion: "Human subject-matter review",
@@ -1038,7 +1038,7 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
       {
         criterion: "Human verification workflow",
         competitor: "DocAccessible: Automated output · Acrobat: Raw technical Tags & Order panels (steep curve, fragile Undo)",
-        pdftoua: "Built-in side-by-side Review Studio (Text, Images, Tables, Form, Reading order) with unlimited free rebuilds",
+        pdftoua: "Built-in side-by-side Review Studio (Text, Images, Tables, Form, Reading order) with up to 10 free rebuilds per document",
       },
       {
         criterion: "Outputs included",
@@ -1199,7 +1199,7 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
       {
         criterion: "Built-in human review editor",
         competitor: "Manual escalation jumps to $12/page Expert service",
-        pdftoua: "Side-by-side Review Studio (Text, Images, Tables, Form, Reading order) with unlimited free rebuilds",
+        pdftoua: "Side-by-side Review Studio (Text, Images, Tables, Form, Reading order) with up to 10 free rebuilds per document",
       },
     ],
     costScenarios: [
@@ -1230,7 +1230,7 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
     choosePdftouaWhen: [
       "You want strict zero-error ISO 14289-1 verification at $0.18–$0.40/page instead of paying $1.80/page for validated PDFs.",
       "You want clean WCAG 2.1 AA HTML web pages, Canvas LMS paste snippets, and script-free HTML5 web forms so you can replace broken mobile PDFs instead of keeping rigid paper layouts.",
-      "You want your own faculty, clerks, or web agency to spot-check alt text, tables, and reading order in ~2 minutes inside Review Studio with unlimited free rebuilds.",
+      "You want your own faculty, clerks, or web agency to spot-check alt text, tables, and reading order in ~2 minutes inside Review Studio with up to 10 free rebuilds per document.",
     ],
     sections: [
       {
@@ -1272,7 +1272,7 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
       },
       {
         q: "How do both tools handle the 47 Matterhorn 1.1 checks that require human judgment?",
-        a: "AoD offers an optional $12/page Expert human service tier. PDFtoUA includes side-by-side Review Studio at zero extra cost so your own instructor, town clerk, or web agency can inspect cropped figure alt text, headings, tables, and the reading order in about 2 minutes with unlimited free rebuilds.",
+        a: "AoD offers an optional $12/page Expert human service tier. PDFtoUA includes side-by-side Review Studio at zero extra cost so your own instructor, town clerk, or web agency can inspect cropped figure alt text, headings, tables, and the reading order in about 2 minutes with up to 10 free rebuilds per document.",
       },
       {
         q: "Can a small town or department buy PDFtoUA on a standard $1,000 P-card?",
@@ -1346,7 +1346,7 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
       {
         criterion: "Human verification workflow",
         competitor: "Automated output validation",
-        pdftoua: "Built-in side-by-side Review Studio with free unlimited rebuilds for alt text, tables & reading order",
+        pdftoua: "Built-in side-by-side Review Studio with up to 10 free rebuilds per document for alt text, tables & reading order",
       },
     ],
     costScenarios: [

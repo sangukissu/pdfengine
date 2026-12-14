@@ -101,8 +101,11 @@ export function escapeHtml(str: string): string {
 function renderRunsHtml(runs: TextRun[]): string {
   return runs
     .map((r) => {
-      if (r.math_latex) {
-        return `<code role="math" aria-label="${escapeHtml(r.math_spoken || r.math_latex)}">${escapeHtml(r.math_latex)}</code>`;
+      if (r.math_latex != null) {
+        const expr = r.math_latex.trim();
+        const spoken = (r.math_spoken || "").trim();
+        if (!expr && !spoken) return "";
+        return `<code role="math" aria-label="${escapeHtml(spoken || expr)}">${escapeHtml(expr || spoken)}</code>`;
       }
       let out = escapeHtml(r.text);
       if (r.code) out = `<code>${out}</code>`;
@@ -182,8 +185,12 @@ export function buildLiveHtmlPreview(ast: DocumentAST, pageFilter?: number): str
           return `<figure><div class="fig-box">[Figure: ${escapeHtml(b.alt_text || "Missing alt text")}]</div>${
             b.caption ? `<figcaption>${escapeHtml(b.caption)}</figcaption>` : ""
           }</figure>`;
-        case "math":
-          return `<p role="math" aria-label="${escapeHtml(b.spoken_alt)}"><code>${escapeHtml(b.latex)}</code></p>`;
+        case "math": {
+          const expr = b.latex.trim();
+          const spoken = b.spoken_alt.trim();
+          if (!expr && !spoken) return "";
+          return `<p role="math" aria-label="${escapeHtml(spoken || expr)}"><code>${escapeHtml(expr || spoken)}</code></p>`;
+        }
         case "quote":
           return `<blockquote>${renderRunsHtml(b.runs)}</blockquote>`;
         case "code":

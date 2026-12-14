@@ -12,6 +12,7 @@ import latex2mathml.converter
 from PIL import Image
 
 from app.latex_to_typst import latex_to_clean_unicode
+from app.math_speech import latex_to_spoken, split_aligned_latex
 from app.normalizer import (
     _strip_leading_chars,
     document_metadata_title,
@@ -98,26 +99,36 @@ def _latex_to_mathml(latex: str, *, display: bool = False) -> str | None:
         s = s[1:-1].strip()
     if not s:
         return None
+    s = r" , \quad ".join(split_aligned_latex(s))
     try:
         disp = "block" if display else "inline"
-        return latex2mathml.converter.convert(s, display=disp)
+        mml = latex2mathml.converter.convert(s, display=disp)
+        # A literal tab token means the converter did not understand the environment.
+        return None if "<mi>&</mi>" in mml or "<mo>&</mo>" in mml else mml
     except Exception:
         return None
 
 
-def _render_math_html(latex: str, spoken_alt: str, *, display: bool) -> str:
-    spoken_attr = html.escape(spoken_alt or f"Mathematical expression: {latex}", quote=True)
-    mml = _latex_to_mathml(latex, display=display)
+def _render_math_html(latex: str, spoken_alt: str, *, display: bool, canvas_safe: bool = False) -> str:
+    clean_latex = (latex or "").strip()
+    clean_spoken = (spoken_alt or "").strip()
+    if not clean_latex and not clean_spoken:
+        return ""
+    resolved_spoken = clean_spoken or latex_to_spoken(clean_latex) or latex_to_clean_unicode(clean_latex)
+    spoken_attr = html.escape(resolved_spoken, quote=True)
+    mml = _latex_to_mathml(clean_latex, display=display) if clean_latex else None
+    focus_attr = ' tabindex="0"' if display else ""
+    inline_style = ' style="max-width: 100%; overflow-x: auto;"' if (display and canvas_safe) else ""
     if mml:
         # W3C MathML inside role="math" with aria-label (NO duplicate .sr-only to avoid double-reading!)
         tag = "div" if display else "span"
         cls = "math-block" if display else "math-inline"
-        return f'<{tag} role="math" aria-label="{spoken_attr}" class="{cls}">{mml}</{tag}>'
+        return f'<{tag} role="math" aria-label="{spoken_attr}" class="{cls}"{focus_attr}{inline_style}>{mml}</{tag}>'
 
-    uni = html.escape(latex_to_clean_unicode(latex))
-    tag = "p" if display else "span"
+    uni = html.escape(latex_to_clean_unicode(clean_latex or clean_spoken))
+    tag = "div" if display else "span"
     cls = "math-block" if display else "math-inline"
-    return f'<{tag} role="math" aria-label="{spoken_attr}" class="{cls}"><span aria-hidden="true">{uni}</span></{tag}>'
+    return f'<{tag} role="math" aria-label="{spoken_attr}" class="{cls}"{focus_attr}{inline_style}><span aria-hidden="true">{uni}</span></{tag}>'
 
 
 def _render_runs_html(
@@ -135,7 +146,7 @@ def _render_runs_html(
         if run.math_latex:
             frag = _render_math_html(
                 run.math_latex,
-                run.math_spoken or f"Mathematical expression: {run.math_latex}",
+                run.math_spoken or "",
                 display=False,
             )
         elif run.text:
@@ -668,7 +679,7 @@ def _render_body_blocks_html(
                     )
 
         elif isinstance(blk, MathBlock):
-            parts.append(_render_math_html(blk.latex, blk.spoken_alt, display=blk.display))
+            parts.append(_render_math_html(blk.latex, blk.spoken_alt, display=blk.display, canvas_safe=canvas_safe))
 
         elif isinstance(blk, QuoteBlock):
             inner = _render_runs_html(
@@ -845,7 +856,7 @@ def compile_wcag_html(
     :is(h1, h2, h3, h4, h5, h6) + :is(h2, h3, h4, h5, h6) {{ margin-top: 0.6rem; }}
     li + li {{ margin-top: 0.3em; }}
     a {{ color: #1d4ed8; text-decoration: underline; text-underline-offset: 2px; }}
-    a:focus, .table-wrap:focus {{ outline: 3px solid #1d4ed8; outline-offset: 2px; }}
+    a:focus, .table-wrap:focus, .math-block:focus {{ outline: 3px solid #1d4ed8; outline-offset: 2px; }}
     .table-wrap {{ overflow-x: auto; overflow-wrap: normal; margin: 1.25rem 0; border-radius: 4px; }}
     table {{ border-collapse: collapse; width: 100%; }}
     caption {{ font-weight: 700; text-align: left; margin-bottom: 0.5rem; color: #0f172a; }}

@@ -490,15 +490,18 @@ export function BlockEditorCard({
               <input
                 type="text"
                 value={block.latex}
-                onChange={(e) => onChange({ ...block, latex: e.target.value })}
+                placeholder="e.g. \frac{a}{b}"
+                onChange={(e) => onChange({ ...block, latex: e.target.value, spoken_alt: "" })}
                 className={`${FIELD_SM} mt-1.5 font-mono md:text-[12.5px]!`}
               />
+              <span className="block">Editing the formula clears its spoken description. Leave it blank to regenerate on build.</span>
             </label>
             <label className={LABEL}>
               How a screen reader says it
               <input
                 type="text"
                 value={block.spoken_alt}
+                placeholder="Leave blank to generate on build"
                 onChange={(e) => onChange({ ...block, spoken_alt: e.target.value })}
                 className={`${FIELD_SM} mt-1.5`}
               />

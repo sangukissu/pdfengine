@@ -21,6 +21,7 @@ from app.column_layout import (
     sort_page_dict_blocks_by_columns,
 )
 from app.config import settings
+from app.math_speech import canonicalize_latex, ensure_clear_math_speech
 from app.normalizer import (
     UNICODE_WORD_RE,
     _convert_form_prompt_tables,
@@ -73,7 +74,8 @@ from app.passage_fidelity import check_passages
 from app.handouts import check_panels, numbered_panels
 from app.ruled_tables import restore_tables
 from app.printed_rows import printed_rows
-from app.source_layout import add_plot_crops, check_layout
+from app.math_layout import extract_math_page_blocks
+from app.source_layout import add_plot_crops, check_layout, recover_vector_plot_figures
 from app.native_inputs import recover_native_inputs
 from app.boxed_prompts import recover_boxed_prompts
 from app.printed_choices import recover_printed_choices
@@ -292,6 +294,8 @@ def _convert_raw_runs(raw_runs: list[RawTextRun]) -> list[TextRun]:
     for r in raw_runs:
         if not r.text and not r.math_latex and not r.footnote_text:
             continue
+        math_latex = canonicalize_latex(r.math_latex or "") or None
+        math_spoken = ensure_clear_math_speech(math_latex, r.math_spoken) if math_latex else r.math_spoken
         out.append(
             TextRun(
                 text=r.text or "",
@@ -301,8 +305,8 @@ def _convert_raw_runs(raw_runs: list[RawTextRun]) -> list[TextRun]:
                 href=r.href,
                 sup=r.sup,
                 sub=r.sub,
-                math_latex=r.math_latex,
-                math_spoken=r.math_spoken,
+                math_latex=math_latex,
+                math_spoken=math_spoken,
                 footnote_text=r.footnote_text,
                 lang=r.lang,
             )
@@ -426,15 +430,15 @@ def _convert_raw_blocks(
             )
 
         elif btype == "math":
-            latex = (rb.latex or rb.text or "").strip()
-            spoken = (rb.spoken_alt or "").strip()
+            latex = canonicalize_latex(rb.latex or rb.text or "")
+            spoken = ensure_clear_math_speech(latex, rb.spoken_alt) if latex else (rb.spoken_alt or "").strip()
             if latex or spoken:
                 out.append(
                     MathBlock(
                         id=bid,
                         page=page_num,
                         latex=latex or spoken,
-                        spoken_alt=spoken or f"Mathematical formula: {latex}",
+                        spoken_alt=spoken,
                         display=True,
                     )
                 )
@@ -636,6 +640,23 @@ def _extract_page_heuristic_offline(
                     dict_blocks = rows
         except Exception as exc:
             print(f"[extractor] optional layout recovery skipped on page {page_num}: {type(exc).__name__}")
+    math_recovered = None
+    if clip_rect is None and not rows:
+        try:
+            math_recovered = extract_math_page_blocks(
+                page,
+                page_num,
+                dict_blocks,
+                median_size=median_size,
+                include_images=include_images,
+                id_prefix=id_prefix,
+            )
+        except Exception as exc:
+            print(f"[extractor] optional math layout recovery skipped on page {page_num}: {type(exc).__name__}")
+    if math_recovered is not None:
+        blocks, detected_title = math_recovered
+        b_idx = len(blocks)
+        dict_blocks = []
     for b in dict_blocks:
         if not isinstance(b, dict):
             blocks.append(b)
@@ -658,11 +679,14 @@ def _extract_page_heuristic_offline(
                     id=f"p{page_num}-{id_prefix}b{b_idx}",
                     page=page_num,
                     bbox=bbox,
-                    alt_text=(f"Graph on page {page_num}, description needed" if b.get("plot")
-                              else f"Embedded figure on page {page_num}"),
+                    alt_text=(
+                        b.get("alt_text")
+                        or (f"Graph on page {page_num}, description needed" if b.get("plot")
+                            else f"Embedded figure on page {page_num}")
+                    ),
                     figure_kind="chart" if b.get("plot") else None,
                     caption=b.get("caption") if b.get("plot") else None,
-                    needs_human_alt_review=True,
+                    needs_human_alt_review=bool(b.get("needs_human_alt_review", True)),
                 )
             )
             continue
@@ -1803,6 +1827,13 @@ async def extract_pdf_to_ast(
                     check_passages(p_blocks, p_meta, b_item.get("native_text"))
                 if b_item["pq"].has_math_notation:
                     notation_pages.add(pnum)
+                if not b_item.get("was_two_up") and not p_meta.is_scanned and b_item.get("sub_images"):
+                    try:
+                        p_cropped += recover_vector_plot_figures(
+                            doc[pnum - 1], p_blocks, b_item["sub_images"][0], figures_dir
+                        )
+                    except Exception as exc:
+                        print(f"[extractor] vector plot figure recovery skipped on page {pnum}: {type(exc).__name__}")
                 figures_cropped += p_cropped
                 if p_meta.low_recall_warning or p_meta.is_scanned:
                     flagged_pages.append(pnum)

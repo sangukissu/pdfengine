@@ -408,7 +408,7 @@ export const TABLES_VISUALS_ERRORS: Record<string, PdfErrorPageSpec> = {
       },
     ],
     automatedRebuildDetail:
-      "PDFtoUA flattens nested graphic groups during extraction and guarantees every figure stands as a clean single-level graphic with one non-nested description—never wrapping text paragraphs or child images inside a parent carrying alt text.",
+      "PDFtoUA flattens nested graphic groups during extraction and keeps each extracted figure as a clean single-level graphic with one non-nested description—without wrapping text paragraphs or child images inside a parent carrying alt text.",
     verificationChecklist: [
       "No container tag (Document, Section, Paragraph, Table, or List) carries an Alternate Text entry.",
       "No Figure tag sits nested inside another Figure tag that also has alt text.",
@@ -801,7 +801,7 @@ export const TABLES_VISUALS_ERRORS: Record<string, PdfErrorPageSpec> = {
       "Equations exported from LaTeX, Microsoft Word's Equation Editor, or textbook scans almost always break in standard PDFs—dropping fractions, square roots, superscripts, and Greek letters so a screen reader reads 'x 2 b x c 0' instead of the quadratic equation. Accessible STEM materials need clean spoken Formula alt text in the PDF plus real MathML in an accessible web version.",
     updatedAt: SEO_LAST_UPDATED,
     isoClause: "ISO 14289-1 Clause 7.7",
-    matterhornCheckpoint: "Checkpoint 17",
+    matterhornCheckpoint: "Checkpoint 19",
     wcagCriterion: "WCAG 2.1 SC 1.1.1 (Non-text Content) & SC 1.3.1",
     flaggedBy: ["PAC 2026", "veraPDF (Rule 7.7-1)", "Canvas / Blackboard Ally", "PDFtoUA Audit", "Screen Reader QA"],
     screenReaderImpact:
@@ -836,7 +836,7 @@ export const TABLES_VISUALS_ERRORS: Record<string, PdfErrorPageSpec> = {
       },
     ],
     automatedRebuildDetail:
-      "PDFtoUA recognizes printed and scanned mathematical notation, preserves structured equations with clear spoken descriptions inside the PDF/UA-1 file, and simultaneously outputs native WCAG 2.1 AA HTML with real MathML so STEM students can navigate equations interactively with NVDA, JAWS, VoiceOver, or braille displays.",
+      "PDFtoUA recognizes printed and readable scanned mathematical notation, preserves structured equations with clear spoken descriptions inside the PDF/UA-1 file, and simultaneously outputs native WCAG 2.1 AA HTML with real W3C MathML and spoken aria-label text—ready to spot-check in Review Studio and test in students' screen readers.",
     verificationChecklist: [
       "Every standalone and inline equation carries unambiguous spoken alt text inside a Formula tag (never dropped superscripts or missing fraction boundaries).",
       "Complex STEM handouts also provide a real HTML + MathML version for interactive keyboard and braille navigation.",
@@ -866,7 +866,7 @@ export const TABLES_VISUALS_ERRORS: Record<string, PdfErrorPageSpec> = {
       },
       {
         q: "Does PDFtoUA work on scanned textbook pages with equations?",
-        a: "Yes. PDFtoUA extracts both prose and mathematical expressions from scanned course packets and produces clean accessible PDF output plus native MathML in the accompanying HTML and Canvas copy.",
+        a: "Yes, when the scanned notation is clear enough to read at high zoom. PDFtoUA extracts both prose and mathematical expressions into a tagged PDF/UA-1 file plus native MathML in the standalone HTML page and Canvas snippet file (Copy for Canvas converts equations into paste-friendly linear notation with spoken aria-label text because Canvas's editor strips MathML on paste). Always spot-check scanned equations in Review Studio.",
       },
       {
         q: "Why do minus signs sometimes disappear when a screen reader reads a math PDF?",

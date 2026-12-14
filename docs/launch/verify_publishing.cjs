@@ -16,7 +16,7 @@ async function inspect(page, id, type, source) {
     const all = selector => [...document.querySelectorAll(selector)];
     const overflow = document.documentElement.scrollWidth - innerWidth;
     const bad = overflow ? all("main *").filter(el => {
-      if (el.closest(".table-wrap") && getComputedStyle(el.closest(".table-wrap")).overflowX === "auto") return false;
+      if (el.closest(".table-wrap,.math-block") && getComputedStyle(el.closest(".table-wrap,.math-block")).overflowX === "auto") return false;
       return el.getBoundingClientRect().right > innerWidth + 1;
     }).slice(0, 3).map(el => el.tagName + ":" + el.innerText?.slice(0, 22)) : [];
     const missing = all('a[href^="#"]').filter(el => el.hash && !document.getElementById(el.hash.slice(1))).length;
@@ -49,7 +49,7 @@ async function inspect(page, id, type, source) {
   for (const key of ["overflow","duplicate","missing","headers"]) if (layout[key]) failures.push(key + "=" + layout[key]);
   // The separate form test checks Tab through date components and mutually exclusive choices.
   if (type !== "form") {
-    for (const stop of await page.locator("a[href],.table-wrap").all()) {
+    for (const stop of await page.locator('a[href],.table-wrap,.math-block[tabindex="0"]').all()) {
       await page.keyboard.press("Tab");
       if (!await stop.evaluate(el => el === document.activeElement && el.matches(":focus-visible"))) {
         failures.push("keyboard order");

@@ -8,6 +8,7 @@ from pathlib import Path
 from app.acroform_ua1 import FormWidgetSpec
 from app.config import settings
 from app.latex_to_typst import latex_to_clean_unicode, latex_to_typst_math
+from app.math_speech import latex_to_spoken
 from app.normalizer import (
     _strip_leading_chars,
     document_metadata_title,
@@ -236,12 +237,17 @@ def _is_rtl_lang(lang: str) -> bool:
 
 
 def _render_inline_math_typst(latex: str, spoken: str | None, safe_unicode_only: bool = False) -> str:
-    alt_str = escape_typst_string(spoken or f"Mathematical expression: {latex}")
-    if not safe_unicode_only:
-        typst_expr = latex_to_typst_math(latex)
+    clean_latex = (latex or "").strip()
+    clean_spoken = (spoken or "").strip()
+    if not clean_latex and not clean_spoken:
+        return ""
+    resolved_spoken = clean_spoken or latex_to_spoken(clean_latex) or latex_to_clean_unicode(clean_latex)
+    alt_str = escape_typst_string(resolved_spoken)
+    if not safe_unicode_only and clean_latex:
+        typst_expr = latex_to_typst_math(clean_latex)
         if typst_expr:
             return f'#math.equation(block: false, alt: "{alt_str}", ${typst_expr}$);'
-    uni = escape_typst_string(latex_to_clean_unicode(latex))
+    uni = escape_typst_string(latex_to_clean_unicode(clean_latex or clean_spoken))
     return f'#math.equation(block: false, alt: "{alt_str}", $ "{uni}" $);'
 
 
@@ -298,8 +304,13 @@ def _render_runs_typst(
             elif run.sub:
                 frag = f"#sub[{frag}]"
                 is_code_call = True
-            if run.lang:
+            is_literal_url = bool(run.href and re.match(r"^(?:https?://|www\.)", run.text.strip(), re.I))
+            if run.lang and not is_literal_url:
                 frag = f'#text(lang: "{escape_typst_string(run.lang)}")[{frag}]'
+                is_code_call = True
+            elif is_literal_url:
+                # Prevent Spanish/Portuguese/Polish repeated-hyphen line-break rules from corrupting copied URLs.
+                frag = f'#text(lang: "en")[{frag}]'
                 is_code_call = True
             if run.href and run.text.strip():
                 href_val = run.href.strip()
@@ -331,14 +342,19 @@ def _render_runs_typst(
 
 
 def _render_math_block_typst(block: MathBlock, safe_unicode_only: bool = False) -> str:
-    alt_str = escape_typst_string(block.spoken_alt)
+    clean_latex = (block.latex or "").strip()
+    clean_spoken = (block.spoken_alt or "").strip()
+    if not clean_latex and not clean_spoken:
+        return ""
+    resolved_spoken = clean_spoken or latex_to_spoken(clean_latex) or latex_to_clean_unicode(clean_latex)
+    alt_str = escape_typst_string(resolved_spoken)
     is_block = "true" if block.display else "false"
-    if not safe_unicode_only:
-        typst_expr = latex_to_typst_math(block.latex)
+    if not safe_unicode_only and clean_latex:
+        typst_expr = latex_to_typst_math(clean_latex)
         if typst_expr:
             return f'#math.equation(block: {is_block}, alt: "{alt_str}", ${typst_expr}$)\n'
 
-    uni = escape_typst_string(latex_to_clean_unicode(block.latex))
+    uni = escape_typst_string(latex_to_clean_unicode(clean_latex or clean_spoken))
     return f'#math.equation(block: {is_block}, alt: "{alt_str}", $ "{uni}" $)\n'
 
 

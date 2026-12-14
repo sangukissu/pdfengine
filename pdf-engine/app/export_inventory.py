@@ -92,6 +92,20 @@ def read_pdf(path: Path) -> Inventory:
     return result
 
 
+_MATH_CONTAINERS = frozenset({"math", "mfrac", "msubsup", "munderover", "munder", "mover", "mtext"})
+
+
+def _is_word_mspace(width: str | None) -> bool:
+    """Distinguish word/clause spaces (\\quad, \\qquad, \\enspace >= 0.5em) from intra-formula kerning (\\,, \\:, \\;)."""
+    if not width:
+        return False
+    m = re.match(r"^\s*([0-9]+(?:\.[0-9]+)?)\s*(em|ex|pt|px)\s*$", width)
+    if not m:
+        return False
+    val, unit = float(m.group(1)), m.group(2)
+    return (unit == "em" and val >= 0.5) or (unit == "ex" and val >= 1.0) or (unit in ("pt", "px") and val >= 6.0)
+
+
 class _MarkupReader(HTMLParser):
     def __init__(self):
         super().__init__()
@@ -100,6 +114,8 @@ class _MarkupReader(HTMLParser):
         self.options = []
         self.lists = []
         self.cell_start = 0
+        self._math_stack: list[str] = []
+        self._math_mo_buf: list[str] | None = None
 
     def handle_starttag(self, tag, attrs):
         data = dict(attrs)
@@ -129,8 +145,24 @@ class _MarkupReader(HTMLParser):
             self.options.append(data["value"])
         if tag in ("p", "br", "li", "td", "th", "div", "section", "tr", "label", "h1", "h2", "h3", "h4", "h5", "h6"):
             self.output.text.append("\n")
+        if self._math_stack and self._math_stack[-1] in _MATH_CONTAINERS:
+            self.output.text.append(" ")
+        if tag == "math" or self._math_stack:
+            if tag in _MATH_CONTAINERS or (tag == "mspace" and _is_word_mspace(data.get("width"))):
+                self.output.text.append(" ")
+            self._math_stack.append(tag)
+            if tag == "mo":
+                self._math_mo_buf = []
 
     def handle_endtag(self, tag):
+        if self._math_stack and self._math_stack[-1] == tag:
+            self._math_stack.pop()
+            if tag == "mo":
+                if self._math_mo_buf is not None and "".join(self._math_mo_buf).strip() == ",":
+                    self.output.text.append(" ")
+                self._math_mo_buf = None
+            if tag in _MATH_CONTAINERS:
+                self.output.text.append(" ")
         if tag in ("head", "script", "style"):
             self.skip -= 1
         elif tag in ("ol", "ul") and self.lists:
@@ -144,6 +176,8 @@ class _MarkupReader(HTMLParser):
 
     def handle_data(self, data):
         if not self.skip:
+            if self._math_mo_buf is not None:
+                self._math_mo_buf.append(data)
             self.output.text.append(data)
 
 
