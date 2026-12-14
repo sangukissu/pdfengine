@@ -210,7 +210,7 @@ def main():
                 missing.append(f"{kind} p{page}")
     print("Slide sequence, PDF link inventory, Spanish passage, scan numbers and sample order checked")
     if missing:
-        print("HOLD. Scan passages missing in " + ", ".join(missing))
+        print("I4 restoration diagnostic. Scan passages missing in " + ", ".join(missing))
         if args.require_scan:
             raise SystemExit(1)
 

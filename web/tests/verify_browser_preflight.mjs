@@ -133,6 +133,9 @@ try {
       console.log(item.id, check.pageCount, check.blocked, check.suspectTextPages ?? [], check.pagesWithoutText);
       assert.equal(check.pageCount, item.pages);
       assert.equal(check.blocked, null);
+      if (item.id === "I4") {
+        for (const n of [14, 16, 17, 20, 26]) assert.ok(check.suspectTextPages?.includes(n));
+      }
     }
   }
 } finally {

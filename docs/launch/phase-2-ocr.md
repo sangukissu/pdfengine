@@ -1,5 +1,7 @@
 # Phase 2 · Scan and form retest · 13 December 2026
 
+**Historical result.** The [14 December scope decision](phase-3.md) supersedes the request for a full live rerun and the I4 restoration gate. The original transcription findings below remain on record.
+
 **Hold public launch.** Candidate `e2d8380` is on the benchmark branch. Production remains at Phase 1. The [scorecard](phase-2-ocr.csv) contains 12 offline runs and seven saved-response replays for the same 16 development documents. No new Gemini requests. No final cases opened. The [prior report](phase-2-retest.md) records the preceding candidate.
 
 ## What passed

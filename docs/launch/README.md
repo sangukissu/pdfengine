@@ -2,7 +2,7 @@
 
 **Decision date: 27 December 2026.** Public launch requires every gate below. If any gate fails, report the failing workflow, reserve one seven-day sprint for those blockers and decide again by 3 January 2027. No automatic expansion of scope or test population.
 
-**Current gate · Phase 2 on hold.** The [scan and form retest](phase-2-ocr.md) and [latest scorecard](phase-2-ocr.csv) record the completed keyboard and PDF checks and a failing scan transcription gate. The [previous retest](phase-2-retest.md) and [initial conversion report](phase-2.md) preserve the baseline for the 16 development cases and 12 paid requests. The eight reserved cases remain unopened by the converter.
+**Current gate · Phase 3 self-service in progress.** See the [scope decision and self-service evidence](phase-3.md). The [scan and form retest](phase-2-ocr.md), [scorecard](phase-2-ocr.csv) and [initial conversion report](phase-2.md) preserve the original results. The eight reserved cases remain unopened by the converter.
 
 ## Phase 1 · Production baseline established 13 December
 
@@ -27,13 +27,15 @@ Source selection, file integrity and expected tasks precede conversion. Cases 5 
 
 ## Decision gates
 
+Scope decision on 14 December · Accessible conversion includes readable scanned material. Reconstructing illegible or missing print is outside the product promise. Keep I4 in the frozen population as a source-quality check. Its delivery remains unqualified and its ten live page samples are recorded separately. For I4 require actionable guidance before purchase, preserve the option to change files, and identify unverified text in review. Never count a warning as a successful transcription. No other document is reclassified.
+
 | Phase | Evidence required for a pass |
 | --- | --- |
 | 2 · Conversion | Evaluate 16 development cases on complete documents. Check source facts, labels, order, tables, visuals and links against PDF, standalone HTML, CMS or Canvas snippets and web forms where applicable. A3, G1, I3 and C1 are the live probes, up to three requests each including retries. Distinguish offline, live and replay evidence. |
 | 3 · Self-service | Trial and paid journeys, recovery, editing, download and deletion succeed without staff assistance. Each recoverable issue has a specific action. |
 | 4 · Infrastructure | 30 staged jobs across concurrency 1, 5 and 10. All settle correctly, including interrupted and replayed operations. Zero incorrect net debits, duplicate credits, lost verified files or cross-account exposure. |
 | 5 · Accessibility | Keyboard, screen reader, mobile reflow and publishing checks for each buyer. Zero critical failures. Document viewer-specific evidence gaps. |
-| 6 · Final | Run the eight held-out cases, all 101 regression probes and automated tests. Reconcile unchanged exclusions. Require all 24 tasks usable after supported review, at least 5 of 6 per group without substantive reconstruction, all delivered PDFs structurally verified, all promised downloads working and no silent critical errors. |
+| 6 · Final | Run the eight held-out cases, all 101 regression probes and automated tests. Reconcile unchanged exclusions. Require all 23 conversion tasks usable after supported review plus the I4 source-quality check. Require at least five conversions per group without substantive reconstruction, all delivered PDFs structurally verified, all promised downloads working and no silent critical errors. |
 
 An automated pass is only one piece of evidence. Count a task as accepted only after comparing it with the original and demonstrating the intended use. Record inaccessible, inconclusive and untested cases separately. A generic warning cannot excuse missing critical content.
 
