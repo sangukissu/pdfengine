@@ -29,6 +29,8 @@ const toSqlite = (value: unknown): SqliteValue =>
         ? value.toISOString()
         : (value as SqliteValue);
 
+const executeLocal = Symbol("execute local statement");
+
 function wrapStatement(db: SqliteDatabase, sql: string, params: unknown[] = []): D1Statement {
   const execute = () => {
     const prepared = db.prepare(sql);
@@ -40,8 +42,9 @@ function wrapStatement(db: SqliteDatabase, sql: string, params: unknown[] = []):
     const { changes, lastInsertRowid } = prepared.run(...values);
     return { results: [], meta: { changes: Number(changes), last_row_id: Number(lastInsertRowid) } };
   };
-  return {
-    bind: (...values) => wrapStatement(db, sql, values),
+  const statement = {
+    [executeLocal]: execute,
+    bind: (...values: unknown[]) => wrapStatement(db, sql, values),
     first: async <T,>(column?: string) => {
       const row = execute().results[0];
       return (row === undefined ? null : column ? row[column] : row) as T | null;
@@ -52,6 +55,7 @@ function wrapStatement(db: SqliteDatabase, sql: string, params: unknown[] = []):
     },
     run: async () => ({ meta: execute().meta }),
   };
+  return statement;
 }
 
 function splitSqlStatements(sql: string): string[] {
@@ -123,7 +127,13 @@ export async function openDevDatabase(root: string, dbFilename = "a11ypdf.sqlite
       db.exec("BEGIN");
       try {
         const results = [];
-        for (const s of statements) results.push(await s.all());
+        // DatabaseSync shares one connection. No other request may enter this transaction.
+        for (const s of statements) {
+          if (!(executeLocal in s) || typeof s[executeLocal] !== "function") {
+            throw new Error("Expected a local SQLite statement");
+          }
+          results.push(s[executeLocal]());
+        }
         db.exec("COMMIT");
         return results;
       } catch (err) {

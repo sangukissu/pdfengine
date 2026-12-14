@@ -4,7 +4,10 @@ on:
     branches: ["codex/**"]
     paths:
       - "pdf-engine/**"
-      - "web/src/lib/a11y/**"
+      - "web/src/lib/**"
+      - "web/src/app/api/**"
+      - "web/src/components/check/**"
+      - "web/tests/**"
       - ".github/workflows/conversion-benchmark.yml"
   workflow_dispatch:
 
@@ -58,3 +61,13 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm test
+      - name: Check file selection, checkout and upload recovery in Chrome
+        run: |
+          python3 -m venv "$RUNNER_TEMP/pdf-fixtures"
+          export PYTHON="$RUNNER_TEMP/pdf-fixtures/bin/python"
+          "$PYTHON" -m pip install "pymupdf>=1.25.5"
+          npm install --prefix "$RUNNER_TEMP/browser" --ignore-scripts --no-audit --no-fund playwright-core@1.66.0
+          export E2E_DEPS_DIR="$RUNNER_TEMP/browser/node_modules"
+          export CHROME_EXE="$(command -v google-chrome)"
+          node tests/verify_browser_preflight.mjs
+          node tests/verify_fix_flow.mjs

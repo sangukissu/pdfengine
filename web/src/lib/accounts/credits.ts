@@ -70,18 +70,7 @@ export async function ensureWallet(db: D1Like, userId: string): Promise<UserWall
   );
 }
 
-/**
- * Atomic lock-first conditional debit on D1 (SQLite):
- * 1. Checks if the document was already genuinely debited (verified via net credit_ledger balance)
- *    for safe sequential idempotent replays.
- * 2. Atomically locks the `documents` row FIRST:
- *    `UPDATE documents SET status='processing', creditsCharged=?, creditsRefunded=0 ...
- *     WHERE id=? AND userId=? AND status IN ('audited','failed') AND (creditsCharged=0 OR creditsRefunded=1)`
- *    so two concurrent calls can NEVER both proceed to debit `user_wallet`!
- * 3. Only if `changes === 1`, atomically debits `user_wallet` (`WHERE pageCredits >= ?`).
- * 4. If `user_wallet` has insufficient credits, immediately reverts the `documents` row back to
- *    its previous state so the user can purchase credits and retry cleanly.
- */
+/** Only the request that inserts the ledger row may change the wallet and document. */
 export async function debitPageCredits(
   db: D1Like,
   userId: string,
@@ -154,112 +143,47 @@ export async function debitPageCredits(
   const toStatus = options.toStatus ?? "processing";
   const statusSlots = fromStatuses.map(() => "?").join(", ");
 
-  // Step 1: Atomic lock-first conditional UPDATE on documents row BEFORE touching user_wallet
-  const lockRes = await db
-    .prepare(
-      `UPDATE "documents"
-       SET "status" = ?,
-           "pagesProcessed" = 0,
-           "creditsCharged" = ?,
-           "creditsRefunded" = 0,
-           "astR2Key" = ?,
-           "pageRangeStart" = ?,
-           "pageRangeEnd" = ?,
-           "ownerRestrictionAck" = ?,
-           "errorCode" = NULL,
-           "errorMessage" = NULL,
-           "updatedAt" = ?
-       WHERE "id" = ?
-         AND "userId" = ?
-         AND "status" IN (${statusSlots})
-         AND ("creditsCharged" = 0 OR "creditsRefunded" = 1)`
-    )
-    .bind(
-      toStatus,
-      pages,
-      nextAstKey,
-      nextRangeStart,
-      nextRangeEnd,
-      nextOwnerAck,
-      now,
-      documentId,
-      userId,
-      ...fromStatuses
-    )
-    .run();
-
-  if (!lockRes.meta.changes || lockRes.meta.changes === 0) {
-    const freshWallet = await ensureWallet(db, userId);
-    return {
-      success: false,
-      debited: false,
-      conflict: true,
-      remainingCredits: freshWallet.pageCredits,
-      error: "Remediation is already in progress or this document is not eligible for debit.",
-    };
-  }
-
-  // Step 2: Atomic conditional wallet debit (only executed by the single lock winner)
-  const debitRes = await db
-    .prepare(
-      `UPDATE "user_wallet"
-       SET "pageCredits" = "pageCredits" - ?, "updatedAt" = ?
-       WHERE "userId" = ? AND "pageCredits" >= ?`
-    )
-    .bind(pages, now, userId, pages)
-    .run();
-
-  if (!debitRes.meta.changes || debitRes.meta.changes === 0) {
-    // Insufficient credits -> revert the document row lock cleanly
-    await db
-      .prepare(
-        `UPDATE "documents"
-         SET "status" = ?,
-             "creditsCharged" = ?,
-             "creditsRefunded" = ?,
-             "astR2Key" = ?,
-             "pageRangeStart" = ?,
-             "pageRangeEnd" = ?,
-             "ownerRestrictionAck" = ?,
-             "updatedAt" = ?
-         WHERE "id" = ? AND "status" = ? AND "creditsCharged" = ? AND "creditsRefunded" = 0`
-      )
-      .bind(
-        doc.status,
-        doc.creditsCharged,
-        doc.creditsRefunded,
-        doc.astR2Key,
-        doc.pageRangeStart,
-        doc.pageRangeEnd,
-        doc.ownerRestrictionAck,
-        new Date().toISOString(),
-        documentId,
-        toStatus,
-        pages
-      )
-      .run();
-
-    const fresh = await ensureWallet(db, userId);
-    return {
-      success: false,
-      debited: false,
-      remainingCredits: fresh.pageCredits,
-      error: `Need ${pages} pages, but you have ${fresh.pageCredits}.`,
-    };
-  }
-
-  // Step 3: Append immutable ledger debit record
   const ledgerId = crypto.randomUUID();
-  await db
-    .prepare(
+  const [entry] = await db.batch([
+    db.prepare(
       `INSERT INTO "credit_ledger" ("id", "userId", "delta", "reason", "documentId", "note", "createdAt")
-       VALUES (?, ?, ?, 'remediation_debit', ?, ?, ?)`
-    )
-    .bind(ledgerId, userId, -pages, documentId, `Remediate ${pages} pages`, now)
-    .run();
-
+       SELECT ?, d."userId", ?, 'remediation_debit', d."id", ?, ?
+       FROM "documents" d JOIN "user_wallet" w ON w."userId" = d."userId"
+       WHERE d."id" = ? AND d."userId" = ? AND d."status" IN (${statusSlots})
+         AND (d."creditsCharged" = 0 OR d."creditsRefunded" = 1)
+         AND d."firstVerifiedAt" IS NULL AND w."pageCredits" >= ?`
+    ).bind(ledgerId, -pages, `Remediate ${pages} pages`, now, documentId, userId, ...fromStatuses, pages),
+    db.prepare(
+      `UPDATE "documents"
+       SET "status" = ?, "pagesProcessed" = 0, "creditsCharged" = ?, "creditsRefunded" = 0,
+           "astR2Key" = ?, "pageRangeStart" = ?, "pageRangeEnd" = ?, "ownerRestrictionAck" = ?,
+           "errorCode" = NULL, "errorMessage" = NULL, "updatedAt" = ?
+       WHERE "id" = ? AND EXISTS (SELECT 1 FROM "credit_ledger" WHERE "id" = ?)`
+    ).bind(toStatus, pages, nextAstKey, nextRangeStart, nextRangeEnd, nextOwnerAck, now, documentId, ledgerId),
+    chargeWallet(db, userId, pages, now, ledgerId),
+  ]);
   const updated = await ensureWallet(db, userId);
+  if (!inserted(entry)) {
+    const conflict = updated.pageCredits >= pages;
+    return {
+      success: false, debited: false, conflict, remainingCredits: updated.pageCredits,
+      error: conflict
+        ? "Remediation is already in progress or this document is not eligible for debit."
+        : `Need ${pages} pages, but you have ${updated.pageCredits}.`,
+    };
+  }
   return { success: true, debited: true, remainingCredits: updated.pageCredits };
+}
+
+function inserted(result: unknown): boolean {
+  return (result as { meta: { changes?: number } }).meta.changes === 1;
+}
+
+function chargeWallet(db: D1Like, userId: string, delta: number, now: string, ledgerId: string) {
+  return db.prepare(
+    `UPDATE "user_wallet" SET "pageCredits" = "pageCredits" - ?, "updatedAt" = ?
+     WHERE "userId" = ? AND EXISTS (SELECT 1 FROM "credit_ledger" WHERE "id" = ?)`
+  ).bind(delta, now, userId, ledgerId);
 }
 
 /**
@@ -292,59 +216,25 @@ export async function adjustDocumentCharge(
   }
 
   const now = new Date().toISOString();
-  // Move the document's charge first, conditional on nothing else having moved it.
-  const moved = await db
-    .prepare(
-      `UPDATE "documents" SET "creditsCharged" = ?, "updatedAt" = ?
-       WHERE "id" = ? AND "creditsCharged" = ? AND "creditsRefunded" = 0 AND "firstVerifiedAt" IS NULL`
-    )
-    .bind(newPages, now, documentId, charged)
-    .run();
-  if (!moved.meta.changes) {
-    const wallet = await ensureWallet(db, userId);
-    return { success: false, delta: 0, remainingCredits: wallet.pageCredits };
-  }
-
-  if (delta > 0) {
-    const debit = await db
-      .prepare(
-        `UPDATE "user_wallet" SET "pageCredits" = "pageCredits" - ?, "updatedAt" = ?
-         WHERE "userId" = ? AND "pageCredits" >= ?`
-      )
-      .bind(delta, now, userId, delta)
-      .run();
-    if (!debit.meta.changes) {
-      await db
-        .prepare(`UPDATE "documents" SET "creditsCharged" = ? WHERE "id" = ? AND "creditsCharged" = ?`)
-        .bind(charged, documentId, newPages)
-        .run();
-      const wallet = await ensureWallet(db, userId);
-      return { success: false, delta: 0, remainingCredits: wallet.pageCredits };
-    }
-  } else {
-    await db
-      .prepare(`UPDATE "user_wallet" SET "pageCredits" = "pageCredits" + ?, "updatedAt" = ? WHERE "userId" = ?`)
-      .bind(-delta, now, userId)
-      .run();
-  }
-  await db
-    .prepare(
+  const ledgerId = crypto.randomUUID();
+  const [entry] = await db.batch([
+    db.prepare(
       `INSERT INTO "credit_ledger" ("id", "userId", "delta", "reason", "documentId", "note", "createdAt")
-       VALUES (?, ?, ?, ?, ?, ?, ?)`
-    )
-    .bind(
-      crypto.randomUUID(),
-      userId,
-      -delta,
-      delta > 0 ? "remediation_debit" : "remediation_refund",
-      documentId,
-      note,
-      now
-    )
-    .run();
-
+       SELECT ?, d."userId", ?, ?, d."id", ?, ?
+       FROM "documents" d JOIN "user_wallet" w ON w."userId" = d."userId"
+       WHERE d."id" = ? AND d."userId" = ? AND d."creditsCharged" = ?
+         AND d."creditsRefunded" = 0 AND d."firstVerifiedAt" IS NULL AND w."pageCredits" >= ?`
+    ).bind(ledgerId, -delta, delta > 0 ? "remediation_debit" : "remediation_refund",
+      note, now, documentId, userId, charged, delta),
+    db.prepare(
+      `UPDATE "documents" SET "creditsCharged" = ?, "updatedAt" = ?
+       WHERE "id" = ? AND EXISTS (SELECT 1 FROM "credit_ledger" WHERE "id" = ?)`
+    ).bind(newPages, now, documentId, ledgerId),
+    chargeWallet(db, userId, delta, now, ledgerId),
+  ]);
   const wallet = await ensureWallet(db, userId);
-  return { success: true, delta, remainingCredits: wallet.pageCredits };
+  const success = inserted(entry);
+  return { success, delta: success ? delta : 0, remainingCredits: wallet.pageCredits };
 }
 
 /**
@@ -432,7 +322,7 @@ export async function grantCreditsIdempotent(
   const ledgerId = crypto.randomUUID();
   const reason = input.reason ?? "purchase";
 
-  const insertRes = await db
+  const insert = db
     .prepare(
       `INSERT OR IGNORE INTO "credit_ledger"
        ("id", "userId", "delta", "reason", "planCode", "dodoPaymentId", "note", "createdAt")
@@ -449,15 +339,8 @@ export async function grantCreditsIdempotent(
         ? `Monthly allowance: ${input.pages} pages (${input.planCode})`
         : `Bought ${input.pages} pages (${input.planCode})`,
       now
-    )
-    .run();
-
-  if (!insertRes.meta.changes || insertRes.meta.changes === 0) {
-    const existing = await ensureWallet(db, input.userId);
-    return { granted: false, newBalance: existing.pageCredits };
-  }
-
-  await db
+    );
+  const credit = db
     .prepare(
       `UPDATE "user_wallet"
        SET "pageCredits" = "pageCredits" + ?,
@@ -465,7 +348,7 @@ export async function grantCreditsIdempotent(
            "dodoCustomerId" = COALESCE(?, "dodoCustomerId"),
            "dodoSubscriptionId" = COALESCE(?, "dodoSubscriptionId"),
            "updatedAt" = ?
-       WHERE "userId" = ?`
+       WHERE "userId" = ? AND EXISTS (SELECT 1 FROM "credit_ledger" WHERE "id" = ?)`
     )
     .bind(
       input.pages,
@@ -473,12 +356,12 @@ export async function grantCreditsIdempotent(
       input.dodoCustomerId ?? null,
       input.dodoSubscriptionId ?? null,
       now,
-      input.userId
-    )
-    .run();
-
+      input.userId,
+      ledgerId
+    );
+  const [entry] = await db.batch([insert, credit]);
   const updated = await ensureWallet(db, input.userId);
-  return { granted: true, newBalance: updated.pageCredits };
+  return { granted: inserted(entry), newBalance: updated.pageCredits };
 }
 
 /**
@@ -607,16 +490,6 @@ export async function claimPendingGrantsByEmail(
 
   let totalClaimed = 0;
   for (const row of results) {
-    const claimRes = await db
-      .prepare(
-        `UPDATE "pending_credit_grants"
-         SET "claimedByUserId" = ?
-         WHERE "id" = ? AND "claimedByUserId" IS NULL`
-      )
-      .bind(userId, row.id)
-      .run();
-    if (!claimRes.meta.changes) continue;
-
     const isSub = Boolean(row.dodoSubscriptionId) || row.planCode === "agency_monthly";
     const granted = await grantCreditsIdempotent(db, {
       userId,
@@ -628,6 +501,13 @@ export async function claimPendingGrantsByEmail(
       planTier: isSub ? "agency_monthly" : undefined,
       reason: isSub ? "subscription_grant" : "purchase",
     });
+    // A crash before this marker is safe. The same payment can be replayed once signed in.
+    await db.prepare(
+      `UPDATE "pending_credit_grants" SET "claimedByUserId" = ?
+       WHERE "id" = ? AND "claimedByUserId" IS NULL AND EXISTS (
+         SELECT 1 FROM "credit_ledger" WHERE "dodoPaymentId" = ? AND "userId" = ?
+       )`
+    ).bind(userId, row.id, row.dodoPaymentId, userId).run();
     if (granted.granted) totalClaimed += row.pages;
   }
   return totalClaimed;
