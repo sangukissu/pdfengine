@@ -35,6 +35,14 @@ async function inspect(page, id, type, source) {
   const roles = {};
   for (const key of ["heading","link","table"]) roles[key] = exposed.filter(n => role(n) === key).length;
   const failures = [];
+  const equations = await page.locator('.math-inline[role="img"],.math-block[role="img"]').evaluateAll(
+    items => items.map(item => item.getAttribute("aria-label")));
+  const graphics = exposed.filter(n => role(n) === "image").map(n => n.name?.value);
+  for (const label of equations) {
+    const index = graphics.indexOf(label);
+    if (!label || index < 0) failures.push("missing spoken equation");
+    else graphics.splice(index, 1);
+  }
   if (roles.heading !== layout.headings || roles.link !== layout.links || roles.table !== layout.tables) failures.push("roles");
   if (unnamed.length) failures.push("unnamed " + unnamed.map(role).join(","));
   for (const key of ["overflow","duplicate","missing","headers"]) if (layout[key]) failures.push(key + "=" + layout[key]);
@@ -66,7 +74,7 @@ async function inspect(page, id, type, source) {
   });
   if (issues.length) failures.push(...issues.map(i => i.join(" ")));
   if (failures.length) console.log(id, type, failures, layout.bad);
-  return { id, type, ...layout, scrolling, roles, failures };
+  return { id, type, ...layout, scrolling, equations: equations.length, roles, failures };
 }
 
 async function main() {
@@ -75,6 +83,7 @@ async function main() {
   try {
     const context = await browser.newContext({ viewport: { width: 320, height: 700 }, offline: true });
     await context.route("**/*", route => route.abort());
+    const publish = process.argv.includes("--editor") ? await require("./editor_roundtrip.cjs")(context) : null;
     for (const { id } of manifest) {
       const mode = fs.existsSync(path.resolve(process.argv[2], "replay", id)) ? "replay" : "offline";
       const dir = path.resolve(process.argv[2], mode, id, "outputs/v1");
@@ -82,13 +91,22 @@ async function main() {
         const src = path.join(dir, file + ".html");
         if (type === "form" && !fs.existsSync(src)) continue;
         const page = await context.newPage();
-        results.push(await inspect(page, id, type, fs.readFileSync(src, "utf8")));
+        const source = fs.readFileSync(src, "utf8");
+        results.push(await inspect(page, id, type, source));
         await page.close();
+        if (type === "snippet" && publish) {
+          const { html, lost } = await publish(source);
+          const published = await context.newPage();
+          const result = await inspect(published, id, type, html);
+          if (lost.length) console.log(id, "editor changed", lost);
+          results.push({ ...result, type: "editor", failures: [...result.failures, ...lost] });
+          await published.close();
+        }
       }
     }
     console.log(browser.version(), results.length, "exports,", results.filter(x => x.failures.length).length, "with failures");
-    if (process.argv[3]) fs.writeFileSync(process.argv[3], JSON.stringify(results, null, 2));
-    assert.equal(results.length, 35);
+    if (process.argv[3] && process.argv[3] !== "--editor") fs.writeFileSync(process.argv[3], JSON.stringify(results, null, 2));
+    assert.equal(results.length, publish ? 50 : 35);
     if (results.some(x => x.failures.length)) process.exitCode = 1;
   } finally { await browser.close(); }
 }

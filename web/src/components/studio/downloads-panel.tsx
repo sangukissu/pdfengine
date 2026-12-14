@@ -16,6 +16,7 @@ import { DeleteDocument } from "@/components/app/delete-document";
 import { plural } from "@/components/app/doc-status";
 import { fidelityCounts, fidelitySkipped, type Fidelity } from "@/lib/a11y/fidelity";
 import type { DeliveryAudit } from "@/lib/a11y/delivery";
+import { editorCopy } from "@/lib/a11y/editor-math";
 
 export interface VerificationSummary {
   passedChecks: number;
@@ -57,14 +58,26 @@ export function DownloadsPanel({
 }) {
   const [copied, setCopied] = useState(false);
   const [copyFailed, setCopyFailed] = useState(false);
+  const [mathNotice, setMathNotice] = useState<"copied" | "unsupported" | null>(null);
   const base = `/api/documents/${encodeURIComponent(documentId)}/download`;
 
   async function copyForCanvas() {
     setCopyFailed(false);
+    setMathNotice(null);
+    setCopied(false);
     try {
       const res = await fetch(`${base}?format=canvas&inline=1`);
       if (!res.ok) throw new Error();
-      await navigator.clipboard.writeText(await res.text());
+      const source = await res.text();
+      let copy;
+      try {
+        copy = editorCopy(source);
+      } catch {
+        setMathNotice("unsupported");
+        return;
+      }
+      await navigator.clipboard.writeText(copy.html);
+      if (copy.math) setMathNotice("copied");
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);
     } catch {
@@ -217,6 +230,13 @@ export function DownloadsPanel({
         Files auto-delete after 14 days, or purge immediately anytime with <span className="text-ink-4">Delete my files now</span>.
       </p>
 
+      {mathNotice && (
+        <Notice tone={mathNotice === "copied" ? "warn" : "bad"} role="status">
+          {mathNotice === "copied"
+            ? "Copied equations in a paste-friendly format. Check the saved page before publishing. For native MathML, use the Web page or the Canvas snippet in the ZIP."
+            : "Nothing copied. Your editor may remove parts of these equations. Use the Web page download to keep the original MathML."}
+        </Notice>
+      )}
       {copyFailed && (
         <Notice tone="bad" role="alert">
           Couldn&apos;t copy it. Try again.

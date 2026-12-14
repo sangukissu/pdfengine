@@ -51,7 +51,7 @@ try {
     const url = new URL(route.request().url());
     const file = url.pathname.slice(1);
     if (file === "") return route.fulfill({ contentType: "text/html", body: "<title>Preflight</title>" });
-    if (file === "check" || file === "limits" || file === "pending-file") {
+    if (file === "check" || file === "limits" || file === "pending-file" || file === "editor-math") {
       const src = fs.readFileSync("src/lib/a11y/" + (file === "check" ? "browser-check" : file) + ".ts", "utf8");
       const body = ts.transpileModule(src, { compilerOptions: {
         module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022,
@@ -64,6 +64,21 @@ try {
     return route.abort();
   });
   await page.goto("https://preflight.invalid/");
+  const mathCopy = await page.evaluate(async () => {
+    const { editorCopy } = await import("/editor-math");
+    const wrap = inner => '<span role="math" aria-label="x squared over two"><math>' + inner + '</math></span>';
+    const fraction = wrap("<mfrac><msup><mi>x</mi><mn>2</mn></msup><mn>2</mn></mfrac>");
+    const input = editorCopy(fraction);
+    const root = new DOMParser().parseFromString(input.html, "text/html");
+    const refused = ["<mtable></mtable>", '<mi mathvariant="bold">A</mi>'].every(expr => {
+      try { editorCopy(wrap(expr)); return false; } catch { return true; }
+    });
+    return [input.math, root.body.textContent, root.querySelector("sup")?.textContent,
+      root.querySelector('[role="img"]')?.getAttribute("aria-label"), refused,
+      editorCopy("<p>Plain</p>").html, editorCopy(wrap("<mi>&lt;</mi>")).html.includes("&lt;")];
+  });
+  assert.deepEqual(mathCopy, [true, "((x2)/(2))", "2", "x squared over two", true, "<p>Plain</p>", true]);
+  console.log("Equation grouping, powers, speech labels and unsupported notation checks passed.");
   const results = await page.evaluate(async fixtures => {
     const { checkPdfInBrowser, loadPdfJs, openBrowserPdf } = await import("/check");
     const out = {};
