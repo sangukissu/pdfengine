@@ -2,7 +2,7 @@
 
 **Decision date: 27 December 2026.** Public launch requires every gate below. If any gate fails, report the failing workflow, reserve one seven-day sprint for those blockers and decide again by 3 January 2027. No automatic expansion of scope or test population.
 
-**Current gate · Phase 3 self-service in progress.** See the [scope decision and self-service evidence](phase-3.md). The [scan and form retest](phase-2-ocr.md), [scorecard](phase-2-ocr.csv) and [initial conversion report](phase-2.md) preserve the original results. The eight reserved cases remain unopened by the converter.
+**Public launch on hold · Phase 4 passed.** [Phase 3 application journeys](phase-3.md) passed with simulated payment. End-to-end provider settlement remains open. [Phase 4](phase-4.md) completed [30 hosted jobs](phase-4.csv) on production resources. The public app remains on Phase 1. Next is Phase 5 accessibility. The [scan and form retest](phase-2-ocr.md), [scorecard](phase-2-ocr.csv) and [initial conversion report](phase-2.md) preserve the original results. The eight reserved cases remain unopened by the converter.
 
 ## Phase 1 · Production baseline established 13 December
 
