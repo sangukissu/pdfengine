@@ -1,0 +1,36 @@
+name: Temporary hosted qualification binding
+on:
+  push:
+    branches: [codex/pdf-conversion-benchmarks]
+    paths: [.github/workflows/qa-binding.yml]
+permissions: {}
+jobs:
+  bind:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Configure the temporary service binding without a checkout
+        env:
+          ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ENGINE: ${{ secrets.ENGINE_SHARED_SECRET }}
+        run: |
+          set -eu
+          python - <<'PY'
+          import os, json, urllib.request
+          account,token,secret=[os.environ[k] for k in ('ACCOUNT','TOKEN','ENGINE')]
+          assert account and token and secret
+          url=f'https://api.cloudflare.com/client/v4/accounts/{account}/workers/scripts/a11ypdf-qa-e1e8790f8a4b'
+          headers={'Authorization':'Bearer '+token, 'Content-Type':'application/json'}
+          def send(path,data=None):
+              req=urllib.request.Request(url+path,headers=headers,method='PUT' if data else 'GET',data=json.dumps(data).encode() if data else None)
+              with urllib.request.urlopen(req,timeout=20) as res:
+                  response=json.load(res)
+                  assert response['success']
+                  return response['result']
+          current=send('/deployments')
+          if isinstance(current,dict): current=current['deployments']
+          assert current[0]['versions'][0]['version_id']=='ccb63d54-4d6b-44ad-a628-083f53c4c68f'
+          send('/secrets',dict(name='BINDING_SECRET',text=secret,type='secret_text'))
+          print('Temporary Worker service binding configured')
+          PY
