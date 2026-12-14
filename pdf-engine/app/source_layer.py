@@ -1467,6 +1467,14 @@ def enrich_extracted_fields_from_widgets(
                 or blk.field_type in ("checkbox", "radio")
             ):
                 continue
+            # A printed caption can occur repeatedly or at the intersection of
+            # two printed axes. Validate the original text of each component.
+            base = re.sub(r" \(\d+\)$", "", blk.label)
+            if base != blk.label and (key := _norm_match_token(base)) and norm_page.count(key) >= 2:
+                continue
+            axes = [_norm_match_token(s) for s in blk.label.split(" — ")]
+            if len(axes) == 2 and all(s and s in norm_page for s in axes):
+                continue
             lbl_norm = _norm_match_token(blk.label)
             if not lbl_norm:
                 continue

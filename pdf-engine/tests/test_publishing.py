@@ -60,3 +60,4 @@ def test_paste_preserves_document_language_and_focusable_table_without_external_
     assert 'role="region" tabindex="0"' in snippet
     assert "overflow-x: auto" in snippet
     assert "overflow-wrap: normal" in snippet
+    assert "line-height: 1.65" in snippet

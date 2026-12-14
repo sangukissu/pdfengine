@@ -445,7 +445,9 @@ def analyze_page_text_quality(
                 if not span_text:
                     continue
                 all_chars.append(span_text)
-                if span.get("flags", 0) & fitz.TEXT_FONT_SUPERSCRIPT and re.search(r"[−+⁻⁺-]", span_text):
+                # TeX symbol fonts can expose integral signs as ordinary letters.
+                if (re.match(r"^(?:CMEX|CMSY|CMMI|MSAM|MSBM)\d+$", span.get("font", ""), re.I)
+                        or span.get("flags", 0) & fitz.TEXT_FONT_SUPERSCRIPT and re.search(r"[−+⁻⁺-]", span_text)):
                     raised_math = True
                 if not is_diag_watermark:
                     non_watermark_chars.append(span_text)

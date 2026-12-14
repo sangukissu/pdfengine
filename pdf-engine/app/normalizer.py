@@ -2215,17 +2215,13 @@ def _merge_continuation_and_inline_fields(blocks: list[Block]) -> list[Block]:
             and blk.field_type in ("text", "textarea")
             and (blk.hide_label or _SYNTHETIC_CONT_LABEL_RE.search(blk.label))
         ):
-            prev_stem = re.sub(r"[\s_.\-]*\d+$", "", (out[-1].field_name or "").lower()).strip()
-            cur_stem = re.sub(r"[\s_.\-]*\d+$", "", (blk.field_name or "").lower()).strip()
-            cur_lbl_low = (blk.label or "").strip().lower()
-            is_generic_cont = bool(_SYNTHETIC_CONT_LABEL_RE.search(blk.label)) or bool(
-                re.search(
-                    r"\b(?:details?|reason|blank|field|text|input|response|answer|explanation|line)\b",
-                    cur_lbl_low,
-                )
-            )
-            same_stem = bool(prev_stem and cur_stem and prev_stem == cur_stem)
-            if is_generic_cont or same_stem:
+            # The compiler shortens colliding names and appends numeric suffixes.
+            # Those siblings are independent answers even when labels are hidden.
+            continuation = re.fullmatch(
+                r"(?:details?|reason|blank|field|text|input|response|answer|explanation|line)(?:\s*\d+)?",
+                blk.label.strip(), re.I,
+            ) or _SYNTHETIC_CONT_LABEL_RE.search(blk.label)
+            if continuation and not (blk.required or blk.value or blk.options):
                 out[-1].field_type = "textarea"
                 i += 1
                 continue

@@ -39,11 +39,11 @@ def _captions(lines, i, used):
     return captions, below, ""
 
 
-def labeled_blanks(lines, page):
+def labeled_blanks(lines, page, *, excluded=frozenset()):
     mapped = {}
     used = set()
     for i, line in enumerate(lines):
-        if not _BLANK.search(line.text) or re.search(r"[□☐☑☒]", line.text):
+        if i in excluded or not _BLANK.search(line.text) or re.search(r"[□☐☑☒]", line.text):
             continue
         phone = _PHONE.fullmatch(line.text)
         if phone:
@@ -59,7 +59,7 @@ def labeled_blanks(lines, page):
             captions = [label.rstrip(":") + " — area code", label.rstrip(":") + " — number"]
             suffix = phone[2].strip()
         else:
-            result = _captions(lines, i, used)
+            result = _captions(lines, i, used | excluded)
             if not result:
                 continue
             captions, consumed, suffix = result

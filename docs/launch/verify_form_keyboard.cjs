@@ -1,4 +1,4 @@
-/** Offline verification of the five already generated public web forms in headless Chrome.
+/** Offline verification of the generated public web forms in headless Chrome.
  * Usage: set NODE_PATH to a playwright-core installation. Pass the candidate directory.
  */
 const assert = require("node:assert/strict");
@@ -68,9 +68,12 @@ async function main() {
   const browser = await chromium.launch({ channel: "chrome", headless: true });
   try {
     console.log("Chrome", browser.version());
-    for (const [path, count] of Object.entries({
+    const cases = process.argv.includes("--final") ? {
+      "offline/A6": 57, "offline/C5": 34, "offline/G5": 14
+    } : {
       "replay/A2": 34, "replay/C1": 9, "replay/C2": 97, "replay/G4": 39, "offline/C4": 184
-    })) await check(browser, process.argv[2], path, count);
+    };
+    for (const [path, count] of Object.entries(cases)) await check(browser, process.argv[2], path, count);
   } finally {
     await browser.close();
   }

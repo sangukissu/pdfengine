@@ -135,10 +135,11 @@ try {
   assert.equal((await page.evaluate(resume))[0], false);
   await tab.close();
   console.log("Checkout resume, account isolation and competing tab checks passed.");
-  if (process.argv.includes("--development")) {
+  for (const stage of ["development", "final"]) {
+    if (!process.argv.includes("--" + stage)) continue;
     const cases = JSON.parse(fs.readFileSync("../docs/launch/acceptance.json", "utf8"));
-    for (const item of cases.filter(c => c.stage === "development")) {
-      const data = fs.readFileSync(`../launch-inputs/development/${item.id}.pdf`);
+    for (const item of cases.filter(c => c.stage === stage)) {
+      const data = fs.readFileSync(`../launch-inputs/${stage}/${item.id}.pdf`);
       assert.equal(createHash("sha256").update(data).digest("hex"), item.sha256);
       const check = await page.evaluate(async encoded => {
         const { checkPdfInBrowser } = await import("/check");

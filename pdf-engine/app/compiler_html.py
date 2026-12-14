@@ -804,7 +804,7 @@ def compile_wcag_html(
     dir_attr = ' dir="rtl"' if _is_rtl_lang(norm.lang) else ""
     # Preserve language and wrapping when pasted into a different site's content area.
     canvas_html = (
-        f'<div lang="{html.escape(norm.lang, quote=True)}"{dir_attr} style="overflow-wrap: anywhere">\n'
+        f'<div lang="{html.escape(norm.lang, quote=True)}"{dir_attr} style="overflow-wrap: anywhere; line-height: 1.65">\n'
         f'{canvas_html}\n</div>'
     )
     standalone = f"""<!DOCTYPE html>

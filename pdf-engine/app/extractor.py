@@ -72,6 +72,8 @@ from app.form_coverage import flag_field_gaps, printed_prompts, qualify_symbol_f
 from app.passage_fidelity import check_passages
 from app.handouts import check_panels, numbered_panels
 from app.ruled_tables import restore_tables
+from app.printed_rows import printed_rows
+from app.source_layout import add_plot_crops, check_layout
 from app.native_inputs import recover_native_inputs
 from app.boxed_prompts import recover_boxed_prompts
 from app.printed_choices import recover_printed_choices
@@ -623,7 +625,21 @@ def _extract_page_heuristic_offline(
                         font_sizes.append(float(span.get("size", 11.0)))
     median_size = sorted(font_sizes)[len(font_sizes) // 2] if font_sizes else 11.0
 
+    rows = None
+    if clip_rect is None:
+        try:
+            if include_images and oriented_crop_img is not None:
+                add_plot_crops(page, dict_blocks)
+            if "___" in page.get_text():
+                rows = printed_rows(page, page_num, dict_blocks)
+                if rows:
+                    dict_blocks = rows
+        except Exception as exc:
+            print(f"[extractor] optional layout recovery skipped on page {page_num}: {type(exc).__name__}")
     for b in dict_blocks:
+        if not isinstance(b, dict):
+            blocks.append(b)
+            continue
         b_rect = fitz.Rect(b["bbox"])
 
         if b.get("type") == 1:
@@ -642,7 +658,10 @@ def _extract_page_heuristic_offline(
                     id=f"p{page_num}-{id_prefix}b{b_idx}",
                     page=page_num,
                     bbox=bbox,
-                    alt_text=f"Embedded figure on page {page_num}",
+                    alt_text=(f"Graph on page {page_num}, description needed" if b.get("plot")
+                              else f"Embedded figure on page {page_num}"),
+                    figure_kind="chart" if b.get("plot") else None,
+                    caption=b.get("caption") if b.get("plot") else None,
                     needs_human_alt_review=True,
                 )
             )
@@ -694,7 +713,7 @@ def _extract_page_heuristic_offline(
         native_fields = _extract_native_form_fields(page, page_num, b_idx)
         if native_fields:
             blocks.extend(native_fields)
-        else:
+        elif not rows:
             flat_fields = _extract_flat_form_fields_from_text(page.get_text("text") or "", page_num, b_idx)
             blocks.extend(flat_fields)
 
@@ -1874,6 +1893,11 @@ async def extract_pdf_to_ast(
                 except Exception as exc:
                     print(f"[extractor] form geometry unavailable on page {pnum}: {type(exc).__name__}")
                     p_meta.review_warnings.append("Check the form labels and fields against the original page.")
+                try:
+                    check_layout(doc[pnum - 1], p_blocks, p_meta, b_item.get("native_text"))
+                except Exception as exc:
+                    print(f"[extractor] source layout unavailable on page {pnum}: {type(exc).__name__}")
+                    p_meta.review_warnings.append("Compare tables and graphics with the original page.")
                 if not p_meta.is_blank and not p_blocks:
                     raise ValueError(
                         f"Could not extract content from page {pnum} after retries. "

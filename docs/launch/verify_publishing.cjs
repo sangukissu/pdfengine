@@ -1,10 +1,11 @@
-/** Offline checks against development exports only. NODE_PATH must contain playwright-core and axe-core. */
+/** Offline publication checks. Pass --final for the eight final cases. */
 const { chromium } = require("playwright-core");
 const fs = require("node:fs");
 const path = require("node:path");
 const assert = require("node:assert/strict");
 const axe = fs.readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
-const manifest = require("./acceptance.json").filter(c => c.stage === "development" && c.id !== "I4");
+const stage = process.argv.includes("--final") ? "final" : "development";
+const manifest = require("./acceptance.json").filter(c => c.stage === stage && c.id !== "I4");
 
 async function inspect(page, id, type, source) {
   const html = type === "snippet"
@@ -105,8 +106,10 @@ async function main() {
       }
     }
     console.log(browser.version(), results.length, "exports,", results.filter(x => x.failures.length).length, "with failures");
-    if (process.argv[3] && process.argv[3] !== "--editor") fs.writeFileSync(process.argv[3], JSON.stringify(results, null, 2));
-    assert.equal(results.length, publish ? 50 : 35);
+    if (process.argv[3] && !process.argv[3].startsWith("--")) fs.writeFileSync(process.argv[3], JSON.stringify(results, null, 2));
+    const requiredForms = stage === "final" ? ["A6", "C5"] : ["A2", "G4", "C1", "C2", "C4"];
+    for (const id of requiredForms) assert.ok(results.some(r => r.id === id && r.type === "form"), id);
+    assert.equal(results.filter(r => r.type !== "form").length, manifest.length * (publish ? 3 : 2));
     if (results.some(x => x.failures.length)) process.exitCode = 1;
   } finally { await browser.close(); }
 }
