@@ -45,12 +45,13 @@ print(json.dumps(out))
 
 const browser = await chromium.launch({ executablePath: process.env.CHROME_EXE, headless: true });
 try {
-  const page = await browser.newPage();
-  await page.route("**/*", async route => {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.context().route("**/*", async route => {
     const url = new URL(route.request().url());
     const file = url.pathname.slice(1);
     if (file === "") return route.fulfill({ contentType: "text/html", body: "<title>Preflight</title>" });
-    if (file === "check" || file === "limits") {
+    if (file === "check" || file === "limits" || file === "pending-file") {
       const src = fs.readFileSync("src/lib/a11y/" + (file === "check" ? "browser-check" : file) + ".ts", "utf8");
       const body = ts.transpileModule(src, { compilerOptions: {
         module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022,
@@ -88,6 +89,37 @@ try {
   assert.equal(results.photo.suspectTextPages, undefined);
   for (const name of ["scan", "layer", "photo"]) assert.equal(results[name].blocked, null);
   console.log("All 8 local browser preflight cases passed.");
+  // Exercise the actual browser storage used across the hosted checkout redirect.
+  await page.evaluate(async result => {
+    const store = await import("/pending-file");
+    const file = new File(["first PDF"], "memo.pdf", { type: "application/pdf" });
+    await store.prepareCheckout("owner", file, { start: 5, end: 15, ownerAck: true }, result);
+  }, { ...results.layer, pageCount: 60 });
+  await page.reload();
+  const resume = async () => {
+    const store = await import("/pending-file");
+    const saved = await store.loadPendingFile("owner");
+    return [store.matchesCheckout(saved, saved.checkoutId), await saved.file.text(), saved.choice.start, saved.choice.end,
+      saved.choice.ownerAck, saved.result.suspectTextPages, await store.loadPendingFile("other")];
+  };
+  assert.deepEqual(await page.evaluate(resume), [true, "first PDF", 5, 15, true, [1], null]);
+  assert.equal(await page.evaluate(async () => {
+    const store = await import("/pending-file");
+    const saved = await store.loadPendingFile("owner");
+    return store.matchesCheckout(saved, null) || store.matchesCheckout(saved, crypto.randomUUID());
+  }), false);
+  const tab = await page.context().newPage();
+  await tab.goto("https://preflight.invalid/");
+  assert.equal((await tab.evaluate(resume))[0], false);
+  await tab.evaluate(async result => {
+    const store = await import("/pending-file");
+    const file = new File(["other PDF"], "memo.pdf", { type: "application/pdf" });
+    await store.prepareCheckout("owner", file, { start: 1, end: 2, ownerAck: false }, result);
+  }, { ...results.layer, pageCount: 2 });
+  assert.equal((await tab.evaluate(resume))[0], true);
+  assert.equal((await page.evaluate(resume))[0], false);
+  await tab.close();
+  console.log("Checkout resume, account isolation and competing tab checks passed.");
   if (process.argv.includes("--development")) {
     const cases = JSON.parse(fs.readFileSync("../docs/launch/acceptance.json", "utf8"));
     for (const item of cases.filter(c => c.stage === "development")) {

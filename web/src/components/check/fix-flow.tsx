@@ -13,9 +13,9 @@ import {
   CHECK_RESULT_VERSION,
   clearPendingFile,
   loadPendingFile,
-  savePendingChoice,
+  matchesCheckout,
+  prepareCheckout,
   savePendingFile,
-  savePendingResult,
   type PendingChoice,
 } from "@/lib/a11y/pending-file";
 import { PENDING_FILE_EVENT } from "./fix-flow-events";
@@ -88,6 +88,7 @@ export function FixFlow({
   const [error, setError] = useState<string | null>(null);
   const [freeTrialLeft, setFreeTrialLeft] = useState(freeTrial);
   const paidReturn = useRef(false);
+  const returnedId = useRef<string | null>(null);
   const autoStarted = useRef(false);
 
   const runCheck = useCallback(async (f: File, saved: PendingChoice | null) => {
@@ -101,16 +102,22 @@ export function FixFlow({
       const fallback = defaultChoice(res);
       const keep = saved && choicePages(res, saved) > 0 ? saved : fallback;
       setChoice(keep);
-      void savePendingResult(res).catch(() => {});
+      if (!paidReturn.current) void savePendingFile(accountId, f, keep, res).catch(() => {});
       setStage(paidReturn.current ? { kind: "awaiting_payment", late: false } : { kind: "ready" });
     } catch {
       setError("This browser couldn't read the PDF. Try again, or try another browser.");
       setStage({ kind: "empty" });
     }
-  }, []);
+  }, [accountId]);
 
   const loadWaiting = useCallback(async () => {
-    const pending = await loadPendingFile();
+    const pending = await loadPendingFile(accountId);
+    if (paidReturn.current && !matchesCheckout(pending, returnedId.current)) {
+      paidReturn.current = false;
+      setError("We couldn’t confirm which PDF you chose. Check your credit balance and select the PDF again. No file was uploaded.");
+      setStage({ kind: "empty" });
+      return;
+    }
     if (!pending) {
       setStage({ kind: "empty" });
       return;
@@ -126,13 +133,15 @@ export function FixFlow({
       return;
     }
     await runCheck(pending.file, pending.choice);
-  }, [runCheck]);
+  }, [accountId, runCheck]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     if (params.get("paid") === "1") {
       paidReturn.current = true;
+      returnedId.current = params.get("resume");
       params.delete("paid");
+      params.delete("resume");
       const qs = params.toString();
       window.history.replaceState(null, "", `${window.location.pathname}${qs ? `?${qs}` : ""}`);
     }
@@ -254,15 +263,20 @@ export function FixFlow({
   }, [stage, pages, ackMissing, start]);
 
   async function buyPack(packCode: PackCode) {
-    if (!choice) return;
+    if (!choice || !file || !result) return;
     setError(null);
     setStage({ kind: "paying" });
     try {
-      await savePendingChoice(choice);
+      let checkoutId: string;
+      try {
+        checkoutId = await prepareCheckout(accountId, file, choice, result);
+      } catch {
+        throw new Error("Checkout hasn’t started. Allow site storage or free up space in this browser, then try again.");
+      }
       const res = await fetch("/api/checkout", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ pack: packCode, returnTo: "fix" }),
+        body: JSON.stringify({ pack: packCode, returnTo: "fix", checkoutId }),
       });
       const data = (await res.json().catch(() => ({}))) as {
         checkoutUrl?: string;
@@ -294,7 +308,7 @@ export function FixFlow({
     }
     paidReturn.current = false;
     autoStarted.current = false;
-    await savePendingFile(f).catch(() => {});
+    await savePendingFile(accountId, f).catch(() => {});
     await runCheck(f, null);
   }
 
@@ -383,7 +397,7 @@ export function FixFlow({
             freeTrial={freeTrialLeft}
             onChange={(next) => {
               setChoice(next);
-              void savePendingChoice(next).catch(() => {});
+              if (file) void savePendingFile(accountId, file, next, result).catch(() => {});
             }}
             onFix={(trial) => void start(trial)}
             onBuy={(code) => void buyPack(code)}

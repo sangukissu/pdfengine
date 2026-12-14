@@ -22,6 +22,7 @@ export interface PendingFile {
   result: BrowserCheckResult | null;
   resultVersion: number | null;
   savedAt: number;
+  checkoutId?: string;
 }
 
 const DB_NAME = "pdftoua";
@@ -39,6 +40,8 @@ interface StoredRecord {
   result?: BrowserCheckResult | null;
   resultVersion?: number | null;
   savedAt: number;
+  accountId?: string;
+  checkoutId?: string;
 }
 
 function openDb(): Promise<IDBDatabase> {
@@ -68,8 +71,11 @@ async function withStore<T>(mode: IDBTransactionMode, run: (store: IDBObjectStor
   }
 }
 
-export async function savePendingFile(file: File, choice: PendingChoice | null = null, result: BrowserCheckResult | null = null): Promise<void> {
+export async function savePendingFile(accountId: string, file: File, choice: PendingChoice | null = null,
+  result: BrowserCheckResult | null = null, checkoutId?: string): Promise<void> {
   const record: StoredRecord = {
+    accountId,
+    checkoutId,
     blob: file,
     name: file.name,
     type: file.type || "application/pdf",
@@ -82,21 +88,25 @@ export async function savePendingFile(file: File, choice: PendingChoice | null =
   await withStore("readwrite", (s) => s.put(record, KEY));
 }
 
-export async function savePendingResult(result: BrowserCheckResult): Promise<void> {
-  const current = await withStore<StoredRecord | undefined>("readonly", (s) => s.get(KEY));
-  if (!current) return;
-  await withStore("readwrite", (s) =>
-    s.put({ ...current, result, resultVersion: CHECK_RESULT_VERSION }, KEY)
-  );
+const CHECKOUT_KEY = "pdftoua:waiting-checkout";
+
+/** IndexedDB is shared across tabs. Bind the entire selection to this tab before redirecting. */
+export async function prepareCheckout(accountId: string, file: File, choice: PendingChoice, result: BrowserCheckResult) {
+  const checkoutId = crypto.randomUUID();
+  await savePendingFile(accountId, file, choice, result, checkoutId);
+  sessionStorage.setItem(CHECKOUT_KEY, checkoutId);
+  return checkoutId;
 }
 
-export async function savePendingChoice(choice: PendingChoice): Promise<void> {
-  const current = await withStore<StoredRecord | undefined>("readonly", (s) => s.get(KEY));
-  if (!current) return;
-  await withStore("readwrite", (s) => s.put({ ...current, choice }, KEY));
+export function matchesCheckout(pending: PendingFile | null, returnedId: string | null): boolean {
+  try {
+    return !!returnedId && pending?.checkoutId === returnedId && returnedId === sessionStorage.getItem(CHECKOUT_KEY);
+  } catch {
+    return false;
+  }
 }
 
-export async function loadPendingFile(): Promise<PendingFile | null> {
+export async function loadPendingFile(accountId: string): Promise<PendingFile | null> {
   try {
     const rec = await withStore<StoredRecord | undefined>("readonly", (s) => s.get(KEY));
     if (!rec?.blob) return null;
@@ -104,6 +114,7 @@ export async function loadPendingFile(): Promise<PendingFile | null> {
       await clearPendingFile();
       return null;
     }
+    if (rec.accountId !== accountId) return null;
     const file = new File([rec.blob], rec.name, { type: rec.type, lastModified: rec.lastModified });
     return {
       file,
@@ -111,6 +122,7 @@ export async function loadPendingFile(): Promise<PendingFile | null> {
       result: rec.result ?? null,
       resultVersion: typeof rec.resultVersion === "number" ? rec.resultVersion : null,
       savedAt: rec.savedAt,
+      checkoutId: rec.checkoutId,
     };
   } catch {
     return null;

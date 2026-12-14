@@ -27,6 +27,7 @@ export async function POST(request: NextRequest) {
     pages?: number;
     documentId?: string;
     returnTo?: string;
+    checkoutId?: string;
   };
 
   const session = await getSession();
@@ -56,7 +57,11 @@ export async function POST(request: NextRequest) {
         : body.returnTo === "credits"
           ? "/credits"
           : "/dashboard";
-  const returnPath = `${backPath}?paid=1`;
+  // An opaque browser correlation ID only. The wallet still determines whether a fix can start.
+  const resume = body.returnTo === "fix" && typeof body.checkoutId === "string" &&
+    /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(body.checkoutId)
+    ? `&resume=${body.checkoutId}` : "";
+  const returnPath = `${backPath}?paid=1${resume}`;
 
   // Subscriptions must bind cleanly to a signed-in account.
   if (!session && item.kind === "subscription") {
