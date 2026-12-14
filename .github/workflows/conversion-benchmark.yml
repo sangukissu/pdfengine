@@ -38,7 +38,7 @@ jobs:
               curl -sf --retry 30 --retry-delay 2 --retry-connrefused http://127.0.0.1:8080/health
               curl -sf --retry 30 --retry-delay 2 --retry-connrefused http://127.0.0.1:8081/api/info
               python tests/run_container_burst.py
-              pytest -q tests/test_review_reading.py tests/test_p3_stress_concurrency.py tests/test_scan_readback.py tests/test_choice_groups.py
+              pytest -q tests/test_review_reading.py tests/test_p3_stress_concurrency.py tests/test_scan_readback.py tests/test_choice_groups.py tests/test_publishing.py
             '
   review:
     runs-on: ubuntu-latest

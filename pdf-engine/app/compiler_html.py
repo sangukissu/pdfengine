@@ -450,7 +450,9 @@ def _render_table_html(
         else ""
     )
     region_label = html.escape(blk.caption or "Data table", quote=True)
-    t_parts = [f'<div class="table-wrap" role="region" tabindex="0" aria-label="{region_label}">']
+    # Snippets have no stylesheet. Keep any two-dimensional scrolling inside the focusable region.
+    region_style = ' style="max-width: 100%; overflow-x: auto; overflow-wrap: normal"' if canvas_safe else ""
+    t_parts = [f'<div class="table-wrap" role="region" tabindex="0" aria-label="{region_label}"{region_style}>']
     t_parts.append(f"<table{tbl_style}>")
     if blk.caption:
         t_parts.append(f"<caption>{html.escape(blk.caption)}</caption>")
@@ -594,16 +596,15 @@ def _render_body_blocks_html(
 
     has_body_h1 = any(isinstance(b, HeadingBlock) and b.level == 1 for b in norm.blocks)
     if has_body_h1:
-        if not canvas_safe:
-            parts.append(f'<span id="page-{first_page}" class="page-anchor"></span>')
+        parts.append(f'<span id="page-{first_page}" class="page-anchor"></span>')
     else:
-        h1_id = f' id="page-{first_page}"' if not canvas_safe else ""
+        h1_id = f' id="page-{first_page}"'
         parts.append(f"<h1{h1_id}>{_escape_html_with_blanks(norm.title, canvas_safe=canvas_safe)}</h1>")
     emitted_pages: set[int] = {first_page}
     table_counter = 0
 
     for blk in norm.blocks:
-        if not canvas_safe and blk.page >= 1 and blk.page not in emitted_pages:
+        if blk.page >= 1 and blk.page not in emitted_pages:
             emitted_pages.add(blk.page)
             parts.append(f'<span id="page-{blk.page}" class="page-anchor"></span>')
 
@@ -748,7 +749,7 @@ def _render_form_field_html(blk: FormFieldBlock) -> str:
         box = f'<span style="{box_style}" aria-hidden="true"></span>'
         if blk.options:
             opts = " ".join(
-                f'<span style="margin-right: 1.4em; white-space: nowrap">{box} {html.escape(o)}</span>'
+                f'<span style="display: inline-block; max-width: 100%; margin-inline-end: 1.4em">{box} {html.escape(o)}</span>'
                 for o in blk.options
             )
             return f'<p style="{wrap}">{label}<br>{opts}{help_html}</p>'
@@ -801,6 +802,11 @@ def compile_wcag_html(
     )
 
     dir_attr = ' dir="rtl"' if _is_rtl_lang(norm.lang) else ""
+    # Preserve language and wrapping when pasted into a different site's content area.
+    canvas_html = (
+        f'<div lang="{html.escape(norm.lang, quote=True)}"{dir_attr} style="overflow-wrap: anywhere">\n'
+        f'{canvas_html}\n</div>'
+    )
     standalone = f"""<!DOCTYPE html>
 <html lang="{html.escape(norm.lang, quote=True)}"{dir_attr}>
 <head>
@@ -814,6 +820,7 @@ def compile_wcag_html(
       color: #111827;
       background: #ffffff;
       line-height: 1.65;
+      overflow-wrap: anywhere;
       max-width: 72ch;
       margin: 0 auto;
       padding: 2rem 1.25rem 4rem;
@@ -839,7 +846,7 @@ def compile_wcag_html(
     li + li {{ margin-top: 0.3em; }}
     a {{ color: #1d4ed8; text-decoration: underline; text-underline-offset: 2px; }}
     a:focus, .table-wrap:focus {{ outline: 3px solid #1d4ed8; outline-offset: 2px; }}
-    .table-wrap {{ overflow-x: auto; margin: 1.25rem 0; border-radius: 4px; }}
+    .table-wrap {{ overflow-x: auto; overflow-wrap: normal; margin: 1.25rem 0; border-radius: 4px; }}
     table {{ border-collapse: collapse; width: 100%; }}
     caption {{ font-weight: 700; text-align: left; margin-bottom: 0.5rem; color: #0f172a; }}
     th, td {{ border: 1px solid #64748b; padding: 0.55rem 0.75rem; text-align: left; vertical-align: top; }}
@@ -1268,6 +1275,7 @@ def compile_accessible_web_form(
       color: #111827;
       background: #ffffff;
       line-height: 1.6;
+      overflow-wrap: anywhere;
       max-width: 72ch;
       margin: 0 auto;
       padding: 2rem 1.25rem 4rem;
@@ -1280,7 +1288,7 @@ def compile_accessible_web_form(
     h2 {{ font-size: 1.35rem; color: #0f172a; margin: 1.5rem 0 0.5rem; line-height: 1.25; }}
     h3 {{ font-size: 1.15rem; color: #0f172a; margin: 1.25rem 0 0.4rem; line-height: 1.25; }}
     h4, h5, h6 {{ font-size: 1.02rem; color: #0f172a; margin: 1rem 0 0.35rem; }}
-    fieldset {{ border: 1px solid #475569; border-radius: 6px; padding: 1.15rem 1.25rem; margin: 1.25rem 0; }}
+    fieldset {{ min-width: 0; border: 1px solid #475569; border-radius: 6px; padding: 1.15rem 1.25rem; margin: 1.25rem 0; }}
     legend {{ font-weight: 700; color: #0f172a; padding: 0 0.45rem; font-size: 1.1rem; }}
     .sub-fieldset {{ border: 1px solid #64748b; padding: 0.85rem 1rem; margin: 0.85rem 0; }}
     .sub-fieldset legend {{ font-size: 0.98rem; }}
@@ -1313,7 +1321,7 @@ def compile_accessible_web_form(
     .req {{ color: #b91c1c; font-weight: 700; }}
     .help-text {{ margin: 0.25rem 0 0; font-size: 0.88rem; color: #4b5563; }}
     .reference-section {{ margin: 1.75rem 0; }}
-    .table-wrap {{ overflow-x: auto; margin: 1rem 0; border-radius: 4px; }}
+    .table-wrap {{ overflow-x: auto; overflow-wrap: normal; margin: 1rem 0; border-radius: 4px; }}
     table {{ border-collapse: collapse; width: 100%; }}
     caption {{ font-weight: 700; text-align: left; margin-bottom: 0.5rem; color: #0f172a; }}
     th, td {{ border: 1px solid #64748b; padding: 0.5rem 0.65rem; text-align: left; vertical-align: top; }}

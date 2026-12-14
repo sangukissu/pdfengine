@@ -173,6 +173,12 @@ export function DownloadsPanel({
           </div>
         </div>
 
+        {hasWebForm && (
+          <p className="px-3.5 pt-2 text-[13px] leading-normal text-ink-4 sm:px-4">
+            Publish the <strong>Web form</strong> alongside the PDF. Some PDF viewers skip field labels
+            when people use a screen reader. Check both versions with the keyboard before publishing.
+          </p>
+        )}
         <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 pb-1.5 pt-2 text-[12.5px] leading-[1.45] text-ink-6 sm:px-4">
           <p
             className={
