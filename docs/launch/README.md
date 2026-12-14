@@ -1,5 +1,7 @@
 # PDFtoUA release qualification
 
+[Engineering handoff](AGENT_HANDOFF.md) · Current branch, remaining work, local evidence, reproduction commands and release procedure.
+
 **Decision date: 27 December 2026.** Public launch requires every gate below. If any gate fails, report the failing workflow, reserve one seven-day sprint for those blockers and decide again by 3 January 2027. No automatic expansion of scope or test population.
 
 **Public launch on hold · 14 December.** The [layout retest](phase-6-layout.md) and [23-conversion scorecard](phase-6-layout.csv) show the new calendar and clinical table checks passing. Both final instructor tasks still fail and provider settlement remains unverified. The [original Phase 6 report](phase-6.md) and [initial scorecard](phase-6.csv) preserve the earlier results. All eight reserved files have now been used. The public app remains on Phase 1.
