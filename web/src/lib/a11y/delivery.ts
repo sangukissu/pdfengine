@@ -8,7 +8,7 @@ const guidance = {
   choices: "Check the choices and order in the drop-down lists.",
   tables: "Check whether a table lost its structure.",
   figures: "Check for a missing image or an image replaced by a description.",
-  unreadable: "This page has no reliable text for comparison. Check email addresses, phone numbers, dates and times against the original.",
+  unreadable: "This page has no reliable text for comparison. Check the reading order, names, numbers and dates against the original. If a passage is illegible, get a clearer copy before publishing.",
 };
 const labels = { pdf: "PDF", html: "web page", form: "web form", canvas: "Canvas" };
 

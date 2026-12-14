@@ -20,11 +20,20 @@ test("A four-page free fix can compile, download verified outputs and rebuild wi
   let userId = "owner";
   const jobs: string[] = [];
   const files = new Map<string, string>();
+  let storageFailure: "list" | "delete" | null = null;
   const bindings = {
     db,
     bucket: {
       put: async (key: string, content: string) => files.set(key, content),
       get: async (key: string) => files.has(key) ? new Response(files.get(key)) : null,
+      async list({ prefix }: { prefix: string }) {
+        if (storageFailure === "list") throw new Error("Unavailable");
+        return { objects: [...files.keys()].filter(k => k.startsWith(prefix)).map(key => ({ key })) };
+      },
+      async delete(keys: string[] | string) {
+        if (storageFailure === "delete") throw new Error("Unavailable");
+        for (const key of [keys].flat()) files.delete(key);
+      },
     },
     pdfEngine: {
       async fetch(req: Request) {
@@ -50,12 +59,20 @@ test("A four-page free fix can compile, download verified outputs and rebuild wi
   provide("../src/lib/cf/bindings.ts", { getBindings: async () => bindings });
   const { POST } = require("../src/app/api/documents/[id]/compile/route.ts");
   const { GET } = require("../src/app/api/documents/[id]/download/route.ts");
+  const { PUT } = require("../src/app/api/documents/[id]/ast/route.ts");
+  const document = require("../src/app/api/documents/[id]/route.ts");
   const context = { params: Promise.resolve({ id: "memo" }) };
   const base = "https://example.invalid/api/documents/memo/";
   const compile = () => POST(new NextRequest(base + "compile", {
     method: "POST", body: JSON.stringify({ ast: { title: "Memo" } }),
   }), context);
   const download = (format = "pdf") => GET(new NextRequest(base + "download?format=" + format), context);
+  const remove = () => document.DELETE(new NextRequest(base, { method: "DELETE" }), context);
+  const save = (text: string) => PUT(new NextRequest(base + "ast", {
+    method: "PUT", body: JSON.stringify({ title: "Memo", blocks: [
+      { id: "intro", type: "paragraph", runs: [{ text }] },
+    ] }),
+  }), context);
 
   assert.equal((await compile()).status, 402);
   await claimFreeTrial(db, "other", "memo", 4);
@@ -71,6 +88,10 @@ test("A four-page free fix can compile, download verified outputs and rebuild wi
   assert.equal((await compile()).status, 402);
   await db.exec("UPDATE documents SET pageCount=4, pageRangeEnd=4");
   assert.equal(files.size, 0);
+  assert.equal((await save("Reviewed text")).status, 200);
+  assert.equal((await save("x".repeat(520_000))).status, 400);
+  const loaded = await (await document.GET(new NextRequest(base), context)).json();
+  assert.equal(loaded.ast.blocks[0].runs[0].text, "Reviewed text");
   assert.equal((await compile()).status, 202);
   assert.equal((await compile()).status, 409);
   assert.equal((await download()).status, 402);
@@ -78,16 +99,24 @@ test("A four-page free fix can compile, download verified outputs and rebuild wi
 
   files.set("docs/memo/memo.pdf", "%PDF-test");
   files.set("docs/memo/memo.html", "<h1>Memo</h1>");
+  files.set("docs/memo/form.html", "<form></form>");
+  files.set("docs/memo/canvas.html", "<p>Canvas</p>");
+  files.set("docs/memo/bundle.zip", "PK-test");
   await processEngineCallback(db, {
     document_id: "memo", event: "compile_complete", output_version: 1,
     verapdf_after: { is_compliant: true, failed_checks: 0 },
-    output_keys: { pdf: "memo.pdf", html: "memo.html" },
+    output_keys: { pdf: "memo.pdf", html: "memo.html", webform: "form.html", canvas: "canvas.html", zip: "bundle.zip" },
   });
   assert.equal(await freeTrialAvailable(db, "owner"), false);
   assert.equal(await (await download()).text(), "%PDF-test");
   assert.equal(await (await download("html")).text(), "<h1>Memo</h1>");
+  assert.equal(await (await download("webform")).text(), "<form></form>");
+  assert.equal(await (await download("canvas")).text(), "<p>Canvas</p>");
+  assert.equal(await (await download("zip")).text(), "PK-test");
   userId = "other";
   assert.equal((await download()).status, 404);
+  assert.equal((await remove()).status, 404);
+  assert.equal((await save("Not mine")).status, 404);
   userId = "owner";
   assert.equal((await compile()).status, 202);
   assert.equal(jobs.length, 2);
@@ -101,4 +130,19 @@ test("A four-page free fix can compile, download verified outputs and rebuild wi
   await db.exec("UPDATE documents SET creditsRefunded=0");
   assert.equal((await download()).status, 200);
   assert.equal((await compile()).status, 202);
+  await db.exec("UPDATE documents SET status='verified'");
+  files.set("docs/memo/source.pdf", "%PDF-source");
+  files.set("docs/memo/pages/p001.webp", "page");
+  for (const failure of ["list", "delete"] as const) {
+    storageFailure = failure;
+    const response = await remove();
+    assert.equal(response.status, 503);
+    assert.match((await response.json()).error, /try again/i);
+    assert.equal((await document.GET(new NextRequest(base), context)).status, 200);
+  }
+  storageFailure = null;
+  assert.equal((await remove()).status, 200);
+  assert.equal(files.size, 0);
+  assert.equal((await download()).status, 404);
+  assert.equal((await document.GET(new NextRequest(base), context)).status, 404);
 });

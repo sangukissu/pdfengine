@@ -33,6 +33,8 @@ export interface BrowserCheckResult {
   tagged: boolean;
   /** Pages with no selectable text (1-based). */
   pagesWithoutText: number[];
+  /** Suspicious selectable text on image-bearing PDFs. Advisory only, never a rejection. */
+  suspectTextPages?: number[];
   imageCount: number;
   wordCount: number;
   numberCount: number;
@@ -110,6 +112,20 @@ const FLAT_FORM_PROMPT_RE =
 const MATH_SYMBOL_RE = /[∑∫√∂∇⊙⊗∞≈≠≤≥±×÷∀∃∈∉⊂⊃∪∩λμσθπΔΩαβγ]|\\(?:frac|sqrt|sum|int|begin\{equation\})/;
 const WORD_RE = /[\p{L}\p{N}][\p{L}\p{N}'’.,\-]*/gu;
 const NUMBER_RE = /\d/;
+
+// Selectable OCR can be garbled. Require several distinct broken words before suggesting
+// a visual check. Keep file content on the device and retain only the page numbers.
+function hasBrokenWords(text: string): boolean {
+  const broken = new Set<string>();
+  let total = 0;
+  for (const [token] of text.matchAll(/\S+/g)) {
+    total++;
+    if (/[a-zA-Z][\\|;^~()�][a-zA-Z]|[a-zA-Z][\\|�]|[\\|�][a-zA-Z]|[a-z]{2}\d[a-z]{2}/.test(token)) {
+      broken.add(token.toLowerCase());
+    }
+  }
+  return broken.size >= 6 && broken.size >= total * 0.015;
+}
 
 export function countWords(text: string): { words: number; numbers: number } {
   let words = 0;
@@ -247,6 +263,7 @@ export async function checkPdfInBrowser(
       tablesWithoutHeaders: 0,
     };
     const pagesWithoutText: number[] = [];
+    const suspectTextPages: number[] = [];
     let hasVisibleText = false;
     let hasDrawings = false;
     let sparseCaptionPages = 0;
@@ -276,6 +293,7 @@ export async function checkPdfInBrowser(
           );
         }
         if (nonWsLen < MIN_TEXT_CHARS) pagesWithoutText.push(n);
+        else if (imageCount > 0 && hasBrokenWords(text)) suspectTextPages.push(n);
         const counted = countWords(text);
         if (nonWsLen < 120 && counted.words < 25) sparseCaptionPages++;
         wordCount += counted.words;
@@ -491,6 +509,7 @@ export async function checkPdfInBrowser(
       ownerRestricted,
       tagged,
       pagesWithoutText: scanned,
+      ...(suspectTextPages.length ? { suspectTextPages } : {}),
       imageCount,
       wordCount,
       numberCount,

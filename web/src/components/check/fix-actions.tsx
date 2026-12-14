@@ -68,6 +68,9 @@ export function FixActions(props: Props) {
   const buy = !covered && !trial;
   const pack = recommendedPackForPages(pages, balance);
   const needsPermission = result.ownerRestricted && !choice.ownerAck;
+  const inRange = (page: number) => page >= choice.start && page <= choice.end;
+  const suspect = result.suspectTextPages?.filter(inRange) ?? [];
+  const scan = result.pagesWithoutText?.some(inRange);
 
   return (
     <aside aria-label="Next step" className={`${RAISED} min-w-0 p-4 sm:p-6 lg:sticky lg:top-6 lg:col-start-2 lg:row-span-2 lg:row-start-1`}>
@@ -97,8 +100,17 @@ export function FixActions(props: Props) {
                 </p>
               )}
 
+              {(suspect.length > 0 || scan) && (
+                <p id="scan-guidance" role="note" className="text-[14px] leading-[1.5] text-ink-3">
+                  {suspect.length > 0
+                    ? <strong>Some words look garbled on {suspect.length === 1 ? "page" : "pages"} {suspect.slice(0, 5).join(", ")}{suspect.length > 5 ? " and more" : ""}. </strong>
+                    : <strong>Check the original scan. </strong>}
+                  If you can’t read the original at high zoom, choose a clearer PDF. Text recognition can miss faded or missing letters.
+                </p>
+              )}
               <button
                 type="button"
+                aria-describedby={suspect.length > 0 || scan ? "scan-guidance" : undefined}
                 onClick={() => buy ? onBuy(pack.code) : onFix(trial)}
                 disabled={needsPermission}
                 className={`${PRIMARY} h-auto! min-h-11 w-full justify-between! whitespace-normal! py-1 text-left`}

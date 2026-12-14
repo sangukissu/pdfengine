@@ -130,8 +130,13 @@ export async function purgeExpiredDocuments(
 
   let deleted = 0;
   for (const doc of results) {
-    await deleteDocumentWithRefcount(db, bucket, doc);
-    deleted += 1;
+    try {
+      await deleteDocumentWithRefcount(db, bucket, doc);
+      deleted += 1;
+    } catch {
+      // Keep failed rows eligible for the next scheduled run.
+      console.error("[purge] Document cleanup incomplete, will retry.");
+    }
   }
   return { deleted };
 }

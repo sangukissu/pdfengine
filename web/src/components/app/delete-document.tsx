@@ -61,8 +61,8 @@ export function DeleteDocument({
 
       <Dialog open={open} onClose={() => setOpen(false)} title="Delete your files now?" closeDisabled={deleting}>
         <p className="text-[14.5px] leading-[1.6] text-ink-5">
-          <span className="font-medium text-ink">{filename}</span>, its source PDF, and every generated output file will
-          be permanently purged from storage and our database immediately. This can&apos;t be undone.
+          This permanently deletes <span className="font-medium text-ink">{filename}</span> and its generated files.
+          If you split the PDF, the original stays until you delete the last part. This can&apos;t be undone.
         </p>
         {error && (
           <p role="alert" className="mt-3 text-[14px] text-bad">

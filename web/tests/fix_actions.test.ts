@@ -34,6 +34,21 @@ test("One fix action per document, with an audit only as part of the fix", () =>
   assert.match(trial, /Fix 5 pages free/);
 });
 
+test("Show scan guidance before the trial, credit and checkout actions only for selected pages", () => {
+  for (const [pageCount, balance] of [[3, 0], [7, 20], [7, 0]] as const) {
+    const result = { pageCount, pagesWithoutText: [2] } as Props["result"];
+    const html = actions(pageCount, balance, { result });
+    assert.match(html, /choose a clearer PDF/);
+    assert.match(html, /aria-describedby="scan-guidance"/);
+    assert.ok(html.indexOf("clearer PDF") < html.indexOf("<button"));
+    assert.doesNotMatch(html, /<button[^>]*\sdisabled(?:=|\s|>)/);
+  }
+  const result = { pageCount: 60, pagesWithoutText: [], suspectTextPages: [54] } as Props["result"];
+  const selected = (start: number) => actions(60, 65, { result, choice: {start, end: start+9, ownerAck: false} });
+  assert.doesNotMatch(selected(1), /scan-guidance/);
+  assert.match(selected(51), /garbled on page 54/);
+});
+
 test("The free fix requires an unused trial and a complete PDF of at most five pages", () => {
   const partial = actions(60, 0, { choice: { start: 1, end: 5, ownerAck: false } });
   for (const html of [actions(1, 0, { freeTrial: false }), actions(6, 0), partial]) {

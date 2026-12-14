@@ -72,6 +72,10 @@ export async function DELETE(
     return Response.json({ error: "Document not found" }, { status: 404 });
   }
 
-  await deleteDocumentWithRefcount(bindings.db, bindings.bucket, doc);
+  try {
+    await deleteDocumentWithRefcount(bindings.db, bindings.bucket, doc);
+  } catch {
+    return Response.json({ error: "We couldn’t finish deleting all files. Please try again." }, { status: 503 });
+  }
   return Response.json({ deleted: true });
 }

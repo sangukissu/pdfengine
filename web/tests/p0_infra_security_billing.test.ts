@@ -982,6 +982,30 @@ test("Download headers enforce CSP: sandbox on inline HTML/WebForm, text/plain o
 // 7. r2SourceKey Refcount Delete Protection, Paginated R2 Delete & Slim Dashboard Query
 // =============================================================================
 
+test("Concurrent split deletions keep the last source reference retryable during a storage outage", async () => {
+  const db = await openDevDatabase(process.cwd(), ":memory:");
+  const bucket = new SpyR2Bucket();
+  const shared = "docs/left/source.pdf";
+  await bucket.put(shared, "%PDF-original");
+  const refs = [];
+  for (const id of ["left", "right"]) {
+    await seedUserAndDoc(db, "owner", "owner@example.invalid", id, { pageCount: 70, r2SourceKey: shared });
+    refs.push({ id, r2SourceKey: shared, astR2Key: null, outputPdfR2Key: null, outputHtmlR2Key: null,
+      outputCanvasHtmlR2Key: null, outputCertR2Key: null });
+  }
+  const remove = bucket.delete.bind(bucket);
+  bucket.delete = async () => { throw new Error("Storage unavailable"); };
+  const results = await Promise.allSettled(refs.map(ref => deleteDocumentWithRefcount(db, bucket, ref)));
+  assert.equal(results.filter(r => r.status === "rejected").length, 1);
+  assert.equal(await db.prepare("SELECT COUNT(*) AS n FROM documents").first("n"), 1);
+  assert.ok(bucket.store.has(shared));
+  bucket.delete = remove;
+  const last = refs[results.findIndex(r => r.status === "rejected")]!;
+  assert.equal((await deleteDocumentWithRefcount(db, bucket, last)).sourcePreserved, false);
+  assert.equal(bucket.store.size, 0);
+  assert.equal(await db.prepare("SELECT COUNT(*) AS n FROM documents").first("n"), 0);
+});
+
 test("r2SourceKey refcount protects shared source.pdf across Split-Part siblings and deletes cleanly on last doc", async () => {
   const db = await openDevDatabase(path.resolve(process.cwd()), ":memory:");
   const bucket = new SpyR2Bucket();

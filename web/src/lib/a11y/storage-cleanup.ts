@@ -20,15 +20,15 @@ export async function deleteR2PrefixPaginated(
 ): Promise<void> {
   let cursor: string | undefined;
   do {
-    const listRes = await bucket
-      .list({ prefix, cursor, limit: 1000 })
-      .catch(() => null);
-    if (!listRes) break;
+    const listRes = await bucket.list({ prefix, cursor, limit: 1000 });
+    if (listRes.truncated && (!listRes.cursor || listRes.cursor === cursor)) {
+      throw new Error("Incomplete storage listing");
+    }
     const keys = listRes.objects
       .map((o) => o.key)
       .filter((k) => !excludeKey || k !== excludeKey);
     if (keys.length > 0) {
-      await bucket.delete(keys).catch(() => {});
+      await bucket.delete(keys);
     }
     cursor = listRes.truncated && listRes.cursor ? listRes.cursor : undefined;
   } while (cursor);
@@ -44,56 +44,30 @@ export async function deleteDocumentWithRefcount(
   bucket: R2BucketLike | null,
   doc: DeletableDocumentRef
 ): Promise<{ sourcePreserved: boolean }> {
-  let sourceShared = false;
+  if (!bucket) throw new Error("Document storage unavailable");
+  // Keep the source until the end so a failed cleanup retains a retryable reference.
+  await deleteR2PrefixPaginated(bucket, `docs/${doc.id}/`, doc.r2SourceKey);
+  await deleteR2PrefixPaginated(bucket, `figures/${doc.id}/`, doc.r2SourceKey);
+  const tracked = [
+    doc.astR2Key, doc.previewR2Key, doc.outputPdfR2Key, doc.outputHtmlR2Key,
+    doc.outputCanvasHtmlR2Key, doc.outputCertR2Key, doc.outputWebFormR2Key, doc.outputZipR2Key,
+  ].filter((key): key is string => !!key && key !== doc.r2SourceKey);
+  if (tracked.length) await bucket.delete([...new Set(tracked)]);
+
   if (doc.r2SourceKey) {
-    const refRow = await db
-      .prepare(`SELECT COUNT(*) AS cnt FROM "documents" WHERE "r2SourceKey" = ? AND "id" != ?`)
-      .bind(doc.r2SourceKey, doc.id)
-      .first<{ cnt: number }>();
-    sourceShared = Number(refRow?.cnt ?? 0) > 0;
+    // Check and release a shared reference in one statement. Even simultaneous
+    // sibling deletions must leave one row responsible for removing the source.
+    const released = await db.prepare(
+      `DELETE FROM "documents" WHERE "id" = ? AND EXISTS (
+         SELECT 1 FROM "documents" WHERE "r2SourceKey" = ? AND "id" != ?
+       )`
+    ).bind(doc.id, doc.r2SourceKey, doc.id).run();
+    if (released.meta.changes) return { sourcePreserved: true };
+    const remaining = await db.prepare(
+      `SELECT 1 FROM "documents" WHERE "id" = ? AND "r2SourceKey" = ?`
+    ).bind(doc.id, doc.r2SourceKey).first();
+    if (remaining) await bucket.delete(doc.r2SourceKey);
   }
-
-  if (bucket) {
-    const excludeKey = sourceShared ? doc.r2SourceKey : null;
-
-    // 1. Delete all V2 objects under docs/${doc.id}/ (paginated), preserving shared source.pdf if referenced
-    await deleteR2PrefixPaginated(bucket, `docs/${doc.id}/`, excludeKey);
-
-    // 2. Delete any legacy V1 figure prefix (paginated)
-    await deleteR2PrefixPaginated(bucket, `figures/${doc.id}/`, excludeKey);
-
-    // 3. Delete explicit tracked keys (including shared source.pdf when this is the LAST referencing doc)
-    const explicitKeys = [
-      !sourceShared ? doc.r2SourceKey : null,
-      doc.astR2Key,
-      doc.previewR2Key ?? null,
-      doc.outputPdfR2Key,
-      doc.outputHtmlR2Key,
-      doc.outputCanvasHtmlR2Key,
-      doc.outputCertR2Key,
-      doc.outputWebFormR2Key ?? null,
-      doc.outputZipR2Key ?? null,
-    ].filter((k): k is string => Boolean(k));
-
-    if (explicitKeys.length > 0) {
-      await bucket.delete(Array.from(new Set(explicitKeys))).catch(() => {});
-    }
-  }
-
   await db.prepare(`DELETE FROM "documents" WHERE "id" = ?`).bind(doc.id).run();
-
-  // Race guard: if a sibling was deleted concurrently right before our row delete,
-  // re-check whether any reference remains and clean up orphan source.pdf.
-  if (bucket && sourceShared && doc.r2SourceKey) {
-    const remaining = await db
-      .prepare(`SELECT COUNT(*) AS cnt FROM "documents" WHERE "r2SourceKey" = ?`)
-      .bind(doc.r2SourceKey)
-      .first<{ cnt: number }>();
-    if (Number(remaining?.cnt ?? 0) === 0) {
-      await bucket.delete(doc.r2SourceKey).catch(() => {});
-      return { sourcePreserved: false };
-    }
-  }
-
-  return { sourcePreserved: sourceShared };
+  return { sourcePreserved: false };
 }

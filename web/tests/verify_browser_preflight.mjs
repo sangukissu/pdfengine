@@ -2,6 +2,7 @@
  * Uses the real PDF.js worker, generated PDFs and locally fulfilled browser requests. */
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
@@ -14,7 +15,7 @@ const python = process.env.PYTHON ?? (process.platform === "win32"
 const fixtures = JSON.parse(execFileSync(python, ["-c", String.raw`
 import base64, json, pymupdf as fitz
 out = {}
-for case in ("empty", "short", "form", "math", "vector"):
+for case in ("empty", "short", "form", "math", "vector", "scan", "layer", "photo"):
     with fitz.open() as doc:
         page = doc.new_page()
         if case == "short":
@@ -30,6 +31,14 @@ for case in ("empty", "short", "form", "math", "vector"):
         if case == "vector":
             for x in range(45):
                 page.draw_rect(fitz.Rect(60 + x * 9, 100, 65 + x * 9, 140), fill=(0, 0, 0))
+        if case in ("scan", "layer", "photo"):
+            pix = fitz.Pixmap(fitz.csRGB, fitz.IRect(0, 0, 100, 120))
+            pix.clear_with(190)
+            page.insert_image(page.rect, pixmap=pix)
+        if case == "layer":
+            page.insert_text((25, 50), "A sm|ll g(oup trave|ed thr)ugh the vi|lage to re^iew dr;fts", render_mode=3)
+        if case == "photo":
+            page.insert_text((25, 50), "Annual meeting. Room A2. Dec 14, 2026 at 9:30 a.m.")
         out[case] = base64.b64encode(doc.tobytes()).decode()
 print(json.dumps(out))
 `], { encoding: "utf8" }));
@@ -73,7 +82,27 @@ try {
   assert.match(results.math.notes.join(" "), /powers/);
   assert.match(results.vector.notes.join(" "), /graphics/);
   assert.match(results.form.notes.join(" "), /fields/i);
-  console.log("All 5 local browser preflight cases passed.");
+  assert.deepEqual(results.scan.pagesWithoutText, [1]);
+  assert.deepEqual(results.layer.pagesWithoutText, []);
+  assert.deepEqual(results.layer.suspectTextPages, [1]);
+  assert.equal(results.photo.suspectTextPages, undefined);
+  for (const name of ["scan", "layer", "photo"]) assert.equal(results[name].blocked, null);
+  console.log("All 8 local browser preflight cases passed.");
+  if (process.argv.includes("--development")) {
+    const cases = JSON.parse(fs.readFileSync("../docs/launch/acceptance.json", "utf8"));
+    for (const item of cases.filter(c => c.stage === "development")) {
+      const data = fs.readFileSync(`../launch-inputs/development/${item.id}.pdf`);
+      assert.equal(createHash("sha256").update(data).digest("hex"), item.sha256);
+      const check = await page.evaluate(async encoded => {
+        const { checkPdfInBrowser } = await import("/check");
+        const bytes = Uint8Array.from(atob(encoded), c => c.charCodeAt(0));
+        return checkPdfInBrowser(new File([bytes], "test.pdf", { type: "application/pdf" }));
+      }, data.toString("base64"));
+      console.log(item.id, check.pageCount, check.blocked, check.suspectTextPages ?? [], check.pagesWithoutText);
+      assert.equal(check.pageCount, item.pages);
+      assert.equal(check.blocked, null);
+    }
+  }
 } finally {
   await browser.close();
 }
