@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRightIcon, CircleCheckIcon } from "@/components/icons";
+import { CheckIcon, CircleCheckIcon } from "@/components/icons";
 import examples from "@/data/examples.json";
 import { GET_STARTED_HREF } from "@/data/site";
 import { buildSeoMetadata } from "@/lib/seo/metadata";
@@ -15,7 +15,6 @@ import {
   H2,
   INLINE_LINK,
   LEAD,
-  ON_PLATE_SM,
   PLATE,
   PRIMARY,
   RAISED,
@@ -74,11 +73,10 @@ function ExampleCard({ ex }: { ex: Example }) {
   const base = `/examples/${ex.slug}`;
   const f = ex.fidelity;
   const skipped = f ? f.pagesTotal - f.pagesCompared : 0;
-  const files = [
-    { href: `${base}/original.pdf`, label: "Original PDF" },
-    { href: `${base}/accessible.pdf`, label: "Accessible PDF" },
-    { href: `${base}/page.html`, label: "Web page" },
-    ...(ex.files.webForm ? [{ href: `${base}/web-form.html`, label: "Web form" }] : []),
+  const outputs = [
+    "Rebuilt PDF/UA-1",
+    "WCAG 2.1 AA web page",
+    ...(ex.files.webForm ? ["Accessible HTML5 web form"] : []),
   ];
 
   return (
@@ -146,19 +144,15 @@ function ExampleCard({ ex }: { ex: Example }) {
             </p>
           )}
           <div className="mt-auto pt-2">
-            <p className="mb-2 text-[12px] font-medium text-ink-6">Download &amp; inspect unedited outputs</p>
+            <p className="mb-2 text-[12px] font-medium text-ink-6">Outputs produced from this PDF</p>
             <ul className="flex flex-wrap gap-2">
-              {files.map((file) => (
-                <li key={file.href}>
-                  <a
-                    href={file.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={`touch-target relative ${ON_PLATE_SM} ${FOCUS}`}
-                  >
-                    {file.label}
-                    <ArrowUpRightIcon size={14} className="size-3.5 text-ink-6" />
-                  </a>
+              {outputs.map((label) => (
+                <li
+                  key={label}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-edge/[0.1] bg-surface-2 px-3 py-1 text-[12.5px] font-medium text-ink-3"
+                >
+                  <CheckIcon size={13} className="size-3.5 text-good" />
+                  {label}
                 </li>
               ))}
             </ul>
@@ -188,8 +182,9 @@ export default function ExamplesPage() {
           </h1>
           <p className={`mt-5 max-w-[40rem] ${LEAD}`}>
             <span className="text-ink">Real government, university, K-12, and scanned PDFs—never retouched by hand.</span>{" "}
-            Download the original PDF, the verified PDF/UA-1 output, the WCAG 2.1 AA web page, and the HTML5 web form
-            below and drop them straight into PAC 2026 or your screen reader. Want broader numbers? See our{" "}
+            Compare side-by-side page previews and automated verification counts below, or run your own PDF (up to 5
+            pages free) to download the rebuilt PDF/UA-1, WCAG 2.1 AA web page, and HTML5 web form for PAC 2026 or your
+            screen reader. Want broader numbers? See our{" "}
             <Link href="/research/2026-public-pdf-accessibility-study" className={INLINE_LINK}>
               2026 audit of 100 public PDFs
             </Link>

@@ -2,10 +2,8 @@
  * Live Chromium axe-core (WCAG 2.0 / 2.1 / 2.2 AA) + CDP Accessibility Tree
  * verification suite for engine-generated accessible HTML and Web Forms.
  *
- * Audits:
- *   1. Public showcase files under web/public/examples/ (archives-memo, subpoena-form)
- *   2. Freshly compiled engine stress fixtures (complex H43 merged table, math, footnotes,
- *      fill-in blanks, language-of-parts, internal #page-N links, and full interactive web form)
+ * Audits freshly compiled engine stress fixtures (complex H43 merged table, math, footnotes,
+ * fill-in blanks, language-of-parts, internal #page-N links, and full interactive web form).
  *
  * Usage (from web/):
  *   node tests/verify_generated_outputs_a11y.mjs
@@ -29,7 +27,6 @@ const axeSource = fs.readFileSync(path.join(E2E_DEPS_DIR, "axe-core", "axe.min.j
 
 const WEB_DIR = process.cwd();
 const REPO_ROOT = path.resolve(WEB_DIR, "..");
-const EXAMPLES_DIR = path.join(WEB_DIR, "public", "examples");
 const PYTHON_EXE = path.join(REPO_ROOT, "pdf-engine", ".venv", "Scripts", "python.exe");
 
 const CHROME_CANDIDATES = [
@@ -279,41 +276,7 @@ async function main() {
 
   try {
     const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
-    const specs = [
-      {
-        label: "examples/nasa-scan/page.html",
-        file: path.join(EXAMPLES_DIR, "nasa-scan", "page.html"),
-        expectBlankImg: false,
-        expectTable: false,
-        expectFormControls: false,
-        expectMathLabel: null,
-      },
-      {
-        label: "examples/archives-memo/page.html",
-        file: path.join(EXAMPLES_DIR, "archives-memo", "page.html"),
-        expectBlankImg: false,
-        expectTable: false,
-        expectFormControls: false,
-        expectMathLabel: null,
-      },
-      {
-        label: "examples/subpoena-form/page.html",
-        file: path.join(EXAMPLES_DIR, "subpoena-form", "page.html"),
-        expectBlankImg: true,
-        expectTable: false,
-        expectFormControls: false,
-        expectMathLabel: null,
-      },
-      {
-        label: "examples/subpoena-form/web-form.html",
-        file: path.join(EXAMPLES_DIR, "subpoena-form", "web-form.html"),
-        expectBlankImg: false,
-        expectTable: false,
-        expectFormControls: true,
-        expectMathLabel: null,
-      },
-      ...generateEngineFixtures(tmpDir),
-    ];
+    const specs = generateEngineFixtures(tmpDir);
 
     for (const spec of specs) {
       await auditHtmlFile(context, spec);

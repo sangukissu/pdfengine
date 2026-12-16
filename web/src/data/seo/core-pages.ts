@@ -755,7 +755,7 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
       },
     ],
     relatedLinks: [
-      { href: "/examples", label: "Inspect real Form AO 88 output", note: "859 → 0 failed checks + live web-form.html" },
+      { href: "/examples", label: "Inspect real Form AO 88 output", note: "859 → 0 failed checks · fillable PDF/UA-1 & HTML form" },
       { href: "/pdf-accessibility-errors/untagged-link-or-form-annotation", label: "Fix untagged form widget errors", note: "ISO 14289-1 Clause 7.18 & /TU tooltips" },
       { href: "/pdf-accessibility-errors/tab-order-not-set-to-structure", label: "Fix Tab Order /Tabs /S errors", note: "Aligning keyboard focus with structure order" },
       { href: "/pdf-to-accessible-html", label: "PDF to accessible HTML", note: "When web pages outperform downloadable PDFs" },

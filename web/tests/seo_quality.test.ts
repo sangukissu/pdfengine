@@ -489,11 +489,21 @@ test("Error encyclopedia uses SEO-friendly /pdf-accessibility-errors slug and al
   assert.ok(Array.isArray(examples) && examples.length >= 5, `Expected >= 5 real /examples proofs, got ${examples.length}`);
   for (const ex of examples) {
     assert.equal(ex.after.failedChecks, 0, `/examples/${ex.slug} must have 0 failed PDF/UA-1 checks`);
-    for (const f of ["original.pdf", "accessible.pdf", "page.html", "original.png", "accessible.png"]) {
+    for (const f of ["original.png", "accessible.png"]) {
       assert.ok(fs.existsSync(path.resolve("public/examples", ex.slug, f)), `Missing /examples/${ex.slug}/${f}`);
     }
-    if (ex.files?.webForm) {
-      assert.ok(fs.existsSync(path.resolve("public/examples", ex.slug, "web-form.html")), `Missing web-form.html for ${ex.slug}`);
+  }
+
+  // Guard against hosting raw unbranded third-party HTML/form/PDF copies under public/examples/
+  // (Safe Browsing flags standalone government/IRS/court HTML and <form> files as deceptive pages).
+  const examplesRoot = path.resolve("public/examples");
+  for (const dir of fs.readdirSync(examplesRoot, { withFileTypes: true })) {
+    if (!dir.isDirectory()) continue;
+    for (const file of fs.readdirSync(path.join(examplesRoot, dir.name))) {
+      assert.ok(
+        !/\.(html?|pdf)$/i.test(file),
+        `Do not host raw HTML or PDF files in public/examples/${dir.name}/${file}`
+      );
     }
   }
 });

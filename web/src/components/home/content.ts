@@ -84,7 +84,7 @@ export const site = {
           { title: "Canvas & CMS snippets", text: "Paste into Canvas, WordPress or Drupal", href: "/canvas-ally-pdf-fixer" },
           { title: "Web forms", text: "Blank PDF forms people can fill in anywhere", href: "/accessible-pdf-forms" },
         ],
-        card: { kind: "sample", title: "Before and after", text: "Real public PDFs, with the files PDFtoUA made from them", cta: "Open the examples", href: "/examples" },
+        card: { kind: "sample", title: "Before and after", text: "Real public PDFs compared before and after PDFtoUA", cta: "Open the examples", href: "/examples" },
       },
       {
         id: "who",
