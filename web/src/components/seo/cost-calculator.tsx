@@ -3,7 +3,9 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { CircleCheckIcon } from "@/components/icons";
-import { AGENCY_SUBSCRIPTION, FREE_TRIAL_PAGES, PACKS, formatUsd } from "@/data/plans";
+import { AGENCY_SUBSCRIPTION, FREE_TRIAL_PAGES, formatUsd } from "@/data/plans";
+import { estimatePacks } from "@/lib/seo/pack-estimate";
+import { VendorQuote } from "./vendor-quote";
 import { GET_STARTED_HREF } from "@/data/site";
 import {
   ArrowChip,
@@ -153,39 +155,7 @@ function computeBestPdftouaOption(
     };
   }
 
-  const largestPack = PACKS[PACKS.length - 1]!;
-  const multiCount = Math.ceil(pages / largestPack.pages);
-  const multiCost = multiCount * largestPack.priceUsd;
-  const multiPages = multiCount * largestPack.pages;
-
-  let best = {
-    label:
-      multiCount === 1
-        ? `${largestPack.name} — ${largestPack.pages.toLocaleString("en-US")}-page pack (${formatUsd(largestPack.perPageUsd)}/page)`
-        : `${multiCount}× ${largestPack.name} packs (${formatUsd(largestPack.perPageUsd)}/page) or custom PO`,
-    cost: multiCost,
-    effectivePerPage: multiCost / pages,
-    leftoverPages: multiPages - pages,
-    underPcard: multiCost < 1000,
-    ctaHref: multiCount === 1 ? `/credits?pack=${largestPack.code}` : "/procurement#invoice",
-    isMonthly: false,
-  };
-
-  for (const pack of PACKS) {
-    if (pack.pages >= pages && pack.priceUsd <= best.cost) {
-      best = {
-        label: `${pack.name} — ${pack.pages.toLocaleString("en-US")}-page pack (${formatUsd(pack.perPageUsd)}/page)`,
-        cost: pack.priceUsd,
-        effectivePerPage: pack.priceUsd / pages,
-        leftoverPages: pack.pages - pages,
-        underPcard: pack.priceUsd < 1000,
-        ctaHref: `/credits?pack=${pack.code}`,
-        isMonthly: false,
-      };
-    }
-  }
-
-  return best;
+  return estimatePacks(pages);
 }
 
 function formatHours(hours: number): string {
@@ -416,7 +386,7 @@ export function PdfCostCalculator() {
                 <ArrowChip />
               </Link>
               <Link href={calc.ours.ctaHref} className={SECONDARY}>
-                {calc.ours.cost === 0 ? "View all packs" : "Get this plan"}
+                {calc.ours.ctaHref === "/pricing" ? "View page packs" : "Get this plan"}
               </Link>
             </div>
           </div>
@@ -447,15 +417,7 @@ export function PdfCostCalculator() {
               </p>
             </div>
 
-            <div className="flex flex-wrap items-baseline justify-between gap-2 px-4 py-3.5">
-              <div>
-                <p className="text-[14.5px] font-medium text-ink">CivicPlus DocAccess / Enterprise suites</p>
-                <p className="text-[12.5px] text-ink-6">
-                  DocAccess ($3,000/yr + $500 setup min) or Equidox / CommonLook annual contracts
-                </p>
-              </div>
-              <p className="text-[15px] font-medium tabular-nums text-ink-5">$3,000 – $15,000+ / yr</p>
-            </div>
+            <VendorQuote key={calc.ours.isMonthly ? "monthly" : "total"} cost={calc.ours.cost} monthly={!!calc.ours.isMonthly} />
           </div>
 
           <p className="text-[12.5px] leading-[1.5] text-ink-6">

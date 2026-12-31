@@ -1,3 +1,4 @@
+import { californiaGuide } from "./guides/california";
 import { SEO_LAST_UPDATED, type GuidePageSpec } from "./types";
 
 export const STATE_VERTICAL_GUIDES: Record<string, GuidePageSpec> = {
@@ -126,127 +127,7 @@ export const STATE_VERTICAL_GUIDES: Record<string, GuidePageSpec> = {
     ],
   },
 
-  "california-ab-434-pdf-compliance": {
-    slug: "california-ab-434-pdf-compliance",
-    path: "/guides/california-ab-434-pdf-compliance",
-    category: "State Laws & Verticals",
-    readingTime: "7 min read",
-    standards: ["California AB 434", "Gov. Code § 7405 & § 11135", "WCAG 2.1 AA"],
-    title: "California AB 434 & Gov. Code § 7405 PDF Accessibility Guide",
-    metaTitle: "California AB 434 PDF Accessibility Guide (Biennial Certification)",
-    metaDescription:
-      "Plain-English guide to California AB 434 biennial Director/CIO website accessibility certifications, Gov. Code § 7405 & § 11135 PDF rules, and real CA agency audit findings.",
-    keywords: [
-      "california ab 434 pdf accessibility",
-      "california website accessibility certification pdf",
-      "california gov code 7405 pdf",
-      "california gov code 11135 accessibility",
-      "california state agency pdf compliance",
-    ],
-    eyebrow: "State law · California AB 434",
-    h1: "California AB 434 & Gov. Code § 7405 PDFs.",
-    h1Aside: "What your Director and CIO actually sign every two years.",
-    intro:
-      "California Assembly Bill 434 (Gov. Code § 11546.7) is unique in the nation: every two years, the Director AND Chief Information Officer of every California state agency and state entity must physically sign a public Website Accessibility Certification and post it directly on the agency's homepage—attesting that the site and its downloadable PDFs meet WCAG 2.0/2.1 Level AA and Gov. Code § 7405 (Section 508). Meanwhile, Gov. Code § 11135 extends accessibility obligations to local agencies and nonprofits receiving California state funds.",
-    updatedAt: SEO_LAST_UPDATED,
-    takeaways: [
-      "AB 434 requires a signed biennial Website Accessibility Certification posted on every California state agency homepage—turning broken PDFs into a direct executive sign-off risk.",
-      "In our 2026 audit of live California public PDFs, state agencies tagged 100% of sampled files (CA FTB Form 3519 hit 98/100 with just 1 failed check!), while larger handbooks (CA DMV Driver Handbook: 374 failed checks; CA SOS Form LLC-12: 340 failed checks) and municipal packets still failed strict ISO 14289-1.",
-      "California Gov. Code § 11135 covers cities, counties, community colleges, CSU campuses, and state-funded nonprofits—aligning with federal ADA Title II (April 26, 2027 for 50,000+ populations; April 26, 2028 for smaller cities and districts).",
-      "Publishing clean WCAG 2.1 AA web pages alongside verified zero-error PDF/UA-1 downloads eliminates the #1 blocker during biennial AB 434 audits.",
-    ],
-    sections: [
-      {
-        id: "ca-legal-framework",
-        heading: "How California's four accessibility laws fit together for PDFs",
-        summary:
-          "California agencies, campuses, cities, and contractors navigate an overlapping stack of state statutes that all converge on WCAG 2.1 Level AA and ISO 14289-1.",
-        table: {
-          caption: "California PDF accessibility mandates by organization type",
-          headers: ["Law / Policy", "Who it covers", "Core PDF requirement"],
-          rows: [
-            ["AB 434 (Gov. Code § 11546.7)", "California state agencies & departments", "Biennial Director + CIO signed Website Accessibility Certification on homepage"],
-            ["Gov. Code § 7405", "California state government entities", "Incorporates Federal Section 508 (WCAG 2.0/2.1 AA + PDF/UA)"],
-            ["Gov. Code § 11135", "Local agencies, school districts, and nonprofits receiving CA state funding", "Prohibits disability discrimination in state-funded programs and digital documents"],
-            ["Federal ADA Title II (28 CFR Part 35)", "All CA cities, counties, special districts, K-12, CCC, CSU, UC", "Binding WCAG 2.1 AA by April 26, 2027 (50,000+) or April 26, 2028 (<50,000)"],
-          ],
-        },
-      },
-      {
-        id: "ca-real-audit-data",
-        heading: "What we found auditing real California state & local PDFs in 2026",
-        summary:
-          "California's AB 434 certification pressure clearly forces agencies to tag PDFs—yet even well-resourced state departments and libraries still trip on complex layouts, forms, and long handbooks.",
-        table: {
-          caption: "Live California public PDFs audited in our 2026 empirical study",
-          headers: ["California public document", "Pages", "Tagged?", "ISO 14289-1 failed checks", "Ally-style score"],
-          rows: [
-            ["CA FTB Form 3519 (Payment Extension)", "2", "Yes", "1", "98 / 100"],
-            ["CA FTB Form 540-ES (Estimated Tax)", "2", "Yes", "10", "92 / 100"],
-            ["CA SOS Form LLC-1 (Articles of Org.)", "2", "Yes", "13", "92 / 100"],
-            ["Town of Discovery Bay Board Agenda", "20", "Yes", "148 (→ 0 after rebuild)", "62 / 100"],
-            ["CA SOS Form LLC-12 (Statement of Info)", "8", "Yes", "340", "62 / 100"],
-            ["CA DMV Driver Handbook", "92", "Yes", "374", "77 / 100"],
-            ["Zero Waste Sonoma Agenda Packet", "102", "Yes", "434 (→ 0 after rebuild)", "62 / 100"],
-            ["Elk Grove USD Student Handbook", "77", "Yes", "1,478", "55 / 100"],
-            ["City of Long Beach FY27 Budget Summary", "22", "No", "5,230", "12 / 100"],
-          ],
-        },
-      },
-      {
-        id: "ca-certification-workflow",
-        heading: "How small California towns, special districts, and faculty clear PDFs fast",
-        summary:
-          "While state agency CIOs navigate formal AB 434 reviews, small California cities, Brown Act clerks, special districts, and individual college faculty need a fast self-serve workflow under $1,000 P-card caps.",
-        bullets: [
-          "Brown Act meeting agendas (72-hour posting rule): Cities and special districts (like Discovery Bay and Zero Waste Sonoma) cannot wait 5 days for manual vendors before posting a Brown Act packet. Automated zero-error rebuilds finish 20- to 102-page packets in minutes.",
-          "Small California towns, water/fire districts & K-12 schools: Elk Grove USD's 77-page Google Docs handbook (1,478 failures) shows how ordinary local PDFs silently fail even when tagged — prepaid non-expiring packs ($24–$899, all under $1,000 P-card caps) clear active handbooks, fee schedules, and public notices without an RFP.",
-          "California community college & CSU instructors: Convert scanned syllabi and course handouts into paste-ready Canvas HTML pages plus rebuilt PDF/UA-1 downloads on a single $89 Pro pack (300 pages).",
-        ],
-      },
-    ],
-    conversion: {
-      eyebrow: "For California towns, special districts & educators",
-      heading: "Clear Brown Act packets, notices & syllabi to zero errors.",
-      headingAside: "1st doc free (≤5p) · packs under $1,000 P-card.",
-      body: "Rebuild failing local agendas, blank permit forms, and course handouts into verified PDF/UA-1 and WCAG 2.1 AA HTML in minutes — zero annual contract.",
-      primaryLabel: "Try 1 California PDF free",
-      secondaryHref: "/research/2026-public-pdf-accessibility-study",
-      secondaryLabel: "Inspect the full California audit rows",
-    },
-    faqs: [
-      {
-        q: "Does California AB 434 require PDFs to meet WCAG 2.0 AA or WCAG 2.1 AA?",
-        a: "AB 434 originally referenced WCAG 2.0 AA via Gov. Code § 7405, and California Department of Technology (CDT) guidance alongside the binding federal ADA Title II rule now aligns public entities to WCAG 2.1 Level AA (and ISO 14289-1 for PDFs).",
-      },
-      {
-        q: "Does AB 434 apply to California cities, counties, and K-12 school districts?",
-        a: "AB 434's biennial homepage certification applies specifically to California state agencies and state entities. Cities, counties, special districts, K-12 schools, and public colleges are instead bound by California Gov. Code § 11135 (if state-funded) and federal ADA Title II.",
-      },
-      {
-        q: "How do California cities handle 72-hour Brown Act agenda posting windows with accessible PDFs?",
-        a: "Instead of outsourcing agenda packets to 5-day manual remediation shops, clerks run their assembled PDF (up to 150 pages) through PDFtoUA the afternoon before posting—remediating a 20- to 102-page packet in minutes with zero missed Brown Act deadlines.",
-      },
-      {
-        q: "Why did California Franchise Tax Board forms score 92–98/100 yet still fail strict ISO 14289-1?",
-        a: "In our 2026 audit, CA FTB's InDesign forms were carefully tagged and almost completely clean, missing just 1 to 10 granular ISO 14289-1 font/metadata rules—showing how strict PDF/UA-1 catches tiny details even strong internal teams overlook.",
-      },
-      {
-        q: "Does PDFtoUA issue a compliance certificate for AB 434 audits?",
-        a: "No—we never sell fake compliance badges or legal guarantees. Instead, PDFtoUA validates every rebuilt PDF to 0 failed ISO 14289-1 machine checks and gives your team Review Studio to complete the human alt-text and reading-order sign-off AB 434 expects.",
-      },
-      {
-        q: "Can California departments buy PDFtoUA on a Cal-Card / P-card without a formal RFP?",
-        a: "Yes. Prepaid non-expiring packs range from Starter ($24 / 60p) to Department ($899 / 5,000p) — every single pack fits safely under $1,000 state and municipal P-card limits with instant downloadable receipts, plus custom invoices/POs for 5,000+ pages.",
-      },
-    ],
-    relatedLinks: [
-      { href: "/guides/municipal-board-agendas", label: "Municipal board agendas", note: "Meeting 72-hour Brown Act posting windows" },
-      { href: "/guides/ada-title-ii-april-2027-checklist", label: "ADA Title II 2027 checklist", note: "Federal rules for CA cities & districts" },
-      { href: "/procurement", label: "Procurement & P-card guide", note: "Receipts, data retention & security" },
-      { href: "/research/2026-public-pdf-accessibility-study", label: "2026 Public PDF Study", note: "Full audit of CA, CO & TX public PDFs" },
-    ],
-  },
+  "california-ab-434-pdf-compliance": californiaGuide,
 
   "texas-1-tac-206-213-pdf-compliance": {
     slug: "texas-1-tac-206-213-pdf-compliance",
@@ -632,14 +513,14 @@ export const STATE_VERTICAL_GUIDES: Record<string, GuidePageSpec> = {
     ],
     eyebrow: "Local government · Special districts & towns <50k",
     h1: "Special district & small-town PDF compliance.",
-    h1Aside: "Meet April 26, 2028 without $3,000/yr overlays or IT consultants.",
+    h1Aside: "A document review plan for April 26, 2028.",
     intro:
-      "Water districts, fire protection districts, metro districts, sanitation boards, park districts, library districts, and small towns under 50,000 residents share the exact same bind: one part-time clerk or district manager runs the website, CivicPlus DocAccess renewals jumped from $50/month to $3,000/year, and manual agencies charge $5–$15 a page. Here is the lean, self-serve playbook to replace broken district PDFs with owned WCAG 2.1 AA web pages and rebuilt PDF/UA-1 files for $24 to $899 once.",
-    updatedAt: SEO_LAST_UPDATED,
+      "For a small district, a useful first review covers the tasks residents rely on most. Find a rate schedule, open a board packet and submit a permit request. Use the results to assign owners, plan the next release and estimate the pages that need repair.",
+    updatedAt: "2026-12-31",
     takeaways: [
-      "Federal deadline: ALL independent special district governments (regardless of population size) and cities/towns under 50,000 population must meet WCAG 2.1 Level AA under ADA Title II by April 26, 2028 — while Colorado special districts already face active HB 21-1110 enforcement ($3,500 per violation).",
-      "Under 28 CFR § 35.202, leaving a broken PDF live behind a JavaScript overlay transcript (like CivicPlus DocAccess) sits on shaky legal ground because lack of staff skill does not justify a conforming alternate version — replacing the broken PDF with clean WCAG HTML + a rebuilt PDF/UA-1 lets you delete the broken original altogether.",
-      "Active service documents (current utility rate schedules, water quality CCRs, permit applications, monthly board agendas, and public notices) are NEVER exempt under the pre-existing archive exception.",
+      "The DOJ lists April 26, 2028 for special district governments and public entities with populations below 50,000. Check your classification and any separate state requirements.",
+      "Test the download, any hosted transcript and the original link independently. Ask how updates are synchronized and what residents can still access offline.",
+      "Prioritize documents people use to obtain services. Assess exceptions individually with the person responsible for accessibility at your district.",
       "Every PDFtoUA one-time pack — Starter ($24 / 60p), Pro ($89 / 300p), Office ($349 / 1,500p), and Department ($899 / 5,000p) — stays safely under standard $1,000 P-card limits, never expires, and requires zero sales call.",
     ],
     sections: [
@@ -664,17 +545,17 @@ export const STATE_VERTICAL_GUIDES: Record<string, GuidePageSpec> = {
       },
       {
         id: "real-cost-small-district",
-        heading: "Real 3-year cost comparison: owned files vs. $3,000/yr overlay subscriptions",
+        heading: "How to budget for 500 pages over three years",
         summary:
-          "A typical special district publishes 150 to 1,200 active PDF pages across a 3-year cycle — costing $89 to $349 total in PDFtoUA versus $9,500+ in recurring overlay renewals or $4,000+ with manual agencies.",
+          "This illustration assumes 500 pages in total, including revisions. Add the cost of staff review, publishing and any repeat work to each option.",
         table: {
           caption: "3-year district compliance budget (500 active pages total)",
-          headers: ["Option", "3-year out-of-pocket cost", "Fixes original PDF?", "Works when you stop paying?"],
+          headers: ["Option", "Example budget", "Output to inspect", "What to verify"],
           rows: [
-            ["PDFtoUA (2× Pro packs or 1× Office pack)", "$178 – $349 total (once)", "Yes — rebuilt PDF/UA-1 + WCAG HTML", "Yes — 100% owned files forever"],
-            ["CivicPlus DocAccess ($3,000/yr + $500 setup)", "$9,500 over 3 years", "No — broken PDF stays live behind JS overlay", "No — viewer vanishes if you cancel"],
-            ["Outsourced manual vendor ($6–$12/page)", "$3,000 – $6,000", "Yes (3–10 day wait per packet)", "Yes"],
-            ["Part-time clerk in Adobe Acrobat Pro", "~75–150 hrs labor + Acrobat seats", "Partial (Acrobat skips strict ISO rules)", "Yes — huge clerk burnout risk"],
+            ["PDFtoUA", "$178 for two 300-page packs", "Rebuilt PDF and HTML", "Review time and layout changes"],
+            ["CivicPlus DocAccess", "Setup and three years of quoted fees", "Hosted transcripts", "Export rights and offline use"],
+            ["Manual vendor", "$3,000 to $6,000 at an assumed $6 to $12 per page", "Returned files", "Turnaround and retest terms"],
+            ["District staff", "Hours multiplied by staff rate plus software", "Edited source and PDF", "Capacity and training"],
           ],
         },
       },
@@ -707,7 +588,7 @@ export const STATE_VERTICAL_GUIDES: Record<string, GuidePageSpec> = {
       eyebrow: "Built for small towns & special districts",
       heading: "Replace broken district PDFs for $24–$899 once.",
       headingAside: "1st doc free (≤5p) · fits under $1,000 P-card.",
-      body: "No $3,000/yr overlay renewals, no sales calls, and no Windows software required. Passes all 87 automated PDF/UA-1 checks + side-by-side Review Studio.",
+      body: "Screen a sample of public documents and compare the work needed with the time available to staff.",
       primaryLabel: "Try 1 district PDF free",
       secondaryHref: "/pdf-remediation-cost-calculator",
       secondaryLabel: "Calculate your district's 2028 budget",
@@ -739,7 +620,7 @@ export const STATE_VERTICAL_GUIDES: Record<string, GuidePageSpec> = {
       },
     ],
     relatedLinks: [
-      { href: "/alternatives/docaccess", label: "CivicPlus DocAccess alternatives", note: "Avoid $3,000/yr overlay renewal hikes" },
+      { href: "/alternatives/docaccess", label: "CivicPlus DocAccess alternatives", note: "Compare services and export rights" },
       { href: "/guides/colorado-hb21-1110-pdf-compliance", label: "Colorado HB 21-1110 guide", note: "Active $3,500 penalties for CO special districts" },
       { href: "/guides/municipal-board-agendas", label: "Board agendas & minutes workflow", note: "10-minute weekly packet turnaround" },
       { href: "/pdf-remediation-cost-calculator", label: "ADA Title II backlog calculator", note: "Model April 2028 district budget savings" },

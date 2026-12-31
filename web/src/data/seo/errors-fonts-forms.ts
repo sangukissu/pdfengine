@@ -1,4 +1,5 @@
-import { SEO_LAST_UPDATED, type PdfErrorPageSpec } from "./types";
+import { ERROR_REVIEW_DATE } from "./error-references";
+import type { PdfErrorPageSpec } from "./types";
 
 export const FONTS_LINKS_FORMS_ERRORS: Record<string, PdfErrorPageSpec> = {
   "character-encoding-tounicode-failed": {
@@ -27,9 +28,9 @@ export const FONTS_LINKS_FORMS_ERRORS: Record<string, PdfErrorPageSpec> = {
     h1Aside: "Why your PDF looks crisp on screen but copies as gibberish.",
     bluf:
       "'Character encoding — Failed' (or PAC 2026 and veraPDF's 'Glyph cannot be mapped to Unicode') means the PDF draws the right shapes on screen, but the hidden character map behind a font is missing or broken. Copy-pasting produces random symbols, search stops working, and screen readers skip words or read gibberish.",
-    updatedAt: SEO_LAST_UPDATED,
+    updatedAt: ERROR_REVIEW_DATE,
     isoClause: "ISO 14289-1 Clause 7.21.7",
-    matterhornCheckpoint: "Checkpoint 31",
+    matterhornCheckpoint: "10-001 and checkpoint 31",
     wcagCriterion: "WCAG 2.1 SC 1.3.1 (Info & Relationships) & SC 4.1.2",
     flaggedBy: ["Adobe Acrobat Checker", "PAC 2026", "veraPDF (Rule 7.21.7-1)", "PDFtoUA Audit"],
     screenReaderImpact:
@@ -109,7 +110,7 @@ export const FONTS_LINKS_FORMS_ERRORS: Record<string, PdfErrorPageSpec> = {
       { href: "/pdf-accessibility-errors/font-not-embedded-or-cidset-missing", label: "Font not embedded", note: "Embedding fonts cleanly for PDF/UA" },
       { href: "/pdf-accessibility-errors/math-formula-missing-spoken-alt", label: "Math formula accessibility", note: "Fixing garbled equations & Greek letters" },
       { href: "/pdf-accessibility-errors/scanned-image-only-pdf-failed", label: "Scanned image-only PDF", note: "When there is no selectable text at all" },
-      { href: "/free-pdf-accessibility-checker", label: "ISO 14289-1 PDF Checker", note: "Spot broken font encodings immediately" },
+      { href: "/free-pdf-accessibility-checker", label: "Free PDF accessibility checker", note: "Screen nine common issues in your browser" },
     ],
   },
 
@@ -124,14 +125,14 @@ export const FONTS_LINKS_FORMS_ERRORS: Record<string, PdfErrorPageSpec> = {
       "Tagged form fields — Failed",
       "Link annotation is not nested inside a Link structure element",
       "Widget annotation not nested inside a Form structure element",
-      "veraPDF 7.18.1-2 / 7.18.5-1: Annotation not nested inside Link or Form tag",
+      "veraPDF 7.18.4-1 / 7.18.5-1: Annotation not nested inside Link or Form tag",
     ],
     metaTitle: "Fix Tagged Annotations Failed in Adobe Acrobat Pro",
     metaDescription:
       "Find untagged PDF links and form fields in Acrobat Pro, connect the annotation to the right tag and test the result using the keyboard.",
     keywords: [
       "tagged annotations failed acrobat",
-      "verapdf 7.18.1-2 annotation nesting",
+      "verapdf 7.18.4-1 annotation nesting",
       "tagged form fields failed acrobat",
       "link annotation not nested inside link pac 2026",
       "widget annotation not nested inside form",
@@ -139,11 +140,11 @@ export const FONTS_LINKS_FORMS_ERRORS: Record<string, PdfErrorPageSpec> = {
     h1: "How to fix “Tagged annotations failed” in Acrobat",
     bluf:
       "Open the Accessibility Tags panel and use Find to locate unmarked annotations. Tag each link or form field in its reading position. For a link, check that the visible text and the clickable object reference sit together under one Link tag.",
-    updatedAt: "2026-12-31",
+    updatedAt: ERROR_REVIEW_DATE,
     isoClause: "ISO 14289-1 Clause 7.18",
-    matterhornCheckpoint: "Checkpoint 28",
+    matterhornCheckpoint: "28-010 and 28-011",
     wcagCriterion: "WCAG 2.1 SC 1.3.1, SC 2.4.4 (Link Purpose) & SC 4.1.2 (Name, Role, Value)",
-    flaggedBy: ["Adobe Acrobat Checker", "PAC 2026", "veraPDF (Rules 7.18.1-2 & 7.18.5-1)", "PDFtoUA Audit"],
+    flaggedBy: ["Adobe Acrobat Checker", "PAC 2026", "veraPDF (Rules 7.18.4-1 & 7.18.5-1)", "PDFtoUA Audit"],
     screenReaderImpact:
       "When a hyperlink or form field sits outside the tag tree, blind readers stepping line by line through a paragraph miss the link completely—or discover 15 unlabelled form fields dumped randomly at the very end of the document with no clue which prompt goes with which box.",
     screenReaderBefore:
@@ -252,7 +253,7 @@ export const FONTS_LINKS_FORMS_ERRORS: Record<string, PdfErrorPageSpec> = {
     h1Aside: "Why Helvetica, Times, and Arial still fail strict PDF/UA checks.",
     bluf:
       "PDF/UA-1 requires every single font used in your document—even basic ones like Arial, Helvetica, or Times New Roman—to be embedded directly inside the PDF file. When a font isn't embedded, different computers swap in fallback fonts that shift line breaks, hide symbols, and fail PAC 2026 and veraPDF immediately.",
-    updatedAt: SEO_LAST_UPDATED,
+    updatedAt: ERROR_REVIEW_DATE,
     isoClause: "ISO 14289-1 Clause 7.21.4",
     matterhornCheckpoint: "Checkpoint 31",
     wcagCriterion: "Supports Reliable Text Extraction (ISO 14289-1 Required)",
@@ -352,10 +353,10 @@ export const FONTS_LINKS_FORMS_ERRORS: Record<string, PdfErrorPageSpec> = {
     ],
     metaTitle: "Fix PDF Syntax & Corrupted Tag Structure Errors in PAC 2026",
     metaDescription:
-      "Plain-English guide to fixing PAC 2026 and veraPDF 7.1-2 syntax, StructParents, and 'Artifact inside real content' errors caused by merging or editing PDFs.",
+      "Separate a broken PDF content stream from a tagging conflict. Trace nested artifacts with veraPDF 7.1-1 and 7.1-2 before changing the tag tree.",
     keywords: [
       "pac 2026 syntax error pdf",
-      "verapdf 7.1-2 artifact inside tagged content",
+      "verapdf 7.1-1 artifact inside tagged content",
       "real content inside artifact pac 2026",
       "artifact inside real content pdf/ua",
       "structparents missing pdf accessibility",
@@ -365,9 +366,9 @@ export const FONTS_LINKS_FORMS_ERRORS: Record<string, PdfErrorPageSpec> = {
     h1Aside: "What happens after a PDF gets merged, stamped, or edited five times.",
     bluf:
       "PDF syntax and structural-link errors—such as 'Real content inside Artifact' or broken tag-to-page links—usually appear after a PDF has been merged with other files, watermarked, Bates-stamped, or repeatedly edited in different tools. Because these errors live in corrupted internal wiring, rebuilding a clean file is usually faster than patching the broken shell.",
-    updatedAt: SEO_LAST_UPDATED,
+    updatedAt: ERROR_REVIEW_DATE,
     isoClause: "ISO 14289-1 Clause 7.1 & ISO 32000-1",
-    matterhornCheckpoint: "Checkpoint 01, 02 & 09",
+    matterhornCheckpoint: "01-003 and 01-004",
     wcagCriterion: "WCAG 2.1 SC 4.1.1 (Parsing) & SC 1.3.1",
     flaggedBy: ["PAC 2026", "veraPDF (Rules 7.1-1 & 7.1-2)", "PDFtoUA Audit", "CommonLook Validator"],
     screenReaderImpact:
@@ -447,7 +448,7 @@ export const FONTS_LINKS_FORMS_ERRORS: Record<string, PdfErrorPageSpec> = {
       { href: "/pdf-accessibility-errors/path-or-text-object-not-tagged", label: "Untagged shapes & text", note: "Separating artifacts from real content" },
       { href: "/pdf-accessibility-errors/role-map-invalid-or-unmapped-tag", label: "Unmapped custom tags", note: "Tag-tree errors from InDesign & Word" },
       { href: "/guides/municipal-board-agendas", label: "Municipal board agenda packets", note: "Handling multi-source combined PDFs" },
-      { href: "/free-pdf-accessibility-checker", label: "ISO 14289-1 PDF Checker", note: "Run a complete structural audit" },
+      { href: "/free-pdf-accessibility-checker", label: "Free PDF accessibility checker", note: "Screen nine common issues in your browser" },
     ],
   },
 
@@ -464,7 +465,7 @@ export const FONTS_LINKS_FORMS_ERRORS: Record<string, PdfErrorPageSpec> = {
     ],
     metaTitle: "Fix 'Click Here' Links, Bare URLs & veraPDF 7.18.5-2 in PDFs",
     metaDescription:
-      "Why 'click here' and long raw https:// URLs fail WCAG 2.1 AA link-purpose checks and veraPDF 7.18.5-2 — plus quick fixes in Word, Google Docs, and Acrobat.",
+      "Check link purpose in context and fix a missing annotation description. Learn which changes help screen reader users and which clear veraPDF 7.18.5-2.",
     keywords: [
       "click here link accessibility pdf",
       "verapdf 7.18.5-2 link contents",
@@ -475,10 +476,10 @@ export const FONTS_LINKS_FORMS_ERRORS: Record<string, PdfErrorPageSpec> = {
     h1: "Unhelpful 'Click here' links & bare URLs.",
     h1Aside: "What happens when a screen reader spells out a 90-character web address.",
     bluf:
-      "Blind readers frequently pull up a document's Links List to jump straight to applications, forms, or resources—without reading every surrounding paragraph. A list full of 'click here', 'link', or 90-character `https://www.city.gov/sites/default/files/2026-04/app_v3_final.pdf` strings gives them zero context and fails WCAG 2.1 AA.",
-    updatedAt: SEO_LAST_UPDATED,
+      "A reader should be able to work out where a link leads from its words or associated context. Replace “click here” with “Download the council agenda” so it also works in a list of links. Separately, rule 7.18.5-2 checks the annotation description.",
+    updatedAt: ERROR_REVIEW_DATE,
     isoClause: "ISO 14289-1 Clause 7.18.5",
-    matterhornCheckpoint: "Checkpoint 28 (Link Purpose)",
+    matterhornCheckpoint: "28-012 for link descriptions",
     wcagCriterion: "WCAG 2.1 SC 2.4.4 (Link Purpose in Context — Level A)",
     flaggedBy: ["PAC 2026 (Link Contents)", "veraPDF (Rule 7.18.5-2)", "WCAG / ADA Audits", "PDFtoUA Audit"],
     screenReaderImpact:
@@ -568,12 +569,12 @@ export const FONTS_LINKS_FORMS_ERRORS: Record<string, PdfErrorPageSpec> = {
       "Please use Adobe LiveCycle Designer to edit this form",
       "Please wait... If this message is not eventually replaced by the proper contents of the document",
       "Dynamic XFA forms are not permitted in PDF/UA-1",
-      "XFA form cannot be opened in Chrome, Edge, Safari, or mobile PDF viewers",
-      "veraPDF 7.18.1-1: Dynamic XFA forms are prohibited in PDF/UA-1",
+      "Please wait when opening an XFA form in a browser",
+      "veraPDF 7.15-1: Dynamic XFA forms are prohibited in PDF/UA-1",
     ],
-    metaTitle: "Can't Edit an XFA PDF in Acrobat? LiveCycle Form Options",
+    metaTitle: "Free XFA Checker – Why Acrobat Can’t Edit a LiveCycle PDF",
     metaDescription:
-      "Why a LiveCycle PDF shows “Please wait” or cannot be edited in Acrobat, how to request an accessible version and when to rebuild the form.",
+      "Check a PDF locally for XFA data and standard form fields. Learn why Acrobat asks for LiveCycle Designer and what to do before signing or submitting.",
     keywords: [
       "please wait pdf xfa form accessibility",
       "dynamic xfa form pdf/ua",
@@ -583,17 +584,17 @@ export const FONTS_LINKS_FORMS_ERRORS: Record<string, PdfErrorPageSpec> = {
     h1: "Why can’t I edit a LiveCycle PDF in Acrobat?",
     bluf:
       "An XFA form stores its layout and behavior in XML that Acrobat Pro cannot edit directly. If you need to submit the form, ask the issuer for a working accessible version. Printing to PDF removes interactive fields, buttons and scripts.",
-    updatedAt: "2026-12-31",
-    isoClause: "ISO 14289-1 Clause 7.18 & ISO 32000-2 (XFA Deprecated)",
-    matterhornCheckpoint: "Checkpoint 28 (XFA Prohibited in PDF/UA)",
+    updatedAt: ERROR_REVIEW_DATE,
+    isoClause: "ISO 14289-1 § 7.15",
+    matterhornCheckpoint: "25-001",
     wcagCriterion: "WCAG 2.1 SC 4.1.2 (Name, Role, Value) & SC 2.1.1 (Keyboard)",
-    flaggedBy: ["PAC 2026", "veraPDF (Rule 7.18.1-1)", "PDFtoUA Instant Pre-Check (Blocked Free)", "Chrome / Safari / Edge"],
+    flaggedBy: ["PAC 2026", "veraPDF (Rule 7.15-1)", "PDFtoUA Instant Pre-Check (Blocked Free)", "Chrome / Safari / Edge"],
     screenReaderImpact:
       "Someone opening the link in a browser may see only a placeholder. A desktop viewer may display the form while still lacking a way to edit its underlying template.",
     screenReaderBefore:
       "Screen reader opens a state tax or court form in Chrome and announces: 'Please wait... If this message is not eventually replaced by the proper contents of the document, your PDF viewer may not be able to display this type of document.'",
     screenReaderAfter:
-      "Replacing the deprecated XFA file with a real HTML web form (or a standard tagged AcroForm PDF) works instantly in every browser, phone, and screen reader with zero plugins.",
+      "A replacement web form lets a keyboard user complete the same steps. Test conditional sections, validation and submission with the issuer before retiring the original.",
     rootCauses: [
       "The form was created years ago in Adobe LiveCycle Designer or Adobe Experience Manager (AEM) Forms with dynamic expanding rows or JavaScript show/hide panels.",
       "Government agencies, courts, insurance carriers, and universities kept uploading old LiveCycle templates even after modern browsers dropped XFA support.",
@@ -604,22 +605,22 @@ export const FONTS_LINKS_FORMS_ERRORS: Record<string, PdfErrorPageSpec> = {
         detail: "List the form’s repeating rows, conditional questions and submission requirements. Recreate and test each behavior in your web form builder.",
       },
       {
-        title: "If you legally must keep a downloadable PDF, recreate it as a standard AcroForm",
-        detail: "Print the blank XFA form from desktop Adobe Acrobat to a clean static layout (or export from the original Word/InDesign layout) and build standard tagged AcroForm fields—giving up dynamic auto-expanding rows in exchange for universal compatibility.",
+        title: "For a required PDF, ask for the source file",
+        detail: "Use an approved blank source. Recreate field names, required states and keyboard order. Confirm that the recipient accepts a replacement before distributing it.",
       },
     ],
     manualFixAcrobatSteps: [
       {
-        title: "Verify whether the file is XFA inside Acrobat",
-        detail: "Open the file in desktop Adobe Acrobat Pro → File → Properties → Description tab. If 'Application' lists Adobe LiveCycle Designer or AEM Forms—or if Prepare a Form warns 'This form cannot be edited in Adobe Acrobat'—it is an XFA form.",
+        title: "Check the source of the form",
+        detail: "In Acrobat, open Document Properties and look at the application name. LiveCycle Designer or AEM Forms is a clue. Confirm the presence of XFA data using the checker above.",
       },
       {
-        title: "Flatten or export only if no dynamic scripts are legally required",
-        detail: "If the agency doesn't rely on hidden XFA XML submission scripts, print to static PDF from desktop Acrobat, then rebuild clean tagged AcroForm fields (or upload the flattened static form to PDFtoUA to build both a tagged AcroForm PDF/UA-1 and an accessible HTML web form).",
+        title: "Choose the next step based on your role",
+        detail: "If you are filling in the form, ask the issuer for an accessible version. If you publish it, edit the original template or rebuild from an approved source. Printing can discard signatures, scripts and input fields.",
       },
     ],
     automatedRebuildDetail:
-      "PDFtoUA checks for Dynamic XFA on your device immediately and blocks it upfront at $0 so you never pay for an impossible conversion. Once you export or flatten a static copy of the form without XFA scripts, PDFtoUA can turn that static form into both a tagged fillable AcroForm PDF/UA-1 and a mobile-friendly HTML web form.",
+      "The local checker looks for XFA data. A rebuild cannot preserve a dynamic XML workflow. If the issuer approves a static source, review all prompts and test the new form with the issuer before use.",
     verificationChecklist: [
       "The replacement form opens cleanly in Chrome, Edge, Safari, iPhone, and Android without any 'Please wait...' fallback screen.",
       "Every input field, checkbox, and radio button is keyboard-reachable and announces its plain-English label.",
@@ -627,21 +628,21 @@ export const FONTS_LINKS_FORMS_ERRORS: Record<string, PdfErrorPageSpec> = {
     ],
     conversion: {
       eyebrow: "Unsure if your form is XFA or standard AcroForm?",
-      heading: "PDFtoUA detects XFA forms instantly on your device—free.",
-      headingAside: "$0 upfront block.",
-      body: "We never charge you for Dynamic XFA forms that can't be converted. Standard AcroForm and flat application PDFs rebuild cleanly into PDF/UA-1 + HTML web forms.",
+      heading: "Check your form before converting it.",
+      headingAside: "Keep the original.",
+      body: "Confirm how the recipient accepts the form. For a supported replacement, check the field names and keyboard order before publishing.",
       primaryLabel: "Get started",
       secondaryHref: "/accessible-pdf-forms",
       secondaryLabel: "See what form types PDFtoUA supports",
     },
     faqs: [
       {
-        q: "Why does PDFtoUA block Dynamic XFA forms upfront instead of charging to try?",
-        a: "Dynamic XFA forms hide their entire layout inside proprietary Adobe XML scripts that literally cannot be rendered or validated under ISO 14289-1. Blocking them upfront at $0 protects you from wasting money on a broken file.",
+        q: "Does the XFA checker detect a dynamic layout?",
+        a: "It detects an XFA entry and checks whether the file also lists PDF fields. It does not execute scripts or decide if the layout changes when someone fills in a field.",
       },
       {
         q: "Are IRS and federal forms XFA forms?",
-        a: "Many older federal, state court, and immigration PDFs were built in Adobe LiveCycle as XFA forms—we even found live public XFA forms in our 2026 Public PDF Study. Even standard federal statutory forms carry strict visual layout rules that agencies must preserve carefully.",
+        a: "Form formats vary by agency and revision. Check your specific download and follow the issuer’s current instructions for signatures, barcodes and electronic filing.",
       },
       {
         q: "What is the difference between AcroForm and XFA?",
@@ -649,7 +650,7 @@ export const FONTS_LINKS_FORMS_ERRORS: Record<string, PdfErrorPageSpec> = {
       },
       {
         q: "If I flatten an XFA form to a normal PDF, can PDFtoUA make it fillable and accessible?",
-        a: "Yes! Once a static visual copy is printed from desktop Acrobat (without XFA XML streams), PDFtoUA can detect the prompts and rebuild a tagged fillable AcroForm PDF/UA-1 plus a matching accessible HTML web form—provided the agency doesn't require the original proprietary barcode/XML script.",
+        a: "A static copy may be suitable for rebuilding simple fields with the issuer’s approval. Calculations, XML submission, signatures and verification barcodes need separate handling.",
       },
       {
         q: "Why does my saved PDF look right but stop accepting answers?",
@@ -674,14 +675,14 @@ export const FONTS_LINKS_FORMS_ERRORS: Record<string, PdfErrorPageSpec> = {
       "Form field missing TU (Tooltip) entry",
       "Checkbox or radio button group missing accessible label",
       "Required field indicated only by red asterisk",
-      "veraPDF 7.18.4-1: Form field missing TU (Tooltip) description",
+      "veraPDF 7.18.1-3: Field lacks both a tooltip and a widget alternative",
     ],
-    metaTitle: "Fix 'Field Descriptions — Failed' & veraPDF 7.18.4-1 Form Labels",
+    metaTitle: "Fix 'Field Descriptions — Failed' & veraPDF 7.18.1-3 Form Labels",
     metaDescription:
-      "Plain-English guide to fixing unlabeled PDF form boxes, missing Acrobat Tooltips (veraPDF 7.18.4-1), broken radio/checkbox groups, and required-field cues.",
+      "Plain-English guide to fixing unlabeled PDF form boxes, missing Acrobat Tooltips (veraPDF 7.18.1-3), broken radio/checkbox groups, and required-field cues.",
     keywords: [
       "field descriptions failed acrobat",
-      "verapdf 7.18.4-1 tu tooltip",
+      "verapdf 7.18.1-3 tu tooltip",
       "pdf form tooltip accessibility",
       "form field missing tu entry pac 2026",
       "accessible pdf checkboxes and radio buttons",
@@ -690,11 +691,11 @@ export const FONTS_LINKS_FORMS_ERRORS: Record<string, PdfErrorPageSpec> = {
     h1Aside: "Why blind applicants hear 'Edit text, blank' on every box.",
     bluf:
       "'Field descriptions — Failed' (or PAC 2026 and veraPDF's missing Tooltip error) means a fillable PDF input box has no spoken label attached to it. Even when 'Date of Birth (MM/DD/YYYY)' is printed neatly beside the box on paper, screen readers only announce what is typed inside the field's hidden Tooltip property.",
-    updatedAt: SEO_LAST_UPDATED,
-    isoClause: "ISO 14289-1 Clause 7.18.4",
-    matterhornCheckpoint: "Checkpoint 28",
+    updatedAt: ERROR_REVIEW_DATE,
+    isoClause: "ISO 14289-1 § 7.18.1",
+    matterhornCheckpoint: "28-005",
     wcagCriterion: "WCAG 2.1 SC 3.3.2 (Labels or Instructions) & SC 4.1.2 (Name, Role, Value)",
-    flaggedBy: ["Adobe Acrobat Checker", "PAC 2026", "veraPDF (Rule 7.18.4-1)", "PDFtoUA Audit"],
+    flaggedBy: ["Adobe Acrobat Checker", "PAC 2026", "veraPDF (Rule 7.18.1-3)", "PDFtoUA Audit"],
     screenReaderImpact:
       "A blind parent filling out a school registration PDF presses Tab from box to box and hears 'Text box... Text box... Check box unchecked... Check box unchecked' with zero indication whether the box asks for their child's name, allergy warning, or photo release consent.",
     screenReaderBefore:

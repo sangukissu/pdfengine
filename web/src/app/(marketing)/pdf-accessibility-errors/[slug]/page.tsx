@@ -21,7 +21,7 @@ export async function generateMetadata(context: {
     title: spec.metaTitle,
     description: spec.metaDescription,
     type: "article",
-    publishedTime: "2026-12-01",
+    publishedTime: "2026-12-07",
     modifiedTime: spec.updatedAt,
     keywords: spec.keywords,
   });

@@ -86,6 +86,13 @@ export default function GuidesHubPage() {
           </p>
         </div>
 
+        <nav aria-label="Document review tasks" className="mt-5 flex flex-wrap gap-x-5 gap-y-3 text-sm">
+          <Link href="/guides/pdf-ua-vs-wcag" className={INLINE_LINK}>Compare PDF/UA and WCAG</Link>
+          <Link href="/guides/california-ab-434-pdf-compliance" className={INLINE_LINK}>Prepare for California AB 434</Link>
+          <Link href="/guides/civicplus" className={INLINE_LINK}>Replace a PDF in CivicPlus</Link>
+          <Link href="/pdf-accessibility-errors/dynamic-xfa-form-not-accessible" className={INLINE_LINK}>Identify a LiveCycle form</Link>
+        </nav>
+
         {/* Flagship 2026 Research Banner */}
         <div className={`${PLATE} mt-10 p-1.5 sm:p-2`}>
           <Link

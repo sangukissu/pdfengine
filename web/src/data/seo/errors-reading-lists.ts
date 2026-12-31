@@ -1,4 +1,5 @@
-import { SEO_LAST_UPDATED, type PdfErrorPageSpec } from "./types";
+import { ERROR_REVIEW_DATE } from "./error-references";
+import type { PdfErrorPageSpec } from "./types";
 
 export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
   "heading-nesting-skipped-level": {
@@ -27,9 +28,9 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
     h1Aside: "Keep headings in clean 1 → 2 → 3 outline order.",
     bluf:
       "'Appropriate nesting — Failed' means your document jumps over a heading level—like going straight from Heading 1 to Heading 3 without a Heading 2 in between. Screen-reader users navigate long PDFs by jumping from heading to heading, so skipped levels make the outline feel broken or missing sections.",
-    updatedAt: SEO_LAST_UPDATED,
+    updatedAt: ERROR_REVIEW_DATE,
     isoClause: "ISO 14289-1 Clause 7.4",
-    matterhornCheckpoint: "Checkpoint 14",
+    matterhornCheckpoint: "14-003",
     wcagCriterion: "WCAG 2.1 SC 1.3.1 (Info & Relationships) & SC 2.4.6",
     flaggedBy: ["Adobe Acrobat Checker", "PAC 2026", "veraPDF (Rule 7.4.2-1)", "Canvas / Blackboard Ally", "PDFtoUA Audit"],
     screenReaderImpact:
@@ -81,7 +82,7 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
       body: "Rebuild strict heading hierarchy plus clickable bookmarks and clean HTML headings—and adjust any level visually in Review Studio.",
       primaryLabel: "Get started",
       secondaryHref: "/free-pdf-accessibility-checker",
-      secondaryLabel: "Check your PDF's headings",
+      secondaryLabel: "Run nine free checks",
     },
     faqs: [
       {
@@ -139,7 +140,7 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
     h1: "How to fix “Tab order failed” in a PDF",
     bluf:
       "In Acrobat Pro, select the affected page thumbnails. Open Page Properties, choose Tab Order, then select Use Document Structure and save. A single link can trigger this PDF/UA-1 warning even on a page with no form fields.",
-    updatedAt: "2026-12-31",
+    updatedAt: ERROR_REVIEW_DATE,
     isoClause: "ISO 14289-1 Clause 7.18.3",
     matterhornCheckpoint: "09-001, 28-001, 28-008 and 28-009",
     wcagCriterion: "WCAG 2.1 SC 2.4.3 (Focus Order)",
@@ -248,7 +249,7 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
     h1Aside: "Why Acrobat always flags it—and how to verify it fast.",
     bluf:
       "Adobe Acrobat ALWAYS marks 'Logical reading order — Needs manual check' with a blue question mark because no automated tool can judge whether a two-column newsletter, sidebar, or callout box makes sense in the order it reads aloud. You have to check the Tags sequence (not just the visual Order panel) and confirm it flows naturally.",
-    updatedAt: SEO_LAST_UPDATED,
+    updatedAt: ERROR_REVIEW_DATE,
     isoClause: "ISO 14289-1 Clause 7.2",
     matterhornCheckpoint: "Checkpoint 09",
     wcagCriterion: "WCAG 2.1 SC 1.3.2 (Meaningful Sequence)",
@@ -348,7 +349,7 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
       "Lbl and LBody — Failed",
       "List numbering is not structured properly",
       "LI element must be a child of L",
-      "veraPDF 7.2-20 / 7.2-21: Invalid L / LI / Lbl / LBody list hierarchy",
+      "veraPDF 7.2-17 to 7.2-20: Invalid L / LI / Lbl / LBody list hierarchy",
     ],
     metaTitle: "Fix 'List Items — Failed' & 'Lbl and LBody — Failed' in PDFs",
     metaDescription:
@@ -364,11 +365,11 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
     h1Aside: "Turn typed dashes and broken bullets into real accessible lists.",
     bluf:
       "'List items — Failed' or 'Lbl and LBody — Failed' means your bulleted or numbered list isn't structured properly inside the PDF's accessibility outline—either because bullets were typed manually with dashes/spaces, nested sub-lists broke across pages, or list bullets weren't separated from their text.",
-    updatedAt: SEO_LAST_UPDATED,
-    isoClause: "ISO 14289-1 Clause 7.6",
-    matterhornCheckpoint: "Checkpoint 16",
+    updatedAt: ERROR_REVIEW_DATE,
+    isoClause: "ISO 14289-1 §§ 7.2 and 7.6",
+    matterhornCheckpoint: "09-005 and checkpoint 16",
     wcagCriterion: "WCAG 2.1 SC 1.3.1 (Info & Relationships)",
-    flaggedBy: ["Adobe Acrobat Checker", "PAC 2026", "veraPDF (Rules 7.2-20 & 7.2-21)", "PDFtoUA Audit"],
+    flaggedBy: ["Adobe Acrobat Checker", "PAC 2026", "veraPDF (Rules 7.2-17 to 7.2-20)", "PDFtoUA Audit"],
     screenReaderImpact:
       "Properly tagged lists tell blind readers 'List of 5 items — item 1 of 5' and let them jump to the end of a long checklist with one key. Broken lists either mash all items into one confusing run-on paragraph or announce 'list of 1 item' five separate times.",
     screenReaderBefore:
@@ -460,7 +461,6 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
       "This PDF is scanned",
       "No selectable text on page",
       "Canvas Ally score 0%: Scanned PDF",
-      "veraPDF 7.1-3: Scanned page image object not tagged",
     ],
     metaTitle: "Fix 'Image-Only PDF — Failed' & 0% Scanned PDF Scores (OCR + Tags)",
     metaDescription:
@@ -475,11 +475,11 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
     h1Aside: "Turn pictures of text into real accessible documents.",
     bluf:
       "'Image-only PDF — Failed' (and Canvas Ally's dreaded 0% red dial) means your PDF is just photographs of paper pages—there are zero real characters inside the file. Screen readers announce 'blank page', students cannot highlight or search text, and basic OCR alone still fails tagging, tables, and contrast.",
-    updatedAt: SEO_LAST_UPDATED,
+    updatedAt: ERROR_REVIEW_DATE,
     isoClause: "ISO 14289-1 Clause 7.1 & WCAG 1.4.5",
-    matterhornCheckpoint: "Checkpoint 01 & WCAG PDF7",
+    matterhornCheckpoint: "Checkpoints 01 and 08",
     wcagCriterion: "WCAG 2.1 SC 1.4.5 (Images of Text)",
-    flaggedBy: ["Adobe Acrobat Checker", "Canvas / Blackboard Ally (0%)", "PAC 2026", "veraPDF (Rule 7.1-3)", "PDFtoUA Audit"],
+    flaggedBy: ["Adobe Acrobat Checker", "Canvas / Blackboard Ally (0%)", "PAC 2026", "PDFtoUA Audit"],
     screenReaderImpact:
       "To a blind student or resident, an image-only scanned PDF is identical to handing them a blank white sheet of paper—neither screen readers nor browser Ctrl+F search can read a single word.",
     screenReaderBefore:
@@ -571,14 +571,14 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
       "Document has no H1 heading",
       "More than one H1 heading in document",
       "Heading hierarchy does not start at level 1",
-      "veraPDF 7.4.2-2: First numbered heading is not H1",
+      "Matterhorn 14-002 · First numbered heading is not H1",
     ],
     metaTitle: "PDF Heading Errors – Missing H1 vs. Multiple H1 Tags",
     metaDescription:
       "Learn when a PDF can have more than one H1, why a first heading of H2 fails and how to repair the outline in Word or Adobe Acrobat Pro.",
     keywords: [
       "first heading not h1 pdf",
-      "verapdf 7.4.2-2 first heading h1",
+      "matterhorn 14-002 first heading h1",
       "multiple h1 pdf accessibility",
       "document missing h1 pac 2026",
       "word title style vs heading 1 pdf",
@@ -586,11 +586,11 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
     h1: "Can a PDF have multiple H1 headings?",
     bluf:
       "Yes. PDF/UA-1 allows multiple H1s for peer sections such as separate articles in a journal. When using numbered headings, start with H1 and avoid skipping levels on the way down. For a single policy, try H1 for the policy, H2 for Eligibility and H3 for Age limits.",
-    updatedAt: "2026-12-31",
+    updatedAt: ERROR_REVIEW_DATE,
     isoClause: "ISO 14289-1 Clause 7.4",
-    matterhornCheckpoint: "Checkpoint 14",
+    matterhornCheckpoint: "14-002",
     wcagCriterion: "WCAG 2.1 SC 1.3.1 & SC 2.4.6 (Headings and Labels)",
-    flaggedBy: ["PAC 2026", "veraPDF (Rule 7.4.2-2)", "Canvas / Blackboard Ally", "PDFtoUA Audit"],
+    flaggedBy: ["PAC 2026", "Canvas / Blackboard Ally", "PDFtoUA Audit"],
     screenReaderImpact:
       "Blind users press the `1` key to hear the main topic of a document. If there is no H1, nothing answers; if there are 18 H1 tags on a 10-page policy, the reader cannot tell the main title apart from minor subtopics.",
     screenReaderBefore:
@@ -677,7 +677,7 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
       "Running header or footer interrupts reading flow",
       "Pagination artifact tagged as real content",
       "Repeated page stamp / Bates number read aloud",
-      "veraPDF 7.8-1: Page header or footer not marked as Pagination Artifact",
+      "Matterhorn 18-001 · Page header or footer not marked as Pagination Artifact",
     ],
     metaTitle: "Stop PDF Running Headers, Footers & Page Numbers From Reading Aloud",
     metaDescription:
@@ -692,11 +692,11 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
     h1Aside: "Hide repeated page clutter from screen readers.",
     bluf:
       "When a sentence wraps from the bottom of page 3 to the top of page 4, untagged or improperly tagged running headers, footers, page numbers, watermarks ('DRAFT'), and JSTOR/Bates stamps interrupt the sentence out loud on every single page. Marking repeated page furniture as background Artifacts keeps reading smooth.",
-    updatedAt: SEO_LAST_UPDATED,
-    isoClause: "ISO 14289-1 Clause 7.1 (Pagination Artifacts)",
-    matterhornCheckpoint: "Checkpoint 02",
+    updatedAt: ERROR_REVIEW_DATE,
+    isoClause: "ISO 14289-1 § 7.8",
+    matterhornCheckpoint: "18-001 and 18-002",
     wcagCriterion: "WCAG 2.1 SC 1.3.2 (Meaningful Sequence) & PDF14",
-    flaggedBy: ["PAC 2026 (Screen Reader Preview)", "veraPDF (Rule 7.8-1)", "PDFtoUA Audit", "NVDA / JAWS / VoiceOver"],
+    flaggedBy: ["PAC 2026 (Screen Reader Preview)", "PDFtoUA Audit", "NVDA / JAWS / VoiceOver"],
     screenReaderImpact:
       "Listening to a 30-page council packet or journal article where every page interrupts mid-sentence with 'City of Oakridge Council Packet Page 14 of 30 — Downloaded from JSTOR' is exhausting and destroys comprehension.",
     screenReaderBefore:

@@ -59,8 +59,8 @@ const HUB_FAQS = [
     a: "Roughly 85% of public websites and LMS backlogs consist of standard text documents, agendas, syllabi, and scans where paying $10–$25/page to a manual agency wastes budget. Handling that 85% at $0.18–$0.40/page in PDFtoUA reserves your specialist budget for the remaining 10–15% graphic posters, dense maps, and statutory forms.",
   },
   {
-    q: "Are website PDF overlay viewers like DocAccess the same as fixing the PDF file?",
-    a: "No. Hosted viewers intercept links on your website via JavaScript to display a remote accessible transcript while leaving the underlying PDF file unfixed—and accessibility stops if you cancel the annual contract. Remediating the file with PDFtoUA gives you permanent owned PDF/UA-1 and WCAG 2.1 AA HTML files.",
+    q: "How should I compare a hosted transcript with a downloadable PDF?",
+    a: "Test the page, the direct download and an emailed attachment separately. Check whether the service changes each copy and what your contract allows you to retain. PDFtoUA produces files you can publish yourself.",
   },
   {
     q: "Can Google Docs add-ons like GrackleDocs remediate PDFs we already have?",

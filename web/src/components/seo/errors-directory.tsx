@@ -4,10 +4,11 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowRightIcon, SearchIcon, XIcon } from "@/components/icons";
 import { BODY, FOCUS, H2, H3, PLATE, RAISED } from "@/components/app/ui";
-import { matchesMessage } from "@/lib/seo/error-search";
+import { matchesCheckerLabel, reportCodes } from "@/lib/seo/error-search";
 import type { ErrorCategory } from "@/data/seo/types";
 
 export interface ErrorDirectoryItem {
+  rules: readonly string[];
   slug: string;
   path: string;
   category: ErrorCategory;
@@ -39,6 +40,8 @@ export function ErrorsDirectory({ items }: { items: readonly ErrorDirectoryItem[
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<"All" | ErrorCategory>("All");
   const [checker, setChecker] = useState<string>("all");
+  const codes = useMemo(() => reportCodes(query), [query]);
+  const unmapped = codes.filter(code => !items.some(item => item.rules.includes(code)));
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -51,7 +54,8 @@ export function ErrorsDirectory({ items }: { items: readonly ErrorDirectoryItem[
         if (!hitChecker) return false;
       }
       if (!q) return true;
-      return matchesMessage(q, [
+      if (codes.length) return item.rules.some(code => codes.includes(code));
+      return matchesCheckerLabel(q, [
         item.errorLabel,
         item.bluf,
         item.category,
@@ -60,7 +64,7 @@ export function ErrorsDirectory({ items }: { items: readonly ErrorDirectoryItem[
         ...item.exactMessages,
       ]);
     });
-  }, [items, query, category, checker]);
+  }, [items, query, category, checker, codes]);
 
   const grouped = useMemo(() => {
     const activeCategories =
@@ -86,13 +90,15 @@ export function ErrorsDirectory({ items }: { items: readonly ErrorDirectoryItem[
               size={16}
               className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-6"
             />
-            <input
+            <textarea
               id="error-search-input"
-              type="search"
-              maxLength={250}
+              rows={2}
+              spellCheck={false}
+              autoComplete="off"
+              maxLength={8000}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Try Tab order failed or 7.18.3-1"
+              placeholder="Try Tab order failed or paste rule numbers such as 7.18.3-1, 7.1-10"
               className={`w-full rounded-xl border border-edge/[0.12] bg-surface-2 py-2.5 pl-10 pr-10 text-[14.5px] text-ink placeholder:text-ink-6 ${FOCUS}`}
             />
             {query && (
@@ -105,6 +111,16 @@ export function ErrorsDirectory({ items }: { items: readonly ErrorDirectoryItem[
                 <XIcon size={14} />
               </button>
             )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 text-sm text-ink-5">
+            <span>Try an example</span>
+            {["Figure has BBox", "Tagged annotations failed", "7.18.3-1, 7.1-10, 7.3-1"].map(example => (
+              <button type="button" key={example} className={`text-primary-text underline underline-offset-4 ${FOCUS}`}
+                onClick={() => { setQuery(example); setCategory("All"); setChecker("all"); }}>
+                {example}
+              </button>
+            ))}
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -156,6 +172,9 @@ export function ErrorsDirectory({ items }: { items: readonly ErrorDirectoryItem[
           <p role="status" className="text-[12.5px] text-ink-6">
             Showing <strong className="font-medium text-ink-3">{filtered.length}</strong> of {items.length} PDF
             accessibility error guides
+            {codes.length > 0 && <> · Matched by rule number only</>}
+            {unmapped.length > 0 && <span className="block">No guide for {unmapped.slice(0, 8).join(", ")}
+              {unmapped.length > 8 && ` and ${unmapped.length - 8} more`}. Check the full profile for these rules.</span>}
           </p>
         </div>
       </div>
@@ -211,6 +230,11 @@ export function ErrorsDirectory({ items }: { items: readonly ErrorDirectoryItem[
                           )}
                         </div>
                         <h3 className={`mt-2.5 ${H3}`}>{err.errorLabel}</h3>
+                        {codes.length > 0 && (
+                          <p className="mt-2 text-sm font-medium text-primary-text">
+                            {err.rules.filter(code => codes.includes(code)).join(" · ")}
+                          </p>
+                        )}
                         <p className={`mt-2 flex-1 ${BODY}`}>{err.bluf}</p>
                         <span className="mt-4 inline-flex items-center gap-1.5 text-[13.5px] font-medium text-primary-text">
                           See plain-English fix

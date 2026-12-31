@@ -7,8 +7,9 @@ import {
   ShieldCheckIcon,
   VolumeIcon,
 } from "@/components/icons";
-import { TabOrderChecker } from "@/components/check/tab-order-checker";
-import { SEO_UPDATED_LABEL, type PdfErrorPageSpec } from "@/data/seo/types";
+import { PdfInspector } from "@/components/check/pdf-inspector";
+import { errorReferences, PROFILE_URL, MATTERHORN_URL } from "@/data/seo/error-references";
+import type { PdfErrorPageSpec } from "@/data/seo/types";
 import { AUDIT_STUDY_2026, getErrorPrevalence, STUDY_2026_PATH } from "@/data/research/study-2026";
 import {
   buildArticleSchema,
@@ -43,7 +44,9 @@ import {
 } from "./seo-primitives";
 
 export function ErrorPageTemplate({ page }: { page: PdfErrorPageSpec }) {
+  const reference = errorReferences[page.slug]!;
   const tabOrder = page.slug === "tab-order-not-set-to-structure";
+  const form = page.slug === "dynamic-xfa-form-not-accessible";
   const prevalence = getErrorPrevalence(page.slug);
   const breadcrumbs = [
     { name: "Home", path: "/" },
@@ -52,13 +55,13 @@ export function ErrorPageTemplate({ page }: { page: PdfErrorPageSpec }) {
   ];
 
   const tocItems = [
-    { id: "what-it-means", label: "What a blind reader experiences" },
+    { id: "what-it-means", label: "How this can affect readers" },
     { id: "root-causes", label: "Why this error happens" },
     { id: "manual-fix-source", label: "Fix in Word, Docs, or InDesign" },
-    { id: "manual-fix-acrobat", label: "Fix in Adobe Acrobat Pro" },
-    { id: "automated-rebuild", label: "Fix automatically with PDFtoUA" },
+    { id: "manual-fix-acrobat", label: form ? "Acrobat options" : "Fix in Adobe Acrobat Pro" },
+    { id: "automated-rebuild", label: "What a rebuild can change" },
     { id: "verify-fix", label: "How to verify it passed" },
-    { id: "standard-reference", label: "Standard reference (auditors)" },
+    { id: "standard-reference", label: "Standards and sources" },
     { id: "faq", label: "Common questions" },
   ];
 
@@ -70,7 +73,7 @@ export function ErrorPageTemplate({ page }: { page: PdfErrorPageSpec }) {
           path: page.path,
           headline: page.metaTitle,
           description: page.metaDescription,
-          datePublished: "2026-12-01",
+          datePublished: "2026-12-07",
           dateModified: page.updatedAt,
           articleSection: `PDF Accessibility Error Guide — ${page.category}`,
           about: [page.isoClause, page.matterhornCheckpoint, page.wcagCriterion],
@@ -79,7 +82,7 @@ export function ErrorPageTemplate({ page }: { page: PdfErrorPageSpec }) {
       />
       <JsonLd
         data={buildHowToSchema({
-          name: `How to fix '${page.errorLabel}' in a PDF`,
+          name: form ? "How to check a LiveCycle form in Acrobat" : `How to fix '${page.errorLabel}' in a PDF`,
           description: page.bluf,
           steps: page.manualFixAcrobatSteps.map((s) => ({ name: s.title, text: s.detail })),
         })}
@@ -91,7 +94,7 @@ export function ErrorPageTemplate({ page }: { page: PdfErrorPageSpec }) {
         <Breadcrumbs items={breadcrumbs} />
         <div className="mt-8 max-w-[48rem]">
           <p className={EYEBROW}>
-            PDF Error Guide · {page.category} · {SEO_UPDATED_LABEL}
+            PDF Error Guide · {page.category} · Reviewed December 31, 2026
           </p>
           <h1 className={`mt-3.5 ${H1_DISPLAY}`}>
             {page.h1}
@@ -120,15 +123,25 @@ export function ErrorPageTemplate({ page }: { page: PdfErrorPageSpec }) {
           )}
 
           <div className="mt-6 flex flex-wrap items-center gap-3">
-            <a href="#manual-fix-acrobat" className={tabOrder ? INLINE_LINK : PRIMARY}>
-              Acrobat repair steps
-              {!tabOrder && <ArrowChip />}
+            <a href="#manual-fix-acrobat" className={tabOrder || form ? INLINE_LINK : PRIMARY}>
+              {form ? "Acrobat options" : "Acrobat repair steps"}
+              {!tabOrder && !form && <ArrowChip />}
             </a>
             <Link href="/free-pdf-accessibility-checker" className={SECONDARY}>
               Free PDF accessibility check
             </Link>
           </div>
-          {tabOrder && <TabOrderChecker />}
+          {(tabOrder || form) && <PdfInspector key={page.slug} mode={form ? "form" : "tab"} />}
+          <aside aria-label="How to interpret the result" className="mt-6 border-l-2 border-primary/50 pl-4">
+            <h2 className="font-medium text-ink">What to inspect first</h2>
+            <p className={`mt-1 ${BODY}`}>{reference.review}</p>
+            {reference.rules.length > 0 && (
+              <p className="mt-2 text-sm text-ink-4">
+                Related PDF/UA-1 rules · {reference.rules.join(", ")}{" "}
+                <Link href="/pdf-accessibility-errors#lookup" className={INLINE_LINK}>Look up another rule</Link>
+              </p>
+            )}
+          </aside>
         </div>
 
         {/* Verbatim checker messages box — confirms user is on the exact right page */}
@@ -140,7 +153,7 @@ export function ErrorPageTemplate({ page }: { page: PdfErrorPageSpec }) {
                   Related checker messages
                 </p>
                 <p className="text-[12.5px] text-ink-6">
-                  Flagged by {page.flaggedBy.join(" · ")}
+                  Related tools · {page.flaggedBy.join(" · ")}
                 </p>
               </div>
               <ul className="mt-3 flex flex-wrap gap-2">
@@ -231,7 +244,7 @@ export function ErrorPageTemplate({ page }: { page: PdfErrorPageSpec }) {
 
             <section id="manual-fix-acrobat" aria-labelledby="manual-fix-acrobat-h" className="scroll-mt-24">
               <h2 id="manual-fix-acrobat-h" className={H2}>
-                Fix the exported PDF in Adobe Acrobat Pro
+                {form ? "What can I do in Adobe Acrobat Pro?" : "Fix the exported PDF in Adobe Acrobat Pro"}
               </h2>
               <p className={`mt-2.5 ${BODY}`}>
                 If you only have the PDF and already have Adobe Acrobat Pro, save a backup copy first and walk through
@@ -254,7 +267,7 @@ export function ErrorPageTemplate({ page }: { page: PdfErrorPageSpec }) {
                   <p className="text-[12.5px] font-medium uppercase tracking-[0.1em]">Automated rebuild</p>
                 </div>
                 <h2 id="automated-rebuild-h" className={`mt-2 ${H2}`}>
-                  How PDFtoUA fixes this automatically
+                  What a rebuild can change
                 </h2>
                 <p className={`mt-3 ${BODY}`}>{page.automatedRebuildDetail}</p>
               </div>
@@ -284,25 +297,26 @@ export function ErrorPageTemplate({ page }: { page: PdfErrorPageSpec }) {
                       id="standard-reference-h"
                       className="text-[13px] font-medium uppercase tracking-[0.09em] text-ink-5"
                     >
-                      Standard reference (for compliance officers &amp; auditors)
+                      Standards and sources
                     </h2>
                   </div>
                   <dl className="mt-4 grid gap-4 sm:grid-cols-3">
                     <div>
-                      <dt className="text-[12px] text-ink-6">PDF/UA-1 (ISO 14289-1)</dt>
+                      <dt className="text-[12px] text-ink-6">Related guidance</dt>
                       <dd className="mt-1 text-[14px] font-medium text-ink">{page.isoClause}</dd>
                     </div>
                     <div>
-                      <dt className="text-[12px] text-ink-6">Matterhorn Protocol 1.1</dt>
+                      <dt className="text-[12px] text-ink-6"><a href={MATTERHORN_URL} className={INLINE_LINK}>Matterhorn Protocol 1.1</a></dt>
                       <dd className="mt-1 text-[14px] font-medium text-ink">{page.matterhornCheckpoint}</dd>
                     </div>
                     <div>
-                      <dt className="text-[12px] text-ink-6">WCAG 2.1 Level AA</dt>
+                      <dt className="text-[12px] text-ink-6"><a href="https://www.w3.org/WAI/WCAG21/Techniques/#pdf" className={INLINE_LINK}>W3C PDF techniques</a></dt>
                       <dd className="mt-1 text-[14px] font-medium text-ink">{page.wcagCriterion}</dd>
                     </div>
                   </dl>
                   <p className="mt-4 text-[13px] text-ink-6">
-                    Want to see how PDF/UA-1 maps to ADA Title II and WCAG 2.1 AA?{" "}
+                    {reference.rules.length > 0 && <>Rule numbers follow the <a className={INLINE_LINK} href={PROFILE_URL}>veraPDF 1.30.4 PDF/UA-1 profile</a>.{" "}</>}
+                    Review meaning and reading order separately.{" "}
                     <Link href="/guides/pdf-ua-vs-wcag" className={INLINE_LINK}>
                       Read our plain-English standards guide
                     </Link>

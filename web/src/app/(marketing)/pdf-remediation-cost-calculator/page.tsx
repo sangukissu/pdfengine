@@ -33,7 +33,7 @@ export const metadata: Metadata = buildSeoMetadata({
   path: PATH,
   title: "ADA Title II & HHS 504 PDF Backlog Cost Calculator (2026)",
   description:
-    "Model your ADA Title II (2027/2028) or HHS Section 504 PDF remediation backlog across manual agencies ($5–$25/p), Adobe Acrobat labor, CivicPlus DocAccess, and PDFtoUA ($0.18–$0.40/p).",
+    "Compare PDF remediation costs for your page count, including staff time, manual services, PDFtoUA packs and an optional vendor quote.",
   keywords: [
     "pdf remediation cost",
     "pdf remediation cost per page",
@@ -99,9 +99,8 @@ export default function PdfCostCalculatorPage() {
             <span className="text-ink-6"> Model your real cost and deadline.</span>
           </h1>
           <p className={`mt-5 max-w-[44rem] ${LEAD}`}>
-            Select your organization type and page count to see your exact federal deadline, compare manual agency
-            quotes ($5–$45/page), in-house Acrobat labor, and $3,000+/yr hosted overlays against PDFtoUA packs that fit
-            under $1,000 P-card caps.
+            Enter a page count and compare page packs, in-house Acrobat labor and an optional vendor quote.
+            Include new versions and repeat work in your estimate.
           </p>
         </div>
 
@@ -140,10 +139,10 @@ export default function PdfCostCalculatorPage() {
                 "Per-document monthly subscription with hosted HTML view; less suited to standalone owned Canvas/form editing.",
               ],
               [
-                "CivicPlus DocAccess (overlay viewer)",
-                "$3,000/yr + $500 setup (small district) up to $32,650/yr",
+                "CivicPlus DocAccess",
+                "Request a quote for the websites and documents covered",
                 "Script embed",
-                "Hosted HTML overlay leaves original broken PDF live; stops working when subscription lapses.",
+                "Hosted transcripts. Confirm download and export terms for your plan.",
               ],
               [
                 "In-house Adobe Acrobat Pro",

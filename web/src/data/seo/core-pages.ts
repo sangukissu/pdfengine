@@ -483,7 +483,7 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
     h1Aside: "Fillable PDF/UA-1 and WCAG HTML together.",
     intro:
       "Forms are the hardest documents to remediate by hand: every text box, checkbox, and radio group needs a <Form> structure tag, /StructParent link, /TU screen-reader tooltip, >= 3:1 border contrast, and structural tab order (/Tabs /S). PDFtoUA rebuilds both a keyboard-fillable PDF/UA-1 form and a standalone script-free WCAG 2.1 AA HTML5 web form from one upload.",
-    updatedAt: SEO_LAST_UPDATED,
+    updatedAt: "2026-12-31",
     keyFacts: [
       {
         label: "Dual form output",
@@ -555,9 +555,9 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
               "Do not submit a reflowed PDF if filing rules lock millimeter box/barcode coordinates. Keep the official agency PDF and publish web-form.html alongside it, or tag in place.",
             ],
             [
-              "Dynamic Adobe LiveCycle XFA forms (e.g. legacy IRS W-9 XFA)",
-              "Blocked upfront at $0",
-              "Dynamic XFA is deprecated in PDF 2.0 / PDF/UA. Print to a flat PDF first or rebuild as a native web form.",
+              "Adobe LiveCycle forms with dynamic XFA content",
+              "Requires a separate workflow",
+              "Ask the issuer which format is accepted. Flattening a form can remove fields, calculations and submission features.",
             ],
             [
               "AcroForms with Acrobat JavaScript auto-sum calculations or Print/Reset buttons",
@@ -577,7 +577,7 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
       ],
       upfrontLimits: [
         "Fields are arranged in a clean, accessible reflowable layout rather than preserving fixed original (x, y) box coordinates.",
-        "Dynamic Adobe LiveCycle XFA forms are blocked automatically at $0 before payment.",
+        "Check for XFA before converting. Dynamic XML behavior cannot be carried over to a rebuilt form.",
         "Existing cryptographic PKI digital signatures cannot carry forward into any rebuilt PDF; apply cryptographic signatures after remediation if required.",
       ],
     },
@@ -585,7 +585,7 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
     howToSteps: [
       {
         title: "Add your form PDF in /fix",
-        detail: "Our local pre-check immediately inspects whether the file has interactive AcroForm fields, missing tooltips, flat underscore blanks, dynamic XFA scripts, or statutory form notices.",
+        detail: "Start with a blank copy. Check for XFA, then confirm how each field, signature and submission step is supposed to work.",
       },
       {
         title: "Rebuild interactive PDF/UA-1 widgets and HTML5 markup",
@@ -607,11 +607,11 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
       },
       {
         q: "What is the difference between a reflowed fillable PDF/UA-1 and an in-place tagged form?",
-        a: "In-place tagging keeps every original box at its exact millimeter (x, y) coordinate on the source page, which is essential for statutory government/court filing forms with optical scanners or fixed barcodes. PDFtoUA rebuilds your form into a clean, high-contrast reflowable layout that guarantees >= 7.2:1 control contrast, proper tab order, and all 87 automated PDF/UA-1 checks passing at $0.18–$0.40/page instead of $100+/page.",
+        a: "An in-place repair aims to preserve the original coordinates. PDFtoUA reflows the form. Ask the issuer before changing a filing form that relies on barcodes, optical scans or fixed boxes.",
       },
       {
         q: "Why does PDFtoUA block dynamic Adobe LiveCycle XFA forms?",
-        a: "Dynamic XFA forms embed proprietary XML templates that were deprecated in PDF 2.0, fail PDF/UA-1 validation, and cannot even open in Chrome, Safari, Firefox, or mobile viewers. We block them upfront at $0 and guide you to print them to a standard flat PDF first.",
+        a: "A dynamic XFA form can depend on scripts, repeating rows and a specific submission format. A reflowed PDF cannot preserve that workflow. Check the form type and ask the issuer for a supported version.",
       },
       {
         q: "Does the exported HTML web form include backend submission hosting?",
@@ -631,6 +631,7 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
       },
     ],
     relatedLinks: [
+      { href: "/pdf-accessibility-errors/dynamic-xfa-form-not-accessible", label: "Free XFA form checker", note: "Inspect a LiveCycle form locally" },
       { href: "/examples", label: "Inspect real Form AO 88 output", note: "859 → 0 failed checks · fillable PDF/UA-1 & HTML form" },
       { href: "/pdf-accessibility-errors/untagged-link-or-form-annotation", label: "Fix untagged form widget errors", note: "ISO 14289-1 Clause 7.18 & /TU tooltips" },
       { href: "/pdf-accessibility-errors/tab-order-not-set-to-structure", label: "Fix Tab Order /Tabs /S errors", note: "Aligning keyboard focus with structure order" },

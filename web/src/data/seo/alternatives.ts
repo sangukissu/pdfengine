@@ -1,3 +1,4 @@
+import { docAccessComparison } from "./docaccess";
 import { SEO_LAST_UPDATED, type AlternativePageSpec } from "./types";
 
 export interface MasterComparisonEntry {
@@ -76,11 +77,11 @@ export const MASTER_COMPARISON_TABLE: readonly MasterComparisonEntry[] = [
   {
     slug: "docaccess",
     name: "CivicPlus DocAccess",
-    pricingModel: "$3,000/yr + $500 setup (small district) up to $32,650/yr (county)",
-    workflow: "JS snippet opens PDFs in hosted accessible transcript overlay",
+    pricingModel: "Ask for pricing for your sites and document volume",
+    workflow: "Integrate HTML transcripts with a website",
     osRequirement: "Website script embed (hosted cloud viewer)",
-    outputs: "Hosted HTML overlay viewer (original broken PDF stays live)",
-    bestFor: "Large portals wanting a managed overlay widget rather than replacing files",
+    outputs: "Hosted HTML transcripts with plan-specific export options",
+    bestFor: "Portals that need document search and translation",
   },
   {
     slug: "allyant-remediation-services",
@@ -561,150 +562,7 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
     ],
   },
 
-  docaccess: {
-    slug: "docaccess",
-    path: "/alternatives/docaccess",
-    competitorName: "CivicPlus DocAccess",
-    competitorCategory: "Hosted Municipal PDF Overlay Viewer",
-    title: "Affordable CivicPlus DocAccess Alternatives for Small Towns & Special Districts",
-    metaTitle: "CivicPlus DocAccess Alternative (2026): Avoid $3,000/yr Overlay Hikes",
-    metaDescription:
-      "Hit by CivicPlus DocAccess's $50/mo to $3,000/yr renewal hike? Replace broken PDFs with owned WCAG 2.1 AA HTML and rebuilt PDF/UA-1 files starting at $24 one-time.",
-    keywords: [
-      "civicplus docaccess alternative",
-      "docaccess alternative small towns",
-      "docaccess pricing 3000",
-      "affordable pdf accessibility for small towns",
-      "special district ada title ii pdf cost",
-    ],
-    eyebrow: "Alternative to CivicPlus DocAccess",
-    h1: "An affordable CivicPlus DocAccess alternative.",
-    h1Aside: "Own your accessible HTML & PDFs — skip $3,000/yr renewals.",
-    intro:
-      "Many small towns and special districts signed up for DocAccess at $50/month only to face $3,000/year + $500 setup renewals under CivicPlus — while their original broken PDFs stay live on the site. PDFtoUA gives clerks and web agencies clean WCAG 2.1 AA HTML pages and rebuilt PDF/UA-1 files they own forever, starting with 1 free document (up to 5 pages) and non-expiring packs from $24 to $899.",
-    updatedAt: SEO_LAST_UPDATED,
-    verdictSummary:
-      "Choose CivicPlus DocAccess only if you run a large county portal with tens of thousands of untouched legacy files and explicitly want a managed JS overlay with AI chat and 150-language translation. Choose PDFtoUA if you are a small town, special district, or web agency that refuses $3,000/year recurring fees and wants permanent, DOJ-clean WCAG 2.1 AA HTML pages plus verified PDF/UA-1 files you own outright so you can delete the broken original PDFs.",
-    comparisonRows: [
-      {
-        criterion: "Published small-district cost",
-        competitor: "$3,000/yr + $500 setup (small district) up to $32,650/yr (county); sales quote required",
-        pdftoua: "1st doc free (<=5p); one-time packs $24 (60p) to $899 (5,000p, under $1,000 P-card cap)",
-      },
-      {
-        criterion: "DOJ Title II (28 CFR § 35.202) risk",
-        competitor: "Leaves the broken original PDF live behind an overlay — shaky under conforming alternate version rules",
-        pdftoua: "Delivers clean WCAG 2.1 AA HTML AND a rebuilt PDF/UA-1 so you delete the broken original altogether",
-      },
-      {
-        criterion: "Ownership when you stop paying",
-        competitor: "Hosted viewer & transcripts stop working the day your annual renewal ends",
-        pdftoua: "100% owned files — downloaded HTML & PDF/UA-1 stay live forever with $0 ongoing cost",
-      },
-      {
-        criterion: "Offline, email & direct-link access",
-        competitor: "Emailed packets or direct .pdf bookmarks bypass the website overlay script",
-        pdftoua: "Rebuilt PDF/UA-1 stays accessible everywhere — web, email, archive, or download",
-      },
-      {
-        criterion: "Verification & human sign-off",
-        competitor: "Automated overlay transcript with admin toggles",
-        pdftoua: "Passes all 87 automated PDF/UA-1 checks + side-by-side Review Studio (2-min verification)",
-      },
-      {
-        criterion: "Sales friction & P-card checkout",
-        competitor: "Sales call, contract redlines & annual procurement",
-        pdftoua: "Self-serve P-card checkout (all packs under $1,000) or direct invoice/PO",
-      },
-    ],
-    costScenarios: [
-      {
-        scenario: "Small town or water district (300 active public pages over 3 years)",
-        competitorCost: "$9,500 ($3,000/yr × 3 + $500 setup)",
-        pdftouaCost: "$89 once (Pro 300-page pack)",
-        note: "Over 99% lower 3-year cost; published HTML and PDF/UA-1 files never expire.",
-      },
-      {
-        scenario: "Municipality with agendas, minutes & permits (1,500 pages)",
-        competitorCost: "$3,500+ Year 1 renewal ($3,000/yr + setup)",
-        pdftouaCost: "$349 once (Office 1,500-page pack)",
-        note: "Fits easily on a clerk's P-card with zero recurring subscription.",
-      },
-      {
-        scenario: "Large town or special district backlog (5,000 pages)",
-        competitorCost: "$3,500 – $32,650 / year recurring",
-        pdftouaCost: "$899 once (Department pack — under $1,000 P-card cap)",
-        note: "Replaces broken media files permanently with verified PDFs and native web pages.",
-      },
-    ],
-    chooseCompetitorWhen: [
-      "You run a massive county portal with 20,000+ un-triaged legacy PDFs and want a single managed overlay widget rather than replacing source files.",
-      "Residents actively rely on hosted viewer extras such as AI Q&A over multi-hundred-page budgets or automatic 150-language translation.",
-    ],
-    choosePdftouaWhen: [
-      "Your small town or special district was hit by CivicPlus DocAccess's $50/mo to $3,000/yr price hike and wants permanent compliance for a few hundred dollars once.",
-      "You want to satisfy DOJ Title II cleanly under 28 CFR § 35.202 by deleting broken PDFs and publishing real WCAG 2.1 AA HTML plus verified PDF/UA-1 downloads.",
-      "You email board agendas, permit packets, and public notices directly to residents where a website overlay cannot follow.",
-    ],
-    sections: [
-      {
-        id: "renting-vs-owning-accessibility",
-        heading: "Why DOJ Title II favors replacing broken PDFs over hosted overlay viewers",
-        summary:
-          "Under 28 CFR § 35.202, the DOJ permits a separate accessible copy ('conforming alternate version') only when technical or legal constraints make fixing the original impossible — and explicitly states that lack of staff skill does not qualify.",
-        paragraphs: [
-          "Accessibility compliance guides increasingly warn that JavaScript overlay viewers like CivicPlus DocAccess sit on shaky ADA Title II ground because they leave the original inaccessible PDF live on the server. When a resident opens a direct PDF link from Google search or receives a board packet by email, the broken file is still broken.",
-          "PDFtoUA eliminates that trap completely: every run produces both a clean, mobile-friendly WCAG 2.1 AA HTML page and a rebuilt PDF/UA-1 file that passes all 87 automated PDF/UA-1 checks — letting town clerks delete the broken original PDF permanently.",
-        ],
-      },
-      {
-        id: "civicplus-and-cms-fit",
-        heading: "Switching a CivicPlus, WordPress, or Drupal town site in one afternoon",
-        summary:
-          "Clerks and municipal web agencies upload PDFtoUA's rebuilt PDFs straight into CivicPlus Document Center or Agenda Center — or paste the clean HTML snippet into native CMS pages — for $89 to $899 once instead of $3,000+ every year.",
-        paragraphs: [
-          "Because every PDFtoUA one-time pack stays under standard $1,000 municipal P-card limits (Starter $24, Pro $89, Office $349, Department $899), small towns under 50,000 and special districts preparing for Colorado HB 21-1110 or the April 26, 2028 Title II deadline can start immediately without an RFP.",
-        ],
-      },
-    ],
-    faqs: [
-      {
-        q: "Do my PDFtoUA files keep working if I never pay again?",
-        a: "Yes. Every remediated PDF/UA-1, standalone HTML web page, Canvas snippet, and HTML5 web form is 100% self-contained with zero third-party scripts, hosted viewers, or per-view fees.",
-      },
-      {
-        q: "Does PDFtoUA actually fix the PDF file itself, unlike a hosted viewer?",
-        a: "Yes. You get both a real, zero-error ISO 14289-1 (PDF/UA-1) downloadable PDF and a matching standalone WCAG 2.1 AA HTML5 web page from the exact same job.",
-      },
-      {
-        q: "Can PDFtoUA help CivicPlus cities avoid expensive annual accessibility add-ons?",
-        a: "Yes. Clerks can remediate weekly council agendas, ordinances, and permit forms on demand at $0.18–$0.40/page with a non-expiring pack (starting after 1 free 5-page test file) and upload the verified PDFs or native HTML directly into CivicPlus.",
-      },
-      {
-        q: "Does PDFtoUA require adding any JavaScript snippet to our municipal website?",
-        a: "No. There are zero third-party scripts, zero overlay widgets, and zero external viewer iframes to maintain or clear through municipal IT security reviews.",
-      },
-      {
-        q: "How do screen readers compare native HTML pages vs. hosted viewer transcripts?",
-        a: "Native HTML pages hosted directly on your own domain open immediately in any browser with standard landmarks, skip links, heading navigation, and browser zoom—without forcing assistive-tech users to learn a custom third-party viewer interface or keyboard shortcut.",
-      },
-      {
-        q: "What about fillable municipal forms like permit or records requests?",
-        a: "DocAccess converts PDFs into read-only transcripts; PDFtoUA rebuilds intake and permit forms into both keyboard-fillable PDF/UA-1 documents and standalone script-free WCAG 2.1 AA HTML5 web forms.",
-      },
-      {
-        q: "Can a city or special district pay by purchase order or invoice?",
-        a: "Yes. Buy instantly by P-card (every pack up to $899 / 5,000 pages fits under standard $1,000 municipal P-card limits) or request a tax-exempt invoice/PO on our procurement page.",
-      },
-    ],
-    relatedLinks: [
-      { href: "/guides/civicplus", label: "CivicPlus PDF accessibility guide", note: "Workflow for clerks & municipal portals" },
-      { href: "/pdf-to-accessible-html", label: "PDF to accessible HTML", note: "Inspect our standalone WCAG 2.1 AA HTML output" },
-      { href: "/guides/municipal-board-agendas", label: "Municipal board agendas guide", note: "Fast weekly turnaround for 20–100+ page packets" },
-      { href: "/guides/ada-title-ii-april-2027-checklist", label: "ADA Title II 2027 checklist", note: "April 26, 2027 & 2028 rules for cities & districts" },
-      { href: "/alternatives", label: "All PDF remediation tools compared", note: "Master 2026 comparison table" },
-    ],
-  },
+  docaccess: docAccessComparison,
 
   "allyant-remediation-services": {
     slug: "allyant-remediation-services",
@@ -1139,7 +997,7 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
     ],
     relatedLinks: [
       { href: "/alternatives", label: "All PDF remediation tools compared", note: "Complete 2026 side-by-side matrix" },
-      { href: "/alternatives/docaccess", label: "CivicPlus DocAccess alternatives", note: "Avoid $3,000/yr overlay renewals" },
+      { href: "/alternatives/docaccess", label: "CivicPlus DocAccess alternatives", note: "Compare transcript and file workflows" },
       { href: "/alternatives/adobe-acrobat-accessibility", label: "Without Adobe Acrobat Pro", note: "Skip hours of manual tag-tree editing" },
       { href: "/pdf-remediation-cost-calculator", label: "Backlog cost calculator", note: "Compare packs, Agency plan & agencies" },
       { href: "/trust", label: "Trust, privacy & VPAT 2.5Rev", note: "Encryption, 14-day deletion & subprocessors" },

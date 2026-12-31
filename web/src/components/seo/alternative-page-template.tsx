@@ -77,6 +77,12 @@ export function AlternativePageTemplate({ page }: { page: AlternativePageSpec })
             {page.h1Aside && <span className="text-ink-6"> {page.h1Aside}</span>}
           </h1>
           <p className={`mt-5 max-w-[42rem] ${LEAD}`}>{page.intro}</p>
+          {page.slug === "docaccess" && (
+            <a className="mt-3 inline-block text-sm text-ink-3 underline underline-offset-4"
+              href="https://www.civicplus.help/docaccess/docs/docaccess-security-ai-faqs">
+              CivicPlus guidance on transcript downloads and export rights
+            </a>
+          )}
           {page.slug === "commonlook" && (
             <a className="mt-3 inline-block text-sm text-ink-3 underline underline-offset-4"
               href="https://support.allyant.com/support/solutions/articles/156000391195-installation-instructions-for-commonlook-pdf-desktop-app">

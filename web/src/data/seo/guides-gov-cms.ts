@@ -1,3 +1,4 @@
+import { civicPlusGuide } from "./guides/civicplus";
 import { SEO_LAST_UPDATED, type GuidePageSpec } from "./types";
 
 export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
@@ -126,105 +127,7 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
     ],
   },
 
-  civicplus: {
-    slug: "civicplus",
-    path: "/guides/civicplus",
-    category: "Local Government & CMS",
-    readingTime: "6 min read",
-    standards: ["ADA Title II", "WCAG 2.1 AA", "PDF/UA-1 (ISO 14289-1)"],
-    title: "CivicPlus Municipal PDF Accessibility Without Enterprise Add-On Lock-In",
-    metaTitle: "CivicPlus PDF Accessibility Guide: Owned Files Without Add-On Lock-In",
-    metaDescription:
-      "How cities, counties, and special districts running CivicPlus Document Center & Agenda Center make PDFs ADA Title II compliant with transparent P-card pricing.",
-    keywords: [
-      "civicplus pdf accessibility",
-      "civicplus ada title ii pdf",
-      "civicplus document center accessible pdf",
-      "civicplus audioeye docaccess alternative",
-      "local government pdf remediation",
-    ],
-    eyebrow: "Local government · CivicPlus",
-    h1: "CivicPlus municipal PDF accessibility.",
-    h1Aside: "Owned files without recurring add-on quotes.",
-    intro:
-      "Hundreds of small towns and special districts signed up for DocAccess at $50/month only to be hit with $3,000/year + $500 setup renewals under CivicPlus — while their original broken PDFs remain live behind an overlay script. Instead of paying $3,000+ every year to rent a viewer, clerks can test 1 document free (up to 5 pages), buy non-expiring packs from $24 to $899 (under $1,000 P-card limits), and replace broken files with permanent WCAG 2.1 AA HTML pages and rebuilt PDF/UA-1 files.",
-    updatedAt: SEO_LAST_UPDATED,
-    takeaways: [
-      "Under DOJ ADA Title II (28 CFR § 35.202), overlay-style HTML viewers that leave the original broken PDF live sit on shaky legal ground — replacing broken files with clean HTML + rebuilt PDF/UA-1 lets towns delete the broken original altogether.",
-      "CivicPlus Document Center and Agenda Center host whatever PDF you upload — overwriting a failing file with a rebuilt PDF/UA-1 fixes web, email, offline, and direct-link access permanently.",
-      "Every PDFtoUA one-time pack — from Starter ($24 / 60p) up to Department ($899 / 5,000p) — stays under standard $1,000 municipal P-card limits with zero annual renewal.",
-      "Zero third-party overlay scripts need to be installed on your CivicPlus portal.",
-    ],
-    sections: [
-      {
-        id: "civicplus-publishing-options",
-        heading: "Two ways to publish PDFtoUA outputs inside CivicPlus",
-        summary:
-          "Use CivicPlus's built-in Document Center overwrite for required downloadable records, and paste clean semantic HTML into CivicPlus Editor widgets for policies and resident guides.",
-        table: {
-          caption: "CivicPlus module workflows with PDFtoUA outputs",
-          headers: ["CivicPlus module", "PDFtoUA file to use", "Publishing steps"],
-          rows: [
-            ["Document Center", "accessible.pdf (PDF/UA-1)", "Open the existing document item → Replace File → upload accessible.pdf to preserve existing municipal URLs."],
-            ["Agenda Center", "accessible.pdf (PDF/UA-1)", "Upload rebuilt meeting agendas & minutes directly; heading bookmarks stay intact for residents."],
-            ["Page Editor / HTML Widget", "Clean HTML snippet", "Switch Editor to Code View, paste clean semantic HTML so it inherits your city's CivicPlus typography & styles."],
-            ["Forms / Resident Requests", "accessible.pdf + web-form.html", "Offer a keyboard-fillable PDF/UA-1 download or build a native CivicPlus/HTML web form from web-form.html."],
-          ],
-        },
-      },
-      {
-        id: "pcard-budget-math",
-        heading: "Owned compliance vs. recurring portal add-on fees",
-        summary:
-          "When you fix a town ordinance, fee schedule, or handbook once in PDFtoUA, your cost is finished—it never generates another annual subscription invoice next fiscal year.",
-        paragraphs: [
-          "Small towns (<50,000 population) and special districts (water, fire, library, park districts) have until April 26, 2028 under ADA Title II (while Colorado local governments already face active HB 21-1110 enforcement), and larger CivicPlus municipalities (50,000+) face April 26, 2027. Starting with 1 free document (<=5p) and a $349 (1,500-page) or $899 (5,000-page, under $1,000 P-card limits) non-expiring pack replaces $3,000/yr + $500 setup renewals with permanent owned compliance.",
-        ],
-      },
-    ],
-    conversion: {
-      eyebrow: "Built for CivicPlus towns & special districts",
-      heading: "Fix Document Center PDFs under a $1,000 P-card cap.",
-      headingAside: "No $3,000/yr renewal.",
-      body: "Test 1 complete document free (up to 5 pages), then buy non-expiring packs from $24 (60p) up to $899 (5,000p). Custom quotes and tax-exempt invoices available on request.",
-      primaryLabel: "Get started",
-      secondaryHref: "/alternatives/docaccess",
-      secondaryLabel: "Compare owned files vs. hosted viewers",
-    },
-    faqs: [
-      {
-        q: "Does PDFtoUA require IT access or a custom integration inside CivicPlus?",
-        a: "No. You never install a script or grant admin API tokens to your CivicPlus site. Download your verified PDF/UA-1 or clean HTML snippet from PDFtoUA and upload/paste straight through the normal CivicPlus Document Center or Page Editor.",
-      },
-      {
-        q: "Will replacing a PDF in CivicPlus Document Center break links from Google or other city pages?",
-        a: "No—use CivicPlus Document Center's Modify / Replace File option on the existing document record so the public `/DocumentCenter/View/...` URL stays identical while serving the newly accessible PDF.",
-      },
-      {
-        q: "How does PDFtoUA compare to CivicPlus's DocAccess / AudioEye PDF add-ons?",
-        a: "Hosted viewer add-ons keep your original PDF unfixed behind a recurring annual JavaScript subscription. PDFtoUA permanently fixes the PDF itself (passing ISO 14289-1 with zero errors) AND gives you clean WCAG 2.1 AA HTML you own forever with zero recurring cost.",
-      },
-      {
-        q: "Can multiple departments in our city share one PDFtoUA pack?",
-        a: "Yes. Communications, City Clerk, Parks, and Planning staff can work from a shared account pack (Office 1,500p at $349 or Department 5,000p at $899 — under $1,000 P-card limits — or a custom institutional quote), and pages never expire across fiscal years.",
-      },
-      {
-        q: "Does PDFtoUA provide W-9 forms and accept municipal Purchase Orders?",
-        a: "Yes. Submit a PO or invoice request on our procurement page—we reply with an invoice payable by card or bank transfer and supply vendor registration / W-9 paperwork on request.",
-      },
-      {
-        q: "What about CivicPlus zoning maps and 24×36 architectural blueprints?",
-        a: "PDFtoUA detects and blocks oversized CAD blueprints and dense GIS maps upfront at $0. For those files, publish a plain-English written summary or contact number alongside the map in CivicPlus.",
-      },
-    ],
-    relatedLinks: [
-      { href: "/alternatives/docaccess", label: "PDFtoUA vs. DocAccess", note: "Hosted viewer lock-in vs. owned files" },
-      { href: "/guides/municipal-board-agendas", label: "Council & board agendas guide", note: "Weekly packet workflow for clerks" },
-      { href: "/guides/ada-title-ii-april-2027-checklist", label: "ADA Title II 2027 & 2028 checklist", note: "Deadlines & active-use triage" },
-      { href: "/accessible-pdf-forms", label: "Accessible municipal forms", note: "Permit, records & intake forms" },
-      { href: "/procurement", label: "Procurement, invoices & W-9", note: "Everything municipal finance asks for" },
-    ],
-  },
+  "civicplus": civicPlusGuide,
 
   "public-library-pdfs": {
     slug: "public-library-pdfs",

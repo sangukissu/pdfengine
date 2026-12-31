@@ -148,9 +148,8 @@ export function CostScale() {
         </ul>
 
         <p className="mt-7 border-t border-edge/[0.06] pt-5 text-[13.5px] leading-[1.55] text-ink-6">
-          CivicPlus DocAccess starts at $3,000/yr + $500 setup and enterprise suites like Equidox and CommonLook run
-          $2,000–$15,000+/yr. {SITE_NAME} gives you 1 free document (up to 5 pages), non-expiring packs from $24 to
-          $899 (under $1,000 P-card caps), or $49/mo for agencies.
+          Compare quotes for the same number of pages and include staff review time. {SITE_NAME} offers a first document
+          free up to 5 pages, non-expiring packs from $24 to $899 and a $49 monthly agency plan.
         </p>
       </div>
     </section>
