@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowRightIcon, SearchIcon, XIcon } from "@/components/icons";
 import { BODY, FOCUS, H2, H3, PLATE, RAISED } from "@/components/app/ui";
+import { matchesMessage } from "@/lib/seo/error-search";
 import type { ErrorCategory } from "@/data/seo/types";
 
 export interface ErrorDirectoryItem {
@@ -50,17 +51,14 @@ export function ErrorsDirectory({ items }: { items: readonly ErrorDirectoryItem[
         if (!hitChecker) return false;
       }
       if (!q) return true;
-      const haystack = [
+      return matchesMessage(q, [
         item.errorLabel,
         item.bluf,
         item.category,
         item.isoClause,
         ...item.flaggedBy,
         ...item.exactMessages,
-      ]
-        .join(" ")
-        .toLowerCase();
-      return haystack.includes(q);
+      ]);
     });
   }, [items, query, category, checker]);
 
@@ -91,9 +89,10 @@ export function ErrorsDirectory({ items }: { items: readonly ErrorDirectoryItem[
             <input
               id="error-search-input"
               type="search"
+              maxLength={250}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Paste your exact error (e.g., 'Tagged PDF', 'bounding box', 'Please wait', 'Tab order', 'Scope')…"
+              placeholder="Try Tab order failed or 7.18.3-1"
               className={`w-full rounded-xl border border-edge/[0.12] bg-surface-2 py-2.5 pl-10 pr-10 text-[14.5px] text-ink placeholder:text-ink-6 ${FOCUS}`}
             />
             {query && (
@@ -154,7 +153,7 @@ export function ErrorsDirectory({ items }: { items: readonly ErrorDirectoryItem[
             </div>
           </div>
 
-          <p className="text-[12.5px] text-ink-6">
+          <p role="status" className="text-[12.5px] text-ink-6">
             Showing <strong className="font-medium text-ink-3">{filtered.length}</strong> of {items.length} PDF
             accessibility error guides
           </p>
@@ -186,9 +185,9 @@ export function ErrorsDirectory({ items }: { items: readonly ErrorDirectoryItem[
       ) : (
         <div className="flex flex-col gap-14">
           {grouped.map((group) => (
-            <section key={group.category} aria-labelledby={`err-cat-${group.category}`}>
+            <section key={group.category} aria-labelledby={`err-cat-${CATEGORIES.indexOf(group.category)}`}>
               <div className="flex items-baseline justify-between gap-4">
-                <h2 id={`err-cat-${group.category}`} className={H2}>
+                <h2 id={`err-cat-${CATEGORIES.indexOf(group.category)}`} className={H2}>
                   {group.category}
                 </h2>
                 <span className="text-[13px] text-ink-6">

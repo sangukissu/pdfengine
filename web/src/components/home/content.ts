@@ -101,6 +101,7 @@ export const site = {
         id: "res",
         label: "Resources",
         items: [
+          { title: "Free PDF checker", text: "Check up to 20 files and export a CSV", href: "/free-pdf-accessibility-checker" },
           { title: "Guides", text: "ADA Title II, Section 504, Canvas and more", href: "/guides" },
           { title: "PDF error fixes", text: "What PDF/UA and PAC errors mean", href: "/pdf-accessibility-errors" },
           { title: "Compare tools", text: "Against Acrobat, DocAccess and others", href: "/alternatives" },
@@ -124,7 +125,7 @@ export const site = {
     benefit: "Skip the manual tagging.",
     lead: "Get a tagged PDF/UA‑1 file and a mobile‑friendly web page. Compare the result with your original before publishing.",
     cta: "Fix my PDF for free",
-    more: { label: "See real results", href: "/examples" },
+    more: { label: "Check PDFs without signing in", href: "/free-pdf-accessibility-checker" },
     free: "First PDF free, up to 5 pages. No card required.",
     proof: {
       lead: "Made for the people who post PDFs",
@@ -223,12 +224,12 @@ export const site = {
 
   end: {
     title: "Fix your first PDF for free.",
-    lead: "Sign in to preview common issues on your device. Starting a fix runs all 87 automated PDF/UA-1 checks.",
+    lead: "Check common issues on your device for free. Starting a fix runs all 87 automated PDF/UA-1 checks.",
   },
 
   footer: {
     columns: [
-      { title: "Product", links: [{ label: "Before and after files", href: "/examples" }, { label: "Pages and pricing", href: "/pricing" }, { label: "PDF to accessible HTML", href: "/pdf-to-accessible-html" }, { label: "Canvas Ally fixer", href: "/canvas-ally-pdf-fixer" }, { label: "Accessible PDF forms", href: "/accessible-pdf-forms" }, { label: "Free PDF/UA checker", href: "/free-pdf-accessibility-checker" }] },
+      { title: "Product", links: [{ label: "Before and after files", href: "/examples" }, { label: "Pages and pricing", href: "/pricing" }, { label: "PDF to accessible HTML", href: "/pdf-to-accessible-html" }, { label: "Canvas Ally fixer", href: "/canvas-ally-pdf-fixer" }, { label: "Accessible PDF forms", href: "/accessible-pdf-forms" }, { label: "Free PDF accessibility checker", href: "/free-pdf-accessibility-checker" }] },
       { title: "Who it’s for", links: [{ label: "Web agencies", href: "/guides/web-agency-pdf-remediation" }, { label: "Towns and special districts", href: "/guides/special-district-ada-title-ii-pdf-compliance" }, { label: "Scanned syllabi to Canvas", href: "/guides/scanned-course-syllabi" }, { label: "Clinic PDFs and Section 504", href: "/guides/hhs-section-504-healthcare-clinic-pdfs" }, { label: "ADA Title II checklist", href: "/guides/ada-title-ii-april-2027-checklist" }] },
       { title: "Resources", links: [{ label: "All guides", href: "/guides" }, { label: "PDF error fixes", href: "/pdf-accessibility-errors" }, { label: "Compare tools", href: "/alternatives" }, { label: "2026 public PDF study", href: STUDY }, { label: "Cost calculator", href: "/pdf-remediation-cost-calculator" }] },
       { title: "Company", links: [{ label: "Trust and privacy", href: "/trust" }, { label: "VPAT 2.5Rev", href: "/vpat" }, { label: "Procurement and invoices", href: "/procurement" }, { label: "Terms", href: "/terms" }, { label: "Privacy", href: "/privacy" }, { label: SUPPORT_EMAIL, href: `mailto:${SUPPORT_EMAIL}` }] },

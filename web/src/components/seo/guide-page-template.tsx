@@ -1,3 +1,4 @@
+import { GuideInventory } from "./guide-inventory";
 import Link from "next/link";
 import { CheckIcon } from "@/components/icons";
 import { GET_STARTED_HREF } from "@/data/site";
@@ -100,14 +101,15 @@ export function GuidePageTemplate({ page }: { page: GuidePageSpec }) {
             ))}
           </div>
 
-          <div className="mt-7 flex flex-col gap-2.5 sm:flex-row sm:items-center">
+          <div className="mt-7 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center">
             <Link href={GET_STARTED_HREF} className={PRIMARY}>
               Get started
               <ArrowChip />
             </Link>
             <Link href="/free-pdf-accessibility-checker" className={SECONDARY}>
-              See what our audit checks
+              Check PDFs free · No sign-in
             </Link>
+            <GuideInventory slug={page.slug} />
           </div>
         </div>
 

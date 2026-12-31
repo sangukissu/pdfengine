@@ -120,13 +120,15 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
     errorLabel: "Tab order — Failed (Keyboard focus jumps out of order)",
     exactMessages: [
       "Tab order — Failed",
+      "Pages with Annots have Tab order S",
+      "Tab order entry in page with annotations not set to S",
       "Page with annotations does not have Tabs entry set to S",
       "Tab order is not consistent with the structure order",
       "veraPDF 7.18.3-1: Page dictionary Tabs entry not set to S",
     ],
-    metaTitle: "Fix 'Tab Order — Failed' in Adobe Acrobat, PAC 2026 & veraPDF",
+    metaTitle: "PDF Tab Order Failed? Check Pages and Fix in Acrobat",
     metaDescription:
-      "Plain-English steps to fix 'Tab order — Failed' (veraPDF 7.18.3-1) in Adobe Acrobat Pro and PAC 2026 so keyboard users tab through links and forms in order.",
+      "Find which PDF pages have annotations with missing or incorrect tab order. Check locally for free, set Use Document Structure in Acrobat and retest with Tab.",
     keywords: [
       "tab order failed acrobat",
       "verapdf 7.18.3-1 tabs entry",
@@ -134,13 +136,12 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
       "fix pdf tab order use document structure",
       "pac 2026 tabs entry not set to s",
     ],
-    h1: "Tab order — Failed.",
-    h1Aside: "Make the Tab key follow your reading order.",
+    h1: "How to fix “Tab order failed” in a PDF",
     bluf:
-      "'Tab order — Failed' means at least one page containing links or form fields isn't set to follow the document's logical reading order when someone presses the Tab key. Fixing it takes 20 seconds in Adobe Acrobat Pro by setting Page Properties → Tab Order → Use Document Structure.",
-    updatedAt: SEO_LAST_UPDATED,
+      "In Acrobat Pro, select the affected page thumbnails. Open Page Properties, choose Tab Order, then select Use Document Structure and save. A single link can trigger this PDF/UA-1 warning even on a page with no form fields.",
+    updatedAt: "2026-12-31",
     isoClause: "ISO 14289-1 Clause 7.18.3",
-    matterhornCheckpoint: "Checkpoints 11 & 28",
+    matterhornCheckpoint: "09-001, 28-001, 28-008 and 28-009",
     wcagCriterion: "WCAG 2.1 SC 2.4.3 (Focus Order)",
     flaggedBy: ["Adobe Acrobat Checker", "PAC 2026", "veraPDF (Rule 7.18.3-1)", "PDFtoUA Audit"],
     screenReaderImpact:
@@ -150,9 +151,9 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
     screenReaderAfter:
       "Pressing Tab moves smoothly in exact order: 'First Name' → 'Last Name' → 'Email' → 'Signature Date' → links in natural reading order.",
     rootCauses: [
-      "Default PDF exports from Word, Google Docs, Canva, and Chrome leave page tab order unspecified on pages with clickable links.",
-      "Adding form fields in Adobe Acrobat defaults to visual row order instead of following the accessibility tag tree.",
-      "Reordering or inserting pages inside an existing PDF resets the tab-order property on the new pages.",
+      "An exported page has a working link but no tab order setting.",
+      "An author selected row or column order. PDF/UA-1 expects structure order for pages with annotations.",
+      "An inserted page kept a different setting from the rest of the packet.",
     ],
     manualFixSourceSteps: [
       {
@@ -166,12 +167,12 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
     ],
     manualFixAcrobatSteps: [
       {
-        title: "Open Page Thumbnails on the left sidebar",
+        title: "Open Page Thumbnails",
         detail: "Click the stacked-pages icon (Page Thumbnails) in Adobe Acrobat Pro.",
       },
       {
-        title: "Select every page at once",
-        detail: "Click one thumbnail, press Ctrl+A (Cmd+A on Mac) to select all pages, right-click, and choose Page Properties.",
+        title: "Select pages with annotations",
+        detail: "Select the pages listed in the report. For the whole file, click a thumbnail and press Ctrl+A (Cmd+A on Mac). Right-click the selection and choose Page Properties.",
       },
       {
         title: "Choose 'Use Document Structure'",
@@ -179,7 +180,7 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
       },
     ],
     automatedRebuildDetail:
-      "PDFtoUA automatically sets every page with links, footnotes, or form fields to follow Document Structure tab order and wires every link and input sequentially—verified to zero errors before download.",
+      "A rebuild uses document structure for tab order. Check the new links and fields against the original. If a signature field is reached before the applicant name, inspect the underlying tag order even when the page setting is correct.",
     verificationChecklist: [
       "Every page with links or form fields is set to 'Use Document Structure' under Page Properties → Tab Order.",
       "Pressing Tab repeatedly in Adobe Reader or Chrome moves the focus box in exact reading order.",
@@ -204,7 +205,7 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
         a: "No—setting 'Use Document Structure' simply tells the PDF viewer to follow your Tags tree. If links or form fields are sitting out of order inside the Tags panel, you must move them into the right spot too.",
       },
       {
-        q: "Can I click right-click → Fix on Tab Order inside Acrobat's Accessibility Checker?",
+        q: "Can I use the Fix command for tab order in Acrobat?",
         a: "Yes! On simple documents, Acrobat's built-in Fix sets all pages to Use Document Structure in one click. Just re-test in PAC 2026 or veraPDF if you have forms or links to confirm every link and widget is properly tagged.",
       },
       {
@@ -212,15 +213,15 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
         a: "Open your PDF in Chrome, Edge, or Adobe Reader, click near the top of page 1, take your hand off the mouse, and press Tab repeatedly. Watch where the blue focus box lands.",
       },
       {
-        q: "Does PDFtoUA also guarantee proper keyboard focus order on the exported HTML web page?",
-        a: "Yes. Both the standalone HTML web page and web form follow natural top-to-bottom focus order with crisp visible 3px focus rings.",
+        q: "What does “Pages with Annots have Tab order S” mean?",
+        a: "Annots refers to annotations, including links, notes and form widgets. S means structure order. The page setting tells a viewer to use the tag sequence, so test that sequence separately.",
       },
     ],
     relatedLinks: [
       { href: "/pdf-accessibility-errors/untagged-link-or-form-annotation", label: "Untagged links & form fields", note: "Tagging interactive elements alongside tab order" },
       { href: "/pdf-accessibility-errors/logical-reading-order-needs-manual-check", label: "Logical reading order check", note: "Verifying the underlying sequence" },
       { href: "/accessible-pdf-forms", label: "Accessible PDF & web forms", note: "Keyboard-friendly forms without Acrobat" },
-      { href: "/free-pdf-accessibility-checker", label: "ISO 14289-1 PDF Checker", note: "Spot tab-order failures instantly" },
+      { href: "/free-pdf-accessibility-checker", label: "Free PDF accessibility checker", note: "Check tags, labels and seven more features" },
     ],
   },
 
@@ -572,9 +573,9 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
       "Heading hierarchy does not start at level 1",
       "veraPDF 7.4.2-2: First numbered heading is not H1",
     ],
-    metaTitle: "Fix Missing H1 or Multiple H1 Heading Errors in PDFs (PAC & Word)",
+    metaTitle: "PDF Heading Errors – Missing H1 vs. Multiple H1 Tags",
     metaDescription:
-      "Learn why PDFs fail when the first heading is H2 instead of H1 (veraPDF 7.4.2-2) and how to fix your opening heading cleanly in Word, PAC 2026, and Acrobat.",
+      "Learn when a PDF can have more than one H1, why a first heading of H2 fails and how to repair the outline in Word or Adobe Acrobat Pro.",
     keywords: [
       "first heading not h1 pdf",
       "verapdf 7.4.2-2 first heading h1",
@@ -582,11 +583,10 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
       "document missing h1 pac 2026",
       "word title style vs heading 1 pdf",
     ],
-    h1: "Missing H1 or multiple H1 headings.",
-    h1Aside: "Give every document one clear top-level headline.",
+    h1: "Can a PDF have multiple H1 headings?",
     bluf:
-      "Every accessible PDF and web page should open with a clear Heading 1 (`<H1>`) naming the document—and step down cleanly to Heading 2 (`<H2>`) for major sections. Using Word's 'Title' style instead of Heading 1 leaves the document starting at H2, while marking every section title as Heading 1 flattens the whole outline.",
-    updatedAt: SEO_LAST_UPDATED,
+      "Yes. PDF/UA-1 allows multiple H1s for peer sections such as separate articles in a journal. When using numbered headings, start with H1 and avoid skipping levels on the way down. For a single policy, try H1 for the policy, H2 for Eligibility and H3 for Age limits.",
+    updatedAt: "2026-12-31",
     isoClause: "ISO 14289-1 Clause 7.4",
     matterhornCheckpoint: "Checkpoint 14",
     wcagCriterion: "WCAG 2.1 SC 1.3.1 & SC 2.4.6 (Headings and Labels)",
@@ -618,8 +618,8 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
         detail: "Find the document's main title on page 1. If it is tagged `<P>` or `<Title>`, right-click → Properties → change Type to Heading Level 1 (`<H1>`).",
       },
       {
-        title: "Demote duplicate `<H1>` section headers to `<H2>`",
-        detail: "Change major section headings beneath the title from `<H1>` to `<H2>` (and shift child `<H2>`s down to `<H3>` so nesting stays intact).",
+        title: "Check whether the next heading is a peer or a subsection",
+        detail: "Keep a new top-level article at H1. If the heading belongs under the first H1, make it H2 and adjust its children to H3. Review the full outline after saving.",
       },
     ],
     automatedRebuildDetail:
@@ -641,11 +641,11 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
     faqs: [
       {
         q: "Should I use Word's 'Title' style or 'Heading 1' for my document's main title?",
-        a: "Use Heading 1 for the main document title on page 1 whenever exporting to accessible PDF—that guarantees the first heading is H1 across every version of Word, PAC 2026, veraPDF, and Canvas Ally.",
+        a: "If the title is your first heading, use Heading 1. Some exports treat the Title style as ordinary text. Inspect the resulting tags to confirm the first heading level.",
       },
       {
-        q: "Is having multiple H1 tags strictly illegal in PDF/UA-1?",
-        a: "PDF/UA-1 permits multiple H1s in multi-article compilations (like a journal issue with 5 separate papers), but single documents—syllabi, handbooks, budgets, policies—pass every validator and HTML best practice cleanest with one single H1.",
+        q: "When should I keep two H1 headings in one PDF?",
+        a: "Keep them if both headings introduce independent top-level works. For example, a journal can start a second article at H1 even if the first article ended with an H3 subsection.",
       },
       {
         q: "What if a 1-page flyer only has two short sentences and no sections?",

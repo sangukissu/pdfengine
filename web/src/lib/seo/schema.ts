@@ -69,8 +69,23 @@ export function buildSoftwareApplicationSchema(options?: {
   name?: string;
   description?: string;
   path?: string;
+  freeChecker?: boolean;
   featureList?: readonly string[];
 }) {
+  if (options?.freeChecker) {
+    return {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      name: options.name,
+      url: absoluteUrl(options.path ?? "/"),
+      description: options.description,
+      provider: { "@id": `${SITE_URL}/#organization` },
+      applicationCategory: "UtilitiesApplication",
+      operatingSystem: "Web",
+      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+      featureList: ["Local PDF accessibility screening", "Batch checks", "CSV inventory export"],
+    };
+  }
   const lowestPack = PACKS[0];
   const highestPack = PACKS[PACKS.length - 1];
   return {

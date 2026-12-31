@@ -4,7 +4,7 @@ import { ArrowRightIcon } from "@/components/icons";
 import { ALTERNATIVE_LIST, MASTER_COMPARISON_TABLE, SEO_UPDATED_LABEL } from "@/data/seo-pages";
 import { buildSeoMetadata } from "@/lib/seo/metadata";
 import { buildBreadcrumbSchema, buildFaqSchema } from "@/lib/seo/schema";
-import { GET_STARTED_HREF } from "@/data/site";
+import { CHECKER_PATH } from "@/lib/a11y/inventory";
 import {
   Breadcrumbs,
   ConversionBand,
@@ -33,9 +33,9 @@ const PATH = "/alternatives";
 
 export const metadata: Metadata = buildSeoMetadata({
   path: PATH,
-  title: "PDF Accessibility Remediation Software Compared (2026)",
+  title: "PDF Remediation Software Comparison – Tools and Costs",
   description:
-    "Honest side-by-side comparisons of PDFtoUA vs. DocAccessible, Accessibility On Demand (AoD), PDFxt, CivicPlus DocAccess, Equidox, CommonLook, Acrobat Pro, and agencies.",
+    "Compare PDF remediation software by workflow, setup, pricing model and output. Decide when to edit tags, rebuild a PDF, publish HTML or hire a specialist.",
   keywords: [
     "pdf accessibility software comparison",
     "best pdf remediation software 2026",
@@ -85,17 +85,16 @@ export default function AlternativesHubPage() {
         <div className="mt-8 max-w-[48rem]">
           <p className={EYEBROW}>Software comparisons · {SEO_UPDATED_LABEL}</p>
           <h1 className={`mt-3.5 ${H1_DISPLAY}`}>
-            PDF accessibility tools compared.
-            <span className="text-ink-6"> Honest trade-offs, real pricing.</span>
+            PDF remediation software comparison
           </h1>
           <p className={`mt-5 max-w-[43rem] ${LEAD}`}>
-            Every PDF remediation tool makes a different trade-off between price, speed, layout preservation, and
-            vendor lock-in. Compare PDFtoUA against DocAccessible, Accessibility On Demand (AoD), PDFxt, CivicPlus
-            DocAccess, Equidox, CommonLook, Adobe Acrobat Pro, GrackleDocs, and manual agencies before committing budget.
+            If you must preserve a form’s exact layout, start with a tag editor or a remediation specialist.
+            If your readers need a mobile web page as well as a PDF, compare tools that rebuild both.
+            Test the same file in each tool and include staff review time in your estimate.
           </p>
           <div className="mt-7 flex flex-col gap-2.5 sm:flex-row">
-            <Link href={GET_STARTED_HREF} className={PRIMARY}>
-              Get started
+            <Link href={CHECKER_PATH} className={PRIMARY}>
+              Check PDFs free
               <ArrowChip />
             </Link>
             <Link href="/pdf-remediation-cost-calculator" className={SECONDARY}>
@@ -108,7 +107,7 @@ export default function AlternativesHubPage() {
       {/* Master 8-tool comparison matrix */}
       <section aria-labelledby="master-matrix-h" className={SITE_COLUMN}>
         <h2 id="master-matrix-h" className={H2}>
-          2026 PDF remediation master comparison matrix
+          Compare tools by cost, setup and output
         </h2>
         <p className={`mt-2.5 max-w-[44rem] ${BODY}`}>
           Side-by-side overview across self-serve rebuild tools, enterprise tagging suites, desktop editors, hosted

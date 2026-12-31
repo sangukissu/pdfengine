@@ -7,7 +7,7 @@ import {
   ShieldCheckIcon,
   VolumeIcon,
 } from "@/components/icons";
-import { GET_STARTED_HREF } from "@/data/site";
+import { TabOrderChecker } from "@/components/check/tab-order-checker";
 import { SEO_UPDATED_LABEL, type PdfErrorPageSpec } from "@/data/seo/types";
 import { getErrorPrevalence, STUDY_2026_PATH } from "@/data/research/study-2026";
 import {
@@ -43,6 +43,7 @@ import {
 } from "./seo-primitives";
 
 export function ErrorPageTemplate({ page }: { page: PdfErrorPageSpec }) {
+  const tabOrder = page.slug === "tab-order-not-set-to-structure";
   const prevalence = getErrorPrevalence(page.slug);
   const breadcrumbs = [
     { name: "Home", path: "/" },
@@ -118,18 +119,16 @@ export function ErrorPageTemplate({ page }: { page: PdfErrorPageSpec }) {
             </div>
           )}
 
-          <div className="mt-7 flex flex-col gap-2.5 sm:flex-row sm:items-center">
-            <Link href={GET_STARTED_HREF} className={PRIMARY}>
-              Fix this PDF automatically
-              <ArrowChip />
-            </Link>
-            <Link href="/pdf-accessibility-errors" className={SECONDARY}>
-              Browse all 30 PDF errors
+          <div className="mt-6 flex flex-wrap items-center gap-3">
+            <a href="#manual-fix-acrobat" className={tabOrder ? INLINE_LINK : PRIMARY}>
+              Acrobat repair steps
+              {!tabOrder && <ArrowChip />}
+            </a>
+            <Link href="/free-pdf-accessibility-checker" className={SECONDARY}>
+              Free PDF accessibility check
             </Link>
           </div>
-          <p className="mt-3 text-[13px] text-ink-6">
-            Fix one PDF up to 5 pages free.
-          </p>
+          {tabOrder && <TabOrderChecker />}
         </div>
 
         {/* Verbatim checker messages box — confirms user is on the exact right page */}
@@ -138,7 +137,7 @@ export function ErrorPageTemplate({ page }: { page: PdfErrorPageSpec }) {
             <div className={`${RAISED} p-5 sm:p-6`}>
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <p className="text-[12.5px] font-medium uppercase tracking-[0.09em] text-ink-6">
-                  Exact error messages this page solves
+                  Related checker messages
                 </p>
                 <p className="text-[12.5px] text-ink-6">
                   Flagged by {page.flaggedBy.join(" · ")}
@@ -172,7 +171,7 @@ export function ErrorPageTemplate({ page }: { page: PdfErrorPageSpec }) {
           <article className="min-w-0 flex flex-col gap-12 lg:col-span-8 [overflow-wrap:anywhere]">
             <section id="what-it-means" aria-labelledby="what-it-means-h" className="scroll-mt-24">
               <h2 id="what-it-means-h" className={H2}>
-                What a blind or keyboard reader actually experiences
+                How this can affect readers
               </h2>
               <div className="mt-4 flex items-start gap-3 rounded-2xl border border-edge/[0.08] bg-surface-2 p-5 sm:p-6">
                 <AlertIcon size={16} className="mt-0.5 shrink-0 text-warn" />
@@ -185,7 +184,7 @@ export function ErrorPageTemplate({ page }: { page: PdfErrorPageSpec }) {
                     <div className={`${RAISED} p-4 sm:p-5`}>
                       <div className="flex items-center gap-2 text-[12px] font-medium uppercase tracking-[0.09em] text-warn">
                         <VolumeIcon size={14} />
-                        Before fixing
+                        Example before repair
                       </div>
                       <p className="mt-2.5 text-[14px] leading-[1.6] text-ink-3">
                         {page.screenReaderBefore}
@@ -194,7 +193,7 @@ export function ErrorPageTemplate({ page }: { page: PdfErrorPageSpec }) {
                     <div className={`${RAISED} p-4 sm:p-5`}>
                       <div className="flex items-center gap-2 text-[12px] font-medium uppercase tracking-[0.09em] text-good">
                         <VolumeIcon size={14} />
-                        After fixing
+                        Example after repair
                       </div>
                       <p className="mt-2.5 text-[14px] leading-[1.6] text-ink-3">
                         {page.screenReaderAfter}
@@ -221,7 +220,7 @@ export function ErrorPageTemplate({ page }: { page: PdfErrorPageSpec }) {
 
             <section id="manual-fix-source" aria-labelledby="manual-fix-source-h" className="scroll-mt-24">
               <h2 id="manual-fix-source-h" className={H2}>
-                Option 1: Fix it in Word, Google Docs, or InDesign
+                Repair the source document
               </h2>
               <p className={`mt-2.5 ${BODY}`}>
                 If you still have the editable original file, fixing the problem before saving as PDF saves you from
@@ -232,20 +231,27 @@ export function ErrorPageTemplate({ page }: { page: PdfErrorPageSpec }) {
 
             <section id="manual-fix-acrobat" aria-labelledby="manual-fix-acrobat-h" className="scroll-mt-24">
               <h2 id="manual-fix-acrobat-h" className={H2}>
-                Option 2: Fix the exported PDF in Adobe Acrobat Pro
+                Fix the exported PDF in Adobe Acrobat Pro
               </h2>
               <p className={`mt-2.5 ${BODY}`}>
                 If you only have the PDF and already have Adobe Acrobat Pro, save a backup copy first and walk through
                 these steps carefully.
               </p>
               <StepList steps={page.manualFixAcrobatSteps} />
+              <p className={`mt-5 ${BODY}`}>
+                See <a className={INLINE_LINK} href="https://helpx.adobe.com/acrobat/desktop/make-pdfs-accessible/create-and-check-accessible-pdfs/create-verify-pdf-accessibility.html">Adobe’s accessibility checker instructions</a>.
+                {page.slug === "dynamic-xfa-form-not-accessible" && <> Review <a className={INLINE_LINK} href="https://helpx.adobe.com/acrobat/desktop/troubleshoot/pdf-viewing-editing-issues/cannot-edit-xfa-forms.html">Adobe’s XFA editing limitations</a>.</>}
+                {tabOrder && <> Compare the <a className={INLINE_LINK} href="https://pdfa.org/techniques-for-accessible-pdf/tab-order-for-pages-with-annotations-correctly-set/UA1_Tpdf-G4_05/">PDF Association tab order example</a>.</>}
+                {page.slug === "multiple-h1-or-missing-h1-heading" && <> See the <a className={INLINE_LINK} href="https://pdfa.org/techniques-for-accessible-pdf/headings-with-different-levels-correctly-tagged/UA1_Tpdf-H_03/">PDF Association heading examples</a>.</>}
+                {page.slug === "untagged-link-or-form-annotation" && <> See <a className={INLINE_LINK} href="https://www.w3.org/WAI/WCAG22/Techniques/pdf/PDF11">W3C’s worked link example</a>.</>}
+              </p>
             </section>
 
             <section id="automated-rebuild" aria-labelledby="automated-rebuild-h" className="scroll-mt-24">
               <div className="rounded-2xl border border-primary/25 bg-surface-2 p-6 sm:p-7">
                 <div className="flex items-center gap-2 text-primary-text">
                   <ShieldCheckIcon size={16} />
-                  <p className="text-[12.5px] font-medium uppercase tracking-[0.1em]">Option 3 · Automated fix</p>
+                  <p className="text-[12.5px] font-medium uppercase tracking-[0.1em]">Automated rebuild</p>
                 </div>
                 <h2 id="automated-rebuild-h" className={`mt-2 ${H2}`}>
                   How PDFtoUA fixes this automatically

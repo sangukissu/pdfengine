@@ -18,7 +18,7 @@ const PATH = "/pdf-accessibility-errors";
 
 export const metadata: Metadata = buildSeoMetadata({
   path: PATH,
-  title: "30 Common PDF Accessibility Errors & Fixes (PAC 2026, veraPDF, Acrobat, Ally)",
+  title: "PDF Accessibility Errors – 30 Acrobat, PAC and PDF/UA Fixes",
   description:
     "Search 30 real PAC 2026, veraPDF ISO 14289-1 rule codes, Adobe Acrobat, and Canvas Ally PDF accessibility errors in plain English with step-by-step fixes.",
   keywords: [
@@ -61,21 +61,21 @@ export default function ErrorsHubPage() {
             Plain-English PDF Error Encyclopedia · {PDF_ERROR_LIST.length} fixes · {SEO_UPDATED_LABEL}
           </p>
           <h1 className={`mt-3.5 ${H1_DISPLAY}`}>
-            PDF accessibility errors, explained in plain English.
-            <span className="text-ink-6"> Paste your message, get the fix.</span>
+            PDF accessibility errors and fixes
           </h1>
           <p className={`mt-5 max-w-[43rem] ${LEAD}`}>
-            When PAC 2026, veraPDF, Adobe Acrobat Pro, or Canvas Ally throws a red warning, search or filter all{" "}
-            {PDF_ERROR_LIST.length} errors below. Every guide shows what a blind or keyboard reader actually hears,
-            how to fix it in Word, Google Docs, InDesign, or Acrobat, and how often it showed up in our{" "}
-            <Link href={STUDY_2026_PATH} className={INLINE_LINK}>
-              2026 audit of {AUDIT_STUDY_2026.summary.totalDocuments} real public PDFs
-            </Link>
-            . Not sure which errors your PDF has? Start with our{" "}
-            <Link href="/free-pdf-accessibility-checker" className={INLINE_LINK}>
-              PDF accessibility checker
-            </Link>
-            .
+            Paste a message from Acrobat, PAC, veraPDF or Ally. If you don’t have a report,
+            {" "}<Link href="/free-pdf-accessibility-checker" className={INLINE_LINK}>check your PDFs for free</Link>.
+          </p>
+          <nav aria-label="Frequently requested PDF fixes" className="mt-5 flex flex-wrap gap-x-5 gap-y-3 text-sm">
+            <Link href="/pdf-accessibility-errors/tab-order-not-set-to-structure" className={INLINE_LINK}>Tab order checker</Link>
+            <Link href="/pdf-accessibility-errors/untagged-link-or-form-annotation" className={INLINE_LINK}>Tagged annotations</Link>
+            <Link href="/pdf-accessibility-errors/nested-alternate-text-failed" className={INLINE_LINK}>Nested alternate text</Link>
+            <Link href="/pdf-accessibility-errors/multiple-h1-or-missing-h1-heading" className={INLINE_LINK}>Missing H1</Link>
+          </nav>
+          <p className="mt-4 text-sm">
+            Frequency estimates come from our{" "}
+            <Link href={STUDY_2026_PATH} className={INLINE_LINK}>study of {AUDIT_STUDY_2026.summary.totalDocuments} public PDFs</Link>.
           </p>
         </div>
       </section>
@@ -88,12 +88,12 @@ export default function ErrorsHubPage() {
       <ConversionBand
         spec={{
           eyebrow: "Tired of chasing red accessibility errors by hand?",
-          heading: "Pass all 87 automated PDF/UA-1 checks in one pass.",
+          heading: "Rebuild your PDF and review the result.",
           headingAside: "1st doc free (≤5p) · packs from $24.",
           body: "Every PDFtoUA rebuild fixes headings, tables, alt text, fonts, links, and forms together—and includes a matching WCAG 2.1 AA web page.",
           primaryLabel: "Get started",
           secondaryHref: "/free-pdf-accessibility-checker",
-          secondaryLabel: "Run your included audit",
+          secondaryLabel: "Check PDFs free",
         }}
       />
     </div>

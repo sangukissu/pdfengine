@@ -20,6 +20,7 @@ import {
   SECONDARY,
   SITE_COLUMN,
 } from "@/components/app/ui";
+import { PublicChecker } from "@/components/check/public-checker";
 import { CorePageVisual } from "./core-page-visual";
 import {
   Breadcrumbs,
@@ -33,6 +34,7 @@ import {
 } from "./seo-primitives";
 
 export function CorePageTemplate({ page }: { page: CorePageSpec }) {
+  const checker = page.visualKind === "checker-sample";
   const breadcrumbs = [
     { name: "Home", path: "/" },
     { name: page.eyebrow, path: page.path },
@@ -54,6 +56,7 @@ export function CorePageTemplate({ page }: { page: CorePageSpec }) {
       <JsonLd
         data={buildSoftwareApplicationSchema({
           name: `PDFtoUA — ${page.title}`,
+          freeChecker: checker,
           description: page.metaDescription,
           path: page.path,
         })}
@@ -81,23 +84,26 @@ export function CorePageTemplate({ page }: { page: CorePageSpec }) {
             {page.h1Aside && <span className="text-ink-6"> {page.h1Aside}</span>}
           </h1>
           <p className={`mt-5 max-w-[42rem] ${LEAD}`}>{page.intro}</p>
-          <div className="mt-7 flex flex-col gap-2.5 sm:flex-row sm:items-center">
-            <Link href={GET_STARTED_HREF} className={PRIMARY}>
-              Get started
-              <ArrowChip />
-            </Link>
-            <Link href="/examples" className={SECONDARY}>
-              See real before &amp; after files
-            </Link>
-            <Link href="/pdf-remediation-cost-calculator" className={SECONDARY}>
-              Estimate cost
-            </Link>
-          </div>
-          <p className="mt-4 text-[13.5px] text-ink-6">
-            Fix one PDF up to 5 pages free. No card required.
-          </p>
+          {!checker && <>
+            <div className="mt-7 flex flex-col gap-2.5 sm:flex-row sm:items-center">
+              <Link href={GET_STARTED_HREF} className={PRIMARY}>
+                Get started
+                <ArrowChip />
+              </Link>
+              <Link href="/examples" className={SECONDARY}>
+                See real before &amp; after files
+              </Link>
+              <Link href="/pdf-remediation-cost-calculator" className={SECONDARY}>
+                Estimate cost
+              </Link>
+            </div>
+            <p className="mt-4 text-[13.5px] text-ink-6">
+              Fix one PDF up to 5 pages free. No card required.
+            </p>
+          </>}
         </div>
 
+        {checker && <PublicChecker />}
         <div className="mt-10">
           <KeyFactsStrip facts={page.keyFacts} />
         </div>
@@ -131,14 +137,14 @@ export function CorePageTemplate({ page }: { page: CorePageSpec }) {
 
             <section id="scope-boundaries" aria-labelledby="scope-boundaries-heading" className="scroll-mt-24">
               <h2 id="scope-boundaries-heading" className={H2}>
-                Built for real backlogs—honest about edge cases
+                Which files can you use?
               </h2>
               <p className="mt-3 text-[15px] leading-[1.6] text-ink-5">
                 Before you spend a single page credit, here is exactly what works cleanly and where upfront limits apply.
               </p>
               <div className="mt-5">
                 <TwoColumnDecisionPlate
-                  leftTitle="What we tell you upfront"
+                  leftTitle="Limits to check first"
                   leftItems={page.scopeDisclosure.upfrontLimits}
                   leftTone="warn"
                   rightTitle="What PDFtoUA handles well"

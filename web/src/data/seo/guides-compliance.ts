@@ -8,9 +8,9 @@ export const COMPLIANCE_GUIDES: Record<string, GuidePageSpec> = {
     readingTime: "8 min read",
     standards: ["ADA Title II", "WCAG 2.1 AA", "PDF/UA-1 (ISO 14289-1)"],
     title: "ADA Title II April 2027 & 2028 PDF Accessibility Checklist",
-    metaTitle: "ADA Title II April 2027 PDF Checklist: Deadlines, Exceptions & Triage",
+    metaTitle: "ADA Title II PDF Checklist for 2027 and 2028",
     metaDescription:
-      "Plain-English PDF compliance checklist for cities, counties, public universities, and school districts preparing for the April 26, 2027 and April 26, 2028 DOJ ADA Title II deadlines.",
+      "Find your ADA Title II web deadline, check which older PDFs may qualify for an exception and download a free inventory template for forms, notices and packets.",
     keywords: [
       "ada title ii pdf checklist",
       "ada title ii april 2027 deadline",
@@ -19,16 +19,16 @@ export const COMPLIANCE_GUIDES: Record<string, GuidePageSpec> = {
       "wcag 2.1 aa pdf compliance checklist",
     ],
     eyebrow: "Compliance guide · ADA Title II",
-    h1: "ADA Title II April 2027 PDF checklist.",
-    h1Aside: "Deadlines, exceptions, and what to fix first.",
+    h1: "ADA Title II PDF accessibility checklist",
+    h1Aside: "What to fix by April 2027 or 2028",
     intro:
-      "Following the DOJ's April 2026 Interim Final Rule extension, state and local governments, public universities, and K-12 districts serving 50,000+ residents must meet WCAG 2.1 Level AA for public web content and PDFs by April 26, 2027 (and smaller entities plus special districts by April 26, 2028). Here is how to triage your backlog without wasting budget on exempt archives.",
-    updatedAt: SEO_LAST_UPDATED,
+      "Start with the PDFs people need to use a public service today. A permit application can still need work even if it went online years ago. Record when each file was posted, what it lets a resident do and who will verify the replacement.",
+    updatedAt: "2026-12-31",
     takeaways: [
-      "April 26, 2027 deadline: public entities with 50,000+ population (including public universities and large school districts).",
-      "April 26, 2028 deadline: entities under 50,000 population and all special district governments (water, transit, library, fire).",
-      "The 'Active Use Trap': preexisting PDFs posted before your deadline are NOT exempt if residents still use them to apply for, access, or participate in a current service or program.",
-      "Every new or modified PDF published on or after your compliance date must meet WCAG 2.1 Level AA from day one—or be published as an accessible HTML web page.",
+      "April 26, 2027 applies to state and local governments with at least 50,000 people, except special district governments.",
+      "April 26, 2028 applies to smaller governments and all special district governments. Independent school districts use a separate population calculation.",
+      "Check the date the file became available online. A creation date in PDF metadata cannot establish that it was posted before your deadline.",
+      "The rule specifies WCAG 2.1 Level AA. A PDF/UA report can help find structural problems, but cannot establish compliance by itself.",
     ],
     sections: [
       {
@@ -48,66 +48,54 @@ export const COMPLIANCE_GUIDES: Record<string, GuidePageSpec> = {
           ],
         },
         paragraphs: [
-          "The DOJ explicitly includes 'conventional electronic documents'—PDFs, Microsoft Word files, PowerPoint slide decks, and Excel spreadsheets—whenever they are available on a public entity's website or mobile app (including password-protected Canvas or Blackboard courses at public universities).",
+          "For independent school districts, use the district population in the 2022 Small Area Income and Poverty Estimates. For a department or college without its own Census population, check the government it belongs to. Enrollment and employee counts are unreliable here.",
         ],
       },
       {
         id: "five-exceptions-and-active-use-trap",
-        heading: "The preexisting PDF exception—and the 'Active Use Trap' teams miss",
+        heading: "Does an older PDF qualify for an exception?",
         summary:
-          "The DOJ carved out a narrow exception for preexisting conventional electronic documents posted before your compliance date, but ONLY if they are strictly for reference and NOT used to apply for or participate in current programs or services.",
+          "For the preexisting document exception, a PDF must have been on the entity’s site or app before its compliance date and no longer be used to apply for, access or participate in a service, program or activity. Updating the file after the deadline can change the answer. Archived web content has a separate test.",
         table: {
-          caption: "Common public PDFs: Exempt vs. Must Remediate",
+          caption: "Examples under the preexisting document exception",
           headers: ["Document example", "Covered or exempt?", "Why"],
           rows: [
-            ["Active permit, benefit, FOIA, or enrollment PDF form (even if created in 2019)", "Must fix", "Actively used to apply for or access a current service—never exempt."],
-            ["Current academic-term Canvas syllabi, handouts & course readings", "Must fix", "Used by currently enrolled students to participate in an active course."],
-            ["Current municipal code, fee schedule, transit map, or park rules", "Must fix", "Actively relied on by residents to use public services."],
-            ["Weekly city council / school board agendas posted on or after deadline", "Must fix", "Created/posted on or after compliance date; no preexisting exception."],
-            ["2018 historical annual report kept untouched in a clearly labeled Archive section", "Likely exempt*", "Preexisting, retained solely for reference/recordkeeping—must still provide accessible version on request."],
+            ["Active permit, benefit, FOIA, or enrollment PDF form (even if created in 2019)", "Outside this exception", "Actively used to apply for or access a current service."],
+            ["Current academic-term Canvas syllabi, handouts & course readings", "Outside this exception", "Used by currently enrolled students to participate in an active course."],
+            ["Current municipal code, fee schedule, transit map, or park rules", "Outside this exception", "Actively relied on by residents to use public services."],
+            ["Weekly city council / school board agendas posted on or after deadline", "Outside this exception", "Created/posted on or after compliance date; no preexisting exception."],
+            ["2018 historical annual report kept untouched in a clearly labeled Archive section", "May qualify", "Preexisting, retained solely for reference/recordkeeping—must still provide accessible version on request."],
           ],
         },
         callout: {
           tone: "warn",
           title: "Exemptions do not cancel accommodation requests",
-          body: "Even when an older archival PDF qualifies under the preexisting document exception, Title II's general effective communication mandate still obligates public entities to supply an accessible version promptly if a resident or student requests one.",
+          body: "Effective communication duties still apply. Keep a clear way to request access and decide how staff will respond. For the separate archive exception, check the age or source of the content, its reference-only purpose, its designated archive location and whether it has remained unchanged.",
         },
       },
       {
         id: "four-tier-remediation-triage",
-        heading: "4-tier triage checklist: what to delete, convert to HTML, rebuild, or outsource",
+        heading: "How to prioritize a public PDF backlog",
         summary:
-          "Never remediate your entire PDF folder blindly—most public websites can eliminate 30–40% of their PDF count immediately by retiring obsolete flyers and converting short text notices into native HTML.",
+          "Keep a row for every public URL. A low download count can hide an important task, such as appealing a benefits decision.",
         steps: [
-          {
-            title: "Tier 1: Delete & Archive (Days 1–14)",
-            detail: "Pull your top 12 months of web analytics. Delete outdated event flyers, expired RFPs, and duplicate drafts. Move genuinely historical records into a clearly labeled Archive area.",
-          },
-          {
-            title: "Tier 2: Fix Active High-Traffic PDFs & Forms First (Days 15–45)",
-            detail: "Prioritize active forms, current policies, top-100 downloaded PDFs, current semester Canvas files, and weekly board agenda templates. Publish accessible HTML pages alongside PDF/UA-1 downloads wherever mobile readability matters.",
-          },
-          {
-            title: "Tier 3: Batch-Rebuild Core Backlogs with Self-Serve Tools",
-            detail: "Process syllabi, meeting packets, budgets, handbooks, and scanned readings through PDFtoUA ($0.18–$0.40/page with packs, first doc ≤5p free), spot-checking cropped image alt text and reading order in Review Studio.",
-          },
-          {
-            title: "Tier 4: Reserve Manual Vendors for Special Artifacts",
-            detail: "Save $10–$25/page manual agencies strictly for glossy print viewbooks, dense zoning/GIS maps, and statutory court or tax forms with legally locked box coordinates.",
-          },
+          { title: "Review retention with the records owner", detail: "Identify superseded versions and duplicates. Confirm retention and access rules before removing or archiving anything." },
+          { title: "Start with time-sensitive tasks", detail: "Test an application, a payment instruction and the next meeting packet. Include files behind portal sign-in where appropriate." },
+          { title: "Choose the publishing format", detail: "Move short notices into accessible page text. If you keep a downloadable PDF, check that version too. A second format alone does not resolve a barrier in a covered file." },
+          { title: "Retest the public URL", detail: "Open the replacement as a resident. Test the main task with the keyboard and a screen reader and record the date, reviewer and unresolved barriers." },
         ],
       },
       {
         id: "technical-pdf-checklist",
-        heading: "10 technical PDF checkpoints required for WCAG 2.1 AA & PDF/UA-1",
+        heading: "Ten practical checks before publishing a PDF",
         summary:
-          "Whether you publish an accessible PDF or convert it to an accessible HTML web page, verify every one of these ten checkpoints before posting.",
+          "Use these checks to guide review. They do not cover every WCAG criterion.",
         bullets: [
           "Selectable Unicode text on every page (no image-only scans; OCR text reviewed for accuracy).",
           "Complete structure tag tree (<Document>, <H1>–<H6>, <P>, <L>/<LI>, <Table>, <Figure>) with decorative borders/watermarks marked as /Artifact.",
           "Descriptive Document Title set in metadata with DisplayDocTitle enabled (so screen readers announce the title instead of 'FINAL_v3_scan.pdf').",
           "Primary language set in document catalog (/Lang 'en-US') plus inline language spans on foreign-language passages.",
-          "Strictly nested heading levels (starting at H1 with zero skipped levels such as H2 → H4) plus PDF bookmarks on documents 10+ pages.",
+          "Check heading levels and provide useful navigation such as bookmarks on long reports.",
           "Informative images, charts, and graphs carry concise, meaningful /Alt text; decorative dividers are hidden from screen readers.",
           "Data tables declare explicit <TH> header cells with /Scope (/Col or /Row) and never use layout tables for visual spacing.",
           "Text contrast >= 4.5:1 (3:1 for large text) and form field boundary contrast >= 3:1; color is never the sole indicator of meaning.",
@@ -139,7 +127,7 @@ export const COMPLIANCE_GUIDES: Record<string, GuidePageSpec> = {
       eyebrow: "Ready for your Title II backlog",
       heading: "Fix active PDFs and publish WCAG HTML together.",
       headingAside: "No annual contract.",
-      body: "Convert your first document (up to 5 pages) free, or pick a non-expiring pack up to 5,000 pages ($899) — all sized under standard $1,000 P-card limits, with custom quotes for 5,000+ pages.",
+      body: "Try one PDF up to five pages free. Compare the output with your original before budgeting for the rest of the inventory.",
       primaryLabel: "Get started",
       secondaryHref: "/pdf-remediation-cost-calculator",
       secondaryLabel: "Estimate your backlog cost",
@@ -147,7 +135,7 @@ export const COMPLIANCE_GUIDES: Record<string, GuidePageSpec> = {
     faqs: [
       {
         q: "Did the DOJ actually extend the ADA Title II deadline from April 2026 to April 2027?",
-        a: "Yes. In April 2026 the Department of Justice issued an Interim Final Rule extending compliance deadlines by one year: April 26, 2027 for public entities serving 50,000 or more residents (and state agencies/public universities), and April 26, 2028 for entities under 50,000 and all special districts.",
+        a: "Yes. In April 2026 the Department of Justice issued an Interim Final Rule extending compliance deadlines by one year: April 26, 2027 for public entities serving 50,000 or more residents (and state agencies and universities that are part of state government), and April 26, 2028 for entities under 50,000 and all special districts.",
       },
       {
         q: "Are password-protected Canvas or Blackboard course PDFs covered by ADA Title II?",
@@ -155,11 +143,11 @@ export const COMPLIANCE_GUIDES: Record<string, GuidePageSpec> = {
       },
       {
         q: "Does ADA Title II require PDF/UA-1 specifically, or WCAG 2.1 Level AA?",
-        a: "The legal technical standard named in the rule is WCAG 2.1 Level AA. In practice, making a PDF reliably satisfy WCAG 2.1 AA across screen readers requires valid ISO 14289-1 (PDF/UA-1) structure—and publishing a matching WCAG 2.1 AA HTML web page guarantees mobile reflow (1.4.10). PDFtoUA delivers both together.",
+        a: "The web rule names WCAG 2.1 Level AA. PDF/UA-1 provides additional technical checks for PDFs. A passing report alone does not show that an application can be completed or a chart understood.",
       },
       {
         q: "What if we have 10,000 old PDFs on our city website—do we really have to fix every single one?",
-        a: "No. First delete obsolete files nobody downloads. Second, genuinely historical records posted before your deadline that are not used to apply for or access current services may qualify as exempt preexisting documents (though you must provide an accessible copy upon request). Focus remediation budget on active forms, current policies, agendas, and high-traffic documents.",
+        a: "Review the online publication date and current purpose of each file. Document the basis for any exception and consult your records officer before retiring an outdated copy.",
       },
       {
         q: "Are third-party PDFs posted on a government website exempt under ADA Title II?",
@@ -167,7 +155,7 @@ export const COMPLIANCE_GUIDES: Record<string, GuidePageSpec> = {
       },
       {
         q: "Can a public department buy PDFtoUA without going through a formal RFP?",
-        a: "Yes. Every self-serve pack — from Starter ($24 / 60p) up to Department ($899 / 5,000p) — stays safely below standard $1,000 P-card micro-purchase thresholds and requires no annual contract. Custom quotes, tax-exempt invoices, and POs are available on our procurement page.",
+        a: "Purchase rules depend on your organization. Confirm approval thresholds and vendor requirements with your procurement office before buying credits.",
       },
       {
         q: "Is automated PDF remediation legally sufficient on its own for ADA Title II?",

@@ -120,14 +120,15 @@ export const FONTS_LINKS_FORMS_ERRORS: Record<string, PdfErrorPageSpec> = {
     errorLabel: "Untagged link or form field annotation",
     exactMessages: [
       "Tagged annotations — Failed",
+      "Link annotations in Link tag",
       "Tagged form fields — Failed",
       "Link annotation is not nested inside a Link structure element",
       "Widget annotation not nested inside a Form structure element",
       "veraPDF 7.18.1-2 / 7.18.5-1: Annotation not nested inside Link or Form tag",
     ],
-    metaTitle: "Fix 'Tagged Annotations — Failed' & Untagged Links/Forms in PDF",
+    metaTitle: "Fix Tagged Annotations Failed in Adobe Acrobat Pro",
     metaDescription:
-      "Plain-English guide to fixing untagged hyperlinks and form fields (veraPDF 7.18.1-2) in Adobe Acrobat Pro, PAC 2026, Word, and InDesign for keyboard users.",
+      "Find untagged PDF links and form fields in Acrobat Pro, connect the annotation to the right tag and test the result using the keyboard.",
     keywords: [
       "tagged annotations failed acrobat",
       "verapdf 7.18.1-2 annotation nesting",
@@ -135,11 +136,10 @@ export const FONTS_LINKS_FORMS_ERRORS: Record<string, PdfErrorPageSpec> = {
       "link annotation not nested inside link pac 2026",
       "widget annotation not nested inside form",
     ],
-    h1: "Untagged link or form field annotation.",
-    h1Aside: "Why clickable links and fill-in boxes vanish for keyboard users.",
+    h1: "How to fix “Tagged annotations failed” in Acrobat",
     bluf:
-      "'Tagged annotations — Failed' or 'Tagged form fields — Failed' means your PDF has clickable links, email addresses, or fillable form boxes floating on the page without being wired into the document's tag tree. Sighted mouse users can click them, but screen-reader and keyboard users either skip right past them or hear unlabeled blanks.",
-    updatedAt: SEO_LAST_UPDATED,
+      "Open the Accessibility Tags panel and use Find to locate unmarked annotations. Tag each link or form field in its reading position. For a link, check that the visible text and the clickable object reference sit together under one Link tag.",
+    updatedAt: "2026-12-31",
     isoClause: "ISO 14289-1 Clause 7.18",
     matterhornCheckpoint: "Checkpoint 28",
     wcagCriterion: "WCAG 2.1 SC 1.3.1, SC 2.4.4 (Link Purpose) & SC 4.1.2 (Name, Role, Value)",
@@ -564,31 +564,32 @@ export const FONTS_LINKS_FORMS_ERRORS: Record<string, PdfErrorPageSpec> = {
     category: "Fonts, Links & Forms",
     errorLabel: "Dynamic XFA form ('Please wait...') not accessible",
     exactMessages: [
+      "This form cannot be edited in Adobe Acrobat",
+      "Please use Adobe LiveCycle Designer to edit this form",
       "Please wait... If this message is not eventually replaced by the proper contents of the document",
       "Dynamic XFA forms are not permitted in PDF/UA-1",
       "XFA form cannot be opened in Chrome, Edge, Safari, or mobile PDF viewers",
       "veraPDF 7.18.1-1: Dynamic XFA forms are prohibited in PDF/UA-1",
     ],
-    metaTitle: "Fix 'Please Wait...' Dynamic XFA PDF Forms (Not Accessible)",
+    metaTitle: "Can't Edit an XFA PDF in Acrobat? LiveCycle Form Options",
     metaDescription:
-      "Why legacy Adobe LiveCycle / AEM Dynamic XFA forms fail PDF/UA-1, break in every browser, and cannot be auto-remediated—plus how to replace them cleanly.",
+      "Why a LiveCycle PDF shows “Please wait” or cannot be edited in Acrobat, how to request an accessible version and when to rebuild the form.",
     keywords: [
       "please wait pdf xfa form accessibility",
       "dynamic xfa form pdf/ua",
       "convert xfa pdf to accessible form",
       "adobe livecycle xfa accessibility error",
     ],
-    h1: "Dynamic XFA form ('Please wait...') cannot pass PDF/UA.",
-    h1Aside: "Why legacy LiveCycle forms break browsers and screen readers alike.",
+    h1: "Why can’t I edit a LiveCycle PDF in Acrobat?",
     bluf:
-      "If your PDF shows 'Please wait... If this message is not eventually replaced' in Chrome, Safari, Edge, or Preview, it is a legacy Adobe LiveCycle / AEM Dynamic XFA form—not a standard PDF. Dynamic XFA was deprecated from the PDF 2.0 standard, is explicitly banned in PDF/UA-1, and cannot be made accessible through automated tagging; it must be rebuilt as a native HTML web form or standard AcroForm.",
-    updatedAt: SEO_LAST_UPDATED,
+      "An XFA form stores its layout and behavior in XML that Acrobat Pro cannot edit directly. If you need to submit the form, ask the issuer for a working accessible version. Printing to PDF removes interactive fields, buttons and scripts.",
+    updatedAt: "2026-12-31",
     isoClause: "ISO 14289-1 Clause 7.18 & ISO 32000-2 (XFA Deprecated)",
     matterhornCheckpoint: "Checkpoint 28 (XFA Prohibited in PDF/UA)",
     wcagCriterion: "WCAG 2.1 SC 4.1.2 (Name, Role, Value) & SC 2.1.1 (Keyboard)",
     flaggedBy: ["PAC 2026", "veraPDF (Rule 7.18.1-1)", "PDFtoUA Instant Pre-Check (Blocked Free)", "Chrome / Safari / Edge"],
     screenReaderImpact:
-      "On phones, Chromebooks, macOS Preview, and browser PDF viewers, blind and sighted users alike hear only the 1-page 'Please wait...' error message—the entire form is completely inaccessible unless opened in desktop Windows Adobe Reader with specialized settings.",
+      "Someone opening the link in a browser may see only a placeholder. A desktop viewer may display the form while still lacking a way to edit its underlying template.",
     screenReaderBefore:
       "Screen reader opens a state tax or court form in Chrome and announces: 'Please wait... If this message is not eventually replaced by the proper contents of the document, your PDF viewer may not be able to display this type of document.'",
     screenReaderAfter:
@@ -600,7 +601,7 @@ export const FONTS_LINKS_FORMS_ERRORS: Record<string, PdfErrorPageSpec> = {
     manualFixSourceSteps: [
       {
         title: "Rebuild the intake as a native accessible web form (strongly recommended)",
-        detail: "Because XFA forms usually exist to handle repeating sections or conditional questions, moving them to a standard WCAG 2.1 AA web form (using your agency's form builder or CMS) solves mobile, browser, and ADA Title II compliance permanently.",
+        detail: "List the form’s repeating rows, conditional questions and submission requirements. Recreate and test each behavior in your web form builder.",
       },
       {
         title: "If you legally must keep a downloadable PDF, recreate it as a standard AcroForm",
@@ -644,15 +645,15 @@ export const FONTS_LINKS_FORMS_ERRORS: Record<string, PdfErrorPageSpec> = {
       },
       {
         q: "What is the difference between AcroForm and XFA?",
-        a: "AcroForm is the standard, universal PDF form format supported by every browser, screen reader, and PDF/UA-1 validator. XFA is Adobe's proprietary XML-based form format that was deprecated in PDF 2.0 and rejected by Chrome, Safari, Edge, and mobile PDF viewers.",
+        a: "AcroForm uses PDF form fields. XFA defines a form through XML and can change its layout based on answers. Viewer support varies, so test the form in the environments your audience uses.",
       },
       {
         q: "If I flatten an XFA form to a normal PDF, can PDFtoUA make it fillable and accessible?",
         a: "Yes! Once a static visual copy is printed from desktop Acrobat (without XFA XML streams), PDFtoUA can detect the prompts and rebuild a tagged fillable AcroForm PDF/UA-1 plus a matching accessible HTML web form—provided the agency doesn't require the original proprietary barcode/XML script.",
       },
       {
-        q: "Why did an XFA form break ADA Title II compliance for our state agency?",
-        a: "Under ADA Title II (and state laws like Texas HB 5195 and Colorado HB21-1110), active public forms must meet WCAG 2.1 AA across assistive technologies and browsers—which deprecated XFA forms cannot meet.",
+        q: "Why does my saved PDF look right but stop accepting answers?",
+        a: "A print or PostScript conversion can preserve the appearance while removing interactive fields. Keep the original and verify how the issuer expects answers to be submitted.",
       },
     ],
     relatedLinks: [

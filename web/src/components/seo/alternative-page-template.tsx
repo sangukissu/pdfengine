@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { GET_STARTED_HREF } from "@/data/site";
+import { CHECKER_PATH } from "@/lib/a11y/inventory";
 import { SEO_UPDATED_LABEL, type AlternativePageSpec } from "@/data/seo/types";
 import {
   buildArticleSchema,
@@ -77,16 +77,22 @@ export function AlternativePageTemplate({ page }: { page: AlternativePageSpec })
             {page.h1Aside && <span className="text-ink-6"> {page.h1Aside}</span>}
           </h1>
           <p className={`mt-5 max-w-[42rem] ${LEAD}`}>{page.intro}</p>
+          {page.slug === "commonlook" && (
+            <a className="mt-3 inline-block text-sm text-ink-3 underline underline-offset-4"
+              href="https://support.allyant.com/support/solutions/articles/156000391195-installation-instructions-for-commonlook-pdf-desktop-app">
+              Allyant’s CommonLook PDF desktop requirements
+            </a>
+          )}
           <div className="mt-7 flex flex-col gap-2.5 sm:flex-row sm:items-center">
-            <Link href={GET_STARTED_HREF} className={PRIMARY}>
-              Get started
+            <Link href={CHECKER_PATH} className={PRIMARY}>
+              Check PDFs free
               <ArrowChip />
             </Link>
             <Link href="/pdf-remediation-cost-calculator" className={SECONDARY}>
               Compare exact page costs
             </Link>
             <Link href="/examples" className={SECONDARY}>
-              See real output files
+              Compare sample pages
             </Link>
           </div>
           <p className="mt-4 text-[13.5px] text-ink-6">

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { CircleCheckIcon } from "@/components/icons";
 import { AGENCY_SUBSCRIPTION, FREE_TRIAL_PAGES, PACKS, formatUsd } from "@/data/plans";
@@ -50,9 +50,9 @@ const ENTITY_META: Record<
   public_under_50k: {
     short: "<50k Town / District",
     label: "Small town (<50,000) or special district (water, fire, library, transit)",
-    rule: "DOJ ADA Title II (CO HB 21-1110 active now)",
+    rule: "DOJ ADA Title II",
     deadline: "April 26, 2028",
-    note: "Colorado local entities face $3,500/violation statutory damages today; replacing broken PDFs with owned HTML + PDF/UA-1 avoids $3,000/yr overlay renewals.",
+    note: "Start with active forms, notices and meeting packets. State requirements can have different dates.",
   },
   clinic_15_plus: {
     short: "15+ Staff Clinic",
@@ -119,7 +119,8 @@ const PRESET_PAGES = [20, 60, 200, 300, 1500, 5000] as const;
 
 function computeBestPdftouaOption(
   pages: number,
-  preferMonthly: boolean
+  preferMonthly: boolean,
+  multipleFiles: boolean
 ): {
   label: string;
   cost: number;
@@ -129,14 +130,14 @@ function computeBestPdftouaOption(
   ctaHref: string;
   isMonthly?: boolean;
 } {
-  if (pages <= FREE_TRIAL_PAGES) {
+  if (!multipleFiles && pages <= FREE_TRIAL_PAGES) {
     return {
       label: `1st document free (up to ${FREE_TRIAL_PAGES} pages)`,
       cost: 0,
       effectivePerPage: 0,
       leftoverPages: 0,
       underPcard: true,
-      ctaHref: GET_STARTED_HREF,
+      ctaHref: "/pricing",
     };
   }
 
@@ -196,8 +197,17 @@ function formatHours(hours: number): string {
 export function PdfCostCalculator() {
   const [entity, setEntity] = useState<EntityType>("public_under_50k");
   const [pages, setPages] = useState<number>(300);
+  const [multipleFiles, setMultipleFiles] = useState(false);
   const [complexity, setComplexity] = useState<Complexity>("standard");
   const [hourlyRate, setHourlyRate] = useState<number>(45);
+
+  useEffect(() => {
+    const match = /^#pages=([1-9]\d{0,4})(&batch=1)?$/.exec(window.location.hash);
+    if (!match || Number(match[1]) > 30000) return;
+    setPages(Number(match[1]));
+    setMultipleFiles(Boolean(match[2]));
+    document.getElementById("calc-pages")?.scrollIntoView({ block: "center" });
+  }, []);
 
   const calc = useMemo(() => {
     const safePages = Math.max(1, Math.min(30000, Number.isFinite(pages) ? Math.round(pages) : 60));
@@ -205,7 +215,7 @@ export function PdfCostCalculator() {
     const meta = COMPLEXITY_META[complexity];
     const entityMeta = ENTITY_META[entity];
 
-    const ours = computeBestPdftouaOption(safePages, Boolean(entityMeta.preferMonthly));
+    const ours = computeBestPdftouaOption(safePages, Boolean(entityMeta.preferMonthly), multipleFiles);
     const agencyLow = safePages * meta.agencyLow;
     const agencyHigh = safePages * meta.agencyHigh;
 
@@ -230,7 +240,7 @@ export function PdfCostCalculator() {
       savingsVsAgency,
       savingsPct,
     };
-  }, [entity, pages, complexity, hourlyRate]);
+  }, [entity, pages, complexity, hourlyRate, multipleFiles]);
 
   return (
     <div className={`${PLATE} p-1.5 sm:p-2`}>
@@ -301,6 +311,10 @@ export function PdfCostCalculator() {
                 ))}
               </div>
             </div>
+            <label className="mt-3 flex items-center gap-2 text-sm text-ink-3">
+              <input type="checkbox" checked={multipleFiles} onChange={e => setMultipleFiles(e.target.checked)} />
+              Multiple PDFs (estimate without the single-file trial)
+            </label>
           </div>
 
           <div>
@@ -358,7 +372,7 @@ export function PdfCostCalculator() {
               {calc.ours.underPcard && (
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-surface px-2.5 py-0.5 text-[12px] font-medium text-ink-3 shadow-[var(--plate-ring)]">
                   <CircleCheckIcon size={13} className="text-good" />
-                  Fits under $1,000 P-card cap
+                  Under $1,000 before tax
                 </span>
               )}
             </div>

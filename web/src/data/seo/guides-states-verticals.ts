@@ -378,9 +378,9 @@ export const STATE_VERTICAL_GUIDES: Record<string, GuidePageSpec> = {
     readingTime: "7 min read",
     standards: ["ADA Title II (2027/2028)", "Section 504 / OCR", "WCAG 2.1 AA"],
     title: "K-12 School District PDF Accessibility Guide (Handbooks, Calendars & Flyers)",
-    metaTitle: "K-12 School District PDF Accessibility Guide (ADA Title II & OCR)",
+    metaTitle: "K–12 PDF Accessibility Checklist for School Districts",
     metaDescription:
-      "Plain-English ADA Title II & OCR playbook for K-12 communications and IT teams: fixing student handbooks, calendars, school board packets, and Spanish parent forms.",
+      "Test school calendars, handbooks, translated forms and board packets. Get a free district PDF inventory template and compare results from ten public school PDFs.",
     keywords: [
       "k12 school district pdf accessibility",
       "school website ada compliance pdf",
@@ -389,23 +389,22 @@ export const STATE_VERTICAL_GUIDES: Record<string, GuidePageSpec> = {
       "ocr section 504 school pdf compliance",
     ],
     eyebrow: "Education · K-12 School Districts",
-    h1: "K-12 school district PDF accessibility.",
-    h1Aside: "Handbooks, calendars, board packets, and parent forms—without a big agency budget.",
+    h1: "School district PDF accessibility checklist",
     intro:
-      "K-12 school districts publish hundreds of family-facing PDFs every year—student handbooks, academic calendars, bus routes, lunch menus, Title I notices, athletic flyers, board packets, and translated enrollment forms—usually on tiny communications budgets. In our 2026 audit of 10 real public K-12 district PDFs (392 pages), 9 of 10 failed strict ISO 14289-1 with a median of 652 failed checks—yet one district (Virginia Beach City Public Schools) proved perfection IS possible by scoring 100/100 with zero errors!",
-    updatedAt: SEO_LAST_UPDATED,
+      "Can a parent find the next early dismissal, request an absence in Spanish and locate the public comment period? Start with those tasks. Use the district inventory to assign each file to a staff member and record the results.",
+    updatedAt: "2026-12-31",
     takeaways: [
-      "School districts serving 50,000+ residents must meet WCAG 2.1 Level AA under ADA Title II by April 26, 2027; districts under 50,000 residents have until April 26, 2028—and U.S. Dept. of Education OCR investigates Section 504 complaints right now.",
-      "Our 2026 K-12 audit proved a dramatic gap: Virginia Beach City Public Schools' 16-page Word handbook passed 67,160 of 67,160 checks (0 failures!), while Google Docs/InDesign calendars at Austin ISD, NEISD, and Northwest ISD racked up 3,750 to 10,031 failures each.",
-      "Do NOT try to remediate 220-page mega-handbooks in one giant PDF (like Ohio Virtual Academy's 220-page file)—split long handbooks into clean web chapters or <=150-page sections.",
-      "One Office ($349 / 1,500p) or Department ($899 / 5,000p, safely under $1,000 P-card limits) non-expiring PDFtoUA pack typically covers an entire small-to-midsize school district for a full school year.",
+      "For an independent school district, use the district population from the 2022 Small Area Income and Poverty Estimates. Student enrollment is a different figure.",
+      "The Title II web deadline is April 26, 2027 for a district with at least 50,000 people and April 26, 2028 for a smaller one. For a dependent district, check its parent government.",
+      "Publish events as text as well as a calendar grid. Spell out the dates and the meaning of colors and symbols.",
+      "Check a blank sample of each translated form. Keep completed forms and private student records out of the upload workflow.",
     ],
     sections: [
       {
         id: "k12-audit-findings",
         heading: "What we found auditing 10 real K-12 school district PDFs",
         summary:
-          "Almost every K-12 accessibility failure comes from four everyday document types—and every single one has a straightforward fix.",
+          "Our sample covers 392 pages. Eight files had automated failures, one returned zero and a 220-page handbook exceeded the processing limit. The table shows eight examples. Repeated errors can produce thousands of failures in one file. A zero count still requires manual review.",
         table: {
           caption: "Real K-12 public school district PDFs audited in our 2026 study",
           headers: ["School district document", "Pages", "Authoring tool", "Failed ISO checks", "Result"],
@@ -425,12 +424,12 @@ export const STATE_VERTICAL_GUIDES: Record<string, GuidePageSpec> = {
         id: "k12-priority-order",
         heading: "The 4 K-12 document types to fix first (and what to turn into HTML)",
         summary:
-          "Prioritize high-impact family documents that parents open on smartphones every week—don't waste budget fixing five-year-old PTA flyers.",
+          "Choose an everyday task and ask someone who did not prepare the file to try it. Record where they got stuck.",
         bullets: [
-          "1. Academic calendars & bell schedules: Visual color-coded calendar grids are the #1 failure trap for school districts (and unreadable on phones!). Publish dates as a clean WCAG 2.1 AA HTML page plus a verified PDF/UA-1 printable calendar.",
-          "2. Parent-Student Handbooks & Codes of Conduct: Follow Virginia Beach's model—author cleanly in Microsoft Word with Headings 1–3, keep chapters readable, and run a zero-error PDF/UA-1 + HTML build before back-to-school.",
-          "3. Multilingual family forms (Spanish, Vietnamese, Arabic, Chinese): Translated absence notes, free-lunch forms, and field-trip slips are frequently saved via Print-to-PDF or scanned—remember to set the correct document language (`es`, `zh`, `ar`) so screen readers pronounce words properly!",
-          "4. School Board agendas & monthly packets: Clerks can remediate 20- to 150-page board packets in minutes before posting to BoardDocs, Finalsite, Apptegy, or CivicPlus.",
+          "Calendar. Locate an early dismissal by date. Each symbol needs a text equivalent. Include a chronological list with start and end times.",
+          "Handbook. Navigate to the attendance policy by heading, then test the bookmark and any links to forms.",
+          "Family form. Listen for the right language, check every label and try completing the blank form without a mouse.",
+          "Board packet. Find the meeting time and public comment instructions. Check the reading order again after merging attachments.",
         ],
       },
       {
@@ -439,7 +438,7 @@ export const STATE_VERTICAL_GUIDES: Record<string, GuidePageSpec> = {
         summary:
           "Your school CMS doesn't automatically make uploaded PDFs accessible—even if the website theme itself passes WCAG 2.1 AA.",
         paragraphs: [
-          "Most K-12 website vendors (Finalsite, Apptegy, Thrillshare, SchoolMessenger, Blackboard Web Community Manager) certify their web templates, yet the moment a principal uploads an untagged Canva flyer or scanned permission slip, the school website fails an OCR complaint.",
+          "Test the link from the school homepage and from a family notification. The portal may still point to last year’s copy even after you replace a file in the website library.",
           "Give school secretaries and communications staff a simple two-rule habit: (1) if it's a short announcement or school supply list, paste it straight into the CMS page instead of uploading a PDF; (2) if families need a downloadable PDF (handbook, form, calendar, board packet), run it through PDFtoUA first and upload both the verified PDF/UA-1 and HTML companion.",
         ],
       },
@@ -455,16 +454,16 @@ export const STATE_VERTICAL_GUIDES: Record<string, GuidePageSpec> = {
     },
     faqs: [
       {
-        q: "Does ADA Title II apply to public K-12 school districts and charter schools?",
-        a: "Yes. Public school districts and public charter schools are Title II local government entities and must meet WCAG 2.1 Level AA for public websites, parent portals, and active PDFs by April 26, 2027 (50,000+ district population) or April 26, 2028 (<50,000).",
+        q: "How do public schools determine which Title II web deadline applies?",
+        a: "Public school districts are covered. For a charter school, confirm its legal status and which entity provides the service. Check the DOJ guidance on the relevant population and deadline.",
       },
       {
         q: "Are PDFs inside password-protected parent portals (like PowerSchool, Infinite Campus, or Google Classroom) covered?",
-        a: "Yes! Active digital materials shared with parents and students inside school portals—not just the public homepage—must be accessible to blind and low-vision parents and students under ADA Title II and Section 504.",
+        a: "A password alone does not exclude general classroom or family materials. The rule includes a narrower exception for certain secured documents about an individual, their property or their account.",
       },
       {
         q: "How did Virginia Beach City Public Schools get a 0-error passing handbook in your study?",
-        a: "Their 16-page Middle School Student Handbook was authored cleanly in Microsoft 365 Word with proper headings, document title, language, clean tables, and exported natively as a tagged PDF—proving that clean authoring works when enforced consistently.",
+        a: "The 16-page handbook identified Word as its authoring tool and recorded zero automated failures. The study did not observe its production workflow or test every task with families.",
       },
       {
         q: "What should we do with our 200-page district handbook that exceeds PDFtoUA's 150-page single-file cap?",
@@ -476,7 +475,7 @@ export const STATE_VERTICAL_GUIDES: Record<string, GuidePageSpec> = {
       },
       {
         q: "Do school cafeteria lunch menus uploaded as Canva PDFs need to be accessible?",
-        a: "Yes—active monthly lunch menus are frequently cited in K-12 OCR complaints because they use tiny pastel text inside decorative Canva shapes. Publish lunch menus as plain web text/HTML or rebuild the PDF cleanly.",
+        a: "Publish menu items and dates as text families can navigate. Include the meaning of dietary symbols in words and verify the reading order of any PDF you keep.",
       },
     ],
     relatedLinks: [

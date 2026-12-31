@@ -58,9 +58,9 @@ export const MASTER_COMPARISON_TABLE: readonly MasterComparisonEntry[] = [
   {
     slug: "commonlook",
     name: "CommonLook PDF (Allyant)",
-    pricingModel: "Annual enterprise license (typically $5,000+/yr with training)",
+    pricingModel: "Request a license quote and include Acrobat",
     workflow: "Expert manual tag-tree plugin inside Adobe Acrobat",
-    osRequirement: "Windows + Adobe Acrobat Pro",
+    osRequirement: "Windows + Acrobat Standard or Pro",
     outputs: "In-place tagged PDF/UA-1, WCAG, HHS",
     bestFor: "Trained accessibility specialists fixing pixel-locked legal & regulatory PDFs",
   },
@@ -265,9 +265,9 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
     competitorName: "CommonLook PDF (Allyant)",
     competitorCategory: "Desktop Enterprise Acrobat Plugin",
     title: "CommonLook Alternative: Browser-Based PDF Accessibility Without Plugins",
-    metaTitle: "CommonLook Alternative (2026): No Windows Acrobat Plugin Needed",
+    metaTitle: "CommonLook Alternative for Mac and Browser Workflows",
     metaDescription:
-      "Compare PDFtoUA vs. CommonLook PDF (Allyant). Fix ADA Title II and Section 508 PDFs on Mac, Linux, or Chromebook — 1st doc free (≤5p), packs from $24, zero plugins.",
+      "Compare CommonLook PDF and PDFtoUA for in-place tagging, layout changes, HTML export, Windows requirements and the cost of a 300-page project.",
     keywords: [
       "commonlook alternative",
       "commonlook pdf pricing",
@@ -279,19 +279,19 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
     h1: "A browser-based CommonLook alternative.",
     h1Aside: "Runs on Mac, Windows, and Chromebook.",
     intro:
-      "CommonLook PDF by Allyant is the gold standard for trained compliance specialists who live inside Windows Adobe Acrobat Pro repairing pixel-locked regulatory filings. For faculty, municipal clerks, and small teams who work on Macs or Chromebooks and cannot spend $5,000+ a year plus weeks of specialist training, PDFtoUA delivers zero-error PDF/UA-1 files and WCAG HTML directly in the browser.",
-    updatedAt: SEO_LAST_UPDATED,
+      "CommonLook PDF lets you work on tags in the original PDF on Windows. PDFtoUA rebuilds the document in a browser and gives you a tagged PDF and a separate HTML page. The deciding question is whether your page layout can change.",
+    updatedAt: "2026-12-31",
     verdictSummary:
-      "Choose CommonLook PDF if you employ trained accessibility specialists on Windows with Adobe Acrobat Pro who need surgical, in-place tag editing on complex legal, tax, or healthcare forms whose layout cannot change. Choose PDFtoUA if your team works across Mac/Windows/Chromebook, wants zero-training visual review, needs both PDF/UA-1 and WCAG 2.1 AA HTML, and prefers transparent pay-per-page pricing over $5,000+ annual licenses.",
+      "If a cross-reference must still point to page 18 or a printed form must line up with a template, favor in-place repair. If the goal is to publish a syllabus as a mobile page and a downloadable PDF, try a rebuild and check both outputs.",
     comparisonRows: [
       {
         criterion: "Platform & installation",
-        competitor: "Windows desktop plugin requiring licensed Adobe Acrobat Pro",
+        competitor: "Windows desktop plugin for Acrobat Standard or Pro. Pro is recommended for untagged files.",
         pdftoua: "100% browser-based (macOS, Windows, Linux, Chromebook); nothing to install",
       },
       {
         criterion: "Annual cost & licensing",
-        competitor: "Enterprise annual license (often $5,000+/yr) plus Acrobat Pro + training",
+        competitor: "Ask Allyant for a quote. Budget for Acrobat and reviewer time.",
         pdftoua: "1st doc free (≤5p); non-expiring packs $24–$899; Agency $49/mo; no Adobe needed",
       },
       {
@@ -315,23 +315,23 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
         pdftoua: "Automated zero-error ISO 14289-1 gate + original word/number match counts",
       },
       {
-        criterion: "Time per 20-page document",
-        competitor: "20–90+ minutes of manual specialist verification & repair",
-        pdftoua: "About 1 minute automated rebuild + a few minutes of Studio spot-check",
+        criterion: "Review task for a 20-page document",
+        competitor: "Check the corrected tag tree, reading sequence and links in the existing layout",
+        pdftoua: "Check the new pagination, reading sequence and completeness of both outputs",
       },
     ],
     costScenarios: [
       {
         scenario: "Mac-based university department (300 pages/term)",
-        competitorCost: "Requires Windows VM/PC + Acrobat Pro + enterprise license",
+        competitorCost: "Include Windows access, Acrobat and the quoted license",
         pdftouaCost: "$89 ($0.30/page pack)",
         note: "Works directly in Safari or Chrome on faculty Macs with zero IT setup.",
       },
       {
         scenario: "Small city or library district (1,500 pages/year)",
-        competitorCost: "$5,000+/yr software + specialist training time",
+        competitorCost: "Use the current quote plus specialist time",
         pdftouaCost: "$349 ($0.23/page pack)",
-        note: "Saves over 90% in first-year software and labor overhead.",
+        note: "Compare against the total cost for one year at your actual page volume.",
       },
       {
         scenario: "Single urgent 14-page policy or board packet",
@@ -355,9 +355,9 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
         id: "mac-and-chromebook-gap",
         heading: "Why Mac and Chromebook teams look for a CommonLook alternative",
         summary:
-          "Higher education faculty, design teams, and K-12 staff overwhelmingly work on macOS or ChromeOS, where desktop Windows Acrobat plugins cannot run natively.",
+          "Check what staff can install and which tasks they can complete on their usual devices before buying licenses.",
         paragraphs: [
-          "Deploying CommonLook PDF across a decentralized university or city means provisioning Windows machines, paying for Adobe Acrobat Pro seats, paying for CommonLook licenses, and training staff on PDF/UA tag dictionaries, role maps, and StructElem nesting. In practice, that bottlenecks all remediation onto one or two overloaded accessibility staffers.",
+          "Run a short pilot. Choose a native Word export, a scan and a packet with a table spanning a page break. Ask reviewers to find the same item in each output, read its column heading and follow a link back to the source.",
           "PDFtoUA shifts routine document remediation—syllabi, agendas, handouts, scans, policies, and internal forms—into a clean browser Studio that any department member can operate safely, freeing accessibility specialists to focus on truly complex custom work.",
         ],
       },
@@ -398,7 +398,7 @@ export const ALTERNATIVE_PAGES: Record<string, AlternativePageSpec> = {
       },
       {
         q: "How can I check the quality of PDFtoUA's output before paying?",
-        a: "Convert your own document (up to 5 pages) free right after sign-up, or visit our Examples page to download raw original and remediated files (including U.S. Courts Form AO 88 and a 1976 NASA scan) and test them directly inside PAC 2026, CommonLook Validator, NVDA, or VoiceOver.",
+        a: "Compare the page images on the Examples page. For a test you can run through your own validator, sign in and rebuild one file of up to five pages free.",
       },
     ],
     relatedLinks: [

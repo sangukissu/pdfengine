@@ -148,7 +148,7 @@ export function SampleCheckerReport() {
           <div className="flex min-w-0 items-center gap-2.5">
             <FileIcon size={16} className="shrink-0 text-primary-text" />
             <p className="text-[14px] font-medium text-ink">
-              Real audit snapshots (same pipeline as paid jobs)
+              Rebuild examples · Full validation after sign-in
             </p>
           </div>
           <div role="tablist" aria-label="Sample audited documents" className={`${SEGMENTS} max-w-full flex-wrap`}>
@@ -213,7 +213,7 @@ export function SampleCheckerReport() {
               <span className="font-medium text-ink-3">Outputs:</span> {current.outputs}
             </div>
             <Link href="/examples" className={`touch-target relative shrink-0 ${INLINE_LINK} ${FOCUS}`}>
-              Inspect raw before &amp; after files
+              Compare before &amp; after pages
             </Link>
           </div>
         </div>

@@ -143,11 +143,10 @@ export const TABLES_VISUALS_ERRORS: Record<string, PdfErrorPageSpec> = {
       "add alt text to pdf",
       "pac 2026 figure bbox error",
     ],
-    h1: "Figure missing alt text or bounding box.",
-    h1Aside: "Why screen readers skip charts—and magnifiers lose their place.",
+    h1: "Figure missing alt text or a bounding box?",
     bluf:
-      "Every meaningful photo, chart, or diagram in an accessible PDF needs a short plain-English description (alt text) AND an invisible boundary box showing where the picture sits on the page. Purely decorative shapes, dividers, and repeated logos should be marked decorative instead of given alt text.",
-    updatedAt: SEO_LAST_UPDATED,
+      "These are separate checks. Alt text explains what the figure means. A bounding box records where it sits on the page. If the warning says BBox, rewriting the description alone will leave the geometry issue unresolved.",
+    updatedAt: "2026-12-31",
     isoClause: "ISO 14289-1 Clause 7.3",
     matterhornCheckpoint: "Checkpoint 13",
     wcagCriterion: "WCAG 2.1 SC 1.1.1 (Non-text Content)",
@@ -354,26 +353,25 @@ export const TABLES_VISUALS_ERRORS: Record<string, PdfErrorPageSpec> = {
       "Element contains alternate text inside another element with alternate text",
       "veraPDF 7.3-1: Nested alternate text hides descendant content",
     ],
-    metaTitle: "Fix 'Nested Alternate Text — Failed' Error in Adobe Acrobat",
+    metaTitle: "Fix Nested Alternate Text Failed in Adobe Acrobat",
     metaDescription:
-      "Plain-English guide to fixing Adobe Acrobat's 'Nested alternate text — Failed' error caused by grouped shapes, SmartArt, and duplicate alt text on parent tags.",
+      "Learn which alt text to remove in Acrobat’s Tags panel, how to preserve a diagram description and how to check that captions and links remain readable.",
     keywords: [
       "nested alternate text failed acrobat",
       "how to fix nested alternate text pdf",
       "adobe acrobat nested alt text error",
       "powerpoint smartart nested alternate text",
     ],
-    h1: "Nested alternate text — Failed.",
-    h1Aside: "When one image description hides another inside a grouped tag.",
+    h1: "How to fix “Nested alternate text failed” in Acrobat",
     bluf:
-      "'Nested alternate text — Failed' happens when an image or container tag with alt text sits inside another parent tag that ALSO has alt text. Screen readers stop at the outer description and silently skip everything nested underneath—meaning captions, labels, or inner diagrams disappear completely.",
-    updatedAt: SEO_LAST_UPDATED,
+      "Inspect the flagged tag and its parent in the Accessibility Tags panel. If a section’s description hides a chart and its caption, keep the description on the chart and clear it from the section. Save a copy and confirm the caption is still read.",
+    updatedAt: "2026-12-31",
     isoClause: "ISO 14289-1 Clause 7.3 & 7.1",
     matterhornCheckpoint: "Checkpoint 13",
     wcagCriterion: "WCAG 2.1 SC 1.1.1 (Non-text Content)",
     flaggedBy: ["Adobe Acrobat Checker", "PAC 2026", "veraPDF (Rule 7.3-1)", "PDFtoUA Audit"],
     screenReaderImpact:
-      "When a parent container has alt text, NVDA, JAWS, and VoiceOver treat the entire subtree as one sealed picture. Any real text, links, or child figure descriptions nested inside that parent are skipped completely.",
+      "A reader may hear a group description such as “Quarterly results” and miss the change in revenue described on the chart inside it.",
     screenReaderBefore:
       "Screen reader reads only the outer SmartArt wrapper ('Diagram') and skips all five labeled process boxes nested inside.",
     screenReaderAfter:
@@ -438,7 +436,7 @@ export const TABLES_VISUALS_ERRORS: Record<string, PdfErrorPageSpec> = {
       },
       {
         q: "Does Canvas Ally catch nested alternate text?",
-        a: "Ally mainly flags completely missing alt text, whereas Adobe Acrobat Pro, PAC 2026, and veraPDF catch nested alternate text that silently hides content from screen readers.",
+        a: "Checker coverage varies. Inspect both levels in Acrobat and listen to the group with a screen reader, even when an LMS reports no missing descriptions.",
       },
       {
         q: "Why did an anchored photo in Adobe InDesign cause this error?",
