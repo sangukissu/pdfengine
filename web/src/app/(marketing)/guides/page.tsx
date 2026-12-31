@@ -97,9 +97,9 @@ export default function GuidesHubPage() {
                 Original 2026 Empirical Benchmark Study · Free CSV Dataset
               </p>
               <h2 className="mt-1.5 text-[19px] font-medium leading-[1.3] text-ink">
-                We audited {AUDIT_STUDY_2026.summary.totalDocuments} real public PDFs (
+                We sampled {AUDIT_STUDY_2026.summary.totalDocuments} public PDFs (
                 {AUDIT_STUDY_2026.summary.totalPages.toLocaleString()} pages) across 10 sectors —{" "}
-                {AUDIT_STUDY_2026.summary.failingDocuments} of {AUDIT_STUDY_2026.summary.totalDocuments} failed.
+                {AUDIT_STUDY_2026.summary.failingDocuments} of {AUDIT_STUDY_2026.summary.testedDocuments} tested files had automated failures.
               </h2>
               <p className="mt-1.5 text-[14px] leading-[1.55] text-ink-5">
                 Explore failure rates by sector, authoring tool (Word, InDesign, Google Docs, PowerPoint, LaTeX), and

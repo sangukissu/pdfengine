@@ -323,12 +323,22 @@ test("2026 Public PDF Study JSON and downloadable CSV are 100% consistent with 1
   assert.equal(uniqueSha.size, 100, "All 100 study PDFs must have unique SHA-256 hashes");
 
   const computedPages = docs.reduce((acc, d) => acc + d.pages, 0);
-  const computedFailing = docs.filter((d) => !d.isoCompliant).length;
-  const computedPassing = docs.filter((d) => d.isoCompliant).length;
-  const computedTagged = docs.filter((d) => d.isTagged).length;
-  const computedTaggedFail = docs.filter((d) => d.isTagged && !d.isoCompliant).length;
+  const tested = docs.filter(d => d.triageTier !== "red");
+  const computedFailing = tested.filter((d) => !d.isoCompliant).length;
+  const computedPassing = tested.filter((d) => d.isoCompliant).length;
+  const computedTagged = tested.filter((d) => d.isTagged).length;
+  const computedTaggedFail = tested.filter((d) => d.isTagged && !d.isoCompliant).length;
 
   assert.equal(AUDIT_STUDY_2026.summary.totalPages, computedPages);
+  assert.equal(AUDIT_STUDY_2026.summary.testedDocuments, 98);
+  assert.equal(AUDIT_STUDY_2026.summary.excludedDocuments, 2);
+  assert.equal(AUDIT_STUDY_2026.summary.testedPages, 1834);
+  assert.equal(AUDIT_STUDY_2026.summary.medianFailedChecks, 421);
+  assert.equal(AUDIT_STUDY_2026.summary.failingDocuments, 97);
+  for (const groups of [AUDIT_STUDY_2026.byCategory, AUDIT_STUDY_2026.byAuthoringTool]) {
+    assert.equal(groups.reduce((n, row) => n + row.docs, 0), tested.length);
+    assert.equal(groups.reduce((n, row) => n + row.failingDocs, 0), computedFailing);
+  }
   assert.equal(AUDIT_STUDY_2026.summary.failingDocuments, computedFailing);
   assert.equal(AUDIT_STUDY_2026.summary.passingDocuments, computedPassing);
   assert.equal(AUDIT_STUDY_2026.summary.taggedDocuments, computedTagged);
@@ -339,6 +349,7 @@ test("2026 Public PDF Study JSON and downloadable CSV are 100% consistent with 1
   assert.ok(fs.existsSync(csvPath), "Downloadable CSV must exist in public/research/");
   const csvLines = fs.readFileSync(csvPath, "utf8").trim().split(/\r?\n/);
   assert.equal(csvLines.length, 101, "CSV must contain 1 header row + 100 data rows");
+  assert.equal(csvLines.filter(line => line.endsWith(",red,,,,,,")).length, 2);
   for (const doc of docs) {
     assert.ok(
       csvLines.some((line) => line.includes(doc.sha256)),

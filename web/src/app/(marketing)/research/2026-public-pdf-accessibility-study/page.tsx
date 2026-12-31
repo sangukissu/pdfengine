@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRightIcon, CircleCheckIcon, DownloadIcon, InfoIcon, ShieldCheckIcon } from "@/components/icons";
-import { GET_STARTED_HREF } from "@/data/site";
+import { CHECKER_PATH } from "@/lib/a11y/inventory";
 import {
   AUDIT_STUDY_2026,
   STUDY_2026_CSV_PATH,
@@ -39,8 +39,8 @@ const S = AUDIT_STUDY_2026.summary;
 
 export const metadata: Metadata = buildSeoMetadata({
   path: STUDY_2026_PATH,
-  title: "2026 State of Public PDF Accessibility: Empirical Audit of 100 Real PDFs",
-  description: `Original 2026 benchmark study auditing ${S.totalDocuments} real government, university, K-12, and library PDFs (${S.totalPages.toLocaleString()} pages): ${S.failingDocuments} of ${S.totalDocuments} failed ISO 14289-1, including ${S.taggedButFailing} of ${S.taggedDocuments} tagged PDFs. Free CSV download.`,
+  title: "PDF Accessibility Statistics – 100 Public PDFs Studied",
+  description: `Of ${S.testedDocuments} public PDFs tested, ${S.failingDocuments} had automated PDF/UA-1 failures. Explore results by sector and authoring tool, download the CSV and review the methodology.`,
   keywords: [
     "pdf accessibility statistics 2026",
     "public pdf accessibility study",
@@ -66,20 +66,20 @@ const STUDY_FAQS = [
     a: "We assembled a balanced corpus of 100 real, publicly hosted PDFs (exactly 10 documents per sector across 10 public-interest categories: Higher-Ed Syllabi, Scanned & Historical Reports, Municipal Council Agendas, Public Financial Budgets, STEM/Slides/Brochures, Government & Court Forms, State Agencies in CO/CA/TX, K-12 School Districts, Public Libraries, and Multilingual/Nonprofit/Special documents). Every single file is unique by SHA-256 hash and links directly to its public source URL in the downloadable CSV.",
   },
   {
-    q: "Why did 57 of 58 tagged PDFs (98.3%) STILL fail strict accessibility validation?",
-    a: "Simply turning on PDF tags in Word, Google Docs, or InDesign clears only one check. Almost every tagged public PDF we audited still failed on untagged decorative borders or paths (85% of the corpus), missing document titles or languages (69%), skipped heading levels (65%), missing PDF/UA compliance identifiers (58%), unembedded fonts (55%), or tables missing Column/Row Scope (53%).",
+    q: "Can a tagged PDF still fail automated checks?",
+    a: "Yes. Of the 58 tested files with tags, 57 had at least one automated failure. The presence of tags tells you little about whether a table has headers or a link sits in the right place.",
   },
   {
     q: "Which single document out of all 100 public PDFs passed every ISO 14289-1 check?",
-    a: "Virginia Beach City Public Schools' 16-page Middle School Student Handbook (2025–2026), authored cleanly in Microsoft Word for Microsoft 365, passed all 67,160 ISO 14289-1 checks with zero failures and a 100/100 accessibility score—proving that disciplined source-file authoring genuinely works.",
+    a: "The 16-page middle school handbook from Virginia Beach City Public Schools recorded 67,160 passing checks and zero failures. This result applies to the sampled file and the automated tests only.",
   },
   {
-    q: "Why did Colorado, California, and Texas state agency PDFs score so much higher than other sectors?",
-    a: "Those three states already enforce active state accessibility statutes—Colorado HB21-1110 ($3,500 penalties), California AB 434 (biennial Director/CIO homepage certifications), and Texas 1 TAC 206/213. Every sampled state agency PDF in those three states was 100% tagged (averaging 84.5/100, with median just 26 failed checks), though minor technical PDF/UA bugs kept them just shy of zero errors.",
+    q: "What can the study tell us about differences between sectors?",
+    a: "We sampled ten files per category. All ten state agency PDFs had tags. The samples are too small and varied to determine whether a particular law, authoring tool or workflow caused a difference.",
   },
   {
-    q: "Why are two documents marked '$0 Block' (Red tier) in the dataset?",
-    a: "Transparency matters. Two real documents in our 100-PDF corpus hit PDFtoUA's honest upfront scope limits: Dexter Township's 36×48-inch CAD zoning map (oversized engineering vector maps cannot be converted into a linear accessible PDF) and Ohio Virtual Academy's 220-page handbook (exceeds our 150-page single-run limit and should be split by chapter first). PDFtoUA blocks both upfront on-device at $0.",
+    q: "Why are two rows in the CSV missing validation results?",
+    a: "A large-format Dexter Township zoning map and a 220-page Ohio Virtual Academy handbook were outside the tool’s limits. Red in the triageTier column means no result. The files remain in the inventory and are excluded from validation rates.",
   },
   {
     q: "Can journalists, researchers, or universities cite these numbers and download the raw CSV?",
@@ -120,9 +120,9 @@ export default function PublicPdfStudy2026Page() {
         data={buildArticleSchema({
           path: STUDY_2026_PATH,
           headline: AUDIT_STUDY_2026.studyTitle,
-          description: `Empirical ISO 14289-1 and WCAG 2.1 AA audit of ${S.totalDocuments} real public-domain PDFs (${S.totalPages} pages) across 10 sectors.`,
+          description: `Of ${S.totalDocuments} public PDFs sampled across ten sectors, ${S.testedDocuments} completed automated validation. ${S.failingDocuments} had PDF/UA-1 failures.`,
           datePublished: "2026-12-07",
-          dateModified: AUDIT_STUDY_2026.auditDate,
+          dateModified: "2026-12-31",
           articleSection: "Original Accessibility Research",
           about: [
             "PDF Accessibility Statistics",
@@ -137,9 +137,9 @@ export default function PublicPdfStudy2026Page() {
         data={buildDatasetSchema({
           path: STUDY_2026_PATH,
           name: "2026 Public PDF Accessibility Study Dataset (100 Real Public PDFs)",
-          description: `Reproducible empirical dataset of ${S.totalDocuments} real public-sector PDFs (${S.totalPages} pages) audited against ISO 14289-1 (PDF/UA-1) and WCAG 2.1 AA heuristics, with SHA-256 hashes, authoring tools, and source URLs.`,
+          description: `A sample of ${S.totalDocuments} public PDFs with source URLs, file hashes and software metadata. ${S.testedDocuments} completed automated validation and ${S.excludedDocuments} were outside the tool’s limits.`,
           datePublished: "2026-12-07",
-          dateModified: AUDIT_STUDY_2026.auditDate,
+          dateModified: "2026-12-31",
           csvPath: STUDY_2026_CSV_PATH,
           keywords: [
             "PDF accessibility dataset",
@@ -167,36 +167,29 @@ export default function PublicPdfStudy2026Page() {
             Original Empirical Research · Audited {AUDIT_STUDY_2026.auditDate} · Open CC BY 4.0 Dataset
           </p>
           <h1 className={`mt-3.5 ${H1_DISPLAY}`}>
-            2026 State of Public PDF Accessibility.
-            <span className="text-ink-6">
-              {" "}
-              {S.failingDocuments} of {S.totalDocuments} real public PDFs failed.
-            </span>
+            PDF accessibility statistics from 100 public documents
           </h1>
           <p className={`mt-5 max-w-[45rem] ${LEAD}`}>
-            Ahead of the April 2027 and April 2028 federal ADA Title II deadlines, we downloaded and audited{" "}
-            <strong className="font-medium text-ink">
-              {S.totalDocuments} real, publicly posted PDFs ({S.totalPages.toLocaleString()} pages)
-            </strong>{" "}
-            from U.S. cities, state agencies, K-12 school districts, public universities, courts, federal agencies, and
-            public libraries against strict ISO 14289-1 (PDF/UA-1) and WCAG 2.1 AA rules. Only{" "}
-            <strong className="font-medium text-ink">{S.passingDocuments} document passed</strong>—and{" "}
-            <strong className="font-medium text-ink">
-              {S.taggedButFailing} of {S.taggedDocuments} tagged PDFs ({S.taggedFailRatePct}%) still failed.
-            </strong>
+            We sampled {S.totalDocuments} public PDFs across ten categories. Of the {S.testedDocuments} files we could test,
+            {" "}<strong className="font-medium text-ink">{S.failingDocuments} had at least one automated PDF/UA-1 failure</strong>.
+            One passed. A zoning map and a 220-page handbook were outside the tool’s limits.
+          </p>
+          <p className={`mt-3 max-w-[45rem] ${BODY}`}>
+            The sample covers {S.totalPages.toLocaleString("en-US")} pages, including {S.testedPages.toLocaleString("en-US")} tested pages.
+            These figures describe this sample only. They cannot establish national failure rates or legal compliance.
           </p>
 
           <div className="mt-7 flex flex-col gap-2.5 sm:flex-row sm:items-center">
-            <a href={STUDY_2026_CSV_PATH} download className={PRIMARY}>
+            <a href={STUDY_2026_CSV_PATH} download data-oa-event="study_csv_download" className={PRIMARY}>
               <DownloadIcon size={15} />
               Download 100-PDF CSV dataset
             </a>
-            <Link href={GET_STARTED_HREF} className={SECONDARY}>
+            <Link href={CHECKER_PATH} className={SECONDARY}>
               Test your own PDF free
             </Link>
           </div>
           <p className="mt-3 text-[13px] text-ink-6">
-            Every row includes the live public URL and SHA-256 fingerprint for independent verification.
+            Each row includes the source URL and SHA-256 fingerprint. Filter out red rows to reproduce the validation results.
           </p>
         </div>
 
@@ -209,7 +202,7 @@ export default function PublicPdfStudy2026Page() {
                 {S.failRatePct}%
               </dd>
               <p className="mt-1 text-[12.5px] text-ink-5">
-                {S.failingDocuments} of {S.totalDocuments} PDFs ({S.passingDocuments} passed)
+                {S.failingDocuments} of {S.testedDocuments} tested ({S.passingDocuments} passed)
               </p>
             </div>
             <div className={`${RAISED} p-5`}>
@@ -227,7 +220,7 @@ export default function PublicPdfStudy2026Page() {
                 {S.medianFailedChecks.toLocaleString()}
               </dd>
               <p className="mt-1 text-[12.5px] text-ink-5">
-                {S.totalFailedChecksAcrossCorpus.toLocaleString()} total across {S.totalPages.toLocaleString()}p
+                {S.totalFailedChecksAcrossCorpus.toLocaleString()} total across {S.testedPages.toLocaleString()} pages
               </p>
             </div>
             <div className={`${RAISED} p-5`}>
@@ -268,20 +261,20 @@ export default function PublicPdfStudy2026Page() {
                 still failed.
               </h3>
               <p className={`mt-2 ${BODY}`}>
-                More than half of public PDFs ({S.taggedPct}%) now carry a basic tag tree—yet {S.taggedFailRatePct}% of
+                In our tested sample, {S.taggedPct}% had a tag tree—yet {S.taggedFailRatePct}% of
                 those tagged files still fail strict ISO 14289-1 due to untagged decorative borders, missing table
                 Scope, skipped headings, and missing PDF/UA metadata.
               </p>
             </div>
             <div className={`${RAISED} p-6`}>
               <p className="text-[12px] font-medium uppercase tracking-[0.09em] text-primary-text">
-                Finding 02 · State laws visibly move the needle
+                Finding 02 · State agency documents
               </p>
               <h3 className="mt-2 text-[17px] font-medium text-ink">
-                CO, CA &amp; TX state agencies tagged 100% of files (84.5/100 avg)—far above the 48.1 national average.
+                All ten state agency files had tags. Their average checklist score was 84.5 out of 100.
               </h3>
               <p className={`mt-2 ${BODY}`}>
-                Active state statutes (
+                The sample includes agencies in three states. See our guides to{" "}
                 <Link href="/guides/colorado-hb21-1110-pdf-compliance" className={INLINE_LINK}>
                   Colorado HB21-1110
                 </Link>
@@ -293,40 +286,36 @@ export default function PublicPdfStudy2026Page() {
                 <Link href="/guides/texas-1-tac-206-213-pdf-compliance" className={INLINE_LINK}>
                   Texas 1 TAC 206/213
                 </Link>
-                ) cut median failures to just 26 per file—yet tiny PDF/UA gaps (even 1 single check on CA FTB Form 3519)
-                still blocked 100% pass rates.
+                . The median for this group was 26 failed checks per file. The study did not measure the effects of these laws.
               </p>
             </div>
             <div className={`${RAISED} p-6`}>
               <p className="text-[12px] font-medium uppercase tracking-[0.09em] text-primary-text">
-                Finding 03 · Design &amp; academic exports fail hardest
+                Finding 03 · Authoring software
               </p>
               <h3 className="mt-2 text-[17px] font-medium text-ink">
-                InDesign (34% of corpus), LaTeX, PowerPoint, and Google Docs failed 100% of the time.
+                Every file in the InDesign and Illustrator, LaTeX, PowerPoint and Google Docs groups had failures.
               </h3>
               <p className={`mt-2 ${BODY}`}>
-                LaTeX papers averaged 8,504 median failed checks; PowerPoint decks hit 3,029; Google Docs hit 1,004;
-                and all 34 Adobe InDesign PDFs failed (median 513). Only{" "}
+                Median failed checks were 8,504 for LaTeX exports, 3,029 for PowerPoint and 1,004 for Google Docs.
+                The InDesign and Illustrator group had a median of 513. Only{" "}
                 <Link href="/guides/microsoft-word-to-accessible-pdf" className={INLINE_LINK}>
                   Microsoft Word
                 </Link>{" "}
-                produced a zero-error document (1 of 13).
+                produced a zero-error document (1 of 12 tested).
               </p>
             </div>
             <div className={`${RAISED} p-6`}>
               <p className="text-[12px] font-medium uppercase tracking-[0.09em] text-primary-text">
-                Finding 04 · Visual calendars &amp; legacy forms hide huge risk
+                Finding 04 · School calendars
               </p>
               <h3 className="mt-2 text-[17px] font-medium text-ink">
-                1-page K-12 calendars triggered 10,031 errors; 100% of federal court &amp; IRS forms failed.
+                Two calendars from Austin ISD had 16 and 10,031 failures respectively.
               </h3>
               <p className={`mt-2 ${BODY}`}>
-                Color-coded K-12 calendars exported thousands of untagged shape borders, all 4 U.S. Courts AcroForms
-                were completely untagged (35/100 score), and 5 IRS forms used deprecated{" "}
-                <Link href="/pdf-accessibility-errors/dynamic-xfa-form-not-accessible" className={INLINE_LINK}>
-                  Adobe LiveCycle XFA
-                </Link>
-                .
+                Both calendars were two pages long. Repeated drawing objects can generate many failures on a single page.
+                Use the <Link href="/guides/k12-school-district-pdfs" className={INLINE_LINK}>school district checklist</Link>
+                {" "}to test whether families can find dates and interpret symbols.
               </p>
             </div>
           </div>
@@ -336,12 +325,10 @@ export default function PublicPdfStudy2026Page() {
       {/* Chart 1: Breakdown across all 10 Public Sectors */}
       <section aria-labelledby="by-sector-h" className={SITE_COLUMN}>
         <h2 id="by-sector-h" className={H2}>
-          1. Accessibility failure rates across 10 public sectors (10 PDFs each)
+          1. Automated checks by sector
         </h2>
         <p className={`mt-2.5 max-w-[46rem] ${BODY}`}>
-          Ranked by severity (median failed ISO 14289-1 checks per document). Notice how State Agencies with active
-          statutory enforcement achieve 100% tagging and an 84.5 average score, while STEM slides, public library
-          InDesign annual reports, and municipal budgets carry hundreds to thousands of failed checks per file.
+          We selected ten documents per category. Two categories had nine testable files. The bars show median failed checks per tested document. Repeated failures do not directly measure the difficulty of using a file.
         </p>
 
         <div className={`${PLATE} mt-6 p-1.5 sm:p-2`}>
@@ -353,7 +340,7 @@ export default function PublicPdfStudy2026Page() {
                   <div className="md:col-span-4">
                     <p className="text-[14.5px] font-medium text-ink">{row.category}</p>
                     <p className="mt-0.5 text-[12px] text-ink-6">
-                      {row.pages}p · {row.taggedDocs}/10 tagged · avg score {row.avgAllyScore}/100
+                      {row.pages}p · {row.taggedDocs}/{row.docs} tagged · avg score {row.avgAllyScore}/100
                     </p>
                   </div>
                   <div className="md:col-span-5">
@@ -376,7 +363,7 @@ export default function PublicPdfStudy2026Page() {
                           : "border border-warn/25 bg-warn/10 text-warn"
                       }`}
                     >
-                      {row.failingDocs}/10 fail
+                      {row.failingDocs}/{row.docs} fail
                     </span>
                   </div>
                 </div>
@@ -391,11 +378,10 @@ export default function PublicPdfStudy2026Page() {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="max-w-[44rem]">
             <h2 id="top-errors-h" className={H2}>
-              2. Most frequent accessibility errors across the 100 real PDFs
+              2. Common issues in the {S.testedDocuments} tested PDFs
             </h2>
             <p className={`mt-2.5 ${BODY}`}>
-              Every error below links directly to its plain-English troubleshooting guide with Word, Google Docs,
-              InDesign, and Adobe Acrobat Pro fixes.
+              These are troubleshooting categories mapped from the audit. A file can match several guides. The tagging category includes issues inside tagged documents.
             </p>
           </div>
           <Link href="/pdf-accessibility-errors" className={`touch-target relative inline-flex items-center gap-1.5 text-[14px] font-medium text-primary-text ${FOCUS}`}>
@@ -414,7 +400,7 @@ export default function PublicPdfStudy2026Page() {
                 >
                   <div className="md:col-span-5">
                     <span className="text-[14.5px] font-medium text-ink group-hover:text-primary-text">
-                      {spec.errorLabel}
+                      {slug === "tagged-pdf-failed" ? "Missing or problematic PDF tags" : spec.errorLabel}
                     </span>
                     <span className="mt-0.5 block text-[12px] text-ink-6">
                       {spec.category} · {spec.isoClause}
@@ -431,7 +417,7 @@ export default function PublicPdfStudy2026Page() {
                   </div>
                   <div className="flex items-center justify-between gap-2 md:col-span-2 md:justify-end">
                     <span className="font-mono text-[14px] font-semibold tabular-nums text-ink">
-                      {stat.docsAffected}%
+                      {stat.docsAffected}/{S.testedDocuments}
                     </span>
                     <ArrowRightIcon
                       size={14}
@@ -448,11 +434,10 @@ export default function PublicPdfStudy2026Page() {
       {/* Chart 3: Failure Rates by Authoring Software */}
       <section aria-labelledby="by-tool-h" className={SITE_COLUMN}>
         <h2 id="by-tool-h" className={H2}>
-          3. How each authoring tool actually performed (from real PDF metadata)
+          3. Results grouped by authoring software
         </h2>
         <p className={`mt-2.5 max-w-[46rem] ${BODY}`}>
-          We inspected the embedded software producer header on every single PDF to see which creation tools produced
-          clean tags and which ones dumped thousands of errors onto public websites.
+          We grouped tested files by the software recorded in their metadata. The samples differ in length and content, so the figures cannot rank the software itself.
         </p>
 
         <div className={`${PLATE} mt-6 p-1.5 sm:p-2`}>
@@ -507,7 +492,7 @@ export default function PublicPdfStudy2026Page() {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="max-w-[46rem]">
             <h2 id="case-studies-h" className={H2}>
-              4. Real before &amp; after remediation tests (plus honest upfront $0 blocks)
+              4. Remediation examples and files outside the tool’s limits
             </h2>
             <p className={`mt-2.5 ${BODY}`}>
               Auditing is only half the story. Below are verified before-and-after remediation outcomes on real files
@@ -586,7 +571,7 @@ export default function PublicPdfStudy2026Page() {
       {/* Interactive 100-Document Audit Explorer */}
       <section id="explorer" aria-labelledby="explorer-h" className={`${SITE_COLUMN} scroll-mt-24`}>
         <h2 id="explorer-h" className={H2}>
-          5. Explore all {S.totalDocuments} real audited public PDFs
+          5. Explore the {S.totalDocuments} public PDFs
         </h2>
         <p className={`mt-2.5 max-w-[46rem] ${BODY}`}>
           Filter by sector, authoring software, or tagged status—or search any agency, university, school district, or
@@ -625,10 +610,9 @@ export default function PublicPdfStudy2026Page() {
                   selectable text, fonts/links).
                 </li>
                 <li>
-                  <strong className="font-medium text-ink-2">Zero cherry-picking:</strong> Both the lone 100%-passing
-                  Microsoft Word handbook (Virginia Beach City Public Schools) and both Red-tier scope blocks (Dexter
-                  Township 36×48&quot; CAD map and Ohio Virtual Academy 220p handbook) remain transparently reported in
-                  the raw CSV.
+                  <strong className="font-medium text-ink-2">Correction on December 31, 2026.</strong> The original
+                  summary counted two untested files as failures. Rows 17 and 89 now have blank test fields.
+                  We excluded both from the charts, averages and rates. The underlying audit date has not changed.
                 </li>
               </ul>
             </div>
@@ -643,11 +627,8 @@ export default function PublicPdfStudy2026Page() {
                 https://pdftoua.com/research/2026-public-pdf-accessibility-study
               </blockquote>
               <p className="mt-4 text-[13px] leading-[1.55] text-ink-5">
-                Quick stats ready to quote: <strong className="text-ink-2">{S.failRatePct}%</strong> failed ISO
-                14289-1 · <strong className="text-ink-2">{S.taggedFailRatePct}%</strong> of tagged PDFs still failed ·{" "}
-                <strong className="text-ink-2">{S.medianFailedChecks}</strong> median failed checks ·{" "}
-                <strong className="text-ink-2">85%</strong> had untagged shapes/text ·{" "}
-                <strong className="text-ink-2">69%</strong> missed title or language.
+                Of {S.testedDocuments} tested files, {S.failingDocuments} had automated PDF/UA-1 failures, including
+                {" "}{S.taggedButFailing} of {S.taggedDocuments} tagged files. The median was {S.medianFailedChecks} failed checks per tested document.
               </p>
             </div>
           </div>
@@ -662,7 +643,7 @@ export default function PublicPdfStudy2026Page() {
           body: "Get a plain-English audit report, zero-error PDF/UA-1 rebuild, WCAG 2.1 AA web page, and side-by-side Review Studio.",
           primaryLabel: "Get started",
           secondaryHref: "/free-pdf-accessibility-checker",
-          secondaryLabel: "How our ISO 14289-1 audit works",
+          secondaryLabel: "Run a free browser check",
         }}
       />
 

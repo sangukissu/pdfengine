@@ -9,7 +9,7 @@ import {
 } from "@/components/icons";
 import { TabOrderChecker } from "@/components/check/tab-order-checker";
 import { SEO_UPDATED_LABEL, type PdfErrorPageSpec } from "@/data/seo/types";
-import { getErrorPrevalence, STUDY_2026_PATH } from "@/data/research/study-2026";
+import { AUDIT_STUDY_2026, getErrorPrevalence, STUDY_2026_PATH } from "@/data/research/study-2026";
 import {
   buildArticleSchema,
   buildBreadcrumbSchema,
@@ -108,8 +108,8 @@ export function ErrorPageTemplate({ page }: { page: PdfErrorPageSpec }) {
               >
                 <span className="size-1.5 rounded-full bg-primary" aria-hidden="true" />
                 <span>
-                  Found in <strong className="font-semibold text-ink">{prevalence.docsAffected} of 100</strong> real
-                  public PDFs we audited ({prevalence.pctOfCorpus}%)
+                  Related issues flagged in <strong className="font-semibold text-ink">{prevalence.docsAffected} of {AUDIT_STUDY_2026.summary.testedDocuments}</strong>
+                  tested PDFs ({prevalence.pctOfCorpus}%)
                 </span>
                 <span className="inline-flex items-center gap-1 font-medium text-primary-text">
                   View 2026 study

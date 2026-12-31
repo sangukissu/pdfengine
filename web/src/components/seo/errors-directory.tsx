@@ -16,7 +16,7 @@ export interface ErrorDirectoryItem {
   isoClause: string;
   flaggedBy: readonly string[];
   exactMessages: readonly string[];
-  prevalenceDocs: number | null;
+  prevalencePct: number | null;
 }
 
 const CATEGORIES: readonly ("All" | ErrorCategory)[] = [
@@ -204,9 +204,9 @@ export function ErrorsDirectory({ items }: { items: readonly ErrorDirectoryItem[
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-ink-6">
                           <span>{err.flaggedBy.slice(0, 3).join(" · ")}</span>
-                          {err.prevalenceDocs !== null && (
+                          {err.prevalencePct !== null && (
                             <span className="rounded-full border border-primary/20 bg-primary/10 px-2 py-0.5 font-medium text-primary-text">
-                              {err.prevalenceDocs}% of audited PDFs
+                              Related flags in {err.prevalencePct}%
                             </span>
                           )}
                         </div>

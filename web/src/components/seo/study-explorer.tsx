@@ -29,6 +29,7 @@ export function StudyExplorer({
     const list = documents.filter((doc) => {
       if (category !== "All" && doc.category !== category) return false;
       if (tool !== "All" && doc.authoringTool !== tool) return false;
+      if (doc.triageTier === "red" && statusFilter !== "all" && statusFilter !== "red") return false;
       if (statusFilter === "tagged-fail" && !(doc.isTagged && !doc.isoCompliant)) return false;
       if (statusFilter === "untagged" && doc.isTagged) return false;
       if (statusFilter === "pass" && !doc.isoCompliant) return false;
@@ -40,6 +41,10 @@ export function StudyExplorer({
 
     const sorted = [...list];
     sorted.sort((a, b) => {
+      if (sortBy === "failedChecks" || sortBy === "allyScore") {
+        const blocked = Number(a.triageTier === "red") - Number(b.triageTier === "red");
+        if (blocked) return blocked;
+      }
       if (sortBy === "failedChecks") return b.failedChecks - a.failedChecks;
       if (sortBy === "allyScore") return a.allyScore - b.allyScore;
       if (sortBy === "pages") return b.pages - a.pages;
@@ -156,10 +161,10 @@ export function StudyExplorer({
                 className={`mt-1 min-h-11 w-full rounded-lg border border-edge/[0.12] bg-surface-2 px-3 py-1.5 text-[13.5px] text-ink sm:min-h-0 ${FOCUS}`}
               >
                 <option value="all">All documents</option>
-                <option value="tagged-fail">Tagged — yet STILL failed (57)</option>
-                <option value="untagged">Completely untagged (42)</option>
+                <option value="tagged-fail">Tagged with failures (57)</option>
+                <option value="untagged">Untagged (40)</option>
                 <option value="pass">Passed ISO 14289-1 (1)</option>
-                <option value="red">Upfront $0 Red-tier block (2)</option>
+                <option value="red">Not tested (2)</option>
               </select>
             </div>
 
@@ -260,7 +265,7 @@ export function StudyExplorer({
                           : "border border-warn/25 bg-warn/10 text-warn"
                       }`}
                     >
-                      {doc.isTagged ? "Yes" : "No"}
+                      {isRed ? "—" : doc.isTagged ? "Yes" : "No"}
                     </span>
                   </td>
                   <td className="px-3 py-3 text-right font-mono text-[13px] tabular-nums text-ink">
@@ -273,7 +278,7 @@ export function StudyExplorer({
                       </span>
                     ) : isRed ? (
                       <span className="inline-block rounded-full border border-edge/[0.16] bg-surface-3 px-2.5 py-0.5 text-[11.5px] font-medium text-ink-4">
-                        $0 Block
+                        Not tested
                       </span>
                     ) : (
                       <span className="inline-block rounded-full border border-warn/30 bg-warn/10 px-2.5 py-0.5 text-[11.5px] font-medium text-warn">

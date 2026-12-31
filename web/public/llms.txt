@@ -1,15 +1,21 @@
 # PDFtoUA (https://pdftoua.com)
 
-> Replace broken public PDFs with clean WCAG 2.1 AA web pages, Canvas LMS snippets, fillable web forms, and rebuilt PDF/UA-1 files. Passes all 87 automated ISO 14289-1 (PDF/UA-1) checks + side-by-side Review Studio to verify reading order, tables, and alt text in 2 minutes — built for self-serve web agencies, small towns, college instructors, and blank-form healthcare clinics.
+> PDFtoUA checks public PDFs in the browser and offers optional paid remediation. Rebuilds can change page layout. Review reading order, text, descriptions and tables before publishing. Automated results cannot establish WCAG or legal compliance.
+
+## Free tools without sign-in
+- [Batch PDF accessibility checker](/free-pdf-accessibility-checker) screens up to 20 files locally, up to 50 MB and 150 pages each. Nine checks and a CSV inventory. Full PDF/UA validation is separate.
+- [PDF tab order checker](/pdf-accessibility-errors/tab-order-not-set-to-structure) checks the setting on annotated pages. Verify the actual navigation order with a keyboard.
+- [School PDF inventory template](/resources/school-pdf-inventory.csv)
+- [Public service PDF inventory template](/resources/title-ii-pdf-inventory.csv)
 
 ## Original Empirical Research (2026)
 - [2026 State of Public PDF Accessibility Study (100 Real Public PDFs, 2,055 Pages)](/research/2026-public-pdf-accessibility-study)
 - [Download Raw 100-Document Audit Dataset (CSV, CC BY 4.0)](/research/public-pdf-accessibility-study-2026.csv)
-- Key findings: 99 of 100 real public PDFs (99.0%) failed strict ISO 14289-1 validation; 57 of 58 tagged PDFs (98.3%) still failed; median 408 failed checks per file; 1 passing document (Virginia Beach City Public Schools 16p Microsoft Word 365 handbook); CO/CA/TX state agencies achieved 100% tagging (84.5/100 avg score) vs. 48.1/100 corpus average.
+- The December 7 sample included 100 files. Of 98 tested files, 97 had automated PDF/UA-1 failures, including 57 of 58 tagged files. One passed. Two files were outside the tool's limits and are excluded from the rates. The median across the tested files was 421 failed checks. These figures describe the sample only. See the December 31 correction in the methodology.
 
 ## Pricing, Free Trial & Procurement
 - First document free: 1 complete document conversion (up to 5 pages) per signed-in account — test Review Studio, rebuilt PDF/UA-1, WCAG 2.1 AA web page, and Canvas HTML before paying (no card required).
-- One-time non-expiring page packs (all under $1,000 P-card limits): Starter $24 (60 pages, $0.40/p), Pro $89 (300 pages, $0.30/p), Office $349 (1,500 pages, $0.23/p), Department $899 (5,000 pages, $0.18/p), plus custom invoice/PO quotes above 5,000 pages.
+- One-time non-expiring page packs: Starter $24 (60 pages, $0.40/p), Pro $89 (300 pages, $0.30/p), Office $349 (1,500 pages, $0.23/p), Department $899 (5,000 pages, $0.18/p), plus custom invoice/PO quotes above 5,000 pages.
 - Monthly Agency / Team plan: $49/month (200 pages/month, $0.245/p) with forever rollover and 1-click self-serve cancellation via Dodo Customer Portal.
 - Strictly 1 page = 1 credit, scanned or not.
 - Honest upfront $0 blocks on-device: password-locked PDFs, Dynamic XFA forms, PDF portfolios, files over 150 pages, and oversized CAD/GIS maps.
@@ -27,7 +33,6 @@
 - Scope boundary: built for public, instructional, and blank-form files only — never upload private student records (FERPA), identifiable patient data (HIPAA/PHI), or SSNs.
 
 ## Core Tools & Calculators
-- [Free Online PDF/UA & Matterhorn Checker (No Windows PAC 2026 Required)](/free-pdf-accessibility-checker)
 - [Convert PDF to Accessible HTML (WCAG 2.1 AA)](/pdf-to-accessible-html)
 - [Fix Red Canvas Ally PDF Scores](/canvas-ally-pdf-fixer)
 - [Accessible Fillable PDF Forms & WCAG HTML Web Forms](/accessible-pdf-forms)
@@ -54,7 +59,7 @@
 - [ADA Title II April 2027 & 2028 PDF Checklist](/guides/ada-title-ii-april-2027-checklist)
 - [HHS Section 504 Guide: Blank Patient Intake PDFs & Care Guides](/guides/hhs-section-504-healthcare-clinic-pdfs)
 - [PDF/UA-1 (ISO 14289-1) vs. WCAG 2.1 AA Explained](/guides/pdf-ua-vs-wcag)
-- [Colorado HB21-1110 PDF Accessibility Guide ($3,500 Penalties)](/guides/colorado-hb21-1110-pdf-compliance)
+- [Colorado HB21-1110 PDF Accessibility Guide](/guides/colorado-hb21-1110-pdf-compliance)
 - [California AB 434 & Local Brown Act PDF Guide](/guides/california-ab-434-pdf-compliance)
 - [Texas 1 TAC 206 & 213 + Local Town / MUD / ISD PDF Guide](/guides/texas-1-tac-206-213-pdf-compliance)
 - [K-12 School District PDF Accessibility Guide](/guides/k12-school-district-pdfs)

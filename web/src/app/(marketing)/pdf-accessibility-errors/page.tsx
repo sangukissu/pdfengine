@@ -46,7 +46,7 @@ export default function ErrorsHubPage() {
     isoClause: err.isoClause,
     flaggedBy: err.flaggedBy,
     exactMessages: err.exactMessages ?? [],
-    prevalenceDocs: getErrorPrevalence(err.slug)?.docsAffected ?? null,
+    prevalencePct: getErrorPrevalence(err.slug)?.pctOfCorpus ?? null,
   }));
 
   return (

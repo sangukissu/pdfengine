@@ -1,3 +1,4 @@
+import { validationResults } from "./validation-results";
 import rawStudy from "./audit-study-2026.json";
 
 export interface StudySummary {
@@ -107,7 +108,7 @@ export interface AuditStudy2026 {
   documents: StudyDocumentRow[];
 }
 
-export const AUDIT_STUDY_2026 = rawStudy as AuditStudy2026;
+export const AUDIT_STUDY_2026 = validationResults(rawStudy as AuditStudy2026);
 
 export const STUDY_2026_PATH = "/research/2026-public-pdf-accessibility-study";
 export const STUDY_2026_CSV_PATH = "/research/public-pdf-accessibility-study-2026.csv";
