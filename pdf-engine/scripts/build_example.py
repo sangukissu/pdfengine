@@ -2,8 +2,9 @@
 
 Takes a source PDF and either a saved `ast.json` (pass `-` to run fresh `extract_pdf_to_ast`), then
 runs the same steps a paid job runs after reading: `normalize_ast`, the PDF/UA-1 build checked by
-veraPDF + PAC/WCAG checks, the web page, and the web form for forms. Writes everything the gallery
-serves into web/public/examples/<slug>/ and the card's numbers into web/src/data/examples.json.
+veraPDF + PAC/WCAG checks, the web page, and the web form for forms. Publishes only PNG previews in
+web/public/examples/<slug>/ and the card's numbers in web/src/data/examples.json.
+Keep the source and all interactive outputs outside the public site.
 
 Usage (from pdf-engine/):
   [THUMB_PAGE=n] .venv/Scripts/python.exe scripts/build_example.py SLUG SOURCE_PDF AST_JSON_OR_DASH "Kind" "Where it's from" [FIGURES_DIR]
@@ -14,7 +15,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
-import shutil
+import re
 import sys
 import tempfile
 from pathlib import Path
@@ -57,8 +58,9 @@ async def main() -> None:
     slug, src_arg, ast_arg, kind, origin = sys.argv[1:6]
     figs_dir = Path(sys.argv[6]) if len(sys.argv) > 6 else None
     src = Path(src_arg).resolve()
+    if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", slug):
+        raise SystemExit("Expected a lowercase, hyphen-separated example slug")
     out = WEB / "public" / "examples" / slug
-    out.mkdir(parents=True, exist_ok=True)
 
     before = await validate_pdf_ua1(src)
 
@@ -104,23 +106,16 @@ async def main() -> None:
         if not pac.is_clean:
             raise SystemExit(f"{slug}: PAC/WCAG audit failed: {pac.issues}")
 
-        shutil.copyfile(pdf_path, out / "accessible.pdf")
-        html, _ = compile_wcag_html(ast, figure_local_paths=figs)
-        (out / "page.html").write_text(html, encoding="utf-8")
+        # Validate all formats, but never publish a standalone copy of a third-party form.
+        compile_wcag_html(ast, figure_local_paths=figs)
         has_form = any(isinstance(b, FormFieldBlock) for b in ast.blocks)
         if has_form:
-            (out / "web-form.html").write_text(compile_accessible_web_form(ast), encoding="utf-8")
-        elif (out / "web-form.html").exists():
-            (out / "web-form.html").unlink()
-        if (out / "certificate.pdf").exists():
-            (out / "certificate.pdf").unlink()
+            compile_accessible_web_form(ast)
 
-    if src != (out / "original.pdf").resolve():
-        shutil.copyfile(src, out / "original.pdf")
-    # The card shows one page side by side; THUMB_PAGE picks the one that tells the story (a scan).
-    show = int(os.environ.get("THUMB_PAGE", "1"))
-    thumb(out / "original.pdf", out / "original.png", show)
-    thumb(out / "accessible.pdf", out / "accessible.png", show)
+        show = int(os.environ.get("THUMB_PAGE", "1"))
+        out.mkdir(parents=True, exist_ok=True)
+        thumb(src, out / "original.png", show)
+        thumb(pdf_path, out / "accessible.png", show)
 
     entry = {
         "slug": slug,

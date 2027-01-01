@@ -1,6 +1,7 @@
 // Local, signed-out smoke test. E2E_DEPS_DIR points to node_modules with playwright or playwright-core.
 import assert from "node:assert/strict";
 import path from "node:path";
+import { PDFDocument } from "pdf-lib";
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const deps = process.env.E2E_DEPS_DIR || "node_modules";
@@ -9,6 +10,13 @@ const baseURL = process.env.E2E_BASE_URL || "http://localhost:3000";
 assert.ok(["localhost", "127.0.0.1"].includes(new URL(baseURL).hostname));
 const out = process.env.E2E_SCREENSHOT_DIR;
 const browser = await chromium.launch({ headless: true });
+// These inputs are synthetic and stay in memory. The public gallery contains images only.
+async function trialFile(pages) {
+  const pdf = await PDFDocument.create();
+  for (let n = 1; n <= pages; n++) pdf.addPage().drawText(`Example page ${n}`, { x: 40, y: 700 });
+  return { name: "example.pdf", mimeType: "application/pdf", buffer: Buffer.from(await pdf.save()) };
+}
+
 async function checkGuest() {
   const page = await browser.newPage({ baseURL, reducedMotion: "reduce" });
   await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
@@ -137,10 +145,10 @@ async function checkGuest() {
   const input = page.locator('input[type=file]').first();
   await input.setInputFiles({name:"empty.pdf", mimeType:"application/pdf", buffer:Buffer.alloc(0)});
   await page.getByRole("alert").filter({hasText:"empty"}).waitFor();
-  await input.setInputFiles("public/examples/university-syllabus/original.pdf");
+  await input.setInputFiles(await trialFile(6));
   await page.getByText(/exceeds the 5-page trial/).waitFor();
   await page.getByText("Choose another PDF").click();
-  await input.setInputFiles("public/examples/municipal-board-agenda/original.pdf");
+  await input.setInputFiles(await trialFile(3));
   await page.getByText(/View all checks for 3 pages/).waitFor();
   await capture("guest-result");
   await page.locator("summary").click();

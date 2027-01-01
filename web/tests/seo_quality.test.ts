@@ -505,16 +505,15 @@ test("Error encyclopedia uses SEO-friendly /pdf-accessibility-errors slug and al
     }
   }
 
-  // Guard against hosting raw unbranded third-party HTML/form/PDF copies under public/examples/
-  // (Safe Browsing flags standalone government/IRS/court HTML and <form> files as deceptive pages).
+  // Keep interactive third-party content out of every level of the public gallery.
   const examplesRoot = path.resolve("public/examples");
-  for (const dir of fs.readdirSync(examplesRoot, { withFileTypes: true })) {
-    if (!dir.isDirectory()) continue;
-    for (const file of fs.readdirSync(path.join(examplesRoot, dir.name))) {
-      assert.ok(
-        !/\.(html?|pdf)$/i.test(file),
-        `Do not host raw HTML or PDF files in public/examples/${dir.name}/${file}`
-      );
-    }
+  for (const file of fs.readdirSync(examplesRoot, { recursive: true })) {
+    const full = path.join(examplesRoot, file);
+    const info = fs.lstatSync(full);
+    if (info.isDirectory()) continue;
+    assert.ok(info.isFile() && /^(original|accessible)\.png$/.test(path.basename(file)),
+      `Only image previews belong in public/examples. Unexpected file: ${file}`);
+    assert.equal(fs.readFileSync(full).subarray(0, 8).toString("hex"), "89504e470d0a1a0a",
+      `Expected a PNG preview: ${file}`);
   }
 });
