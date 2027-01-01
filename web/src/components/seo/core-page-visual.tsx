@@ -14,11 +14,11 @@ const HTML_DELIVERABLES = [
   {
     icon: FileCodeIcon,
     file: "page.html",
-    title: "Standalone WCAG 2.1 AA Web Page",
+    title: "Standalone HTML page",
     points: [
       "Skip link, semantic landmarks & strict H1–H6 headings",
-      "320px responsive reflow & keyboard-scrollable tables (W3C H43)",
-      "Native W3C <math> MathML + >= 17.7:1 text contrast",
+      "320px responsive reflow and scrollable tables",
+      "MathML for supported equations",
       "Zero third-party scripts or hosted viewer dependencies",
     ],
   },
@@ -36,7 +36,7 @@ const HTML_DELIVERABLES = [
   {
     icon: FileIcon,
     file: "accessible.pdf",
-    title: "Zero-Error PDF/UA-1 (ISO 14289-1)",
+    title: "PDF with automated validation",
     points: [
       "Verified to 0 failed ISO 14289-1 structural checks before download",
       "Embedded Unicode fonts, bookmarks & logical tag tree",
@@ -59,35 +59,30 @@ const HTML_DELIVERABLES = [
 
 const ALLY_CHECKS = [
   {
-    check: "Scanned PDF (0% Red)",
-    whyQuickFixStalls: "Basic OCR adds invisible text only—leaves 0 tags, broken spreads & low contrast",
-    a11yFix: "Deskews scans, splits 2-page spreads, runs Vision OCR & builds full PDF/UA-1 tags",
+    "check": "Scanned page",
+    "whyQuickFixStalls": "Text recognition can miss words",
+    "a11yFix": "Compare names and dates with the source"
   },
   {
-    check: "Untagged PDF",
-    whyQuickFixStalls: "Ally cannot reliably tag complex multi-column readings or syllabus tables",
-    a11yFix: "Rebuilds clean <Document>, headings, lists, footnotes & reading order automatically",
+    "check": "Untagged PDF",
+    "whyQuickFixStalls": "Visual order can differ from speech",
+    "a11yFix": "Navigate the heading list"
   },
   {
-    check: "Missing Table Headers",
-    whyQuickFixStalls: "Ally has no inline table header scope editor for finished PDFs",
-    a11yFix: "Assigns <TH> /Scope (/Col, /Row) & stitches multi-page tables cleanly",
+    "check": "Table headers",
+    "whyQuickFixStalls": "Labels can lose their associations",
+    "a11yFix": "Read a value with its header"
   },
   {
-    check: "Missing Alt Text",
-    whyQuickFixStalls: "Writing descriptions page-by-page across 20 diagrams takes an hour",
-    a11yFix: "Crops every figure with AI draft + bulk Images tab + Decorative toggle in Studio",
+    "check": "Image description",
+    "whyQuickFixStalls": "Text can omit the purpose",
+    "a11yFix": "Compare the description with the lesson"
   },
   {
-    check: "Low Contrast & Headings",
-    whyQuickFixStalls: "Cannot fix faded photocopy ink or skipped H1 → H4 heading ranks",
-    a11yFix: "Enforces >= 17.7:1 body contrast, strict H1–H6 hierarchy & bookmarks",
-  },
-  {
-    check: "Title & Language",
-    whyQuickFixStalls: "Easy inline fix—but leaves the rest of the broken PDF failing",
-    a11yFix: "Sets dc:title, DisplayDocTitle=true, BCP-47 /Lang & foreign-script spans",
-  },
+    "check": "Low contrast",
+    "whyQuickFixStalls": "Images can retain faint text",
+    "a11yFix": "Measure contrast in the final version"
+  }
 ];
 
 const FORM_TIERS = [
@@ -96,7 +91,7 @@ const FORM_TIERS = [
     label: "Supported · Full Dual Output",
     title: "Internal, University, HR & Municipal Forms",
     detail:
-      "Flat printed blanks (Name: ______) and untagged AcroForms rebuild into both a keyboard-fillable PDF/UA-1 (<Form>, /TU, /Tabs /S) and a standalone WCAG 2.1 AA HTML5 web form.",
+      "Flat printed blanks (Name: ______) and untagged AcroForms may be rebuilt as a keyboard-fillable PDF/UA-1 (<Form>, /TU, /Tabs /S) and a standalone HTML5 web form.",
   },
   {
     status: "warn" as const,
@@ -107,10 +102,10 @@ const FORM_TIERS = [
   },
   {
     status: "bad" as const,
-    label: "Blocked Upfront at $0",
+    label: "Check before conversion",
     title: "Dynamic Adobe LiveCycle XFA Forms",
     detail:
-      "Deprecated proprietary XML scripts cannot open reliably outside Adobe Reader. Blocked automatically before payment with instructions to print to flat PDF first.",
+      "Deprecated proprietary XML scripts cannot open reliably outside Adobe Reader. Ask the issuer for a supported alternative.",
   },
 ];
 
@@ -158,7 +153,7 @@ export function CorePageVisual({ kind }: { kind: CoreVisualKind }) {
         <div className={`${RAISED} overflow-hidden`}>
           <div className="border-b border-edge/[0.08] bg-surface-2 px-5 py-3.5">
             <p className="text-[14px] font-medium text-ink">
-              Every Canvas &amp; Blackboard Ally PDF error mapped to PDFtoUA
+              Examples of course PDF checks
             </p>
           </div>
           <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Ally PDF errors comparison">
@@ -166,8 +161,8 @@ export function CorePageVisual({ kind }: { kind: CoreVisualKind }) {
               <thead>
                 <tr className="border-b border-edge/[0.08] bg-surface-2/50">
                   <th scope="col" className="px-5 py-3 font-medium text-ink">Ally gauge flag</th>
-                  <th scope="col" className="px-5 py-3 font-medium text-ink">Why inline Quick Fix stalls</th>
-                  <th scope="col" className="px-5 py-3 font-medium text-ink">What PDFtoUA rebuilds</th>
+                  <th scope="col" className="px-5 py-3 font-medium text-ink">What can go wrong</th>
+                  <th scope="col" className="px-5 py-3 font-medium text-ink">What to test</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-edge/[0.06]">

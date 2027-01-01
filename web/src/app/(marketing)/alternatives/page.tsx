@@ -48,15 +48,15 @@ export const metadata: Metadata = buildSeoMetadata({
 const HUB_FAQS = [
   {
     q: "What is the best PDF accessibility remediation software for small teams and public departments?",
-    a: "For everyday syllabi, agendas, policies, scanned chapters, and standard forms, PDFtoUA offers the fastest self-serve path: your first document (up to 5 pages) is free, non-expiring packs run $24 to $899 (all under $1,000 P-card limits), plus an Agency $49/month plan — with all 87 automated PDF/UA-1 checks passed and matching WCAG 2.1 AA HTML. For glossy print brochures or statutory locked-geometry court/tax forms, pair it with an in-place tool (Equidox or CommonLook) or a specialist manual agency.",
+    a: "Use a sample from your actual backlog. For a reading copy, compare the PDF and HTML. For a signed or fixed-layout document, ask a specialist about in-place repair.",
   },
   {
     q: "Which PDF accessibility tools run on Mac and Chromebook without Windows Adobe Acrobat?",
-    a: "PDFtoUA, DocAccessible, Equidox, and DocAccess run in web browsers across macOS, Windows, and Chromebook. CommonLook PDF and PAC 2026 require Windows desktop setups, while Adobe Acrobat Pro requires desktop licensing on macOS or Windows.",
+    a: "Check browser and operating system requirements with the vendor. Test keyboard navigation and the downloaded output on the devices your team uses.",
   },
   {
     q: "Why do organizations combine automated remediation with manual vendors?",
-    a: "Roughly 85% of public websites and LMS backlogs consist of standard text documents, agendas, syllabi, and scans where paying $10–$25/page to a manual agency wastes budget. Handling that 85% at $0.18–$0.40/page in PDFtoUA reserves your specialist budget for the remaining 10–15% graphic posters, dense maps, and statutory forms.",
+    a: "Routine text and complex forms can require different kinds of review. Budget separately for maps, regulated forms and other documents that need specialist judgment.",
   },
   {
     q: "How should I compare a hosted transcript with a downloadable PDF?",
@@ -174,7 +174,7 @@ export default function AlternativesHubPage() {
           body: "Sign up in seconds (no credit card), convert 1 complete document up to 5 pages free, and inspect Review Studio, rebuilt PDF/UA-1, WCAG HTML, and Canvas output.",
           primaryLabel: "Try 1 document free",
           secondaryHref: "/examples",
-          secondaryLabel: "Inspect before & after files",
+          secondaryLabel: "Compare page previews",
         }}
       />
 

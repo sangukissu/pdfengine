@@ -94,7 +94,7 @@ export function ErrorPageTemplate({ page }: { page: PdfErrorPageSpec }) {
         <Breadcrumbs items={breadcrumbs} />
         <div className="mt-8 max-w-[48rem]">
           <p className={EYEBROW}>
-            PDF Error Guide · {page.category} · Reviewed December 31, 2026
+            PDF Error Guide · {page.category} · Updated January 2027
           </p>
           <h1 className={`mt-3.5 ${H1_DISPLAY}`}>
             {page.h1}
@@ -197,7 +197,7 @@ export function ErrorPageTemplate({ page }: { page: PdfErrorPageSpec }) {
                     <div className={`${RAISED} p-4 sm:p-5`}>
                       <div className="flex items-center gap-2 text-[12px] font-medium uppercase tracking-[0.09em] text-warn">
                         <VolumeIcon size={14} />
-                        Example before repair
+                        Illustrative example before repair
                       </div>
                       <p className="mt-2.5 text-[14px] leading-[1.6] text-ink-3">
                         {page.screenReaderBefore}
@@ -206,7 +206,7 @@ export function ErrorPageTemplate({ page }: { page: PdfErrorPageSpec }) {
                     <div className={`${RAISED} p-4 sm:p-5`}>
                       <div className="flex items-center gap-2 text-[12px] font-medium uppercase tracking-[0.09em] text-good">
                         <VolumeIcon size={14} />
-                        Example after repair
+                        Illustrative example after repair
                       </div>
                       <p className="mt-2.5 text-[14px] leading-[1.6] text-ink-3">
                         {page.screenReaderAfter}

@@ -24,7 +24,7 @@ export const metadata: Metadata = buildSeoMetadata({
   path: PATH,
   title: "Privacy Policy & Data Processing Terms (DPA)",
   description:
-    "How PDFtoUA.com handles account details, uploaded public PDFs, 14-day automatic deletion, instant purge, zero AI model training, subprocessors, and click-through DPA terms.",
+    "How PDFtoUA.com handles account details, uploaded public PDFs, 14-day automatic deletion, early deletion, zero AI model training, subprocessors, and click-through DPA terms.",
   keywords: [
     "pdftoua privacy policy",
     "pdf accessibility data processing addendum",
@@ -46,7 +46,7 @@ const RETENTION_TABLE = {
       "Uploaded PDFs, cropped figures, AST JSON & outputs",
       "Private Cloudflare R2 bucket + D1 metadata row",
       "Automatically deleted 14 days after creation",
-      "Instant purge via \"Delete my files now\" in Studio or Dashboard",
+      "Request early deletion via \"Delete my files now\" in Studio or Dashboard",
     ],
     [
       "Abandoned uploads (never started)",
@@ -77,7 +77,7 @@ const SUBPROCESSOR_TABLE = {
       "Cloudflare, Inc.",
       "Workers compute, D1 SQLite database, private R2 storage & isolated PDF engine containers",
       "Account records, uploaded PDFs & generated outputs (up to 14 days)",
-      "TLS 1.3 in transit, AES-256 at rest, HMAC-signed short-lived access tokens",
+      "TLS in transit, AES-256 at rest, HMAC-signed short-lived access tokens",
     ],
     [
       "Google LLC (Gemini Paid API)",
@@ -129,7 +129,7 @@ export default function PrivacyPage() {
           <h1 className={`mt-3.5 ${H1_DISPLAY}`}>Privacy Policy &amp; Data Processing Terms.</h1>
           <p className={`mt-5 max-w-[44rem] ${LEAD}`}>
             Exact, plain-English disclosure of what {SITE_NAME} ({SITE_URL}) collects, how uploaded public PDFs are
-            processed with zero AI training, when files auto-delete (14 days or instantly on click), and our
+            processed with zero AI training, when files auto-delete (14-day retention with an early deletion option), and our
             click-through Data Processing Terms for business and international buyers.
           </p>
         </div>
@@ -212,12 +212,12 @@ export default function PrivacyPage() {
 
             <section id="retention" aria-labelledby="retention-h" className="scroll-mt-24">
               <h2 id="retention-h" className={H2}>
-                3. Retention Schedule &amp; Instant File Deletion
+                3. Retention Schedule &amp; Early File Deletion
               </h2>
               <p className={`mt-3 max-w-[48rem] ${BODY}`}>
                 Uploaded documents and generated outputs are automatically purged <strong className="font-medium text-ink">14 days</strong>{" "}
                 after creation. You can also click <strong className="font-medium text-ink">Delete my files now</strong>{" "}
-                at any time in Review Studio or your dashboard to immediately remove your source PDF, cropped images,
+                at any time in Review Studio or your dashboard to request removal of your source PDF, cropped images,
                 document JSON, and outputs from Cloudflare R2 and delete the document row from D1. (If a 51–150 page PDF
                 was split into parts sharing one source file, the shared source PDF deletes as soon as the final sibling
                 part is deleted.)
@@ -276,7 +276,7 @@ export default function PrivacyPage() {
                     commercial purposes.
                   </li>
                   <li>
-                    <strong className="font-medium text-ink">Security safeguards:</strong> We maintain TLS 1.3
+                    <strong className="font-medium text-ink">Security safeguards:</strong> We maintain TLS
                     encryption in transit, private Cloudflare R2 AES-256 encryption at rest, per-document authorization
                     checks, HMAC-signed short-lived internal transfer tokens, and strict sandboxed preview headers.
                   </li>
@@ -287,7 +287,7 @@ export default function PrivacyPage() {
                   </li>
                   <li>
                     <strong className="font-medium text-ink">Deletion &amp; incident notice:</strong> You may delete
-                    uploaded documents immediately at any time (and all files auto-delete at 14 days). We will notify
+                    uploaded documents at any time (and all files auto-delete at 14 days). We will notify
                     affected account holders without undue delay upon becoming aware of a confirmed personal-data
                     security breach affecting stored files or account records.
                   </li>
@@ -308,7 +308,7 @@ export default function PrivacyPage() {
               <div className="mt-3 flex max-w-[48rem] flex-col gap-3">
                 <p className={BODY}>
                   Depending on your location, you may have the right to access, correct, export, or delete your account
-                  information, or object to certain processing. You can delete individual documents instantly inside the
+                  information, or object to certain processing. You can request deletion of individual documents inside the
                   app, or email{" "}
                   <a href={`mailto:${SUPPORT_EMAIL}`} className={INLINE_LINK}>
                     {SUPPORT_EMAIL}

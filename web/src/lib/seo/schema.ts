@@ -136,7 +136,7 @@ export function buildSoftwareApplicationSchema(options?: {
       ? { featureList: [...options.featureList] }
       : {
           featureList: [
-            "ISO 14289-1 (PDF/UA-1) automated structural rebuild and zero-error verification",
+            "ISO 14289-1 (PDF/UA-1) automated structural rebuild and automated validation",
             "Standalone WCAG 2.1 AA responsive HTML5 web page export",
             "Canvas, Blackboard, WordPress, Drupal, and CivicPlus paste-ready HTML",
             "Fillable PDF/UA-1 form fields and script-free WCAG 2.1 AA HTML5 web forms",

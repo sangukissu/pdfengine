@@ -44,7 +44,7 @@ const FAQS = [
   {
     q: "Do I need a contract or a sales call?",
     lead: "No. Buy pages by card, or ask for an invoice.",
-    a: "Packs are one-time, from $24 for 60 pages to $899 for 5,000. They never expire and stay under $1,000 P-card limits. Agencies can pay $49 a month for 200 pages that roll over.",
+    a: "Packs are one-time, from $24 for 60 pages to $899 for 5,000. They never expire. Check local purchasing rules before ordering. Agencies can pay $49 a month for 200 pages that roll over.",
   },
   {
     q: "What happens to my files?",
@@ -195,17 +195,17 @@ export const site = {
   },
   compare: {
     chip: "Why switch",
-    title: "Stop fixing PDFs by hand.",
-    lead: "For a 20-page syllabus, compare the work you do, the time you wait and what you pay. These are estimates. Complex files take longer.",
+    title: "Plan your review time.",
+    lead: "For a 20-page syllabus, see how review time changes if you spend one or five minutes per page. These examples exclude conversion time and do not predict how long a particular tool will take.",
     clock: "Hands-on time",
     lanes: [
-      { name: "PDFtoUA", price: "$3.60–$8 in page credits", what: "to review, excluding processing", lo: 2, hi: 2, done: "About 2 minutes" },
-      { name: "Acrobat Pro, by hand", price: "About $20 per seat per month, plus staff time", what: "for manual tagging", lo: 300, hi: 900, done: "5–15 hours" },
+      { name: "One minute per page", price: "Example for a text review", what: "for 20 pages", lo: 20, hi: 20, done: "20 minutes" },
+      { name: "Five minutes per page", price: "Example for a detailed review", what: "for 20 pages", lo: 100, hi: 100, done: "1 hour 40 minutes" },
     ],
     ticks: [
-      [1, "1 min"], [10, "10 min"], [60, "1 hour"], [300, "5 hours"], [900, "15 hours"],
+      [1, "1 min"], [10, "10 min"], [60, "1 hour"], [100, "1h 40m"],
     ] as [number, string][],
-    vendor: { name: "Remediation vendor", price: "$60–$500+ for 20 pages", delivery: "3–10 business days", note: "Estimated turnaround from the vendor. Your review time is separate." },
+    vendor: { name: "Remediation vendor", price: "Request a quote for the same 20 pages", delivery: "Confirm the delivery date", note: "Ask whether the price includes manual testing and corrections." },
   },
 
   pricing: {

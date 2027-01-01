@@ -13,7 +13,9 @@ const pos = (min: number) => Math.log(Math.max(1, min)) / Math.log(END);
 
 function clock(min: number) {
   if (min < 59.5) return `${Math.max(1, Math.round(min))} min`;
-  const h = Math.round(min / 60);
+  const h = Math.floor(Math.round(min) / 60);
+  const remainder = Math.round(min) % 60;
+  if (remainder) return h + "h " + remainder + "m";
   return `${h} ${h === 1 ? "hour" : "hours"}`;
 }
 
@@ -109,7 +111,7 @@ export function Compare() {
             </div>
           </div>
           <p className="cm-note">
-            The 20-page estimate uses the per-page rate of each pack. The smallest pack costs ${PACKS[0].priceUsd} for {PACKS[0].pages} pages.
+            Budget for page credits separately. The smallest pack costs ${PACKS[0].priceUsd} for {PACKS[0].pages} pages.
             {" "}<a href="#pricing">Compare page packs</a>
           </p>
         </div>

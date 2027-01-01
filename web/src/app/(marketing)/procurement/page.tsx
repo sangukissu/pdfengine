@@ -11,7 +11,7 @@ export const metadata: Metadata = buildSeoMetadata({
   path: "/procurement",
   title: "Procurement: P-cards, invoices, POs & data retention",
   description:
-    "Self-serve packs under $1,000 P-card limits, direct invoices/POs, tax-exempt checkout guidance, 14-day auto-deletion + instant purge, and zero AI model training.",
+    "Self-serve packs from $24 to $899 before tax, direct invoices/POs, tax-exempt checkout guidance, 14-day auto-deletion + early deletion, and zero AI model training.",
 });
 
 const FACTS = [
@@ -19,7 +19,7 @@ const FACTS = [
     title: "What we keep, and for how long",
     body: [
       "A file stays on your computer during the browser quick check until you start a fix.",
-      "When you fix a PDF we keep the original, the rebuilt outputs, and our reading of it for 14 days so you can edit in Review Studio and re-download. After 14 days they auto-delete — or click 'Delete my files now' to purge them immediately.",
+      "When you fix a PDF we keep the original, the rebuilt outputs, and our reading of it for 14 days so you can edit in Review Studio and re-download. After 14 days they auto-delete — or click 'Delete my files now' to request earlier deletion and check for confirmation.",
     ],
   },
   {
@@ -32,7 +32,7 @@ const FACTS = [
   {
     title: "P-cards, tax exemption & invoices",
     body: [
-      "Card checkout runs on Dodo Payments, our Merchant of Record, which handles sales tax and emails itemized receipts. Every self-serve pack — up to Department (5,000 pages for $899) — stays safely under standard $1,000 P-card caps.",
+      "Card checkout runs on Dodo Payments, our Merchant of Record, which handles sales tax and emails itemized receipts. Every self-serve pack — up to Department (5,000 pages for $899) — has a listed price below $1,000 before tax. Check your local purchasing rules.",
       "Tax-exempt U.S. school, town, or nonprofit? Email support@pdftoua.com with your exemption certificate for tax removal or refund, or request a direct invoice/PO below.",
     ],
   },
@@ -40,7 +40,7 @@ const FACTS = [
     title: "Standards & honest verification",
     body: [
       `${SITE_NAME} rebuilds public PDFs into tagged ISO 14289-1 (PDF/UA-1) files, WCAG 2.1 AA web pages, and Canvas HTML snippets. Every rebuild passes all 87 automated PDF/UA-1 checks before download unlocks, and digital PDFs verify word and number counts in Studio.`,
-      "Matterhorn 1.1 includes 47 checks requiring human judgment — always review image descriptions, tables, and reading order in Review Studio (~2 minutes) before publishing.",
+      "Matterhorn 1.1 includes 47 checks requiring human judgment — always review image descriptions, tables, and reading order in Review Studio before publishing.",
     ],
   },
 ] as const;

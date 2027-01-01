@@ -517,3 +517,17 @@ test("Error encyclopedia uses SEO-friendly /pdf-accessibility-errors slug and al
       `Expected a PNG preview: ${file}`);
   }
 });
+
+test("Public copy distinguishes reader checks, vendor estimates and rebuild limits", () => {
+  const pages = [...GUIDE_LIST, ...PDF_ERROR_LIST, ...CORE_TOOL_LIST, ...ALTERNATIVE_LIST];
+  for (const page of pages) {
+    assert.doesNotMatch(JSON.stringify(page), /zero-error|eliminates thousands|60% or more of the PDFs|unlimited free rebuilds/i, page.path);
+  }
+  const pricing = fs.readFileSync("src/app/(marketing)/pricing/page.tsx", "utf8");
+  const compile = fs.readFileSync("src/app/api/documents/[id]/compile/route.ts", "utf8");
+  const limit = compile.match(/MAX_REBUILDS_PER_DOC = (\d+)/)?.[1];
+  assert.ok(limit && pricing.includes("up to " + limit + " times per document"));
+  assert.doesNotMatch(pricing, /as many times as needed/i);
+  const costs = fs.readFileSync("src/app/(marketing)/pdf-remediation-cost-calculator/page.tsx", "utf8");
+  assert.doesNotMatch(costs, /\$5–\$25|3–10 business days/);
+});

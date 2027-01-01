@@ -1,3 +1,4 @@
+import { comparisonSources } from "@/data/seo/comparison-sources";
 import Link from "next/link";
 import { CHECKER_PATH } from "@/lib/a11y/inventory";
 import { SEO_UPDATED_LABEL, type AlternativePageSpec } from "@/data/seo/types";
@@ -32,6 +33,7 @@ import {
 } from "./seo-primitives";
 
 export function AlternativePageTemplate({ page }: { page: AlternativePageSpec }) {
+  const source = comparisonSources[page.slug];
   const breadcrumbs = [
     { name: "Home", path: "/" },
     { name: "Alternatives", path: "/alternatives" },
@@ -41,7 +43,7 @@ export function AlternativePageTemplate({ page }: { page: AlternativePageSpec })
   const tocItems = [
     { id: "verdict", label: `Short verdict: PDFtoUA vs. ${page.competitorName}` },
     { id: "feature-matrix", label: "Side-by-side comparison" },
-    { id: "cost-scenarios", label: "Real cost scenarios" },
+    { id: "cost-scenarios", label: "Cost examples" },
     { id: "which-to-choose", label: "When to choose each tool" },
     ...page.sections.map((s) => ({ id: s.id, label: s.heading })),
     { id: "pricing", label: "PDFtoUA pricing" },
@@ -70,13 +72,19 @@ export function AlternativePageTemplate({ page }: { page: AlternativePageSpec })
         <Breadcrumbs items={breadcrumbs} />
         <div className="mt-8 max-w-[48rem]">
           <p className={EYEBROW}>
-            {page.eyebrow} · {SEO_UPDATED_LABEL}
+            {page.eyebrow} · {page.updatedAt.startsWith("2027") ? "Updated January 2027" : SEO_UPDATED_LABEL}
           </p>
           <h1 className={`mt-3.5 ${H1_DISPLAY}`}>
             {page.h1}
             {page.h1Aside && <span className="text-ink-6"> {page.h1Aside}</span>}
           </h1>
           <p className={`mt-5 max-w-[42rem] ${LEAD}`}>{page.intro}</p>
+          {source && (
+            <p className="mt-4 text-sm text-ink-3">
+              <a className="underline underline-offset-4" href={source[1]}>{source[0]}</a>
+               · Vendor information. Confirm current terms before buying.
+            </p>
+          )}
           {page.slug === "docaccess" && (
             <a className="mt-3 inline-block text-sm text-ink-3 underline underline-offset-4"
               href="https://www.civicplus.help/docaccess/docs/docaccess-security-ai-faqs">
@@ -135,7 +143,7 @@ export function AlternativePageTemplate({ page }: { page: AlternativePageSpec })
                 PDFtoUA vs. {page.competitorName}: side-by-side comparison
               </h2>
               <p className="mt-2.5 text-[15px] leading-[1.6] text-ink-5">
-                Comparing pricing structure, workflow, operating system support, layout handling, and deliverables.
+                Compare the same input, deliverables and review effort. Vendor terms can change.
               </p>
               <SeoDataTable
                 table={{
@@ -148,14 +156,14 @@ export function AlternativePageTemplate({ page }: { page: AlternativePageSpec })
 
             <section id="cost-scenarios" aria-labelledby="cost-scenarios-h" className="min-w-0 scroll-mt-24">
               <h2 id="cost-scenarios-h" className={H2}>
-                Real-world budget scenarios
+                Budget examples
               </h2>
               <p className="mt-2.5 text-[15px] leading-[1.6] text-ink-5">
-                How total cost compares across small, medium, and department-scale document backlogs.
+                Use the same sample and review requirements when requesting quotes.
               </p>
               <SeoDataTable
                 table={{
-                  caption: `Typical total cost scenarios (${page.competitorName} vs. PDFtoUA)`,
+                  caption: `Illustrative purchase scenarios (${page.competitorName} vs. PDFtoUA)`,
                   headers: ["Workload scenario", page.competitorName, "PDFtoUA", "Key takeaway"],
                   rows: page.costScenarios.map((c) => [c.scenario, c.competitorCost, c.pdftouaCost, c.note]),
                 }}

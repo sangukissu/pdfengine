@@ -296,7 +296,7 @@ export function LiveShowcase() {
 
       {/* Quiet MoreLink below the plate — exact same cadence as PricingGrid */}
       <div className="mt-4 flex justify-center">
-        <MoreLink href="/examples">See full before and after files</MoreLink>
+        <MoreLink href="/examples">Compare before and after previews</MoreLink>
       </div>
     </section>
   );

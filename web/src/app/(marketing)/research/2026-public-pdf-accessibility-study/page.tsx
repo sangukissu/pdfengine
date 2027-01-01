@@ -302,7 +302,7 @@ export default function PublicPdfStudy2026Page() {
                 <Link href="/guides/microsoft-word-to-accessible-pdf" className={INLINE_LINK}>
                   Microsoft Word
                 </Link>{" "}
-                produced a zero-error document (1 of 12 tested).
+                produced a document with no failed automated checks (1 of 12 tested).
               </p>
             </div>
             <div className={`${RAISED} p-6`}>
@@ -640,7 +640,7 @@ export default function PublicPdfStudy2026Page() {
           eyebrow: "Wondering where your organization's PDFs stand?",
           heading: "Convert your first PDF (up to 5 pages) free.",
           headingAside: "Packs from $24 ($0.18–$0.40/p).",
-          body: "Get a plain-English audit report, zero-error PDF/UA-1 rebuild, WCAG 2.1 AA web page, and side-by-side Review Studio.",
+          body: "Review automated results, compare the rebuilt content with the source and test the exported PDF and HTML separately.",
           primaryLabel: "Get started",
           secondaryHref: "/free-pdf-accessibility-checker",
           secondaryLabel: "Run a free browser check",

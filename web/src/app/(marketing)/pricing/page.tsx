@@ -11,7 +11,7 @@ export const metadata: Metadata = buildSeoMetadata({
   path: "/pricing",
   title: "Pricing: 1 free document, packs from $24, Agency $49/mo",
   description:
-    "Try 1 complete PDF conversion free (up to 5 pages), then buy non-expiring packs from $24 (60p) to $899 (5,000p, under $1,000 P-card limits) or Agency at $49/mo.",
+    "Try 1 complete PDF conversion free (up to 5 pages), then buy non-expiring packs from $24 (60p) to $899 (5,000p, priced below $1,000 before tax) or Agency at $49/mo.",
 });
 
 const PRICING_FAQS: FaqItem[] = [
@@ -33,7 +33,7 @@ const PRICING_FAQS: FaqItem[] = [
   },
   {
     q: "Can I pay with a university or municipal purchasing card (P-card)?",
-    a: "Yes. Every self-serve pack — up to Department (5,000 pages for $899, $0.18/page) — stays safely under standard $1,000 single-transaction P-card limits. Checkout runs through Dodo Payments (our Merchant of Record) with an instant itemized receipt.",
+    a: "Check your organization’s purchasing policy, including taxes and card restrictions. The largest pack is $899 before taxes. Dodo Payments processes card purchases.",
   },
   {
     q: "How do tax-exempt schools, towns, or nonprofits handle sales tax?",
@@ -41,7 +41,7 @@ const PRICING_FAQS: FaqItem[] = [
   },
   {
     q: "Can I edit a fixed document without paying again?",
-    a: "Yes. Once a document is rebuilt you can edit text, headings, tables, and image descriptions inside Review Studio and rebuild your PDF, HTML, and Canvas files as many times as needed at zero extra cost.",
+    a: "Yes. Once a document is rebuilt you can edit text, headings, tables, and image descriptions inside Review Studio and rebuild your PDF, HTML, and Canvas files up to 10 times per document at no extra cost.",
   },
 ];
 
@@ -63,7 +63,7 @@ export default function PricingPage() {
           </h1>
           <p className={`mt-5 max-w-[40rem] ${LEAD}`}>
             <span className="text-ink">Test one complete PDF up to 5 pages free,</span> then choose a one-time pack
-            under $1,000 P-card limits or our $49/month Agency plan. No sales calls.
+            priced below $1,000 before tax or our $49/month Agency plan. No sales calls.
           </p>
         </div>
 

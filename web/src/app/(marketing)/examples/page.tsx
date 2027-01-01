@@ -75,7 +75,7 @@ function ExampleCard({ ex }: { ex: Example }) {
   const skipped = f ? f.pagesTotal - f.pagesCompared : 0;
   const outputs = [
     "Rebuilt PDF/UA-1",
-    "WCAG 2.1 AA web page",
+    "HTML reading copy",
     ...(ex.files.webForm ? ["Accessible HTML5 web form"] : []),
   ];
 
@@ -178,12 +178,12 @@ export default function ExamplesPage() {
           </p>
           <h1 className={`mt-3.5 ${H1_DISPLAY}`}>
             Before and after.
-            <span className="text-ink-6"> Real files, as they came out.</span>
+            <span className="text-ink-6"> Compare the page previews.</span>
           </h1>
           <p className={`mt-5 max-w-[40rem] ${LEAD}`}>
-            <span className="text-ink">Real government, university, K-12, and scanned PDFs—never retouched by hand.</span>{" "}
+            <span className="text-ink">Real government, university, K-12, and scanned PDFs—shown as image previews.</span>{" "}
             Compare side-by-side page previews and automated verification counts below, or run your own PDF (up to 5
-            pages free) to download the rebuilt PDF/UA-1, WCAG 2.1 AA web page, and HTML5 web form for PAC 2026 or your
+            pages free) to download the rebuilt PDF/UA-1, HTML reading copy, and HTML5 web form for PAC 2026 or your
             screen reader. Want broader numbers? See our{" "}
             <Link href="/research/2026-public-pdf-accessibility-study" className={INLINE_LINK}>
               2026 audit of 100 public PDFs

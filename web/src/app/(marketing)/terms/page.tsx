@@ -109,9 +109,9 @@ const TERMS_SECTIONS: readonly LegalSection[] = [
   },
   {
     id: "retention-and-deletion",
-    heading: "8. Automatic 14-Day File Deletion & Instant Purge",
+    heading: "8. 14-Day File Retention and Early Deletion",
     paragraphs: [
-      "Uploaded PDFs, cropped figures, intermediate document JSON, and generated outputs are automatically purged 14 days after creation — or immediately when you click \"Delete my files now\" inside Review Studio or your dashboard. Non-content account, billing ledger, and free-trial claim metadata are retained as needed for accounting, tax, fraud prevention, and trial enforcement.",
+      "Uploaded PDFs, cropped figures, intermediate document JSON, and generated outputs are scheduled for automatic deletion 14 days after creation. You can request earlier deletion by clicking \"Delete my files now\" inside Review Studio or your dashboard. Non-content account, billing ledger, and free-trial claim metadata are retained as needed for accounting, tax, fraud prevention, and trial enforcement.",
       "PDFtoUA is a conversion workflow tool, not permanent cloud backup storage. Always download and archive your finished outputs promptly.",
     ],
   },

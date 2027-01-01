@@ -63,7 +63,7 @@ const SAMPLES: readonly BenchmarkSample[] = [
       {
         name: "Control border & text contrast",
         before: "Hairline light borders failing WCAG 1.4.11",
-        after: ">= 17.7:1 body text and >= 7.2:1 enclosed field borders",
+        after: "Review body text and field border contrast",
       },
     ],
   },
@@ -92,7 +92,7 @@ const SAMPLES: readonly BenchmarkSample[] = [
       {
         name: "Text contrast (WCAG 1.4.3)",
         before: "Faded 1976 grey photocopy background noise",
-        after: "Crisp high-contrast reflowed typography (>= 17.7:1)",
+        after: "Reflowed text for contrast review",
       },
       {
         name: "ISO 14289-1 validation gate",
@@ -131,7 +131,7 @@ const SAMPLES: readonly BenchmarkSample[] = [
       {
         name: "Canvas LMS readiness",
         before: "Red/orange Ally score on multi-page policy document",
-        after: "Zero-error PDF/UA-1 plus paste-ready Canvas Page HTML",
+        after: "PDF with automated checks plus paste-ready Canvas Page HTML",
       },
     ],
   },
@@ -148,7 +148,7 @@ export function SampleCheckerReport() {
           <div className="flex min-w-0 items-center gap-2.5">
             <FileIcon size={16} className="shrink-0 text-primary-text" />
             <p className="text-[14px] font-medium text-ink">
-              Rebuild examples · Full validation after sign-in
+              Illustrative results · Actual findings depend on your document
             </p>
           </div>
           <div role="tablist" aria-label="Sample audited documents" className={`${SEGMENTS} max-w-full flex-wrap`}>

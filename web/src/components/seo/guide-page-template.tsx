@@ -1,3 +1,4 @@
+import { guideSources } from "@/data/seo/guide-sources";
 import { GuideInventory } from "./guide-inventory";
 import Link from "next/link";
 import { CheckIcon } from "@/components/icons";
@@ -34,6 +35,7 @@ import {
 } from "./seo-primitives";
 
 export function GuidePageTemplate({ page }: { page: GuidePageSpec }) {
+  const source = guideSources[page.slug];
   const breadcrumbs = [
     { name: "Home", path: "/" },
     { name: "Guides", path: "/guides" },
@@ -81,13 +83,19 @@ export function GuidePageTemplate({ page }: { page: GuidePageSpec }) {
 
         <div className="mt-8 max-w-[48rem]">
           <p className={EYEBROW}>
-            {page.eyebrow} · {page.readingTime} · {SEO_UPDATED_LABEL}
+            {page.eyebrow} · {page.readingTime} · {page.updatedAt.startsWith("2027") ? "Updated January 2027" : SEO_UPDATED_LABEL}
           </p>
           <h1 className={`mt-3.5 ${H1_DISPLAY}`}>
             {page.h1}
             {page.h1Aside && <span className="text-ink-6"> {page.h1Aside}</span>}
           </h1>
           <p className={`mt-5 max-w-[43rem] ${LEAD}`}>{page.intro}</p>
+          {source && (
+            <p className="mt-4 text-sm text-ink-3">
+              <a className="underline underline-offset-4" href={source[1]}>{source[0]}</a>
+               · Check the current guidance for your situation.
+            </p>
+          )}
 
           <div className="mt-5 flex flex-wrap items-center gap-2 text-[12.5px] text-ink-5">
             <span className="text-ink-6">Standards covered:</span>

@@ -12,106 +12,117 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
       "Heading level skipped (H1 to H3)",
       "Numbered heading skips level",
       "Document has skipped heading levels",
-      "veraPDF 7.4.2-1: Numbered heading levels skipped",
+      "veraPDF 7.4.2-1: Numbered heading levels skipped"
     ],
     metaTitle: "Fix 'Appropriate Nesting — Failed' & Skipped Heading Levels in PDFs",
-    metaDescription:
-      "Plain-English guide to fixing skipped heading levels (veraPDF 7.4.2-1, H1 to H3) in Word, Google Docs, Adobe Acrobat Pro, and PAC 2026.",
+    metaDescription: "Plain-English guide to fixing skipped heading levels (veraPDF 7.4.2-1, H1 to H3) in Word, Google Docs, Adobe Acrobat Pro, and PAC 2026.",
     keywords: [
       "appropriate nesting failed acrobat",
       "verapdf 7.4.2-1 heading skipped",
       "heading level skipped pdf",
       "fix skipped headings pdf accessibility",
-      "h1 to h3 error pac 2026",
+      "h1 to h3 error pac 2026"
     ],
     h1: "Appropriate nesting — Failed (skipped heading).",
     h1Aside: "Keep headings in clean 1 → 2 → 3 outline order.",
-    bluf:
-      "'Appropriate nesting — Failed' means your document jumps over a heading level—like going straight from Heading 1 to Heading 3 without a Heading 2 in between. Screen-reader users navigate long PDFs by jumping from heading to heading, so skipped levels make the outline feel broken or missing sections.",
-    updatedAt: ERROR_REVIEW_DATE,
+    bluf: "'Appropriate nesting — Failed' means your document jumps over a heading level—like going straight from Heading 1 to Heading 3 without a Heading 2 in between. Screen-reader users navigate long PDFs by jumping from heading to heading, so skipped levels make the outline feel broken or missing sections.",
+    updatedAt: "2027-01-01",
     isoClause: "ISO 14289-1 Clause 7.4",
     matterhornCheckpoint: "14-003",
     wcagCriterion: "WCAG 2.1 SC 1.3.1 (Info & Relationships) & SC 2.4.6",
-    flaggedBy: ["Adobe Acrobat Checker", "PAC 2026", "veraPDF (Rule 7.4.2-1)", "Canvas / Blackboard Ally", "PDFtoUA Audit"],
-    screenReaderImpact:
-      "When a blind reader opens the Headings List in NVDA, JAWS, or VoiceOver to skim your report, a jump from H1 straight to H4 makes it sound like major chapters were skipped or hidden.",
-    screenReaderBefore:
-      "'Heading level 1: Annual Report. Heading level 4: Budget Overview. Heading level 2: Appendix.' (confusing, out-of-order outline).",
-    screenReaderAfter:
-      "'Heading level 1: Annual Report. Heading level 2: Budget Overview. Heading level 3: Revenue Breakdown. Heading level 2: Appendix.'",
+    flaggedBy: [
+      "Adobe Acrobat Checker",
+      "PAC 2026",
+      "veraPDF (Rule 7.4.2-1)",
+      "Canvas / Blackboard Ally",
+      "PDFtoUA Audit"
+    ],
+    screenReaderImpact: "When a blind reader opens the Headings List in NVDA, JAWS, or VoiceOver to skim your report, a jump from H1 straight to H4 makes it sound like major chapters were skipped or hidden.",
+    screenReaderBefore: "'Heading level 1: Annual Report. Heading level 4: Budget Overview. Heading level 2: Appendix.' (confusing, out-of-order outline).",
+    screenReaderAfter: "'Heading level 1: Annual Report. Heading level 2: Budget Overview. Heading level 3: Revenue Breakdown. Heading level 2: Appendix.'",
     rootCauses: [
       "Picking 'Heading 3' or 'Heading 4' in Microsoft Word purely because the font looked smaller and nicer than Heading 2.",
       "Pressing Enter after a heading and accidentally leaving an empty Heading tag on the blank line below.",
-      "Styling the document title with Word's 'Title' style instead of Heading 1, so the first real heading starts at Heading 2.",
+      "Styling the document title with Word's 'Title' style instead of Heading 1, so the first real heading starts at Heading 2."
     ],
     manualFixSourceSteps: [
       {
         title: "Use Word or Google Docs headings in numerical order",
-        detail: "Use Heading 1 for the main document title, Heading 2 for major sections, and Heading 3 for subsections. If Heading 2 looks too large visually, change its font size inside the Heading 2 style instead of picking Heading 4.",
+        detail: "Use Heading 1 for the main document title, Heading 2 for major sections, and Heading 3 for subsections. If Heading 2 looks too large visually, change its font size inside the Heading 2 style instead of picking Heading 4."
       },
       {
         title: "Verify your outline in Word's Navigation Pane",
-        detail: "Open View → check Navigation Pane (or Google Docs' left Document Outline) to see every heading level at a glance before exporting.",
-      },
+        detail: "Open View → check Navigation Pane (or Google Docs' left Document Outline) to see every heading level at a glance before exporting."
+      }
     ],
     manualFixAcrobatSteps: [
       {
         title: "Open the Tags panel in Adobe Acrobat Pro",
-        detail: "Expand the tag tree and scan the sequence of `<H1>`, `<H2>`, `<H3>`, `<H4>` items from top to bottom.",
+        detail: "Expand the tag tree and scan the sequence of `<H1>`, `<H2>`, `<H3>`, `<H4>` items from top to bottom."
       },
       {
         title: "Re-level skipped headings via Properties",
-        detail: "Right-click a skipped `<H3>` (that came straight after `<H1>`), choose Properties → Type dropdown → change it to Heading Level 2 (`<H2>`).",
+        detail: "Right-click a skipped `<H3>` (that came straight after `<H1>`), choose Properties → Type dropdown → change it to Heading Level 2 (`<H2>`)."
       },
       {
         title: "Delete any empty heading tags",
-        detail: "Remove any `<H1>`–`<H6>` tag that has no text inside it, then save and re-run the check.",
-      },
+        detail: "Remove any `<H1>`–`<H6>` tag that has no text inside it, then save and re-run the check."
+      }
     ],
-    automatedRebuildDetail:
-      "PDFtoUA automatically sets the opening document heading to a single Heading 1, closes every skipped level (so headings never jump more than one step down), strips empty headings, and builds matching PDF bookmarks.",
+    automatedRebuildDetail: "Compare the heading outline with the original sections. Correct the hierarchy before the final rebuild and retest navigation.",
     verificationChecklist: [
       "The document starts with Heading 1 (`<H1>`).",
       "Going deeper moves one step at a time (`H1 → H2 → H3`); stepping back up (`H3 → H2`) is always allowed.",
-      "Zero empty heading tags exist anywhere in the outline.",
+      "Zero empty heading tags exist anywhere in the outline."
     ],
     conversion: {
-      eyebrow: "Tangled headings in a 40-page report?",
-      heading: "Normalize headings and bookmarks automatically.",
-      headingAside: "1st doc free (≤5p) · packs from $24.",
-      body: "Rebuild strict heading hierarchy plus clickable bookmarks and clean HTML headings—and adjust any level visually in Review Studio.",
-      primaryLabel: "Get started",
-      secondaryHref: "/free-pdf-accessibility-checker",
-      secondaryLabel: "Run nine free checks",
+      eyebrow: "Try a public document",
+      heading: "Check the revised document",
+      body: "Compare the heading outline with the original sections. Compare the saved file with the original before publishing.",
+      primaryLabel: "Check a PDF",
+      secondaryHref: "/examples",
+      secondaryLabel: "Compare page previews"
     },
     faqs: [
       {
         q: "Is going back up from Heading 3 to Heading 2 an accessibility error?",
-        a: "No! Finishing a subsection (`H3`) and starting the next major section (`H2`) is completely normal and valid. Only skipping levels on the way down (`H1 → H3` or `H2 → H4`) fails.",
+        a: "No! Finishing a subsection (`H3`) and starting the next major section (`H2`) is completely normal and valid. Only skipping levels on the way down (`H1 → H3` or `H2 → H4`) fails."
       },
       {
         q: "How do I make Heading 2 smaller in Word without skipping to Heading 3?",
-        a: "Right-click 'Heading 2' in Word's Home ribbon → click Modify → pick your preferred font size and color → click OK. That keeps the visual look you want while preserving proper accessible structure.",
+        a: "Right-click 'Heading 2' in Word's Home ribbon → click Modify → pick your preferred font size and color → click OK. That keeps the visual look you want while preserving proper accessible structure."
       },
       {
         q: "Why did Word's built-in 'Title' style trigger a heading nesting error?",
-        a: "Many Word exports turn the 'Title' style into a plain paragraph instead of Heading 1—meaning your very first real heading starts at Heading 2 with no Heading 1 above it.",
+        a: "Many Word exports turn the 'Title' style into a plain paragraph instead of Heading 1—meaning your very first real heading starts at Heading 2 with no Heading 1 above it."
       },
       {
         q: "Can I adjust a heading level after PDFtoUA rebuilds my document?",
-        a: "Yes. Open the Text tab in Review Studio, switch any block between H1–H6 or paragraph, and click Rebuild for free.",
+        a: "Yes. Open the Text tab in Review Studio, switch any block between H1–H6 or paragraph, and click Rebuild for free."
       },
       {
         q: "Do fixed headings automatically fix missing bookmarks too?",
-        a: "In PDFtoUA, yes—every heading automatically becomes a clickable PDF bookmark. In Acrobat Pro, you must run 'New Bookmarks from Structure' as a separate step.",
-      },
+        a: "Check bookmarks separately after editing headings. A destination may still point to an earlier version of the page."
+      }
     ],
     relatedLinks: [
-      { href: "/pdf-accessibility-errors/multiple-h1-or-missing-h1-heading", label: "Missing H1 or multiple H1 tags", note: "Fixing the opening page-1 heading" },
-      { href: "/pdf-accessibility-errors/bookmarks-missing-long-document", label: "Bookmarks — Failed", note: "Turning clean headings into sidebar bookmarks" },
-      { href: "/pdf-accessibility-errors/empty-tags-and-blank-paragraphs", label: "Empty tags & blank paragraphs", note: "Deleting accidental blank headings" },
-      { href: "/guides/microsoft-word-to-accessible-pdf", label: "Microsoft Word to accessible PDF", note: "Heading style setup in Word" },
-    ],
+      {
+        href: "/pdf-accessibility-errors/multiple-h1-or-missing-h1-heading",
+        label: "Missing H1 or multiple H1 tags"
+      },
+      {
+        href: "/pdf-accessibility-errors/bookmarks-missing-long-document",
+        label: "Bookmarks — Failed"
+      },
+      {
+        href: "/pdf-accessibility-errors/empty-tags-and-blank-paragraphs",
+        label: "Empty tags & blank paragraphs"
+      },
+      {
+        href: "/guides/microsoft-word-to-accessible-pdf",
+        label: "Microsoft Word to accessible PDF"
+      }
+    ]
   },
 
   "tab-order-not-set-to-structure": {
@@ -125,105 +136,115 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
       "Tab order entry in page with annotations not set to S",
       "Page with annotations does not have Tabs entry set to S",
       "Tab order is not consistent with the structure order",
-      "veraPDF 7.18.3-1: Page dictionary Tabs entry not set to S",
+      "veraPDF 7.18.3-1: Page dictionary Tabs entry not set to S"
     ],
     metaTitle: "PDF Tab Order Failed? Check Pages and Fix in Acrobat",
-    metaDescription:
-      "Find which PDF pages have annotations with missing or incorrect tab order. Check locally for free, set Use Document Structure in Acrobat and retest with Tab.",
+    metaDescription: "Find which PDF pages have annotations with missing or incorrect tab order. Check locally for free, set Use Document Structure in Acrobat and retest with Tab.",
     keywords: [
       "tab order failed acrobat",
       "verapdf 7.18.3-1 tabs entry",
       "tab order not consistent with structure order",
       "fix pdf tab order use document structure",
-      "pac 2026 tabs entry not set to s",
+      "pac 2026 tabs entry not set to s"
     ],
     h1: "How to fix “Tab order failed” in a PDF",
-    bluf:
-      "In Acrobat Pro, select the affected page thumbnails. Open Page Properties, choose Tab Order, then select Use Document Structure and save. A single link can trigger this PDF/UA-1 warning even on a page with no form fields.",
-    updatedAt: ERROR_REVIEW_DATE,
+    bluf: "In Acrobat Pro, select the affected page thumbnails. Open Page Properties, choose Tab Order, then select Use Document Structure and save. A single link can trigger this PDF/UA-1 warning even on a page with no form fields.",
+    updatedAt: "2027-01-01",
     isoClause: "ISO 14289-1 Clause 7.18.3",
     matterhornCheckpoint: "09-001, 28-001, 28-008 and 28-009",
     wcagCriterion: "WCAG 2.1 SC 2.4.3 (Focus Order)",
-    flaggedBy: ["Adobe Acrobat Checker", "PAC 2026", "veraPDF (Rule 7.18.3-1)", "PDFtoUA Audit"],
-    screenReaderImpact:
-      "People who cannot use a mouse rely on the Tab key to jump from link to link and form box to form box. When tab order is wrong, the cursor bounces wildly from a sidebar link to a footer email and back to page top.",
-    screenReaderBefore:
-      "Pressing Tab jumps from 'First Name' → 'Signature Date' at the bottom → back up to 'Last Name' → then a footer URL.",
-    screenReaderAfter:
-      "Pressing Tab moves smoothly in exact order: 'First Name' → 'Last Name' → 'Email' → 'Signature Date' → links in natural reading order.",
+    flaggedBy: [
+      "Adobe Acrobat Checker",
+      "PAC 2026",
+      "veraPDF (Rule 7.18.3-1)",
+      "PDFtoUA Audit"
+    ],
+    screenReaderImpact: "People who cannot use a mouse rely on the Tab key to jump from link to link and form box to form box. When tab order is wrong, the cursor bounces wildly from a sidebar link to a footer email and back to page top.",
+    screenReaderBefore: "Pressing Tab jumps from 'First Name' → 'Signature Date' at the bottom → back up to 'Last Name' → then a footer URL.",
+    screenReaderAfter: "Pressing Tab moves smoothly in exact order: 'First Name' → 'Last Name' → 'Email' → 'Signature Date' → links in natural reading order.",
     rootCauses: [
       "An exported page has a working link but no tab order setting.",
       "An author selected row or column order. PDF/UA-1 expects structure order for pages with annotations.",
-      "An inserted page kept a different setting from the rest of the packet.",
+      "An inserted page kept a different setting from the rest of the packet."
     ],
     manualFixSourceSteps: [
       {
         title: "In Adobe InDesign",
-        detail: "Check 'Use Structure for Tab Order' inside File → Export → Adobe PDF (Interactive) before exporting.",
+        detail: "Check 'Use Structure for Tab Order' inside File → Export → Adobe PDF (Interactive) before exporting."
       },
       {
         title: "In Microsoft Word or Google Docs",
-        detail: "Word and Google Docs don't offer a page tab-order checkbox—always check Tab Order after export whenever your document has clickable links or form fields.",
-      },
+        detail: "Word and Google Docs don't offer a page tab-order checkbox—always check Tab Order after export whenever your document has clickable links or form fields."
+      }
     ],
     manualFixAcrobatSteps: [
       {
         title: "Open Page Thumbnails",
-        detail: "Click the stacked-pages icon (Page Thumbnails) in Adobe Acrobat Pro.",
+        detail: "Click the stacked-pages icon (Page Thumbnails) in Adobe Acrobat Pro."
       },
       {
         title: "Select pages with annotations",
-        detail: "Select the pages listed in the report. For the whole file, click a thumbnail and press Ctrl+A (Cmd+A on Mac). Right-click the selection and choose Page Properties.",
+        detail: "Select the pages listed in the report. For the whole file, click a thumbnail and press Ctrl+A (Cmd+A on Mac). Right-click the selection and choose Page Properties."
       },
       {
         title: "Choose 'Use Document Structure'",
-        detail: "Click the Tab Order tab, select 'Use Document Structure', click OK, and save your PDF.",
-      },
+        detail: "Click the Tab Order tab, select 'Use Document Structure', click OK, and save your PDF."
+      }
     ],
-    automatedRebuildDetail:
-      "A rebuild uses document structure for tab order. Check the new links and fields against the original. If a signature field is reached before the applicant name, inspect the underlying tag order even when the page setting is correct.",
+    automatedRebuildDetail: "Read links and fields in sequence using Tab and Shift+Tab. Check the order in the actual viewer even when the structure setting passes.",
     verificationChecklist: [
       "Every page with links or form fields is set to 'Use Document Structure' under Page Properties → Tab Order.",
       "Pressing Tab repeatedly in Adobe Reader or Chrome moves the focus box in exact reading order.",
-      "Both Adobe Acrobat and PAC 2026 show green on Tab Order.",
+      "Both Adobe Acrobat and PAC 2026 show green on Tab Order."
     ],
     conversion: {
-      eyebrow: "Fixing forms or link-heavy documents?",
-      heading: "Automatic keyboard tab order on every page.",
-      headingAside: "1st doc free (≤5p) · packs from $24.",
-      body: "Get verified PDF/UA-1 tab order, tagged links, fillable form boxes, and a keyboard-accessible HTML web page together.",
-      primaryLabel: "Get started",
-      secondaryHref: "/accessible-pdf-forms",
-      secondaryLabel: "Explore accessible PDF forms",
+      eyebrow: "Try a public document",
+      heading: "Check the revised document",
+      body: "Read links and fields in sequence using Tab and Shift+Tab. Compare the saved file with the original before publishing.",
+      primaryLabel: "Check a PDF",
+      secondaryHref: "/examples",
+      secondaryLabel: "Compare page previews"
     },
     faqs: [
       {
         q: "Why did my PDF fail Tab Order even though it has zero form fields?",
-        a: "Clickable web links, email links, and footnote links count as interactive elements too. Any page with even one clickable URL needs its tab order set to Document Structure.",
+        a: "Clickable web links, email links, and footnote links count as interactive elements too. Any page with even one clickable URL needs its tab order set to Document Structure."
       },
       {
         q: "Does choosing 'Use Document Structure' fix tab order if my Tags tree is scrambled?",
-        a: "No—setting 'Use Document Structure' simply tells the PDF viewer to follow your Tags tree. If links or form fields are sitting out of order inside the Tags panel, you must move them into the right spot too.",
+        a: "No—setting 'Use Document Structure' simply tells the PDF viewer to follow your Tags tree. If links or form fields are sitting out of order inside the Tags panel, you must move them into the right spot too."
       },
       {
         q: "Can I use the Fix command for tab order in Acrobat?",
-        a: "Yes! On simple documents, Acrobat's built-in Fix sets all pages to Use Document Structure in one click. Just re-test in PAC 2026 or veraPDF if you have forms or links to confirm every link and widget is properly tagged.",
+        a: "Yes! On simple documents, Acrobat's built-in Fix sets all pages to Use Document Structure in one click. Just re-test in PAC 2026 or veraPDF if you have forms or links to confirm every link and widget is properly tagged."
       },
       {
-        q: "How can I test keyboard tab order myself in 15 seconds?",
-        a: "Open your PDF in Chrome, Edge, or Adobe Reader, click near the top of page 1, take your hand off the mouse, and press Tab repeatedly. Watch where the blue focus box lands.",
+        q: "How can I test keyboard tab order myself?",
+        a: "Open your PDF in Chrome, Edge, or Adobe Reader, click near the top of page 1, take your hand off the mouse, and press Tab repeatedly. Watch where the blue focus box lands."
       },
       {
         q: "What does “Pages with Annots have Tab order S” mean?",
-        a: "Annots refers to annotations, including links, notes and form widgets. S means structure order. The page setting tells a viewer to use the tag sequence, so test that sequence separately.",
-      },
+        a: "Annots refers to annotations, including links, notes and form widgets. S means structure order. The page setting tells a viewer to use the tag sequence, so test that sequence separately."
+      }
     ],
     relatedLinks: [
-      { href: "/pdf-accessibility-errors/untagged-link-or-form-annotation", label: "Untagged links & form fields", note: "Tagging interactive elements alongside tab order" },
-      { href: "/pdf-accessibility-errors/logical-reading-order-needs-manual-check", label: "Logical reading order check", note: "Verifying the underlying sequence" },
-      { href: "/accessible-pdf-forms", label: "Accessible PDF & web forms", note: "Keyboard-friendly forms without Acrobat" },
-      { href: "/free-pdf-accessibility-checker", label: "Free PDF accessibility checker", note: "Check tags, labels and seven more features" },
-    ],
+      {
+        href: "/pdf-accessibility-errors/untagged-link-or-form-annotation",
+        label: "Untagged links & form fields"
+      },
+      {
+        href: "/pdf-accessibility-errors/logical-reading-order-needs-manual-check",
+        label: "Logical reading order check"
+      },
+      {
+        href: "/accessible-pdf-forms",
+        label: "Accessible PDF & web forms"
+      },
+      {
+        href: "/free-pdf-accessibility-checker",
+        label: "Free PDF accessibility checker"
+      }
+    ]
   },
 
   "logical-reading-order-needs-manual-check": {
@@ -234,109 +255,118 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
     exactMessages: [
       "Logical reading order — Needs manual check",
       "Reading order does not match visual layout",
-      "Multi-column text reads across columns",
+      "Multi-column text reads across columns"
     ],
     metaTitle: "Fix 'Logical Reading Order — Needs Manual Check' in Acrobat & PDFs",
-    metaDescription:
-      "Why Adobe Acrobat always flags 'Logical reading order — Needs manual check', how to verify reading order in 2 minutes, and how to fix scrambled multi-column PDFs.",
+    metaDescription: "Why Adobe Acrobat always flags 'Logical reading order — Needs manual check', how to verify reading order, and how to fix scrambled multi-column PDFs.",
     keywords: [
       "logical reading order needs manual check",
       "fix pdf reading order adobe acrobat",
       "multi column pdf reading order screen reader",
-      "tags panel vs reading order panel acrobat",
+      "tags panel vs reading order panel acrobat"
     ],
     h1: "Logical reading order — Needs manual check.",
     h1Aside: "Why Acrobat always flags it—and how to verify it fast.",
-    bluf:
-      "Adobe Acrobat ALWAYS marks 'Logical reading order — Needs manual check' with a blue question mark because no automated tool can judge whether a two-column newsletter, sidebar, or callout box makes sense in the order it reads aloud. You have to check the Tags sequence (not just the visual Order panel) and confirm it flows naturally.",
-    updatedAt: ERROR_REVIEW_DATE,
+    bluf: "Logical reading order requires a person to compare the tag sequence with the intended meaning. Follow the text through columns, side notes and page breaks.",
+    updatedAt: "2027-01-01",
     isoClause: "ISO 14289-1 Clause 7.2",
     matterhornCheckpoint: "Checkpoint 09",
     wcagCriterion: "WCAG 2.1 SC 1.3.2 (Meaningful Sequence)",
-    flaggedBy: ["Adobe Acrobat Checker", "PAC 2026 (Screen Reader Preview)", "PDFtoUA Review Studio"],
-    screenReaderImpact:
-      "When reading order breaks on a two-column brochure or syllabus, a screen reader jumps to a footnote before finishing the sentence, reads a right-hand sidebar before the page title, or alternates left-column and right-column lines.",
-    screenReaderBefore:
-      "'Page 4. Call 555-0199 today! In 1976, NASA launched… [jumps to sidebar] Hours: Mon–Fri… [back to sentence] …a major structural analysis program.'",
-    screenReaderAfter:
-      "Main article reads completely down column 1, then column 2, followed cleanly by the Contact & Hours callout box.",
+    flaggedBy: [
+      "Adobe Acrobat Checker",
+      "PAC 2026 (Screen Reader Preview)",
+      "PDFtoUA Review Studio"
+    ],
+    screenReaderImpact: "When reading order breaks on a two-column brochure or syllabus, a screen reader jumps to a footnote before finishing the sentence, reads a right-hand sidebar before the page title, or alternates left-column and right-column lines.",
+    screenReaderBefore: "'Page 4. Call 555-0199 today! In 1976, NASA launched… [jumps to sidebar] Hours: Mon–Fri… [back to sentence] …a major structural analysis program.'",
+    screenReaderAfter: "Main article reads completely down column 1, then column 2, followed cleanly by the Contact & Hours callout box.",
     rootCauses: [
       "Text boxes dragged onto a page in Canva, PowerPoint, or InDesign in random order (exported in creation order rather than top-to-bottom).",
       "Two- or three-column layouts exported without defining column flow.",
-      "Confusing Acrobat's visual 'Order' panel with the 'Tags' panel—screen readers actually follow the Tags panel!",
+      "Confusing Acrobat's visual 'Order' panel with the 'Tags' panel—screen readers actually follow the Tags panel!"
     ],
     manualFixSourceSteps: [
       {
         title: "In Microsoft Word, avoid floating text boxes",
-        detail: "Keep text in the main document flow using real columns (Layout → Columns) instead of floating text boxes, which often jump to the bottom of the reading order.",
+        detail: "Keep text in the main document flow using real columns (Layout → Columns) instead of floating text boxes, which often jump to the bottom of the reading order."
       },
       {
         title: "In Adobe InDesign, build the Articles panel",
-        detail: "Open Window → Articles, drag frames in exact top-to-bottom reading sequence, and check 'Use for Reading Order in Tagged PDF'.",
+        detail: "Open Window → Articles, drag frames in exact top-to-bottom reading sequence, and check 'Use for Reading Order in Tagged PDF'."
       },
       {
         title: "In PowerPoint, verify the Reading Order Pane",
-        detail: "Open Review → Check Accessibility → Reading Order Pane (Windows) and drag items into exact top-to-bottom order for every slide.",
-      },
+        detail: "Open Review → Check Accessibility → Reading Order Pane (Windows) and drag items into exact top-to-bottom order for every slide."
+      }
     ],
     manualFixAcrobatSteps: [
       {
         title: "Always check the Tags panel (not just the visual Order panel)",
-        detail: "Open the Tags panel in Acrobat Pro, click the first tag, and tap the Down Arrow key through the tree. Watch the pink highlight box move across your page—that exact path is what screen readers follow.",
+        detail: "Open the Tags panel in Acrobat Pro, click the first tag, and tap the Down Arrow key through the tree. Watch the pink highlight box move across your page—that exact path is what screen readers follow."
       },
       {
         title: "Drag misplaced tags into the right order",
-        detail: "If a sidebar or heading highlights out of sequence, drag its tag up or down inside the Tags tree until the Down Arrow path reads logically from start to finish.",
+        detail: "If a sidebar or heading highlights out of sequence, drag its tag up or down inside the Tags tree until the Down Arrow path reads logically from start to finish."
       },
       {
         title: "Mark as Passed once verified",
-        detail: "Return to the Accessibility Checker panel, right-click 'Logical Reading Order' → click Pass.",
-      },
+        detail: "Return to the Accessibility Checker panel, right-click 'Logical Reading Order' → click Pass."
+      }
     ],
-    automatedRebuildDetail:
-      "PDFtoUA's column-zone detector automatically separates multi-column pages into clean top-to-bottom reading order, strips running headers/footers, and gives you a Reading order tab in Review Studio where you can inspect the sequence of blocks.",
+    automatedRebuildDetail: "Follow one paragraph across the column boundary. Inspect captions, sidebars and footnotes independently in the saved PDF and HTML.",
     verificationChecklist: [
       "Stepping down the Tags tree highlights every heading, paragraph, column, and table in logical human sequence.",
       "Running page headers, footers, and page numbers never interrupt mid-sentence.",
-      "Check the order in Review Studio, then listen to the downloaded PDF in NVDA or VoiceOver.",
+      "Check the order in Review Studio, then listen to the downloaded PDF in NVDA or VoiceOver."
     ],
     conversion: {
-      eyebrow: "Scrambled multi-column brochures or articles?",
-      heading: "Fix reading order and inspect the spoken script side by side.",
-      headingAside: "1st doc free (≤5p) · packs from $24.",
-      body: "Review Studio shows a text preview of the reading order next to your original page so verifying reading order takes seconds.",
-      primaryLabel: "Get started",
+      eyebrow: "Try a public document",
+      heading: "Check the revised document",
+      body: "Follow one paragraph across the column boundary. Compare the saved file with the original before publishing.",
+      primaryLabel: "Check a PDF",
       secondaryHref: "/examples",
-      secondaryLabel: "See real before & after files",
+      secondaryLabel: "Compare page previews"
     },
     faqs: [
       {
         q: "Can I ever make 'Logical reading order — Needs manual check' go away automatically in Acrobat?",
-        a: "No—Adobe Acrobat flags Logical Reading Order and Color Contrast as 'Needs manual check' on 100% of PDFs by design. You must visually inspect the sequence and manually mark it Pass.",
+        a: "No—Adobe Acrobat flags Logical Reading Order and Color Contrast as 'Needs manual check' on 100% of PDFs by design. You must visually inspect the sequence and manually mark it Pass."
       },
       {
         q: "Should I fix reading order in Acrobat's Tags panel or the Order (Z-order) panel?",
-        a: "Always fix the Tags panel first! Screen readers like JAWS, NVDA, and VoiceOver read the Tags tree. Dragging items inside Acrobat's visual Order panel can actually scramble visual layers (hiding text behind background boxes).",
+        a: "Always fix the Tags panel first! Screen readers like JAWS, NVDA, and VoiceOver read the Tags tree. Dragging items inside Acrobat's visual Order panel can actually scramble visual layers (hiding text behind background boxes)."
       },
       {
         q: "How do I test reading order on a Mac without installing NVDA?",
-        a: "Use PAC 2026's Screen Reader Preview (Windows), macOS built-in VoiceOver (`Cmd+F5`), or another screen reader. Review Studio’s Reading order tab gives you a text preview.",
+        a: "Use PAC 2026's Screen Reader Preview (Windows), macOS built-in VoiceOver (`Cmd+F5`), or another screen reader. Review Studio’s Reading order tab gives you a text preview."
       },
       {
-        q: "Why do two-page scanned book chapters always fail reading order?",
-        a: "When two facing book pages are photocopied side-by-side onto one landscape page, basic OCR reads line 1 of page 14 straight into line 1 of page 15. PDFtoUA splits two-page spreads left-to-right automatically before reading.",
+        q: "Why do two-page scanned book chapters sometimes fail reading order?",
+        a: "A spread can be mistaken for one wide page. Read across the gutter and check that the left page finishes before the right begins."
       },
       {
         q: "What if a magazine or newsletter has pull-quotes in the middle of a column?",
-        a: "Move the pull-quote cleanly after the paragraph it relates to (or mark duplicate decorative pull-quotes as Artifacts if the exact same sentence already appears in the body text).",
-      },
+        a: "Move the pull-quote cleanly after the paragraph it relates to (or mark duplicate decorative pull-quotes as Artifacts if the exact same sentence already appears in the body text)."
+      }
     ],
     relatedLinks: [
-      { href: "/pdf-accessibility-errors/running-headers-footers-not-artifacted", label: "Running headers read mid-sentence", note: "Stopping page footers from breaking flow" },
-      { href: "/pdf-accessibility-errors/tab-order-not-set-to-structure", label: "Tab order — Failed", note: "Matching Tab key order to reading order" },
-      { href: "/pdf-accessibility-errors/color-contrast-needs-manual-check", label: "Color contrast — Needs manual check", note: "Acrobat's other permanent manual check" },
-      { href: "/guides/indesign-to-accessible-pdf", label: "InDesign Articles reading order", note: "Setting reading order before exporting" },
-    ],
+      {
+        href: "/pdf-accessibility-errors/running-headers-footers-not-artifacted",
+        label: "Running headers read mid-sentence"
+      },
+      {
+        href: "/pdf-accessibility-errors/tab-order-not-set-to-structure",
+        label: "Tab order — Failed"
+      },
+      {
+        href: "/pdf-accessibility-errors/color-contrast-needs-manual-check",
+        label: "Color contrast — Needs manual check"
+      },
+      {
+        href: "/guides/indesign-to-accessible-pdf",
+        label: "InDesign Articles reading order"
+      }
+    ]
   },
 
   "list-numbering-and-lbl-lbody-failed": {
@@ -349,106 +379,116 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
       "Lbl and LBody — Failed",
       "List numbering is not structured properly",
       "LI element must be a child of L",
-      "veraPDF 7.2-17 to 7.2-20: Invalid L / LI / Lbl / LBody list hierarchy",
+      "veraPDF 7.2-17 to 7.2-20: Invalid L / LI / Lbl / LBody list hierarchy"
     ],
     metaTitle: "Fix 'List Items — Failed' & 'Lbl and LBody — Failed' in PDFs",
-    metaDescription:
-      "Plain-English fix for broken bullet lists, numbered legal outlines, and 'Lbl and LBody — Failed' (veraPDF 7.2-20) in Word, Adobe Acrobat Pro, and PAC 2026.",
+    metaDescription: "Plain-English fix for broken bullet lists, numbered legal outlines, and 'Lbl and LBody — Failed' (veraPDF 7.2-20) in Word, Adobe Acrobat Pro, and PAC 2026.",
     keywords: [
       "lbl and lbody failed acrobat",
       "verapdf 7.2-20 list structure",
       "list items failed pdf accessibility",
       "fix broken bullet list pdf/ua",
-      "nested list pdf accessibility",
+      "nested list pdf accessibility"
     ],
     h1: "List items or Lbl/LBody — Failed.",
     h1Aside: "Turn typed dashes and broken bullets into real accessible lists.",
-    bluf:
-      "'List items — Failed' or 'Lbl and LBody — Failed' means your bulleted or numbered list isn't structured properly inside the PDF's accessibility outline—either because bullets were typed manually with dashes/spaces, nested sub-lists broke across pages, or list bullets weren't separated from their text.",
-    updatedAt: ERROR_REVIEW_DATE,
+    bluf: "'List items — Failed' or 'Lbl and LBody — Failed' means your bulleted or numbered list isn't structured properly inside the PDF's accessibility outline—either because bullets were typed manually with dashes/spaces, nested sub-lists broke across pages, or list bullets weren't separated from their text.",
+    updatedAt: "2027-01-01",
     isoClause: "ISO 14289-1 §§ 7.2 and 7.6",
     matterhornCheckpoint: "09-005 and checkpoint 16",
     wcagCriterion: "WCAG 2.1 SC 1.3.1 (Info & Relationships)",
-    flaggedBy: ["Adobe Acrobat Checker", "PAC 2026", "veraPDF (Rules 7.2-17 to 7.2-20)", "PDFtoUA Audit"],
-    screenReaderImpact:
-      "Properly tagged lists tell blind readers 'List of 5 items — item 1 of 5' and let them jump to the end of a long checklist with one key. Broken lists either mash all items into one confusing run-on paragraph or announce 'list of 1 item' five separate times.",
-    screenReaderBefore:
-      "'List of 1 item: n Apply online. List of 1 item: n Pay fee. List of 1 item: n Upload ID.' (Wingdings bullet read as 'n', list split into fragments).",
-    screenReaderAfter:
-      "'List with 3 items. 1: Apply online. 2: Pay fee. 3: Upload ID. Out of list.'",
+    flaggedBy: [
+      "Adobe Acrobat Checker",
+      "PAC 2026",
+      "veraPDF (Rules 7.2-17 to 7.2-20)",
+      "PDFtoUA Audit"
+    ],
+    screenReaderImpact: "Properly tagged lists tell blind readers 'List of 5 items — item 1 of 5' and let them jump to the end of a long checklist with one key. Broken lists either mash all items into one confusing run-on paragraph or announce 'list of 1 item' five separate times.",
+    screenReaderBefore: "'List of 1 item: n Apply online. List of 1 item: n Pay fee. List of 1 item: n Upload ID.' (Wingdings bullet read as 'n', list split into fragments).",
+    screenReaderAfter: "'List with 3 items. 1: Apply online. 2: Pay fee. 3: Upload ID. Out of list.'",
     rootCauses: [
       "Typing manual hyphens (`-`), asterisks (`*`), or `(a) / (b)` with spaces or tabs instead of using Word's real Bullets / Numbering buttons.",
       "Multi-level legal or policy outlines (`(1)(A)(ii)`) breaking across page or column breaks.",
-      "Custom Wingdings or Symbol font bullets failing character encoding alongside broken list tags.",
+      "Custom Wingdings or Symbol font bullets failing character encoding alongside broken list tags."
     ],
     manualFixSourceSteps: [
       {
         title: "Always use real Bullets or Multilevel List tools in Word / Google Docs",
-        detail: "Highlight your items and apply the built-in Bullets or Numbering toolbar button (never type `- ` or `1.` manually with spaces).",
+        detail: "Highlight your items and apply the built-in Bullets or Numbering toolbar button (never type `- ` or `1.` manually with spaces)."
       },
       {
         title: "Use real nested indents for sub-lists",
-        detail: "Press Tab (or Increase Indent) on sub-bullets so Word/Docs nests the child list properly inside its parent list item instead of starting a disconnected list.",
-      },
+        detail: "Press Tab (or Increase Indent) on sub-bullets so Word/Docs nests the child list properly inside its parent list item instead of starting a disconnected list."
+      }
     ],
     manualFixAcrobatSteps: [
       {
         title: "Inspect the list hierarchy in Acrobat's Tags panel",
-        detail: "A valid list must follow this exact nesting: `<L>` (the whole list) → `<LI>` (each item) → `<Lbl>` (just the bullet or number, e.g. '1.') and `<LBody>` (the item's text).",
+        detail: "A valid list must follow this exact nesting: `<L>` (the whole list) → `<LI>` (each item) → `<Lbl>` (just the bullet or number, e.g. '1.') and `<LBody>` (the item's text)."
       },
       {
         title: "Nest sub-lists inside the parent `<LI>` (or `<LBody>`)",
-        detail: "If a nested sub-list (`<L>`) is sitting directly beside `<LI>` instead of inside its parent `<LI>`, drag the nested `<L>` inside the parent `<LI>` item.",
+        detail: "If a nested sub-list (`<L>`) is sitting directly beside `<LI>` instead of inside its parent `<LI>`, drag the nested `<L>` inside the parent `<LI>` item."
       },
       {
         title: "Merge lists split across a page break",
-        detail: "When a 10-item list breaks onto page 2 as a second `<L>` tag, drag all `<LI>` items from the second `<L>` into the first `<L>` and delete the empty leftover `<L>`.",
-      },
+        detail: "When a 10-item list breaks onto page 2 as a second `<L>` tag, drag all `<LI>` items from the second `<L>` into the first `<L>` and delete the empty leftover `<L>`."
+      }
     ],
-    automatedRebuildDetail:
-      "PDFtoUA automatically splits typed inline outlines (including legal `(1)(A)(ii)` hierarchies), converts Wingdings bullets into real lists, stitches lists cleanly across page and column breaks, and compiles true progressive hanging indents with valid `<L>/<LI>/<Lbl>/<LBody>` structure.",
+    automatedRebuildDetail: "Check that a nested list announces the right level and associates each label with the intended item. Verify continuation lines.",
     verificationChecklist: [
       "Every bulleted or numbered list sits inside `<L>` with `<LI>`, `<Lbl>`, and `<LBody>` children.",
       "A single continuous list spanning a page break stays inside one unified `<L>` container.",
-      "Adobe Acrobat shows green on Lists → List Items and Lbl and LBody.",
+      "Adobe Acrobat shows green on Lists → List Items and Lbl and LBody."
     ],
     conversion: {
-      eyebrow: "Long legal outlines or policy checklists?",
-      heading: "Rebuild nested lists and legal outlines automatically.",
-      headingAside: "1st doc free (≤5p) · packs from $24.",
-      body: "Proper nested lists with real hanging indents—even across page breaks—verified to zero PDF/UA-1 errors.",
-      primaryLabel: "Get started",
-      secondaryHref: "/guides/municipal-board-agendas",
-      secondaryLabel: "Ordinances & board packet workflow",
+      eyebrow: "Try a public document",
+      heading: "Check the revised document",
+      body: "Check that a nested list announces the right level and associates each label with the intended item. Compare the saved file with the original before publishing.",
+      primaryLabel: "Check a PDF",
+      secondaryHref: "/examples",
+      secondaryLabel: "Compare page previews"
     },
     faqs: [
       {
         q: "What do L, LI, Lbl, and LBody stand for in Adobe Acrobat?",
-        a: "`<L>` is the entire List, `<LI>` is a single List Item, `<Lbl>` is the Label (the bullet dot or '1.' number), and `<LBody>` is the List Body (the actual text of that item).",
+        a: "`<L>` is the entire List, `<LI>` is a single List Item, `<Lbl>` is the Label (the bullet dot or '1.' number), and `<LBody>` is the List Body (the actual text of that item)."
       },
       {
         q: "Why did my numbered list break into two separate lists at the bottom of page 1?",
-        a: "Many PDF exporters start a brand-new `<L>` list tag on every new page, making screen readers announce 'End of list' at the bottom of page 1 and 'List of 4 items' at the top of page 2. Stitching the `<LI>` tags together fixes it.",
+        a: "Many PDF exporters start a brand-new `<L>` list tag on every new page, making screen readers announce 'End of list' at the bottom of page 1 and 'List of 4 items' at the top of page 2. Stitching the `<LI>` tags together fixes it."
       },
       {
         q: "Why do legal outlines like (a)(1)(ii) fail list accessibility so often?",
-        a: "Word documents and court templates frequently type `(a)` and `(1)` as plain indented paragraphs with tabs rather than semantic nested lists. PDFtoUA detects and reconstructs nested legal outlines automatically.",
+        a: "Tiered labels need nested list structure. Compare the item level and its relationship to the surrounding paragraph."
       },
       {
         q: "Is it okay to leave `<Lbl>` out if my list uses plain bullets?",
-        a: "Strict PAC 2026, veraPDF, and Acrobat checks expect bullets/numbers separated in `<Lbl>` and text inside `<LBody>`—mixing them inconsistently triggers 'Lbl and LBody — Failed'.",
+        a: "Strict PAC 2026, veraPDF, and Acrobat checks expect bullets/numbers separated in `<Lbl>` and text inside `<LBody>`—mixing them inconsistently triggers 'Lbl and LBody — Failed'."
       },
       {
         q: "Why did my custom checkmark bullets read aloud as random letters?",
-        a: "Custom Wingdings/Symbol bullets use outdated non-Unicode fonts. Switching to standard Unicode bullets (or rebuilding with PDFtoUA) fixes both the list structure and the font encoding.",
-      },
+        a: "A symbol font may map the glyph to an unrelated character. Use a standard list marker and verify the spoken result."
+      }
     ],
     relatedLinks: [
-      { href: "/pdf-accessibility-errors/character-encoding-tounicode-failed", label: "Character encoding / Wingdings bullets", note: "Fixing gibberish bullet icons" },
-      { href: "/guides/municipal-board-agendas", label: "Municipal ordinances & nested outlines", note: "Handling (1)(A)(ii) council packets cleanly" },
-      { href: "/pdf-accessibility-errors/empty-tags-and-blank-paragraphs", label: "Empty tags & blank paragraphs", note: "Cleaning stray blank list items" },
-      { href: "/guides/microsoft-word-to-accessible-pdf", label: "Word to accessible PDF guide", note: "Using native Word list styles" },
-    ],
+      {
+        href: "/pdf-accessibility-errors/character-encoding-tounicode-failed",
+        label: "Character encoding / Wingdings bullets"
+      },
+      {
+        href: "/guides/municipal-board-agendas",
+        label: "Municipal ordinances & nested outlines"
+      },
+      {
+        href: "/pdf-accessibility-errors/empty-tags-and-blank-paragraphs",
+        label: "Empty tags & blank paragraphs"
+      },
+      {
+        href: "/guides/microsoft-word-to-accessible-pdf",
+        label: "Word to accessible PDF guide"
+      }
+    ]
   },
 
   "scanned-image-only-pdf-failed": {
@@ -460,105 +500,115 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
       "Image-only PDF — Failed",
       "This PDF is scanned",
       "No selectable text on page",
-      "Canvas Ally score 0%: Scanned PDF",
+      "Canvas Ally score 0%: Scanned PDF"
     ],
     metaTitle: "Fix 'Image-Only PDF — Failed' & 0% Scanned PDF Scores (OCR + Tags)",
-    metaDescription:
-      "Why scanned PDFs score 0% in Canvas Ally and fail Adobe Acrobat ('Image-only PDF — Failed'), why basic OCR isn't enough, and how to turn scans into real accessible text.",
+    metaDescription: "Why scanned PDFs score 0% in Canvas Ally and fail Adobe Acrobat ('Image-only PDF — Failed'), why basic OCR isn't enough, and how to turn scans into real accessible text.",
     keywords: [
       "image only pdf failed",
       "fix scanned pdf 0 percent canvas ally",
       "scanned pdf accessibility ocr not enough",
-      "make scanned pdf screen reader accessible",
+      "make scanned pdf screen reader accessible"
     ],
     h1: "Image-only PDF — Failed (scanned pages).",
     h1Aside: "Turn pictures of text into real accessible documents.",
-    bluf:
-      "'Image-only PDF — Failed' (and Canvas Ally's dreaded 0% red dial) means your PDF is just photographs of paper pages—there are zero real characters inside the file. Screen readers announce 'blank page', students cannot highlight or search text, and basic OCR alone still fails tagging, tables, and contrast.",
-    updatedAt: ERROR_REVIEW_DATE,
+    bluf: "An image-only page has no usable text layer. Recognize the text, correct OCR errors, then add structure and check the reading sequence.",
+    updatedAt: "2027-01-01",
     isoClause: "ISO 14289-1 Clause 7.1 & WCAG 1.4.5",
     matterhornCheckpoint: "Checkpoints 01 and 08",
     wcagCriterion: "WCAG 2.1 SC 1.4.5 (Images of Text)",
-    flaggedBy: ["Adobe Acrobat Checker", "Canvas / Blackboard Ally (0%)", "PAC 2026", "PDFtoUA Audit"],
-    screenReaderImpact:
-      "To a blind student or resident, an image-only scanned PDF is identical to handing them a blank white sheet of paper—neither screen readers nor browser Ctrl+F search can read a single word.",
-    screenReaderBefore:
-      "'Page 1. Graphic. Empty page.' (zero selectable words; Canvas Ally gauge sits at 0% red).",
-    screenReaderAfter:
-      "Every heading, paragraph, footnote, and table reads clearly as crisp, searchable Unicode text—with diagrams cropped cleanly and high contrast restored.",
+    flaggedBy: [
+      "Adobe Acrobat Checker",
+      "Canvas / Blackboard Ally (0%)",
+      "PAC 2026",
+      "PDFtoUA Audit"
+    ],
+    screenReaderImpact: "To a blind student or resident, an image-only scanned PDF is identical to handing them a blank white sheet of paper—neither screen readers nor browser Ctrl+F search can read a single word.",
+    screenReaderBefore: "'Page 1. Graphic. Empty page.' (zero selectable words; Canvas Ally gauge sits at 0% red).",
+    screenReaderAfter: "Every heading, paragraph, footnote, and table reads clearly as crisp, searchable Unicode text—with diagrams cropped cleanly and high contrast restored.",
     rootCauses: [
       "Scanning paper handouts, book chapters, or signed forms directly from an office copier to PDF without OCR.",
       "Exporting a flyer from Canva using 'Flatten PDF' or saving screenshots as a PDF.",
-      "Older archive scans that have 'dirty OCR' (garbled hidden text behind blurry photocopies).",
+      "Older archive scans that have 'dirty OCR' (garbled hidden text behind blurry photocopies)."
     ],
     manualFixSourceSteps: [
       {
         title: "Always check for a born-digital original first",
-        detail: "Before fixing a photocopy of an article or form, check whether your university library or department still has the original Word file or a publisher digital copy.",
+        detail: "Before fixing a photocopy of an article or form, check whether your university library or department still has the original Word file or a publisher digital copy."
       },
       {
         title: "Scan cleanly if scanning is unavoidable",
-        detail: "Scan single pages upright at 300 DPI (avoid crooked two-page textbook spreads photographed side by side).",
-      },
+        detail: "Scan single pages upright at 300 DPI (avoid crooked two-page textbook spreads photographed side by side)."
+      }
     ],
     manualFixAcrobatSteps: [
       {
         title: "Run Recognize Text (OCR) in Adobe Acrobat Pro",
-        detail: "Open All Tools → Scan & OCR → Recognize Text → In This File → click Recognize Text. Choose 'Editable Text and Images' or 'Searchable Image'.",
+        detail: "Open All Tools → Scan & OCR → Recognize Text → In This File → click Recognize Text. Choose 'Editable Text and Images' or 'Searchable Image'."
       },
       {
         title: "Proofread OCR mistakes carefully",
-        detail: "Click 'Correct Recognized Text' to fix misread dates, numbers, and names—especially on faded photocopies.",
+        detail: "Click 'Correct Recognized Text' to fix misread dates, numbers, and names—especially on faded photocopies."
       },
       {
         title: "Tag the entire document afterward (OCR alone is NOT accessible!)",
-        detail: "After OCR, you must still run Automatically Tag PDF, set Title and Language, add Heading tags, fix Table headers, and write alt text for figures.",
-      },
+        detail: "After OCR, you must still run Automatically Tag PDF, set Title and Language, add Heading tags, fix Table headers, and write alt text for figures."
+      }
     ],
-    automatedRebuildDetail:
-      "PDFtoUA detects image-only and dirty-OCR pages upfront, automatically rotates sideways scans, splits two-page textbook spreads left-to-right, strips repeated JSTOR/ERIC library stamps, extracts full headings, tables, math, and cropped figures, and flags scanned pages for fast side-by-side verification in Review Studio — at the exact same 1 credit = 1 page rate (1st doc ≤5p free).",
+    automatedRebuildDetail: "Compare the recognized text against the scan, especially page boundaries and numeric identifiers. Replace illegible source pages.",
     verificationChecklist: [
       "You can click and drag your mouse to highlight individual words on every page.",
       "Headings, lists, and data tables are properly tagged (not just flat invisible OCR behind an image).",
-      "Critical names, dates, and numbers have been spot-checked side by side against the original scan.",
+      "Critical names, dates, and numbers have been spot-checked side by side against the original scan."
     ],
     conversion: {
-      eyebrow: "Zero OCR surcharge · 1st doc (≤5p) free",
-      heading: "Turn 0% scans into crisp accessible PDFs & web pages.",
-      headingAside: "Side-by-side Studio review included.",
-      body: "See our real 1976 NASA scanned report taken from 346 failed ISO 14289-1 checks down to 0 failed checks.",
-      primaryLabel: "Get started",
+      eyebrow: "Try a public document",
+      heading: "Check the revised document",
+      body: "Compare the recognized text against the scan, especially page boundaries and numeric identifiers. Compare the saved file with the original before publishing.",
+      primaryLabel: "Check a PDF",
       secondaryHref: "/examples",
-      secondaryLabel: "Inspect the real NASA scan output",
+      secondaryLabel: "Compare page previews"
     },
     faqs: [
       {
-        q: "How can I tell in 3 seconds if a PDF is an image-only scan?",
-        a: "Open the PDF and try to highlight one single word with your mouse. If the whole page turns blue like a photograph—or nothing highlights at all—it is an image-only scan.",
+        q: "How can I tell if a PDF is an image-only scan?",
+        a: "Open the PDF and try to highlight one single word with your mouse. If the whole page turns blue like a photograph—or nothing highlights at all—it is an image-only scan."
       },
       {
         q: "Why did my scanned PDF stay orange in Canvas Ally even after I ran OCR?",
-        a: "OCR only adds hidden text behind the photo. It does not create headings, tag tables with headers, fix faded grey contrast, set language/title, or write alt text for figures.",
+        a: "OCR only adds hidden text behind the photo. It does not create headings, tag tables with headers, fix faded grey contrast, set language/title, or write alt text for figures."
       },
       {
         q: "Does PDFtoUA charge extra for scanned PDFs compared to regular digital PDFs?",
-        a: "No. Every page is strictly 1 credit = 1 page (your first complete document up to 5 pages is free, and non-expiring packs run $0.18–$0.40/page), scanned or digital.",
+        a: "No. Every page is strictly 1 credit = 1 page (your first complete document up to 5 pages is free, and non-expiring packs run $0.18–$0.40/page), scanned or digital."
       },
       {
         q: "What happens if my scan has two book pages side by side on every sheet?",
-        a: "PDFtoUA detects two-page spreads automatically and splits each sheet left-to-right before reading, so paragraphs never merge across the center crease.",
+        a: "Verify the boundary between the left and right pages. Separate the images first if recognition mixes the two sides."
       },
       {
         q: "Do I still need to proofread a remediated scan before publishing?",
-        a: "Yes! Because a scan has no original digital text to compare against, always take 1–2 minutes in Review Studio's side-by-side view to verify author names, numbers, and faded passages.",
-      },
+        a: "Yes. If no reliable text layer exists, set aside time in Review Studio's side-by-side view to verify author names, numbers, and faded passages."
+      }
     ],
     relatedLinks: [
-      { href: "/guides/scanned-course-syllabi", label: "Scanned syllabi & chapters guide", note: "Full higher-ed workflow for course reserves" },
-      { href: "/canvas-ally-pdf-fixer", label: "Fix red Canvas Ally scores", note: "Clearing 0% scanned file gauges" },
-      { href: "/examples", label: "Real 1976 NASA scan before/after", note: "346 failed checks → 0 failed checks" },
-      { href: "/pdf-accessibility-errors/tagged-pdf-failed", label: "Tagged PDF — Failed", note: "Why tags matter after OCR" },
-    ],
+      {
+        href: "/guides/scanned-course-syllabi",
+        label: "Scanned syllabi & chapters guide"
+      },
+      {
+        href: "/canvas-ally-pdf-fixer",
+        label: "Fix red Canvas Ally scores"
+      },
+      {
+        href: "/examples",
+        label: "Real 1976 NASA scan before/after"
+      },
+      {
+        href: "/pdf-accessibility-errors/tagged-pdf-failed",
+        label: "Tagged PDF — Failed"
+      }
+    ]
   },
 
   "multiple-h1-or-missing-h1-heading": {
@@ -571,101 +621,110 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
       "Document has no H1 heading",
       "More than one H1 heading in document",
       "Heading hierarchy does not start at level 1",
-      "Matterhorn 14-002 · First numbered heading is not H1",
+      "Matterhorn 14-002 · First numbered heading is not H1"
     ],
     metaTitle: "PDF Heading Errors – Missing H1 vs. Multiple H1 Tags",
-    metaDescription:
-      "Learn when a PDF can have more than one H1, why a first heading of H2 fails and how to repair the outline in Word or Adobe Acrobat Pro.",
+    metaDescription: "Learn when a PDF can have more than one H1, why a first heading of H2 fails and how to repair the outline in Word or Adobe Acrobat Pro.",
     keywords: [
       "first heading not h1 pdf",
       "matterhorn 14-002 first heading h1",
       "multiple h1 pdf accessibility",
       "document missing h1 pac 2026",
-      "word title style vs heading 1 pdf",
+      "word title style vs heading 1 pdf"
     ],
     h1: "Can a PDF have multiple H1 headings?",
-    bluf:
-      "Yes. PDF/UA-1 allows multiple H1s for peer sections such as separate articles in a journal. When using numbered headings, start with H1 and avoid skipping levels on the way down. For a single policy, try H1 for the policy, H2 for Eligibility and H3 for Age limits.",
-    updatedAt: ERROR_REVIEW_DATE,
+    bluf: "Yes. PDF/UA-1 allows multiple H1s for peer sections such as separate articles in a journal. When using numbered headings, start with H1 and avoid skipping levels on the way down. For a single policy, try H1 for the policy, H2 for Eligibility and H3 for Age limits.",
+    updatedAt: "2027-01-01",
     isoClause: "ISO 14289-1 Clause 7.4",
     matterhornCheckpoint: "14-002",
     wcagCriterion: "WCAG 2.1 SC 1.3.1 & SC 2.4.6 (Headings and Labels)",
-    flaggedBy: ["PAC 2026", "Canvas / Blackboard Ally", "PDFtoUA Audit"],
-    screenReaderImpact:
-      "Blind users press the `1` key to hear the main topic of a document. If there is no H1, nothing answers; if there are 18 H1 tags on a 10-page policy, the reader cannot tell the main title apart from minor subtopics.",
-    screenReaderBefore:
-      "First heading announced is 'Heading level 2: Introduction' (no H1 anywhere), or every single slide/section screams 'Heading level 1'.",
-    screenReaderAfter:
-      "One clear 'Heading level 1: 2026 Employee Benefits Guide' at the top, followed by 'Heading level 2' for each major chapter.",
+    flaggedBy: [
+      "PAC 2026",
+      "Canvas / Blackboard Ally",
+      "PDFtoUA Audit"
+    ],
+    screenReaderImpact: "Blind users press the `1` key to hear the main topic of a document. If there is no H1, nothing answers; if there are 18 H1 tags on a 10-page policy, the reader cannot tell the main title apart from minor subtopics.",
+    screenReaderBefore: "First heading announced is 'Heading level 2: Introduction' (no H1 anywhere), or every single slide/section screams 'Heading level 1'.",
+    screenReaderAfter: "One clear 'Heading level 1: 2026 Employee Benefits Guide' at the top, followed by 'Heading level 2' for each major chapter.",
     rootCauses: [
       "Using Microsoft Word's built-in 'Title' style for the cover headline (which exports as a plain paragraph in many Word versions) and starting section 1 at 'Heading 2'.",
       "Marking every major section in Word as 'Heading 1' because Word's Heading 1 style looks bold and blue.",
-      "Placing a 'Table of Contents' (`<H2>`) above the main document `<H1>`.",
+      "Placing a 'Table of Contents' (`<H2>`) above the main document `<H1>`."
     ],
     manualFixSourceSteps: [
       {
         title: "Use Heading 1 once for the main title in Word or Google Docs",
-        detail: "Apply Heading 1 to the main title on page 1, Heading 2 to major sections, and Heading 3 to subsections. Customize each style's appearance rather than reusing Heading 1 everywhere.",
+        detail: "Apply Heading 1 to the main title on page 1, Heading 2 to major sections, and Heading 3 to subsections. Customize each style's appearance rather than reusing Heading 1 everywhere."
       },
       {
         title: "Keep the main title above any Table of Contents",
-        detail: "Place your Heading 1 document title before your Table of Contents heading (`Heading 2`).",
-      },
+        detail: "Place your Heading 1 document title before your Table of Contents heading (`Heading 2`)."
+      }
     ],
     manualFixAcrobatSteps: [
       {
         title: "Locate the main document headline in Acrobat's Tags panel",
-        detail: "Find the document's main title on page 1. If it is tagged `<P>` or `<Title>`, right-click → Properties → change Type to Heading Level 1 (`<H1>`).",
+        detail: "Find the document's main title on page 1. If it is tagged `<P>` or `<Title>`, right-click → Properties → change Type to Heading Level 1 (`<H1>`)."
       },
       {
         title: "Check whether the next heading is a peer or a subsection",
-        detail: "Keep a new top-level article at H1. If the heading belongs under the first H1, make it H2 and adjust its children to H3. Review the full outline after saving.",
-      },
+        detail: "Keep a new top-level article at H1. If the heading belongs under the first H1, make it H2 and adjust its children to H3. Review the full outline after saving."
+      }
     ],
-    automatedRebuildDetail:
-      "PDFtoUA automatically promotes the opening page-1 title to the sole `<H1>` (eliminating duplicate cover title banners), demotes section headings cleanly to `<H2>`–`<H6>`, and positions any Table of Contents `<H2>` strictly after `<H1>`.",
+    automatedRebuildDetail: "Check that the opening heading describes the document and that peer sections keep the intended hierarchy. Avoid renumbering by appearance alone.",
     verificationChecklist: [
       "The very first heading in the tag tree is `<H1>`.",
       "Major sections sit cleanly under `<H2>`, and subsections under `<H3>`.",
-      "No Table of Contents `<H2>` sits ahead of `<H1>`.",
+      "No Table of Contents `<H2>` sits ahead of `<H1>`."
     ],
     conversion: {
-      eyebrow: "Fix document structure in one pass",
-      heading: "One clean H1, strict H2–H6 nesting, and bookmarks.",
-      headingAside: "1st doc free (≤5p) · packs from $24.",
-      body: "Automatically normalize your heading tree for both PDF/UA-1 and responsive WCAG 2.1 AA HTML.",
-      primaryLabel: "Get started",
-      secondaryHref: "/pdf-accessibility-errors/heading-nesting-skipped-level",
-      secondaryLabel: "Fix skipped heading levels too",
+      eyebrow: "Try a public document",
+      heading: "Check the revised document",
+      body: "Check that the opening heading describes the document and that peer sections keep the intended hierarchy. Compare the saved file with the original before publishing.",
+      primaryLabel: "Check a PDF",
+      secondaryHref: "/examples",
+      secondaryLabel: "Compare page previews"
     },
     faqs: [
       {
         q: "Should I use Word's 'Title' style or 'Heading 1' for my document's main title?",
-        a: "If the title is your first heading, use Heading 1. Some exports treat the Title style as ordinary text. Inspect the resulting tags to confirm the first heading level.",
+        a: "If the title is your first heading, use Heading 1. Some exports treat the Title style as ordinary text. Inspect the resulting tags to confirm the first heading level."
       },
       {
         q: "When should I keep two H1 headings in one PDF?",
-        a: "Keep them if both headings introduce independent top-level works. For example, a journal can start a second article at H1 even if the first article ended with an H3 subsection.",
+        a: "Keep them if both headings introduce independent top-level works. For example, a journal can start a second article at H1 even if the first article ended with an H3 subsection."
       },
       {
         q: "What if a 1-page flyer only has two short sentences and no sections?",
-        a: "Make the main event headline Heading 1 so screen-reader users immediately hear what the flyer is about.",
+        a: "Make the main event headline Heading 1 so screen-reader users immediately hear what the flyer is about."
       },
       {
         q: "Why did putting a Table of Contents first cause a 'First heading not H1' failure?",
-        a: "Because the 'Table of Contents' label was tagged `<H2>` before the document's main `<H1>` title appeared on page 2. Putting `<H1>` first solves it.",
+        a: "Because the 'Table of Contents' label was tagged `<H2>` before the document's main `<H1>` title appeared on page 2. Putting `<H1>` first solves it."
       },
       {
         q: "Does PDFtoUA duplicate the document title on page 1 if it already has an H1?",
-        a: "No—PDFtoUA deduplicates cover titles cleanly so sighted and blind readers hear the title once as the opening H1.",
-      },
+        a: "Check the first heading in the rebuild and remove any redundant title text in review. The metadata title has a separate role."
+      }
     ],
     relatedLinks: [
-      { href: "/pdf-accessibility-errors/heading-nesting-skipped-level", label: "Skipped heading levels", note: "Keeping H1 → H2 → H3 sequential" },
-      { href: "/pdf-accessibility-errors/display-doc-title-and-language-missing", label: "Document Title missing", note: "Matching metadata Title to your H1" },
-      { href: "/guides/microsoft-word-to-accessible-pdf", label: "Microsoft Word to accessible PDF", note: "Best Heading setup in Word" },
-      { href: "/guides/google-docs-to-accessible-pdf", label: "Google Docs to accessible PDF", note: "Why Docs Title vs. Heading 1 matters" },
-    ],
+      {
+        href: "/pdf-accessibility-errors/heading-nesting-skipped-level",
+        label: "Skipped heading levels"
+      },
+      {
+        href: "/pdf-accessibility-errors/display-doc-title-and-language-missing",
+        label: "Document Title missing"
+      },
+      {
+        href: "/guides/microsoft-word-to-accessible-pdf",
+        label: "Microsoft Word to accessible PDF"
+      },
+      {
+        href: "/guides/google-docs-to-accessible-pdf",
+        label: "Google Docs to accessible PDF"
+      }
+    ]
   },
 
   "running-headers-footers-not-artifacted": {
@@ -677,104 +736,113 @@ export const READING_LISTS_ERRORS: Record<string, PdfErrorPageSpec> = {
       "Running header or footer interrupts reading flow",
       "Pagination artifact tagged as real content",
       "Repeated page stamp / Bates number read aloud",
-      "Matterhorn 18-001 · Page header or footer not marked as Pagination Artifact",
+      "Matterhorn 18-001 · Page header or footer not marked as Pagination Artifact"
     ],
     metaTitle: "Stop PDF Running Headers, Footers & Page Numbers From Reading Aloud",
-    metaDescription:
-      "How to hide repeated page headers, footers, page numbers, watermarks, and Bates stamps from screen readers by marking them as Artifacts in Word, InDesign, and Acrobat.",
+    metaDescription: "How to hide repeated page headers, footers, page numbers, watermarks, and Bates stamps from screen readers by marking them as Artifacts in Word, InDesign, and Acrobat.",
     keywords: [
       "running headers footers pdf accessibility",
       "mark page numbers as artifact pdf",
       "screen reader reads header mid sentence",
-      "bates stamp watermark pdf accessibility",
+      "bates stamp watermark pdf accessibility"
     ],
     h1: "Headers, footers & page numbers read mid-sentence.",
     h1Aside: "Hide repeated page clutter from screen readers.",
-    bluf:
-      "When a sentence wraps from the bottom of page 3 to the top of page 4, untagged or improperly tagged running headers, footers, page numbers, watermarks ('DRAFT'), and JSTOR/Bates stamps interrupt the sentence out loud on every single page. Marking repeated page furniture as background Artifacts keeps reading smooth.",
-    updatedAt: ERROR_REVIEW_DATE,
+    bluf: "When a sentence wraps from the bottom of page 3 to the top of page 4, untagged or improperly tagged running headers, footers, page numbers, watermarks ('DRAFT'), and JSTOR/Bates stamps interrupt the sentence out loud on every single page. Marking repeated page furniture as background Artifacts keeps reading smooth.",
+    updatedAt: "2027-01-01",
     isoClause: "ISO 14289-1 § 7.8",
     matterhornCheckpoint: "18-001 and 18-002",
     wcagCriterion: "WCAG 2.1 SC 1.3.2 (Meaningful Sequence) & PDF14",
-    flaggedBy: ["PAC 2026 (Screen Reader Preview)", "PDFtoUA Audit", "NVDA / JAWS / VoiceOver"],
-    screenReaderImpact:
-      "Listening to a 30-page council packet or journal article where every page interrupts mid-sentence with 'City of Oakridge Council Packet Page 14 of 30 — Downloaded from JSTOR' is exhausting and destroys comprehension.",
-    screenReaderBefore:
-      "'The committee voted unanimously to approve the… Page 7 of 20. City of Oakridge Draft Confidential. …revised zoning ordinance.'",
-    screenReaderAfter:
-      "'The committee voted unanimously to approve the revised zoning ordinance.' (sentence joins smoothly across the page break).",
+    flaggedBy: [
+      "PAC 2026 (Screen Reader Preview)",
+      "PDFtoUA Audit",
+      "NVDA / JAWS / VoiceOver"
+    ],
+    screenReaderImpact: "Listening to a 30-page council packet or journal article where every page interrupts mid-sentence with 'City of Oakridge Council Packet Page 14 of 30 — Downloaded from JSTOR' is exhausting and destroys comprehension.",
+    screenReaderBefore: "'The committee voted unanimously to approve the… Page 7 of 20. City of Oakridge Draft Confidential. …revised zoning ordinance.'",
+    screenReaderAfter: "'The committee voted unanimously to approve the revised zoning ordinance.' (sentence joins smoothly across the page break).",
     rootCauses: [
       "Scanned PDFs or Print-to-PDF files where Acrobat's auto-tagger treats every running header and page number as a real body paragraph.",
       "Typing page headers manually inside the main text area instead of Word's real Header/Footer zone.",
-      "Bates stamps, court filing stamps, library cover stamps (JSTOR / ERIC), or 'CONFIDENTIAL' watermarks stamped onto an existing PDF.",
+      "Bates stamps, court filing stamps, library cover stamps (JSTOR / ERIC), or 'CONFIDENTIAL' watermarks stamped onto an existing PDF."
     ],
     manualFixSourceSteps: [
       {
         title: "Always use real Header & Footer zones in Word",
-        detail: "Double-click the top or bottom margin to place running titles and page numbers inside Word's true Header/Footer area—Word automatically exports those as background Artifacts.",
+        detail: "Double-click the top or bottom margin to place running titles and page numbers inside Word's true Header/Footer area—Word automatically exports those as background Artifacts."
       },
       {
         title: "Place running headers on Parent Pages in Adobe InDesign",
-        detail: "Items placed on InDesign Parent (Master) Pages automatically export as background Artifacts rather than interrupting body text.",
-      },
+        detail: "Items placed on InDesign Parent (Master) Pages automatically export as background Artifacts rather than interrupting body text."
+      }
     ],
     manualFixAcrobatSteps: [
       {
         title: "Find the repeated header/footer in Acrobat's Tags panel",
-        detail: "Locate the `<P>` tag wrapping each running header, footer, watermark, or page number.",
+        detail: "Locate the `<P>` tag wrapping each running header, footer, watermark, or page number."
       },
       {
         title: "Change it to a Background/Artifact",
-        detail: "Expand the `<P>` tag, right-click the inner content container → choose 'Change Tag to Artifact…' → select Pagination (Top or Bottom) → click OK, then delete the now-empty `<P>` tag.",
+        detail: "Expand the `<P>` tag, right-click the inner content container → choose 'Change Tag to Artifact…' → select Pagination (Top or Bottom) → click OK, then delete the now-empty `<P>` tag."
       },
       {
         title: "Join the split paragraph across the page break",
-        detail: "Drag the second half of a sentence from page 2 up into the end of page 1's `<P>` tag so screen readers don't pause unnaturally mid-sentence.",
-      },
+        detail: "Drag the second half of a sentence from page 2 up into the end of page 1's `<P>` tag so screen readers don't pause unnaturally mid-sentence."
+      }
     ],
-    automatedRebuildDetail:
-      "PDFtoUA automatically detects and strips repeated running headers, footers, page numbers, watermarks ('DRAFT', 'CONFIDENTIAL'), Bates stamps, and JSTOR/ERIC library stamps—and stitches split paragraphs cleanly across page breaks.",
+    automatedRebuildDetail: "Read across two pages. Confirm repetitive furniture stays out of the narrative and unique dates or contact details remain available.",
     verificationChecklist: [
       "Sentences wrapping across pages read continuously without header/footer interruptions.",
       "Page numbers, watermarks, and library stamps are marked as background Artifacts.",
-      "Review Studio's reading order flows cleanly across page boundaries.",
+      "Review Studio's reading order flows cleanly across page boundaries."
     ],
     conversion: {
-      eyebrow: "Scanned articles, council packets, or Bates-stamped briefs?",
-      heading: "Strip page clutter and stitch split sentences automatically.",
-      headingAside: "1st doc free (≤5p) · packs from $24.",
-      body: "No hand-artifacting 80 separate page footers in Acrobat. Get clean continuous reading flow in both PDF/UA-1 and HTML.",
-      primaryLabel: "Get started",
-      secondaryHref: "/guides/municipal-board-agendas",
-      secondaryLabel: "Municipal packet workflow",
+      eyebrow: "Try a public document",
+      heading: "Check the revised document",
+      body: "Read across two pages. Compare the saved file with the original before publishing.",
+      primaryLabel: "Check a PDF",
+      secondaryHref: "/examples",
+      secondaryLabel: "Compare page previews"
     },
     faqs: [
       {
         q: "Should page numbers ever be read aloud by screen readers?",
-        a: "No! Screen readers already announce which page a reader is on using the PDF viewer's built-in page navigation. Reading printed page numbers aloud interrupts sentences mid-flow.",
+        a: "No! Screen readers already announce which page a reader is on using the PDF viewer's built-in page navigation. Reading printed page numbers aloud interrupts sentences mid-flow."
       },
       {
         q: "What if important information (like a phone number or disclaimer) ONLY appears in the footer?",
-        a: "Never hide unique, essential information exclusively inside a running footer—place it once in the main body (such as on page 1 or the closing Contact section) and artifact the repeated copies on every other page.",
+        a: "Never hide unique, essential information exclusively inside a running footer—place it once in the main body (such as on page 1 or the closing Contact section) and artifact the repeated copies on every other page."
       },
       {
         q: "Why did my Microsoft Word header still read aloud after saving as PDF?",
-        a: "Usually because the PDF was created via Print to PDF (which flattens headers into regular page text) or because the text was typed inside the top of the main page instead of Word's actual Header zone.",
+        a: "Usually because the PDF was created via Print to PDF (which flattens headers into regular page text) or because the text was typed inside the top of the main page instead of Word's actual Header zone."
       },
       {
         q: "Does PDFtoUA strip JSTOR and ERIC stamps from scanned university readings?",
-        a: "Yes. Repeated JSTOR, ERIC, ProQuest, and Bates/pagination stamps are detected and stripped cleanly so blind students hear only the actual reading.",
+        a: "Yes. Repeated JSTOR, ERIC, ProQuest, and Bates/pagination stamps are detected and stripped cleanly so blind students hear only the actual reading."
       },
       {
         q: "Does stripping running headers affect my printed page references?",
-        a: "PDFtoUA reflows documents into clean, high-contrast accessible layout and matching HTML—always check our real before/after examples if exact original pagination is legally mandated.",
-      },
+        a: "Reflow can change pagination. Preserve meaningful page references and check them against the edition readers will use."
+      }
     ],
     relatedLinks: [
-      { href: "/pdf-accessibility-errors/logical-reading-order-needs-manual-check", label: "Logical reading order check", note: "Fixing column & flow jumps" },
-      { href: "/pdf-accessibility-errors/path-or-text-object-not-tagged", label: "Path or text object not tagged", note: "Artifacting rules cleanly" },
-      { href: "/guides/scanned-course-syllabi", label: "Scanned course syllabi guide", note: "Cleaning JSTOR & photocopy stamps" },
-      { href: "/guides/special-district-ada-title-ii-pdf-compliance", label: "Small towns & special districts", note: "Cleaning agenda headers & packet stamps" },
-    ],
+      {
+        href: "/pdf-accessibility-errors/logical-reading-order-needs-manual-check",
+        label: "Logical reading order check"
+      },
+      {
+        href: "/pdf-accessibility-errors/path-or-text-object-not-tagged",
+        label: "Path or text object not tagged"
+      },
+      {
+        href: "/guides/scanned-course-syllabi",
+        label: "Scanned course syllabi guide"
+      },
+      {
+        href: "/guides/special-district-ada-title-ii-pdf-compliance",
+        label: "Small towns & special districts"
+      }
+    ]
   },
 };

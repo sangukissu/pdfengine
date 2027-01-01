@@ -29,14 +29,14 @@ export const metadata: Metadata = buildSeoMetadata({
   path: PATH,
   title: "Trust, Privacy, Security & Subprocessors",
   description:
-    "Plain-English security and privacy guarantees for PDFtoUA: TLS 1.3 & encrypted R2 storage, zero AI model training, 14-day auto-deletion + instant Delete My Files Now, exact subprocessors, and FERPA/HIPAA boundaries.",
+    "Plain-English security and privacy practices for PDFtoUA: TLS & encrypted R2 storage, zero AI model training, 14-day auto-deletion + on-demand deletion, exact subprocessors, and FERPA/HIPAA boundaries.",
 });
 
 const PILLARS = [
   {
     title: "1. Encrypted in transit & at rest",
     paragraphs: [
-      "Every connection to PDFtoUA.com is encrypted in transit over TLS 1.3 via Cloudflare's edge network. Your initial quick accessibility check runs 100% locally on your own device — nothing leaves your browser until you start a fix.",
+      "Every connection to PDFtoUA.com is encrypted in transit over TLS via Cloudflare's edge network. Your initial quick accessibility check runs on your device. The quick check does not upload your PDF.",
       "When you run a job, uploaded PDFs, cropped figures, and rebuilt outputs are stored in a private Cloudflare R2 bucket encrypted at rest (AES-256). Access between the web worker and our isolated PDF engine uses short-lived, HMAC-signed per-document tokens with strict document-ID prefix isolation.",
     ],
   },
@@ -44,14 +44,14 @@ const PILLARS = [
     title: "2. Zero AI model training on your files",
     paragraphs: [
       "Document extraction and OCR run through Google's paid Gemini API tier. Under Google's Paid Services Terms, neither your uploaded pages nor our rebuilt outputs are used to train or improve Google's AI models.",
-      "To be fully transparent: like standard paid cloud APIs, Google retains minimal transient logs briefly solely for abuse monitoring under its paid API terms (PDFtoUA does not use a Vertex AI Enterprise ZDR enclave). Do not upload regulated private records.",
+      "Google’s paid API terms allow limited retention of prompts and responses for abuse monitoring. This is separate from our file retention period. Do not upload regulated private records.",
     ],
   },
   {
-    title: "3. Automatic 14-day deletion + instant manual purge",
+    title: "3. Automatic 14-day deletion + on-demand deletion",
     paragraphs: [
-      "We keep uploaded PDFs and rebuilt outputs for 14 days so you have time to finish alt-text edits in Review Studio and re-download files without rushing over a weekend. After 14 days, an automated hourly purge deletes every R2 file and document record.",
-      "Need your file gone immediately after downloading? Click 'Delete my files now' inside Review Studio or your Documents list to permanently purge the source PDF, cropped images, AST, and all rebuilt outputs from R2 and our database on the spot.",
+      "We keep uploaded PDFs and rebuilt outputs for 14 days so you have time to finish alt-text edits in Review Studio and re-download files without rushing over a weekend. After the retention period, scheduled cleanup removes stored document files.",
+      "Use the deletion control in your dashboard to remove a document early. Check for confirmation and retry if storage deletion fails. Account and billing records are separate.",
     ],
   },
   {
@@ -71,7 +71,7 @@ const SUBPROCESSORS_TABLE = {
       "Cloudflare, Inc.",
       "Web Workers, D1 SQLite database, private R2 storage & isolated PDF engine containers",
       "Account metadata, uploaded PDFs & generated outputs (up to 14 days or until deleted)",
-      "TLS 1.3 in transit, AES-256 at rest, private bucket with HMAC-signed tokens",
+      "TLS in transit, AES-256 at rest, private bucket with HMAC-signed tokens",
     ],
     [
       "Google LLC (Gemini Paid API)",
@@ -125,7 +125,7 @@ const TRUST_FAQS: { q: string; a: string }[] = [
   },
   {
     q: "Does passing automated PDF/UA-1 checks equal 100% automated ADA/WCAG compliance?",
-    a: "No — and any vendor promising 100% automated compliance is misleading you. Matterhorn Protocol 1.1 defines 87 machine-checkable failure conditions and 47 checks requiring human judgment. PDFtoUA passes all 87 automated checks and gives you side-by-side Review Studio to verify reading order, tables, and alt text in about 2 minutes.",
+    a: "No — and any vendor promising 100% automated compliance is misleading you. Matterhorn Protocol 1.1 defines 87 machine-checkable failure conditions and 47 checks requiring human judgment. PDFtoUA passes all 87 automated checks and gives you side-by-side Review Studio to verify reading order, tables, and alt text.",
   },
 ];
 
@@ -244,7 +244,7 @@ export default function TrustPage() {
               Every PDFtoUA rebuild passes all{" "}
               <strong className="font-medium text-ink">87 automated PDF/UA-1 checks</strong> before download unlocks,
               and opens straight into <strong className="font-medium text-ink">Review Studio</strong> so you can verify
-              reading order, tables, and image descriptions in about 2 minutes before publishing — plus download a clean
+              reading order, tables, and image descriptions before publishing — plus download a clean
               WCAG 2.1 AA web page and Canvas HTML snippet so you can replace broken PDFs altogether.
             </p>
             <div className="flex flex-wrap gap-2.5 pt-2">

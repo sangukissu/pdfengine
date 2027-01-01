@@ -77,7 +77,7 @@ export function CorePageTemplate({ page }: { page: CorePageSpec }) {
         <Breadcrumbs items={breadcrumbs} />
         <div className="mt-8 max-w-[48rem]">
           <p className={EYEBROW}>
-            {page.eyebrow} · {SEO_UPDATED_LABEL}
+            {page.eyebrow} · {page.updatedAt.startsWith("2027") ? "Updated January 2027" : SEO_UPDATED_LABEL}
           </p>
           <h1 className={`mt-3.5 ${H1_DISPLAY}`}>
             {page.h1}
@@ -91,7 +91,7 @@ export function CorePageTemplate({ page }: { page: CorePageSpec }) {
                 <ArrowChip />
               </Link>
               <Link href="/examples" className={SECONDARY}>
-                See real before &amp; after files
+                Compare page previews
               </Link>
               <Link href="/pdf-remediation-cost-calculator" className={SECONDARY}>
                 Estimate cost
@@ -140,7 +140,7 @@ export function CorePageTemplate({ page }: { page: CorePageSpec }) {
                 Which files can you use?
               </h2>
               <p className="mt-3 text-[15px] leading-[1.6] text-ink-5">
-                Before you spend a single page credit, here is exactly what works cleanly and where upfront limits apply.
+                Review these checks and limits before choosing a workflow.
               </p>
               <div className="mt-5">
                 <TwoColumnDecisionPlate

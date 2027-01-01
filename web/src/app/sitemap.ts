@@ -30,8 +30,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return [
     ...staticPages.map((p) => ({
       url: `${SITE_URL}${p.path}`,
-      lastModified: ["/", "/guides", "/research/2026-public-pdf-accessibility-study", "/alternatives", "/pdf-accessibility-errors", "/pdf-remediation-cost-calculator"].includes(p.path)
-        ? new Date("2026-12-31") : updated,
+      lastModified: ["/", "/guides", "/research/2026-public-pdf-accessibility-study", "/alternatives", "/pdf-accessibility-errors", "/pdf-remediation-cost-calculator", "/pricing", "/examples", "/privacy", "/terms", "/trust", "/procurement"].includes(p.path)
+        ? new Date("2027-01-01") : updated,
       changeFrequency: p.changeFrequency,
       priority: p.priority,
     })),

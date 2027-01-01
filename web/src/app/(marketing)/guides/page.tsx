@@ -179,7 +179,7 @@ export default function GuidesHubPage() {
           eyebrow: "Turn guidance into finished files",
           heading: "Start with 1 free document (up to 5 pages).",
           headingAside: "Packs from $24.",
-          body: "Rebuild scanned and failing PDFs into zero-error PDF/UA-1 documents and WCAG 2.1 AA web pages with side-by-side Review Studio.",
+          body: "Compare rebuilt PDF and HTML content with the original in Review Studio. Verify reading order, links and descriptions before publishing.",
           primaryLabel: "Get started",
           secondaryHref: "/pdf-accessibility-errors",
           secondaryLabel: "Browse all 30 PDF error fixes",
