@@ -12,14 +12,14 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
       "WCAG 2.1 AA",
       "PDF/UA-1 (ISO 14289-1)"
     ],
-    title: "Accessible council agendas and school board packets",
-    metaTitle: "Accessible council agendas and school board packets",
+    title: "Accessible Board Meeting Packets and Council Agendas",
+    metaTitle: "Accessible Board Meeting Packets and Council Agendas",
     metaDescription: "Combine the agenda and attachments first. Test the finished packet from the meeting link a resident will actually use.",
     keywords: [
       "Accessible council agendas and school board packets"
     ],
     eyebrow: "Local government · Agendas & minutes",
-    h1: "Accessible council agendas and school board packets",
+    h1: "Accessible Board Meeting Packets and Council Agendas",
     intro: "Combine the agenda and attachments first. Test the finished packet from the meeting link a resident will actually use.",
     updatedAt: "2027-01-01",
     takeaways: [
@@ -107,14 +107,14 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
       "WCAG 2.1 AA",
       "PDF/UA-1 (ISO 14289-1)"
     ],
-    title: "Review public library PDFs and event flyers",
-    metaTitle: "Review public library PDFs and event flyers",
+    title: "PDF Accessibility for Public Libraries and Event Flyers",
+    metaTitle: "PDF Accessibility for Public Libraries and Event Flyers",
     metaDescription: "Choose a common patron task such as registering for story time. Put the date, branch, age range and registration link in accessible page text.",
     keywords: [
       "Review public library PDFs and event flyers"
     ],
     eyebrow: "Local government · Public libraries",
-    h1: "Review public library PDFs and event flyers",
+    h1: "PDF Accessibility for Public Libraries and Event Flyers",
     intro: "Choose a common patron task such as registering for story time. Put the date, branch, age range and registration link in accessible page text.",
     updatedAt: "2027-01-01",
     takeaways: [
@@ -199,14 +199,14 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
       "PDF/UA-1 (ISO 14289-1)",
       "ADA Title II & HHS 504"
     ],
-    title: "Replace PDF downloads in WordPress",
-    metaTitle: "Replace PDF downloads in WordPress",
+    title: "WordPress PDF Accessibility – Replace Files and Test Links",
+    metaTitle: "WordPress PDF Accessibility – Replace Files and Test Links",
     metaDescription: "Record the public file URL and the pages that link to it. A replacement upload may create a new address even if the filename looks familiar.",
     keywords: [
       "Replace PDF downloads in WordPress"
     ],
     eyebrow: "CMS guide · WordPress",
-    h1: "Replace PDF downloads in WordPress",
+    h1: "WordPress PDF Accessibility – Replace Files and Test Links",
     intro: "Record the public file URL and the pages that link to it. A replacement upload may create a new address even if the filename looks familiar.",
     updatedAt: "2027-01-01",
     takeaways: [
@@ -311,14 +311,14 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
       "WCAG 2.1 AA",
       "PDF/UA-1"
     ],
-    title: "Review PDFs in Drupal Media Library",
-    metaTitle: "Review PDFs in Drupal Media Library",
+    title: "Drupal PDF Accessibility in the Media Library",
+    metaTitle: "Drupal PDF Accessibility in the Media Library",
     metaDescription: "Find the media item and list the pages that reference it. Check whether changing that item will replace a document on other published pages.",
     keywords: [
       "Review PDFs in Drupal Media Library"
     ],
     eyebrow: "CMS guide · Drupal agencies",
-    h1: "Review PDFs in Drupal Media Library",
+    h1: "Drupal PDF Accessibility in the Media Library",
     intro: "Find the media item and list the pages that reference it. Check whether changing that item will replace a document on other published pages.",
     updatedAt: "2027-01-01",
     takeaways: [
@@ -403,14 +403,14 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
       "PDF/UA-1 (ISO 14289-1)",
       "ADA Title II & HHS 504"
     ],
-    title: "Scope PDF remediation for an agency client",
-    metaTitle: "Scope PDF remediation for an agency client",
+    title: "How Web Agencies Can Scope PDF Remediation",
+    metaTitle: "How Web Agencies Can Scope PDF Remediation",
     metaDescription: "Define deliverables before quoting. A client asking for an editable accessible source needs a different workflow from one publishing a reading copy.",
     keywords: [
       "Scope PDF remediation for an agency client"
     ],
     eyebrow: "Agency playbook · WordPress & Drupal",
-    h1: "Scope PDF remediation for an agency client",
+    h1: "How Web Agencies Can Scope PDF Remediation",
     intro: "Define deliverables before quoting. A client asking for an editable accessible source needs a different workflow from one publishing a reading copy.",
     updatedAt: "2027-01-01",
     takeaways: [
@@ -495,14 +495,14 @@ export const GOV_CMS_FORMAT_GUIDES: Record<string, GuidePageSpec> = {
       "PDF/UA-1 (ISO 14289-1)",
       "WCAG 2.1 AA"
     ],
-    title: "Check reading order in a PowerPoint PDF",
-    metaTitle: "Check reading order in a PowerPoint PDF",
+    title: "PowerPoint to Accessible PDF – Check Reading Order",
+    metaTitle: "PowerPoint to Accessible PDF – Check Reading Order",
     metaDescription: "Start with the slide title and object order. After exporting, check whether a listener hears the chart introduction before its data and conclusion.",
     keywords: [
       "Check reading order in a PowerPoint PDF"
     ],
     eyebrow: "Document guide · PowerPoint slides",
-    h1: "Check reading order in a PowerPoint PDF",
+    h1: "PowerPoint to Accessible PDF – Check Reading Order",
     intro: "Start with the slide title and object order. After exporting, check whether a listener hears the chart introduction before its data and conclusion.",
     updatedAt: "2027-01-01",
     takeaways: [

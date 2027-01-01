@@ -2,29 +2,25 @@
 
 import { useState } from "react";
 import { FIELD, LABEL } from "@/components/app/ui";
-import { formatUsd } from "@/data/plans";
+import { compareQuote, parseAmount } from "@/lib/seo/cost-estimate";
 
-export function VendorQuote({ cost, monthly }: { cost: number; monthly: boolean }) {
+export function VendorQuote({ total }: { total: number | null }) {
   const [quote, setQuote] = useState("");
-  const amount = Number(quote);
-  const valid = /^\d{1,9}(?:\.\d{1,2})?$/.test(quote);
-  const difference = Math.round((amount - cost) * 100) / 100;
+  const amount = parseAmount(quote);
+  const invalid = quote !== "" && amount === null;
   return (
-    <div className="space-y-2 px-4 py-4">
-      <label className={LABEL} htmlFor="vendor-quote">
-        {monthly ? "Monthly vendor quote" : "Total vendor quote"} (USD, optional)
-      </label>
+    <div className="space-y-2">
+      <label className={LABEL} htmlFor="vendor-quote">Total vendor quote (USD, optional)</label>
       <p id="quote-scope" className="text-[13px] leading-relaxed text-ink-5">
-        Compare the same pages and time period. Include setup fees where applicable.
-        This compares prices only. Services and staff time may differ.
+        Use a pre-tax quote for the same pages, review and time period. Include any setup fees.
       </p>
       <input id="vendor-quote" inputMode="decimal" autoComplete="off" maxLength={12}
-        placeholder="Enter amount without commas" aria-describedby="quote-scope"
-        className={`${FIELD} w-full`} value={quote} onChange={event => setQuote(event.target.value)} />
-      <p role="status" className="text-sm text-ink-3 empty:hidden">
-        {quote && (!valid ? "Enter a nonnegative dollar amount with up to two decimal places."
-          : difference === 0 ? "Both estimates are equal."
-          : `The vendor quote is ${formatUsd(Math.abs(difference))} ${difference > 0 ? "above" : "below"} the PDFtoUA estimate of ${formatUsd(cost)}${monthly ? " per month" : ""}.`)}
+        placeholder="Enter amount without commas" aria-describedby="quote-scope quote-result"
+        aria-invalid={invalid} className={`${FIELD} w-full`} value={quote}
+        onChange={event => setQuote(event.target.value)} />
+      <p id="quote-result" role="status" className="text-sm font-medium text-ink-3 empty:hidden">
+        {invalid ? "Enter a nonnegative dollar amount with up to two decimal places."
+          : amount !== null && total !== null && compareQuote(amount, total)}
       </p>
     </div>
   );

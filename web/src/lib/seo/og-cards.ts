@@ -1,3 +1,4 @@
+import { CALCULATOR_TITLE } from "@/data/seo/calculator";
 import { site } from "@/components/home/content";
 import {
   ALTERNATIVE_LIST,
@@ -22,7 +23,7 @@ const STATIC_TITLES: ReadonlyArray<readonly [string, string]> = [
   ["/terms", "Terms of Service — Acceptable Use, Billing & Boundaries"],
   ["/privacy", "Privacy Policy & Data Processing Terms (DPA)"],
   ["/procurement", "Procurement: P-cards, invoices, POs & data retention"],
-  ["/pdf-remediation-cost-calculator", "ADA Title II & HHS 504 PDF Backlog Cost Calculator (2026)"],
+  ["/pdf-remediation-cost-calculator", CALCULATOR_TITLE],
   ["/research/2026-public-pdf-accessibility-study", "2026 State of Public PDF Accessibility: 100 Real PDFs Audited"],
   ["/alternatives", "PDF Accessibility Remediation Software Compared (2026)"],
   ["/guides", "25 PDF Accessibility Guides: Agencies, Towns, Canvas & HHS 504"],

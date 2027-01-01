@@ -11,14 +11,14 @@ export const EDUCATION_GUIDES: Record<string, GuidePageSpec> = {
       "WCAG 2.1 AA",
       "PDF/UA-1 (ISO 14289-1)"
     ],
-    title: "Review Canvas PDFs and course pages",
-    metaTitle: "Review Canvas PDFs and course pages",
+    title: "Canvas LMS PDF Accessibility Guide for Instructors",
+    metaTitle: "Canvas LMS PDF Accessibility Guide for Instructors",
     metaDescription: "Open a module in student view. Follow the assigned reading link and check whether the file students receive matches the version you reviewed.",
     keywords: [
       "Review Canvas PDFs and course pages"
     ],
     eyebrow: "Higher-ed guide · Canvas LMS",
-    h1: "Review Canvas PDFs and course pages",
+    h1: "Canvas LMS PDF Accessibility Guide for Instructors",
     intro: "Open a module in student view. Follow the assigned reading link and check whether the file students receive matches the version you reviewed.",
     updatedAt: "2027-01-01",
     takeaways: [
@@ -114,14 +114,14 @@ export const EDUCATION_GUIDES: Record<string, GuidePageSpec> = {
       "PDF/UA-1 (ISO 14289-1)",
       "ADA Title II"
     ],
-    title: "Understand Blackboard Ally feedback on PDFs",
-    metaTitle: "Understand Blackboard Ally feedback on PDFs",
+    title: "How to Fix PDF Accessibility Issues in Blackboard Ally",
+    metaTitle: "How to Fix PDF Accessibility Issues in Blackboard Ally",
     metaDescription: "Open the feedback for the actual course file. Use the issue description to decide whether to edit the source, replace a scan or repair the tags.",
     keywords: [
       "Understand Blackboard Ally feedback on PDFs"
     ],
     eyebrow: "Higher-ed guide · Blackboard Ally",
-    h1: "Understand Blackboard Ally feedback on PDFs",
+    h1: "How to Fix PDF Accessibility Issues in Blackboard Ally",
     intro: "Open the feedback for the actual course file. Use the issue description to decide whether to edit the source, replace a scan or repair the tags.",
     updatedAt: "2027-01-01",
     takeaways: [
@@ -206,14 +206,14 @@ export const EDUCATION_GUIDES: Record<string, GuidePageSpec> = {
       "WCAG 2.1 AA",
       "ADA Title II"
     ],
-    title: "Convert a scanned syllabus into a Canvas page",
-    metaTitle: "Convert a scanned syllabus into a Canvas page",
+    title: "Convert a Scanned Syllabus to an Accessible Canvas Page",
+    metaTitle: "Convert a Scanned Syllabus to an Accessible Canvas Page",
     metaDescription: "Before copying a syllabus into Canvas, compare the OCR text with the printed deadlines, grading weights and instructor contact details.",
     keywords: [
       "Convert a scanned syllabus into a Canvas page"
     ],
     eyebrow: "Higher-ed guide · Scanned syllabi & Canvas",
-    h1: "Convert a scanned syllabus into a Canvas page",
+    h1: "Convert a Scanned Syllabus to an Accessible Canvas Page",
     intro: "Before copying a syllabus into Canvas, compare the OCR text with the printed deadlines, grading weights and instructor contact details.",
     updatedAt: "2027-01-01",
     takeaways: [
@@ -298,14 +298,14 @@ export const EDUCATION_GUIDES: Record<string, GuidePageSpec> = {
       "WCAG 2.1 AA",
       "W3C MathML"
     ],
-    title: "Check equations and diagrams in STEM PDFs",
-    metaTitle: "Check equations and diagrams in STEM PDFs",
+    title: "Accessible Math PDFs – Check Equations and Diagrams",
+    metaTitle: "Accessible Math PDFs – Check Equations and Diagrams",
     metaDescription: "Test one expression by listening without looking at the source. Can you reconstruct the signs, variables and the extent of each exponent?",
     keywords: [
       "Check equations and diagrams in STEM PDFs"
     ],
     eyebrow: "Higher-ed guide · STEM & Math",
-    h1: "Check equations and diagrams in STEM PDFs",
+    h1: "Accessible Math PDFs – Check Equations and Diagrams",
     intro: "Test one expression by listening without looking at the source. Can you reconstruct the signs, variables and the extent of each exponent?",
     updatedAt: "2027-01-01",
     takeaways: [

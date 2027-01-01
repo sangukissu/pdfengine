@@ -1,9 +1,11 @@
-import { PACKS, formatUsd } from "../../data/plans";
+import { PACKS } from "../../data/plans";
+
+export const MAX_ESTIMATE_PAGES = 30000;
 
 // Minimum one-time cost for at least the requested credits. A mix of packs
 // can be cheaper than the next single pack. All input pages are in the quote.
 export function estimatePacks(pages: number) {
-  if (!Number.isInteger(pages) || pages < 1 || pages > 30000) throw new RangeError("Unsupported page count");
+  if (!Number.isInteger(pages) || pages < 1 || pages > MAX_ESTIMATE_PAGES) throw new RangeError("Unsupported page count");
   const costs = new Float64Array(pages + 1);
   const choices = new Uint8Array(pages + 1);
   const size = new Uint16Array(pages + 1);
@@ -34,12 +36,10 @@ export function estimatePacks(pages: number) {
   return {
     cost,
     label: single
-      ? `${single.name} — ${single.pages.toLocaleString("en-US")}-page pack (${formatUsd(single.perPageUsd)}/page)`
+      ? `${single.name} — ${single.pages.toLocaleString("en-US")}-page pack`
       : PACKS.flatMap((pack, i) => counts[i] ? [`${counts[i]} × ${pack.name} (${pack.pages} pages each)`] : []).join(" + "),
     leftoverPages: Math.abs(remaining),
-    underPcard: cost < 1000,
     ctaHref: single ? `/credits?pack=${single.code}` : "/pricing",
     effectivePerPage: cost / pages,
-    isMonthly: false,
   };
 }

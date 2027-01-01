@@ -11,14 +11,14 @@ export const AUTHORING_GUIDES: Record<string, GuidePageSpec> = {
       "PDF/UA-1 (ISO 14289-1)",
       "Microsoft 365"
     ],
-    title: "Export an accessible PDF from Microsoft Word",
-    metaTitle: "Export an accessible PDF from Microsoft Word",
+    title: "How to Create an Accessible PDF from Microsoft Word",
+    metaTitle: "How to Create an Accessible PDF from Microsoft Word",
     metaDescription: "Start in the Word navigation pane. A heading that looks bold on the page may still be an ordinary paragraph in the exported PDF.",
     keywords: [
       "Export an accessible PDF from Microsoft Word"
     ],
     eyebrow: "Authoring tools · Microsoft Word",
-    h1: "Export an accessible PDF from Microsoft Word",
+    h1: "How to Create an Accessible PDF from Microsoft Word",
     intro: "Start in the Word navigation pane. A heading that looks bold on the page may still be an ordinary paragraph in the exported PDF.",
     updatedAt: "2027-01-01",
     takeaways: [
@@ -99,14 +99,14 @@ export const AUTHORING_GUIDES: Record<string, GuidePageSpec> = {
       "PDF/UA-1 (ISO 14289-1)",
       "Google Workspace"
     ],
-    title: "Check a PDF exported from Google Docs",
-    metaTitle: "Check a PDF exported from Google Docs",
+    title: "How to Export an Accessible PDF from Google Docs",
+    metaTitle: "How to Export an Accessible PDF from Google Docs",
     metaDescription: "Format the editable document first. After downloading a PDF, test its headings, links and reading order independently of the Docs editor.",
     keywords: [
       "Check a PDF exported from Google Docs"
     ],
     eyebrow: "Authoring tools · Google Docs",
-    h1: "Check a PDF exported from Google Docs",
+    h1: "How to Export an Accessible PDF from Google Docs",
     intro: "Format the editable document first. After downloading a PDF, test its headings, links and reading order independently of the Docs editor.",
     updatedAt: "2027-01-01",
     takeaways: [
@@ -187,14 +187,14 @@ export const AUTHORING_GUIDES: Record<string, GuidePageSpec> = {
       "WCAG 2.1 AA",
       "Adobe InDesign"
     ],
-    title: "Accessible PDF export from Adobe InDesign",
-    metaTitle: "Accessible PDF export from Adobe InDesign",
+    title: "InDesign PDF Accessibility Checklist for Tagged Exports",
+    metaTitle: "InDesign PDF Accessibility Checklist for Tagged Exports",
     metaDescription: "Compare the sequence of text frames with the intended reading order. A sidebar beside a story may interrupt a paragraph in the exported tags.",
     keywords: [
       "Accessible PDF export from Adobe InDesign"
     ],
     eyebrow: "Authoring tools · Adobe InDesign",
-    h1: "Accessible PDF export from Adobe InDesign",
+    h1: "InDesign PDF Accessibility Checklist for Tagged Exports",
     intro: "Compare the sequence of text frames with the intended reading order. A sidebar beside a story may interrupt a paragraph in the exported tags.",
     updatedAt: "2027-01-01",
     takeaways: [
@@ -306,14 +306,14 @@ export const AUTHORING_GUIDES: Record<string, GuidePageSpec> = {
       "PDF/UA-1 (ISO 14289-1)",
       "Microsoft Excel"
     ],
-    title: "Export an Excel table to a readable PDF",
-    metaTitle: "Export an Excel table to a readable PDF",
+    title: "How to Export Accessible PDF Tables from Excel",
+    metaTitle: "How to Export Accessible PDF Tables from Excel",
     metaDescription: "A print area can split column names from their values. Test a row near the right edge and one that continues across a page break.",
     keywords: [
       "Export an Excel table to a readable PDF"
     ],
     eyebrow: "Authoring tools · Microsoft Excel",
-    h1: "Export an Excel table to a readable PDF",
+    h1: "How to Export Accessible PDF Tables from Excel",
     intro: "A print area can split column names from their values. Test a row near the right edge and one that continues across a page break.",
     updatedAt: "2027-01-01",
     takeaways: [

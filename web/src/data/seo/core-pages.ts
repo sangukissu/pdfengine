@@ -101,14 +101,14 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
   "pdf-to-accessible-html": {
     slug: "pdf-to-accessible-html",
     path: "/pdf-to-accessible-html",
-    title: "Convert PDF content to HTML for review",
-    metaTitle: "Convert PDF content to HTML for review",
+    title: "Convert PDF to Accessible HTML for Websites and LMS",
+    metaTitle: "Convert PDF to Accessible HTML for Websites and LMS",
     metaDescription: "Build a reading version of a PDF for a website or course. Review headings, table relationships, images and math in the published page.",
     keywords: [
       "Convert PDF content to HTML for review"
     ],
     eyebrow: "PDFtoUA workflow",
-    h1: "Convert PDF content to HTML for review",
+    h1: "Convert PDF to Accessible HTML for Websites and LMS",
     intro: "Build a reading version of a PDF for a website or course. Review headings, table relationships, images and math in the published page.",
     updatedAt: "2027-01-01",
     keyFacts: [
@@ -214,14 +214,14 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
   "canvas-ally-pdf-fixer": {
     slug: "canvas-ally-pdf-fixer",
     path: "/canvas-ally-pdf-fixer",
-    title: "Review PDFs flagged by Canvas Ally",
-    metaTitle: "Review PDFs flagged by Canvas Ally",
+    title: "How to Fix PDF Accessibility Issues in Canvas Ally",
+    metaTitle: "How to Fix PDF Accessibility Issues in Canvas Ally",
     metaDescription: "Use Ally feedback to locate the issue. Check a replacement PDF or a Canvas reading page in student view and verify the actual course links.",
     keywords: [
       "Review PDFs flagged by Canvas Ally"
     ],
     eyebrow: "PDFtoUA workflow",
-    h1: "Review PDFs flagged by Canvas Ally",
+    h1: "How to Fix PDF Accessibility Issues in Canvas Ally",
     intro: "Use Ally feedback to locate the issue. Check a replacement PDF or a Canvas reading page in student view and verify the actual course links.",
     updatedAt: "2027-01-01",
     keyFacts: [
@@ -331,14 +331,14 @@ export const CORE_TOOL_PAGES: Record<string, CorePageSpec> = {
   "accessible-pdf-forms": {
     slug: "accessible-pdf-forms",
     path: "/accessible-pdf-forms",
-    title: "Review PDF forms and web form exports",
-    metaTitle: "Review PDF forms and web form exports",
+    title: "Accessible Fillable PDF Forms and HTML Web Forms",
+    metaTitle: "Accessible Fillable PDF Forms and HTML Web Forms",
     metaDescription: "Check public blank forms for field names, group labels and keyboard order. Review reflowed PDF and HTML versions before making them available.",
     keywords: [
       "Review PDF forms and web form exports"
     ],
     eyebrow: "PDFtoUA workflow",
-    h1: "Review PDF forms and web form exports",
+    h1: "Accessible Fillable PDF Forms and HTML Web Forms",
     intro: "Check public blank forms for field names, group labels and keyboard order. Review reflowed PDF and HTML versions before making them available.",
     updatedAt: "2027-01-01",
     keyFacts: [

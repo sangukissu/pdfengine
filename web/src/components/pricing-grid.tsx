@@ -12,8 +12,8 @@ import {
 import { ArrowChip, INLINE_LINK, MoreLink, PLATE, PRIMARY, RAISED, SECONDARY_SM } from "@/components/app/ui";
 
 const YOU_GET = [
-  "A PDF/UA-1 file that passes all 87 automated checks",
-  "A web page that reads well on a phone (WCAG 2.1 AA)",
+  "A rebuilt PDF with automated PDF/UA-1 validation",
+  "A responsive HTML page to review before publishing",
   "A Canvas snippet, and a web form for form PDFs",
   "Your file and ours side by side before you publish",
 ];

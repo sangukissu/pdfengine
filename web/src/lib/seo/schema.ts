@@ -70,9 +70,10 @@ export function buildSoftwareApplicationSchema(options?: {
   description?: string;
   path?: string;
   freeChecker?: boolean;
+  freeCalculator?: boolean;
   featureList?: readonly string[];
 }) {
-  if (options?.freeChecker) {
+  if (options?.freeChecker || options?.freeCalculator) {
     return {
       "@context": "https://schema.org",
       "@type": "SoftwareApplication",
@@ -83,7 +84,9 @@ export function buildSoftwareApplicationSchema(options?: {
       applicationCategory: "UtilitiesApplication",
       operatingSystem: "Web",
       offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
-      featureList: ["Local PDF accessibility screening", "Batch checks", "CSV inventory export"],
+      featureList: options.freeCalculator
+        ? ["Page pack cost per page", "Staff time estimates", "Vendor quote comparison"]
+        : ["Local PDF accessibility screening", "Batch checks", "CSV inventory export"],
     };
   }
   const lowestPack = PACKS[0];

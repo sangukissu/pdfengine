@@ -6,7 +6,7 @@ import {
   buildFaqSchema,
   buildSoftwareApplicationSchema,
 } from "@/lib/seo/schema";
-import { SEO_UPDATED_LABEL } from "@/data/seo/types";
+import { CALCULATOR_DESCRIPTION, CALCULATOR_TITLE } from "@/data/seo/calculator";
 import { PdfCostCalculator } from "@/components/seo/cost-calculator";
 import {
   Breadcrumbs,
@@ -31,9 +31,8 @@ const PATH = "/pdf-remediation-cost-calculator";
 
 export const metadata: Metadata = buildSeoMetadata({
   path: PATH,
-  title: "ADA Title II & HHS 504 PDF Backlog Cost Calculator",
-  description:
-    "Compare PDF remediation costs for your page count, including staff time, manual services, PDFtoUA packs and an optional vendor quote.",
+  title: CALCULATOR_TITLE,
+  description: CALCULATOR_DESCRIPTION,
   keywords: [
     "pdf remediation cost",
     "pdf remediation cost per page",
@@ -46,7 +45,7 @@ export const metadata: Metadata = buildSeoMetadata({
 const CALCULATOR_FAQS = [
   {
     q: "How much does PDF accessibility remediation cost per page?",
-    a: "Divide your actual purchase by the number of pages you expect to use. Include review labor and taxes. A partly used pack has a higher effective cost per page.",
+    a: "Add the purchase price and staff review cost, then divide by the pages you plan to process. For example, 300 pages cost $89 for a Pro pack. At two minutes per page and $45 per hour, review adds $450 for a total of $539, or $1.80 per page before tax.",
   },
   {
     q: "How should we budget for staff time if we already own Acrobat?",
@@ -73,7 +72,7 @@ const CALCULATOR_FAQS = [
 export default function PdfCostCalculatorPage() {
   const breadcrumbs = [
     { name: "Home", path: "/" },
-    { name: "PDF Backlog Cost Calculator", path: PATH },
+    { name: "PDF Remediation Cost Calculator", path: PATH },
   ];
 
   return (
@@ -81,9 +80,9 @@ export default function PdfCostCalculatorPage() {
       <JsonLd data={buildBreadcrumbSchema(breadcrumbs)} />
       <JsonLd
         data={buildSoftwareApplicationSchema({
-          name: "PDFtoUA ADA Title II & HHS 504 PDF Backlog Cost Calculator",
-          description:
-            "Interactive backlog calculator comparing ADA Title II and HHS Section 504 PDF remediation pricing across PDFtoUA, manual agencies, Adobe Acrobat Pro labor, and enterprise annual suites.",
+          name: CALCULATOR_TITLE,
+          description: CALCULATOR_DESCRIPTION,
+          freeCalculator: true,
           path: PATH,
         })}
       />
@@ -93,14 +92,13 @@ export default function PdfCostCalculatorPage() {
       <section className={SITE_COLUMN}>
         <Breadcrumbs items={breadcrumbs} />
         <div className="mt-8 max-w-[48rem]">
-          <p className={EYEBROW}>Free budgeting tool · {SEO_UPDATED_LABEL}</p>
+          <p className={EYEBROW}>Free budgeting tool · Updated January 2027</p>
           <h1 className={`mt-3.5 ${H1_DISPLAY}`}>
-            ADA Title II &amp; HHS 504 PDF backlog calculator.
-            <span className="text-ink-6"> Model your real cost and deadline.</span>
+            PDF Remediation Cost Calculator
           </h1>
           <p className={`mt-5 max-w-[44rem] ${LEAD}`}>
-            Enter a page count and compare page packs, in-house Acrobat labor and an optional vendor quote.
-            Include new versions and repeat work in your estimate.
+            Estimate cost per page, including staff review. Compare one-time packs with manual repair
+            and a vendor quote, then check ADA Title II or HHS Section 504 dates for your organization.
           </p>
         </div>
 
@@ -109,7 +107,7 @@ export default function PdfCostCalculatorPage() {
         </div>
       </section>
 
-      {/* 2026 Market Benchmark Table */}
+      {/* Budget planning */}
       <section aria-labelledby="benchmarks-heading" className={SITE_COLUMN}>
         <div className="max-w-[46rem]">
           <h2 id="benchmarks-heading" className={H2}>
@@ -130,7 +128,7 @@ export default function PdfCostCalculatorPage() {
         />
 
         <p className="mt-4 text-[13.5px] text-ink-6">
-          Comparing specific tools? Read our honest side-by-side reviews of{" "}
+          Comparing specific tools? Read our comparisons of{" "}
           <Link href="/alternatives/docaccessible" className={INLINE_LINK}>
             DocAccessible
           </Link>

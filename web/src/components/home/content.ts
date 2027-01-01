@@ -14,7 +14,7 @@ const FAQS = [
   {
     q: "What do I get back?",
     lead: "A fixed PDF and a web page, plus more for forms and courses.",
-    a: "The PDF/UA-1 file passes all 87 automated checks, and the web page reads well on a phone and meets WCAG 2.1 AA. Course files also get a snippet you paste into Canvas, and form PDFs get a web form people can fill in anywhere.",
+    a: "You get a rebuilt PDF with automated PDF/UA-1 checks and a responsive web page. Review reading order, images and tables before publishing. Course files also get a Canvas snippet, and supported forms get a web form.",
   },
   {
     q: "Is that enough for ADA Title II?",
@@ -77,8 +77,8 @@ export const site = {
         id: "product",
         label: "Product",
         items: [
-          { title: "PDF/UA-1 files", text: "Rebuilt to pass all 87 automated checks", href: "/#product" },
-          { title: "Web pages", text: "WCAG 2.1 AA pages that fit a phone", href: "/#product" },
+          { title: "PDF/UA-1 files", text: "Rebuilt PDFs with automated checks", href: "/#product" },
+          { title: "Web pages", text: "Responsive HTML for phones and desktops", href: "/#product" },
           { title: "Review Studio", text: "Check your file beside the original", href: "/#product" },
           { title: "Before and after", text: "Real public PDFs, rebuilt", href: "/#examples" },
           { title: "Canvas & CMS snippets", text: "Paste into Canvas, WordPress or Drupal", href: "/canvas-ally-pdf-fixer" },

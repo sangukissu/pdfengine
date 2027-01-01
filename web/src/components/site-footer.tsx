@@ -78,8 +78,8 @@ export function SiteFooter() {
         <div className="col-span-2 lg:col-span-1">
           <BrandLogo href="/" />
           <p className="mt-4 max-w-[18rem] text-[14px] leading-[1.6] text-ink-5">
-            Replace broken public PDFs with clean WCAG 2.1 AA web pages, Canvas LMS snippets, and rebuilt PDF/UA-1 files
-            passing all 87 automated checks — plus Review Studio.
+            Rebuild public PDFs as tagged documents, web pages and Canvas LMS snippets.
+            Check the automated PDF/UA-1 results and review the content before publishing.
           </p>
           <p className="mt-4 text-[13.5px] text-ink-6">
             Questions?{" "}

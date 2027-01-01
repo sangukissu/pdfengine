@@ -531,3 +531,32 @@ test("Public copy distinguishes reader checks, vendor estimates and rebuild limi
   const costs = fs.readFileSync("src/app/(marketing)/pdf-remediation-cost-calculator/page.tsx", "utf8");
   assert.doesNotMatch(costs, /\$5–\$25|3–10 business days/);
 });
+
+test("search landing pages retain the specific task in their title and share card", () => {
+  const pages = [...ALTERNATIVE_LIST, ...CORE_TOOL_LIST, ...GUIDE_LIST];
+  for (const [slug, phrase] of [
+    ["pdf-to-accessible-html", "PDF to Accessible HTML"],
+    ["canvas-lms", "LMS PDF Accessibility"],
+    ["municipal-board-agendas", "Board Meeting Packets"],
+    ["adobe-acrobat-accessibility", "PDF Tagging"],
+    ["equidox", "Equidox Alternative"],
+    ["colorado-hb21-1110-pdf-compliance", "HB21-1110 PDF Accessibility"],
+  ] as const) {
+    const page = pages.find(p => p.slug === slug);
+    assert.ok(page?.metaTitle.includes(phrase), slug);
+    assert.equal(lookupOgCard(page!.path)?.title, page!.metaTitle);
+  }
+});
+
+test("the free cost calculator describes estimates without promising savings", () => {
+  const path = "/pdf-remediation-cost-calculator";
+  const name = lookupOgCard(path)?.title;
+  assert.ok(name?.includes("PDF Remediation Cost Calculator"));
+  const schema = buildSoftwareApplicationSchema({ name, path, freeCalculator: true });
+  assert.equal(schema.offers.price, "0");
+  assert.ok(schema.featureList.includes("Vendor quote comparison"));
+  for (const file of ["cost-calculator", "vendor-quote", "calculator-deadlines"]) {
+    const source = fs.readFileSync("src/components/seo/" + file + ".tsx", "utf8");
+    assert.doesNotMatch(source, /saves? at least|agencyLow|agencyHigh|preferMonthly|business days|all 87/i);
+  }
+});

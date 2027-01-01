@@ -13,14 +13,14 @@ export const STATE_VERTICAL_GUIDES: Record<string, GuidePageSpec> = {
       "8 CCR 1501-11",
       "WCAG 2.1 AA"
     ],
-    title: "Colorado HB21-1110 and public PDF review",
-    metaTitle: "Colorado HB21-1110 and public PDF review",
+    title: "Colorado HB21-1110 PDF Accessibility Guide",
+    metaTitle: "Colorado HB21-1110 PDF Accessibility Guide",
     metaDescription: "Separate Colorado technology accessibility obligations from federal web deadlines. Start with one public service, such as a water bill appeal.",
     keywords: [
       "Colorado HB21-1110 and public PDF review"
     ],
     eyebrow: "State law · Colorado HB21-1110",
-    h1: "Colorado HB21-1110 and public PDF review",
+    h1: "Colorado HB21-1110 PDF Accessibility Guide",
     intro: "Separate Colorado technology accessibility obligations from federal web deadlines. Start with one public service, such as a water bill appeal.",
     updatedAt: "2027-01-01",
     takeaways: [
@@ -105,14 +105,14 @@ export const STATE_VERTICAL_GUIDES: Record<string, GuidePageSpec> = {
       "Texas HB 5195",
       "WCAG 2.1 AA"
     ],
-    title: "Texas PDF review under 1 TAC 206 and 213",
-    metaTitle: "Texas PDF review under 1 TAC 206 and 213",
+    title: "Texas PDF Accessibility Under 1 TAC 206 and 213",
+    metaTitle: "Texas PDF Accessibility Under 1 TAC 206 and 213",
     metaDescription: "Map the agency website, downloadable document and purchased service separately. A public benefits form may cross all three.",
     keywords: [
       "Texas PDF review under 1 TAC 206 and 213"
     ],
     eyebrow: "State law · Texas 1 TAC 206 & 213",
-    h1: "Texas PDF review under 1 TAC 206 and 213",
+    h1: "Texas PDF Accessibility Under 1 TAC 206 and 213",
     intro: "Map the agency website, downloadable document and purchased service separately. A public benefits form may cross all three.",
     updatedAt: "2027-01-01",
     takeaways: [
@@ -378,14 +378,14 @@ export const STATE_VERTICAL_GUIDES: Record<string, GuidePageSpec> = {
       "WCAG 2.1 AA",
       "PDF/UA-1 (ISO 14289-1)"
     ],
-    title: "Accessible grant packets and nonprofit annual reports",
-    metaTitle: "Accessible grant packets and nonprofit annual reports",
+    title: "PDF Accessibility for Nonprofit Grants and Reports",
+    metaTitle: "PDF Accessibility for Nonprofit Grants and Reports",
     metaDescription: "Review the award terms before promising a particular standard. Identify the submission format and who accepts the final packet.",
     keywords: [
       "Accessible grant packets and nonprofit annual reports"
     ],
     eyebrow: "Nonprofits · Grants & Reports",
-    h1: "Accessible grant packets and nonprofit annual reports",
+    h1: "PDF Accessibility for Nonprofit Grants and Reports",
     intro: "Review the award terms before promising a particular standard. Identify the submission format and who accepts the final packet.",
     updatedAt: "2027-01-01",
     takeaways: [
@@ -468,14 +468,14 @@ export const STATE_VERTICAL_GUIDES: Record<string, GuidePageSpec> = {
       "WCAG 2.1 AA",
       "PDF/UA-1 (ISO 14289-1)"
     ],
-    title: "PDF accessibility for special districts and small towns",
-    metaTitle: "PDF accessibility for special districts and small towns",
+    title: "ADA Title II PDF Accessibility for Special Districts",
+    metaTitle: "ADA Title II PDF Accessibility for Special Districts",
     metaDescription: "For the federal Title II web rule, special district governments have an April 26, 2028 compliance date. Confirm your entity classification before scheduling work.",
     keywords: [
       "PDF accessibility for special districts and small towns"
     ],
     eyebrow: "Local government · Special districts & towns <50k",
-    h1: "PDF accessibility for special districts and small towns",
+    h1: "ADA Title II PDF Accessibility for Special Districts",
     intro: "For the federal Title II web rule, special district governments have an April 26, 2028 compliance date. Confirm your entity classification before scheduling work.",
     updatedAt: "2027-01-01",
     takeaways: [
@@ -561,14 +561,14 @@ export const STATE_VERTICAL_GUIDES: Record<string, GuidePageSpec> = {
       "WCAG 2.1 AA",
       "PDF/UA-1 (ISO 14289-1)"
     ],
-    title: "HHS Section 504 and blank clinic forms",
-    metaTitle: "HHS Section 504 and blank clinic forms",
+    title: "HHS Section 504 PDF Accessibility for Clinic Forms",
+    metaTitle: "HHS Section 504 PDF Accessibility for Clinic Forms",
     metaDescription: "The HHS web rule applies to covered recipients of federal financial assistance. Confirm coverage and employee count with your compliance lead.",
     keywords: [
       "HHS Section 504 and blank clinic forms"
     ],
     eyebrow: "Healthcare clinics · HHS Section 504",
-    h1: "HHS Section 504 and blank clinic forms",
+    h1: "HHS Section 504 PDF Accessibility for Clinic Forms",
     intro: "The HHS web rule applies to covered recipients of federal financial assistance. Confirm coverage and employee count with your compliance lead.",
     updatedAt: "2027-01-01",
     takeaways: [
